@@ -1,0 +1,91 @@
+export type Id = string
+export type SortKey = 'manual' | 'title' | 'added' | 'updated' | 'domain'
+
+export interface Link {
+  id: Id
+  url: string
+  title: string
+  short?: string
+  desc?: string
+  notes?: string
+  tags?: string[]
+  type?: string
+  icon?: string
+  color?: string | null
+  pinned?: boolean
+  archived?: boolean
+  preview?: string | null
+  source?: string
+  added: string
+  updated: string
+  [k: string]: unknown
+}
+
+export interface Group {
+  id: Id
+  name: string
+  icon?: string
+  color?: string
+  desc?: string
+  view?: string
+  sort?: SortKey
+  added: string
+  updated: string
+  links: Link[]
+  groups: Group[]
+  [k: string]: unknown
+}
+
+export interface TypeDef {
+  id: string
+  name: string
+  icon?: string
+  color?: string
+  domains?: string[]
+}
+
+export interface Settings {
+  openTabsConfirmAbove: number
+  autosave: boolean
+  iconService: 'duckduckgo' | 'google' | 'none'
+  types: TypeDef[]
+  tags: Record<string, { color?: string }>
+  shortcuts: Record<string, string>
+  theme: Record<string, unknown>
+  smart: { id: string; name: string; query: string }[]
+  [k: string]: unknown
+}
+
+export interface TrashEntry {
+  item: Link | Group
+  from: Id
+  deleted: string
+}
+
+export interface Collection {
+  version: number
+  settings: Settings
+  groups: Group[]
+  trash: TrashEntry[]
+  [k: string]: unknown
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  openTabsConfirmAbove: 15,
+  autosave: true,
+  iconService: 'duckduckgo',
+  types: [],
+  tags: {},
+  shortcuts: {},
+  theme: {},
+  smart: [],
+}
+
+export function emptyCollection(): Collection {
+  return {
+    version: 1,
+    settings: structuredClone(DEFAULT_SETTINGS),
+    groups: [],
+    trash: [],
+  }
+}
