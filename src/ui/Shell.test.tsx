@@ -87,3 +87,67 @@ test('search clears a selection that is no longer visible', async () => {
   await user.type(screen.getByRole('searchbox'), 'vite')
   expect(useLibrary.getState().selection.linkId).toBeNull()
 })
+
+describe('open group in tabs', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    localStorage.clear()
+  })
+  const ok = () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    return vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window)
+  }
+
+  test('button says how many and opens them all', async () => {
+    const open = ok()
+    const user = await openDev()
+    await user.click(screen.getByRole('button', { name: 'Open all 15 in tabs' }))
+    expect(open).toHaveBeenCalledTimes(15)
+  })
+
+  test('key o opens the group, but not while typing', async () => {
+    const open = ok()
+    const user = await openDev()
+    await user.type(screen.getByRole('searchbox'), 'o')
+    expect(open).not.toHaveBeenCalled()
+    await user.clear(screen.getByRole('searchbox'))
+    ;(document.activeElement as HTMLElement).blur()
+    await user.keyboard('o')
+    expect(open).toHaveBeenCalledTimes(15)
+  })
+
+  test('blocked pop-ups show a one-time guide dialog', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = await openDev()
+    const btn = screen.getByRole('button', { name: 'Open all 15 in tabs' })
+    await user.click(btn)
+    const dlg = screen.getByRole('dialog')
+    expect(dlg).toHaveTextContent('Your browser blocked some tabs. Allow pop-ups for this site, then try again.')
+    expect(dlg).toHaveTextContent('Firefox')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(btn).toHaveFocus()
+    expect(localStorage.getItem('linkr:popup-guide-shown')).toBe('1')
+    await user.click(btn)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test('shortcuts are inert and Tab is trapped while the dialog is open', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = await openDev()
+    await user.click(screen.getByRole('button', { name: 'Open all 15 in tabs' }))
+    expect(open).toHaveBeenCalledTimes(15)
+    await user.keyboard('o')
+    await user.keyboard('/')
+    expect(open).toHaveBeenCalledTimes(15)
+    expect(screen.getByRole('searchbox')).not.toHaveFocus()
+    const close = screen.getByRole('button', { name: 'Close' })
+    expect(close).toHaveFocus()
+    await user.tab()
+    expect(close).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(close).toHaveFocus()
+  })
+})

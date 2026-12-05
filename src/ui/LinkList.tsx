@@ -26,19 +26,15 @@ interface Props {
   hidden: number
   settings: Settings
   selectedId: Id | null
+  openCount: number
+  onOpenAll(): void
   onSelect(id: Id): void
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, onSelect }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, onOpenAll, onSelect }: Props) {
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
-
-  const openAll = () => {
-    const n = links.length
-    if (n > settings.openTabsConfirmAbove && !window.confirm(`Open ${n} tabs?`)) return
-    links.forEach((l) => openLink(l.url))
-  }
 
   const active = links.some((l) => l.id === selectedId) ? `row-${selectedId}` : undefined
   return (
@@ -46,10 +42,10 @@ export function LinkList({ title, links, hidden, settings, selectedId, onSelect 
       <div className="mh">
         <h1 id="list-title">{title}</h1>
         <span className="n">{links.length} {links.length === 1 ? 'link' : 'links'}</span>
-        {links.length > 0 && (
-          <button className="btn pri" onClick={openAll}>
+        {openCount > 0 && (
+          <button className="btn pri" onClick={onOpenAll} title="Open every link in this group and its subgroups in new tabs (o)">
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-            Open all in tabs
+            Open all {openCount} in tabs
           </button>
         )}
       </div>

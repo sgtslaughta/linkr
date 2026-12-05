@@ -5,12 +5,14 @@ import type { Collection, Id, Link } from '../model/types'
 import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
 import { LinkList, openLink } from './LinkList'
+import { isSafeUrl } from '../model/url'
 import { DetailPanel } from './DetailPanel'
 import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 import { YamlEditor } from './YamlEditor'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
+import { useOpenTabs } from './PopupGuide'
 
 /** Mirror prefers-color-scheme onto <html data-mode>. */
 function useColorMode() {
@@ -70,6 +72,10 @@ export function Shell() {
     return [group.name, live, group.links.length - live.length]
   }, [q, query, tag, group, everything])
 
+  // A plain group view opens the group and its subgroups; search and tag views open what they list.
+  const openSet = useMemo(() => (!q && !tag && group ? collectLinks(group, true) : links).filter((l) => isSafeUrl(l.url)), [q, tag, group, links])
+  const [openAll, guide] = useOpenTabs(useMemo(() => openSet.map((l) => l.url), [openSet]), collection.settings.openTabsConfirmAbove)
+
   const found = linkId ? findLink(collection, linkId) : undefined
 
   // Never keep a selection the list doesn't show: Enter must not open an invisible link.
@@ -79,6 +85,7 @@ export function Shell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[aria-modal="true"]')) return // a modal owns the keyboard
       if (e.key === 'Escape') setNavOpen(false)
       if (typing(e.target)) return
       const k = e.key.toLowerCase()
@@ -95,6 +102,7 @@ export function Shell() {
       if (e.key === 'j' || (inList && e.key === 'ArrowDown')) next = Math.min(i + 1, links.length - 1)
       else if (e.key === 'k' || (inList && e.key === 'ArrowUp')) next = i < 0 ? 0 : Math.max(i - 1, 0)
       else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
+      else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
       else return
       e.preventDefault()
@@ -102,7 +110,7 @@ export function Shell() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, select, undo, redo])
+  }, [links, linkId, found, select, undo, redo, openSet, openAll])
 
   const pickGroup = (id: Id) => {
     setTag(null)
@@ -149,6 +157,8 @@ export function Shell() {
           hidden={hidden}
           settings={collection.settings}
           selectedId={linkId}
+          openCount={openSet.length}
+          onOpenAll={openAll}
           onSelect={(id) => select({ linkId: id })}
         />
         {yamlOpen ? (
@@ -164,6 +174,7 @@ export function Shell() {
         )}
       </div>
       {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} onClose={() => setForm(null)} />}
+      {guide}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
     </>
   )

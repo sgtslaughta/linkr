@@ -2,5 +2,6 @@
 @import './theme/tokens.css';
 @import './theme/list.css';
 @import './theme/forms.css';
+@import './theme/dialog.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

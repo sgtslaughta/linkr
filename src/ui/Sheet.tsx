@@ -30,7 +30,7 @@ export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps
         ref={ref}
         className="sheet"
         role="dialog"
-        aria-modal
+        aria-modal="true"
         aria-labelledby={id}
         noValidate
         onSubmit={submit}
