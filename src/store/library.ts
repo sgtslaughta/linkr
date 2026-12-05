@@ -1,0 +1,77 @@
+import { create } from 'zustand'
+import { applyPatches, enablePatches, produceWithPatches, type Patch } from 'immer'
+import { emptyCollection, type Collection, type Id } from '../model/types'
+
+enablePatches()
+
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'conflict' | 'error' | 'locked'
+
+interface Entry {
+  patches: Patch[]
+  inverse: Patch[]
+}
+
+const CAP = 200
+
+export interface LibraryState {
+  collection: Collection
+  readOnly: boolean
+  rev: number
+  selection: { groupId: Id | null; linkId: Id | null }
+  status: SaveStatus
+  statusMessage: string
+  canUndo: boolean
+  canRedo: boolean
+  load(c: Collection, readOnly?: boolean): void
+  edit(recipe: (draft: Collection) => void): void
+  undo(): void
+  redo(): void
+  select(sel: Partial<LibraryState['selection']>): void
+  setStatus(s: SaveStatus, message?: string): void
+}
+
+let past: Entry[] = []
+let future: Entry[] = []
+const flags = () => ({ canUndo: past.length > 0, canRedo: future.length > 0 })
+
+export const useLibrary = create<LibraryState>((set, get) => ({
+  collection: emptyCollection(),
+  readOnly: false,
+  rev: 0,
+  selection: { groupId: null, linkId: null },
+  status: 'idle',
+  statusMessage: '',
+  canUndo: false,
+  canRedo: false,
+  load(c, readOnly = false) {
+    past = []
+    future = []
+    set({ collection: c, readOnly, ...flags() })
+  },
+  edit(recipe) {
+    const { readOnly, collection, rev } = get()
+    if (readOnly) return
+    const [next, patches, inverse] = produceWithPatches(collection, recipe)
+    if (!patches.length) return
+    past.push({ patches, inverse })
+    if (past.length > CAP) past.shift()
+    future = []
+    set({ collection: next, rev: rev + 1, ...flags() })
+  },
+  undo() {
+    const e = past.pop()
+    if (!e) return
+    future.push(e)
+    const { collection, rev } = get()
+    set({ collection: applyPatches(collection, e.inverse), rev: rev + 1, ...flags() })
+  },
+  redo() {
+    const e = future.pop()
+    if (!e) return
+    past.push(e)
+    const { collection, rev } = get()
+    set({ collection: applyPatches(collection, e.patches), rev: rev + 1, ...flags() })
+  },
+  select: (sel) => set((s) => ({ selection: { ...s.selection, ...sel } })),
+  setStatus: (status, message = '') => set({ status, statusMessage: message }),
+}))
