@@ -1,0 +1,44 @@
+export interface Loaded {
+  text: string
+  version: string | null
+}
+
+export interface StorageAdapter {
+  label: string
+  canWrite: boolean
+  load(): Promise<Loaded>
+  save(text: string, baseVersion: string | null): Promise<{ version: string | null }>
+}
+
+export type StorageErrorCode =
+  | 'auth'
+  | 'not-found'
+  | 'network'
+  | 'conflict'
+  | 'readonly'
+  | 'unsupported'
+
+export class StorageError extends Error {
+  constructor(
+    public readonly code: StorageErrorCode,
+    message: string,
+  ) {
+    super(message)
+    this.name = 'StorageError'
+  }
+}
+
+interface Base {
+  id: string
+  name: string
+  encrypted?: boolean
+}
+
+export type SourceConfig =
+  | (Base & { kind: 'idb' })
+  | (Base & { kind: 'file' })
+  | (Base & { kind: 'url'; url: string })
+  | (Base & { kind: 'gist'; gistId: string })
+  | (Base & { kind: 'github-file'; owner: string; repo: string; path: string; branch: string })
+  | (Base & { kind: 'gitlab-snippet'; host: string; snippetId: string })
+  | (Base & { kind: 'gitlab-file'; host: string; projectId: string; path: string; branch: string })
