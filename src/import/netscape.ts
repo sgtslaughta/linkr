@@ -37,7 +37,17 @@ function walk(dl: Element, into: ImportGroup, skipped: ImportResult['skipped']):
       if (added) g.added = added
       if (updated) g.updated = updated
       const next = dt.nextElementSibling
-      const sub = dt.querySelector('dl') ?? (next?.tagName === 'DL' ? next : null)
+      let sub: Element | null = dt.querySelector('dl')
+      if (!sub && next?.tagName === 'DL') sub = next
+      if (!sub && next?.tagName === 'DD') {
+        sub = next.querySelector('dl')
+        const desc = Array.from(next.childNodes)
+          .filter((n) => n.nodeType === 3)
+          .map((n) => n.textContent)
+          .join('')
+          .trim()
+        if (desc) g.desc = desc
+      }
       if (sub) walk(sub, g, skipped)
       into.groups.push(g)
       continue

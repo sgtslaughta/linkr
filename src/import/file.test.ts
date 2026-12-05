@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseImportFile } from './file'
 import { parseNetscape } from './netscape'
-import { FIXTURE } from './netscape.test'
+import { FIXTURE } from './fixtures'
 import { encrypt } from '../crypto/crypto'
 
 const T = '2024-01-01T00:00:00.000Z'
@@ -23,7 +23,9 @@ describe('parseImportFile', () => {
   })
   it('counts unsafe links as skipped', () => {
     const r = parseImportFile('x.yml', 'groups:\n  - name: A\n    links:\n      - url: "javascript:1"\n        title: t\n')
-    expect(r).toMatchObject({ skipped: [{ reason: 'Unsafe URL' }] })
+    expect(r).toMatchObject({ skipped: [{ url: 'groups[0].links[0]', reason: 'Unsafe URL' }] })
+    const t = parseImportFile('x.yml', 'groups: []\ntrash:\n  - from: g\n    item: { url: "javascript:1", title: t }\n')
+    expect(t).toMatchObject({ skipped: [] })
   })
   it('rejects encrypted', async () => {
     expect(parseImportFile('x.yaml', await encrypt('groups: []', 'pw'))).toEqual({

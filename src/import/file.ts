@@ -28,8 +28,8 @@ export function parseImportFile(name: string, text: string): ImportResult | { er
     if (!r.ok) return { error: 'Not a valid Linkr file: ' + r.error }
     const res = fromCollection(r.collection)
     res.skipped = r.issues
-      .filter((i) => i.message === 'Unsafe URL removed')
-      .map(() => ({ url: '', reason: 'Unsafe URL' as const }))
+      .filter((i) => i.message === 'Unsafe URL removed' && !i.path.startsWith('trash'))
+      .map((i) => ({ url: i.path, reason: 'Unsafe URL' as const }))
     return res
   }
   return { error: 'Choose a bookmarks HTML file, or a Linkr .yaml or .json file.' }

@@ -1,23 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseNetscape } from './netscape'
-
-export const FIXTURE = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
-<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
-<TITLE>Bookmarks</TITLE><H1>Bookmarks</H1>
-<DL><p>
- <DT><H3 ADD_DATE="1700000000" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>
- <DL><p>
-  <DT><A HREF="https://doc.rust-lang.org/std/" ADD_DATE="1700000000" TAGS="dev, rust" SHORTCUTURL="rs">Rust &amp; std</A>
-  <DD>Standard library
-  <DT><H3>Empty</H3>
-  <DL><p></DL><p>
-  <DT><A HREF="javascript:alert(1)">bad</A>
-  <DT><A HREF="place:sort=8">recent</A>
-  <HR>
- </DL><p>
- <DT><A HREF="https://example.com">Loose</A>
-</DL><p>
-`
+import { FIXTURE } from './fixtures'
 
 describe('parseNetscape', () => {
   const r = parseNetscape(FIXTURE)
@@ -52,5 +35,21 @@ describe('parseNetscape', () => {
   })
   it('returns empty root without DL', () => {
     expect(parseNetscape('hello').root.groups).toEqual([])
+  })
+  it('keeps folders with DD descriptions', () => {
+    const x = parseNetscape('<DL><DT><H3>F</H3>\n<DD>about f\n<DL><p><DT><A HREF="https://a.com">A</A></DL><p></DL>')
+    expect(x.root.groups[0]).toMatchObject({ name: 'F', desc: 'about f' })
+    expect(x.root.groups[0].links.map((l) => l.url)).toEqual(['https://a.com'])
+  })
+  it('uses next-sibling DL', () => {
+    const x = parseNetscape('<DL><DT><H3>F</H3></DT><DL><DT><A HREF="https://a.com">A</A></DT></DL></DL>')
+    expect(x.root.groups[0].links).toHaveLength(1)
+  })
+  it('maps LAST_MODIFIED and mixes folders and links', () => {
+    const x = parseNetscape('<DL><DT><A HREF="https://a.com" LAST_MODIFIED="1700000000">A</A><DT><H3 LAST_MODIFIED="1700000000">F</H3><DL><DT><A HREF="https://b.com">B</A></DL><DT><A HREF="https://c.com">C</A></DL>')
+    expect(x.root.groups.map((g) => g.name)).toEqual(['Unsorted', 'F'])
+    expect(x.root.groups[0].links.map((l) => l.title)).toEqual(['A', 'C'])
+    expect(x.root.groups[0].links[0].updated).toBe('2023-11-14T22:13:20.000Z')
+    expect(x.root.groups[1].updated).toBe('2023-11-14T22:13:20.000Z')
   })
 })
