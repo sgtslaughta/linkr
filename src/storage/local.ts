@@ -1,4 +1,4 @@
-import { get, set } from 'idb-keyval'
+import { get, update } from 'idb-keyval'
 import { StorageError, type StorageAdapter } from './types'
 
 export function idbAdapter(sourceId: string): StorageAdapter {
@@ -12,12 +12,14 @@ export function idbAdapter(sourceId: string): StorageAdapter {
       return { text: rec.text, version: rec.version }
     },
     async save(text, baseVersion) {
-      const rec = await get<{ text: string; version: string }>(key)
-      if ((rec?.version ?? null) !== baseVersion) {
-        throw new StorageError('conflict', 'Stored copy changed')
-      }
-      const version = String(Number(rec?.version ?? 0) + 1)
-      await set(key, { text, version })
+      let version = ''
+      await update<{ text: string; version: string } | undefined>(key, (rec) => {
+        if ((rec?.version ?? null) !== baseVersion) {
+          throw new StorageError('conflict', 'Stored copy changed')
+        }
+        version = String(Number(rec?.version ?? 0) + 1)
+        return { text, version }
+      })
       return { version }
     },
   }

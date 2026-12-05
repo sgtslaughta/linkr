@@ -17,6 +17,13 @@ describe('idbAdapter', () => {
     await a.save('a', null)
     await expect(a.save('b', null)).rejects.toMatchObject({ code: 'conflict' })
   })
+  it('conflicts on stale non-null base', async () => {
+    const a = idbAdapter('stale')
+    await a.save('a', null)
+    await a.save('b', '1')
+    await expect(a.save('c', '1')).rejects.toMatchObject({ code: 'conflict' })
+    expect((await a.load()).text).toBe('b')
+  })
   it('load missing throws not-found', async () => {
     await expect(idbAdapter('none').load()).rejects.toMatchObject({ code: 'not-found' })
   })
