@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.superpowers/
+.remember/
+.impeccable/shots/
+.impeccable/hook.cache.json
+*.local
+.env

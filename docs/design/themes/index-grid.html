@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Linkr · Index Grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Black&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0E0E0E;--cell:#1A1F29;--seam:#262A31;--t:#F2F2F2;--t2:#9AA0A8;--o:#FF4F1F;--blue:#00A3E0;--yel:#FFC72C;--red:#E4002B;--grn:#00B140}
+*{box-sizing:border-box}html,body{width:1440px;height:900px;overflow:hidden;margin:0}
+body{background:var(--g);color:var(--t);font:14px/1.4 Archivo,system-ui,sans-serif;display:grid;grid-template-columns:240px 1fr 360px;font-variant-numeric:tabular-nums}
+::selection{background:var(--o);color:#000}
+.mono{font-family:"JetBrains Mono",monospace}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav{border-right:1px solid var(--seam);padding:20px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font:20px "Archivo Black";letter-spacing:-.02em;padding:0 8px 18px;display:flex;align-items:center;gap:8px}
+.brand i{width:20px;height:20px;background:var(--o);display:block}
+nav h3{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--t2);margin:16px 8px 6px}
+nav a{display:flex;align-items:center;gap:9px;padding:6px 8px;color:var(--t);text-decoration:none;font-size:14px}
+nav a b{margin-left:auto;font:500 12px "JetBrains Mono";color:var(--t2)}
+nav a.on{background:var(--o);color:#000;font-weight:700}nav a.on b{color:#000}
+nav a.sub{padding-left:31px;color:#C9CDD3}
+.sq{width:10px;height:10px;flex:none}
+main{display:flex;flex-direction:column;min-width:0;background-image:radial-gradient(circle,#2C3442 1.2px,transparent 1.4px);background-size:24px 24px;background-position:-12px -12px}
+.top{height:72px;display:flex;align-items:center;gap:12px;padding:0 24px;background:var(--g);border-bottom:1px solid var(--seam)}
+.search{flex:1;white-space:nowrap;min-width:0;height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid #3A3F47;color:var(--t2);background:#121417}
+.search kbd{margin-left:auto;font:500 11px "JetBrains Mono";border:1px solid #3A3F47;padding:1px 6px;color:var(--t)}
+.ctl{height:40px;display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid #3A3F47;font-size:13px;font-weight:600;color:var(--t);background:#121417}
+.slider{width:110px;height:2px;background:#3A3F47;position:relative}.slider::after{content:"";position:absolute;left:62%;top:-6px;width:4px;height:14px;background:var(--t)}
+.status{font-size:12px;color:var(--t2);display:flex;gap:6px;align-items:center}.status i{width:8px;height:8px;background:var(--grn)}
+.head{height:240px;display:grid;grid-template-columns:1fr auto;align-items:end;padding:0 24px 24px;border-bottom:1px solid var(--seam)}
+.path{font:500 12px "JetBrains Mono";color:var(--t2);letter-spacing:.06em}
+.head h1{font:72px/0.9 "Archivo Black";letter-spacing:-.04em;margin:10px 0 14px}
+.subs{display:flex;gap:6px}.subs span{border:1px solid #3A3F47;padding:5px 10px;font-size:13px;background:var(--g)}.subs em{font-style:normal;color:var(--t2);margin-left:6px}
+.count{text-align:right}
+.count .n{font:216px/.78 "Archivo Black";letter-spacing:-.06em;color:var(--t)}
+.count .l{font:500 12px "JetBrains Mono";color:var(--t2);letter-spacing:.06em;margin-top:10px}
+.acts{display:flex;gap:8px;padding:12px 24px;background:var(--g);border-bottom:1px solid var(--seam)}
+.btn{height:36px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;font:600 13px Archivo;border:1px solid #3A3F47;color:var(--t);background:#121417}
+.btn.pri{background:var(--t);color:#000;border-color:var(--t)}
+.acts .sp{margin-left:auto;font-size:12px;color:var(--t2);align-self:center}
+.rows{flex:1}
+.row{height:48px;display:grid;grid-template-columns:120px 24px 1fr 96px 210px 96px;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid var(--seam);background:rgba(14,14,14,.86)}
+.row .cn{font:700 16px "JetBrains Mono";letter-spacing:.02em}
+.fav{width:24px;height:24px;display:grid;place-items:center;font:700 10px Archivo;color:#fff}
+.row .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .tt b{font-weight:600}.row .tt span{color:var(--t2);font-size:12px;margin-left:8px}
+.row .ty{font-size:12px;color:var(--t2)}
+.tags{display:flex;gap:10px;font-size:12px;color:#C9CDD3}.tags span{display:flex;align-items:center;gap:5px}.tags i{width:14px;height:8px;display:block}
+.row .dt{font:500 12px "JetBrains Mono";color:var(--t2);text-align:right}
+.row.sel{background:var(--o);color:#000}.row.sel .tt span,.row.sel .ty,.row.sel .dt,.row.sel .tags{color:#1A0A04}
+aside{border-left:1px solid var(--seam);padding:24px;display:flex;flex-direction:column;gap:18px}
+aside .cn{font:700 44px/1 "JetBrains Mono";letter-spacing:-.02em;color:var(--o)}
+aside h2{font:24px/1.1 "Archivo Black";letter-spacing:-.02em;margin:0}
+aside .url{color:var(--blue);font-size:13px;margin-top:6px}
+dl{display:grid;grid-template-columns:92px 1fr;gap:10px;margin:0;font-size:13px;border-top:1px solid var(--seam);padding-top:18px}
+dt{color:var(--t2)}dd{margin:0}
+code{font:12px "JetBrains Mono";background:#1E2228;padding:1px 5px}
+.del{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--seam);padding-top:18px;font-size:12px;color:var(--t2)}
+.del .btn{border-color:#5A2A2A;color:#FF8A80;background:transparent}
+</style></head><body>
+<nav>
+ <div class="brand"><i></i>Linkr</div>
+ <a><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Pinned<b>6</b></a>
+ <a class="on"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>Dev<b>13</b></a>
+ <a class="sub"><span class="sq" style="background:var(--red)"></span>Rust<b>4</b></a>
+ <a class="sub"><span class="sq" style="background:var(--blue)"></span>Frontend<b>6</b></a>
+ <a class="sub"><span class="sq" style="background:var(--grn)"></span>Infra<b>3</b></a>
+ <a><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Games<b>31</b></a>
+ <a><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Reading<b>48</b></a>
+ <a><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>Work<b>27</b></a>
+ <h3>Smart collections</h3>
+ <a><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Unread docs<b>18</b></a>
+ <a><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Work tools<b>27</b></a>
+ <h3>Tags</h3>
+ <a><span class="sq" style="background:var(--red)"></span>dev/rust<b>31</b></a>
+ <a><span class="sq" style="background:var(--blue)"></span>dev/frontend<b>46</b></a>
+ <a><span class="sq" style="background:var(--yel)"></span>reference<b>52</b></a>
+ <a><span class="sq" style="background:var(--grn)"></span>work<b>40</b></a>
+</nav>
+<main>
+ <div class="top">
+  <div class="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search links, tags, shortnames…<kbd>⌘K</kbd></div>
+  <div class="ctl">Density<div class="slider"></div></div>
+  <div class="ctl">Index<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="ctl">Catalog no.<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="status"><i></i>Saved · Gist</div>
+ </div>
+ <div class="head">
+  <div><div class="path">LIBRARY / DEV</div><h1>Dev</h1>
+   <div class="subs"><span>Rust<em>4</em></span><span>Frontend<em>6</em></span><span>Infra<em>3</em></span></div></div>
+  <div class="count"><div class="n">13</div><div class="l">LINKS · 10 HERE · 3 BELOW</div></div>
+ </div>
+ <div class="acts"><button class="btn pri"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M18 14v5H5V6h5"/></svg>Open all 13 in tabs</button><button class="btn">Add link</button><button class="btn">Auto-group</button><span class="sp">Sorted by catalog number</span></div>
+ <div class="rows">
+  <div class="row"><span class="cn">LR-GH</span><span class="fav" style="background:#24292F">GH</span><span class="tt"><b>GitHub</b><span>github.com</span></span><span class="ty">repo</span><span class="tags"><span><i style="background:var(--red)"></i>dev/rust</span></span><span class="dt">01-04</span></div>
+  <div class="row sel"><span class="cn">LR-RS</span><span class="fav" style="background:#2A0E06">RS</span><span class="tt"><b>Rust std docs</b><span>doc.rust-lang.org</span></span><span class="ty">docs</span><span class="tags"><span><i style="background:#000"></i>dev/rust</span><span><i style="background:#000"></i>reference</span></span><span class="dt">03-02</span></div>
+  <div class="row"><span class="cn">LR-CRATES</span><span class="fav" style="background:#3B6E2E">CR</span><span class="tt"><b>crates.io</b><span>crates.io</span></span><span class="ty">registry</span><span class="tags"><span><i style="background:var(--red)"></i>dev/rust</span></span><span class="dt">03-02</span></div>
+  <div class="row"><span class="cn">LR-MDN</span><span class="fav" style="background:#333">M</span><span class="tt"><b>MDN Web Docs</b><span>developer.mozilla.org</span></span><span class="ty">docs</span><span class="tags"><span><i style="background:var(--blue)"></i>dev/frontend</span><span><i style="background:var(--yel)"></i>reference</span></span><span class="dt">04-11</span></div>
+  <div class="row"><span class="cn">LR-VITE</span><span class="fav" style="background:#646CFF">V</span><span class="tt"><b>Vite</b><span>vitejs.dev</span></span><span class="ty">tool</span><span class="tags"><span><i style="background:var(--blue)"></i>dev/frontend</span></span><span class="dt">04-09</span></div>
+  <div class="row"><span class="cn">LR-TW</span><span class="fav" style="background:#0EA5E9">TW</span><span class="tt"><b>Tailwind CSS</b><span>tailwindcss.com</span></span><span class="ty">docs</span><span class="tags"><span><i style="background:var(--blue)"></i>dev/frontend</span></span><span class="dt">05-20</span></div>
+  <div class="row"><span class="cn">LR-CIU</span><span class="fav" style="background:#B23A2E">CI</span><span class="tt"><b>Can I use</b><span>caniuse.com</span></span><span class="ty">reference</span><span class="tags"><span><i style="background:var(--yel)"></i>reference</span></span><span class="dt">06-01</span></div>
+  <div class="row"><span class="cn">LR-RX</span><span class="fav" style="background:#2D6A8E">RX</span><span class="tt"><b>Regex101</b><span>regex101.com</span></span><span class="ty">tool</span><span class="tags"><span><i style="background:var(--grn)"></i>work</span></span><span class="dt">07-14</span></div>
+  <div class="row"><span class="cn">LR-DRAW</span><span class="fav" style="background:#6965DB">EX</span><span class="tt"><b>Excalidraw</b><span>excalidraw.com</span></span><span class="ty">tool</span><span class="tags"><span><i style="background:var(--grn)"></i>work</span></span><span class="dt">09-30</span></div>
+ </div>
+</main>
+<aside>
+ <div><div class="cn">LR-RS</div></div>
+ <div><h2>Rust std docs</h2><div class="url">doc.rust-lang.org/std</div></div>
+ <div style="display:flex;gap:8px"><button class="btn pri">Open</button><button class="btn">Edit</button><button class="btn">Move to…</button></div>
+ <dl>
+  <dt>Shortname</dt><dd><code>rs</code> · type <code>lr rs</code> in the address bar</dd>
+  <dt>Type</dt><dd>docs</dd>
+  <dt>Tags</dt><dd>dev/rust · reference</dd>
+  <dt>Description</dt><dd>Standard library API reference</dd>
+  <dt>Notes</dt><dd>Use <code>?search=</code> to jump straight to a type.</dd>
+  <dt>Added</dt><dd class="mono">2026-03-02</dd>
+  <dt>Updated</dt><dd class="mono">2026-11-18</dd>
+ </dl>
+ <div style="font-size:12px;color:var(--t2)">Next <code>j</code> LR-CRATES · Previous <code>k</code> LR-GH</div>
+ <div class="del"><span>Moves to Trash for 30 days</span><button class="btn">Delete</button></div>
+</aside>
+</body></html>

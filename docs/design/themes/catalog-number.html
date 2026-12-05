@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Linkr · Dev</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{width:1440px;height:900px;overflow:hidden;margin:0}
+*{box-sizing:border-box}
+body{font:500 13px/1.4 Manrope,sans-serif;color:#F2F2F2;background:#0E0E0E;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:248px 872px 320px;grid-template-rows:56px 1fr}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:1px solid #F2F2F2;height:32px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border-radius:2px}
+button.pri{background:#F2F2F2;color:#0E0E0E;font-weight:700}
+.cap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.top{grid-column:1/4;display:flex;align-items:center;gap:16px;padding:0 24px;border-bottom:1px solid rgba(242,242,242,.2)}
+.brand{width:200px;font-weight:700;font-size:15px;letter-spacing:.02em}
+.search{width:420px;height:34px;border:1px solid rgba(242,242,242,.45);border-radius:2px;display:flex;align-items:center;gap:10px;padding:0 12px}
+.search input{border:0;outline:0;flex:1;background:none}
+.search input::placeholder{color:rgba(242,242,242,.6)}
+.search kbd{font:500 11px 'JetBrains Mono';border:1px solid rgba(242,242,242,.45);padding:0 5px}
+.ctl{margin-left:auto;display:flex;gap:10px;align-items:center}
+.sync{display:flex;align-items:center;gap:8px;font-size:12px;margin-right:8px}
+.sync i{width:8px;height:8px;background:#00B140}
+nav{border-right:1px solid rgba(242,242,242,.2);padding:20px 0}
+nav a{display:flex;align-items:center;gap:10px;height:30px;padding:0 24px;opacity:.7}
+nav a span{margin-left:auto;font:400 11px 'JetBrains Mono'}
+nav a.open{opacity:1;font-weight:700;background:rgba(242,242,242,.09)}
+nav a.d1{padding-left:50px;opacity:.85}
+nav .cap{display:block;margin:28px 24px 8px;opacity:.6}
+nav .tg i{width:12px;height:6px}
+main{padding:0 32px;position:relative}
+.mh{display:flex;align-items:center;gap:16px;height:84px;border-bottom:1px solid rgba(242,242,242,.2)}
+.mh h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.mh .n{font:400 13px 'JetBrains Mono';opacity:.7}
+.mh .sp{margin-left:auto;display:flex;gap:10px}
+.sub{display:flex;align-items:center;gap:10px;height:44px;font-size:12px}
+.sub .sp{margin-left:auto}
+.tabs{display:flex;gap:0}
+.tabs button{border-radius:0;border-color:rgba(242,242,242,.35);height:28px;font-size:12px}
+.tabs .on{background:#F2F2F2;color:#0E0E0E;border-color:#F2F2F2}
+.row{display:grid;grid-template-columns:132px 1fr 190px 190px;align-items:center;height:48px;border-top:1px solid rgba(242,242,242,.14);opacity:.7;padding-right:8px}
+.row.sel{opacity:1;background:rgba(242,242,242,.08);border-top-color:#F2F2F2;border-bottom:1px solid #F2F2F2}
+.row.sel+.row{border-top-color:transparent}
+.no{font:700 18px 'JetBrains Mono';letter-spacing:.02em}
+.t{display:flex;align-items:center;gap:12px;font-weight:600}
+.t small{font-weight:400;opacity:.75;font-size:12px}
+.fav{width:22px;height:22px;display:grid;place-items:center;font:700 10px Manrope;color:#0E0E0E;background:#F2F2F2;flex:none;border-radius:2px}
+.ty{font:400 12px 'JetBrains Mono';opacity:.8}
+.tag{display:flex;align-items:center;gap:7px;font-size:12px;white-space:nowrap}
+.tag i{width:20px;height:8px;flex:none}
+.tags{display:flex;flex-direction:column;gap:3px}
+.r{background:#E4002B}.b{background:#00A3E0}.y{background:#FFC72C}.g{background:#00B140}
+.ft{position:absolute;bottom:20px;left:32px;right:32px;font-size:12px;opacity:.6;display:flex;justify-content:space-between}
+aside{border-left:1px solid rgba(242,242,242,.2);overflow:hidden}
+.plot{padding:20px 24px 16px;border-bottom:1px solid rgba(242,242,242,.2)}
+.plot svg{display:block;width:272px;height:64px;margin-top:10px}
+.plot p{margin:6px 0 0;font-size:11px;opacity:.65}
+.db{padding:20px 24px}
+.cat{font:700 34px/1 'JetBrains Mono'}
+.db h2{margin:10px 0 2px;font-size:20px;font-weight:700}
+.db .u{opacity:.75;font-size:12px}
+.acts{display:flex;gap:8px;margin:18px 0 6px}
+dl{margin:12px 0 0;display:grid;grid-template-columns:84px 1fr;row-gap:12px;font-size:13px}
+dt{opacity:.6;font-size:12px;padding-top:1px}dd{margin:0}
+dd code{font:500 12px 'JetBrains Mono';background:rgba(242,242,242,.14);padding:1px 5px}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="s" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></symbol>
+<symbol id="f" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14V12.5H2z"/></symbol>
+<symbol id="x" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7 9M12 10v3.5H2.5V4H6"/></symbol>
+<symbol id="o" viewBox="0 0 16 16"><path d="M3 4h10M3 8h7M3 12h4"/></symbol>
+<symbol id="l" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></symbol>
+<symbol id="g" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5"/><rect x="9" y="2.5" width="4.5" height="4.5"/><rect x="2.5" y="9" width="4.5" height="4.5"/><rect x="9" y="9" width="4.5" height="4.5"/></symbol>
+<symbol id="p" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></symbol>
+<symbol id="e" viewBox="0 0 16 16"><path d="M2.5 13.5l.5-3L11 2.5l2.5 2.5-8 8z"/></symbol>
+<symbol id="k" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8"/><path d="M10.5 5.5v-3h-8v8h3"/></symbol>
+</defs></svg>
+
+<header class="top"><div class="brand">Linkr</div>
+<label class="search"><svg class="i"><use href="#s"/></svg><input placeholder="Search links, tags, shortnames…"><kbd>⌘K</kbd></label>
+<div class="ctl"><span class="sync"><i></i>Saved · Gist</span><button><svg class="i"><use href="#o"/></svg>Sort: Catalog no.</button>
+<div class="tabs"><button class="on"><svg class="i"><use href="#l"/></svg>Index</button><button><svg class="i"><use href="#g"/></svg>Tiles</button></div></div></header>
+
+<nav>
+<a><svg class="i"><use href="#f"/></svg>Pinned<span>6</span></a>
+<a class="open"><svg class="i"><use href="#f"/></svg>Dev<span>10</span></a>
+<a class="d1"><svg class="i"><use href="#f"/></svg>Rust<span>14</span></a>
+<a class="d1"><svg class="i"><use href="#f"/></svg>Frontend<span>22</span></a>
+<a class="d1"><svg class="i"><use href="#f"/></svg>Infra<span>9</span></a>
+<a><svg class="i"><use href="#f"/></svg>Games<span>31</span></a>
+<a><svg class="i"><use href="#f"/></svg>Reading<span>48</span></a>
+<a><svg class="i"><use href="#f"/></svg>Work<span>17</span></a>
+<span class="cap">Smart collections</span>
+<a><svg class="i"><use href="#s"/></svg>Unread docs<span>12</span></a>
+<a><svg class="i"><use href="#s"/></svg>Work tools<span>8</span></a>
+<span class="cap">Tags</span>
+<a class="tg"><i class="r"></i>dev/rust<span>14</span></a>
+<a class="tg"><i class="b"></i>dev/frontend<span>22</span></a>
+<a class="tg"><i class="y"></i>work<span>17</span></a>
+<a class="tg"><i class="g"></i>reference<span>26</span></a>
+</nav>
+
+<main>
+<div class="mh"><h1>Dev</h1><span class="n">10 links</span><div class="sp"><button class="pri"><svg class="i"><use href="#x"/></svg>Open all in tabs</button><button><svg class="i"><use href="#p"/></svg>Add link</button></div></div>
+<div class="sub"><span class="cap" style="opacity:.6">Catalog no.</span><span style="margin-left:98px;opacity:.6" class="cap">Title</span><span class="sp" style="opacity:.7">Includes Rust, Frontend, Infra: off</span></div>
+<div class="row"><span class="no">LR-GH</span><span class="t"><span class="fav">GH</span>GitHub <small>github.com</small></span><span class="ty">repo</span><span class="tags"><span class="tag"><i class="r"></i>dev/rust</span></span></div>
+<div class="row sel"><span class="no">LR-RS</span><span class="t"><span class="fav">Rs</span>Rust std docs <small>doc.rust-lang.org</small></span><span class="ty">docs</span><span class="tags"><span class="tag"><i class="r"></i>dev/rust</span><span class="tag"><i class="g"></i>reference</span></span></div>
+<div class="row"><span class="no">LR-CRATES</span><span class="t"><span class="fav">Cr</span>crates.io <small>crates.io</small></span><span class="ty">registry</span><span class="tags"><span class="tag"><i class="r"></i>dev/rust</span></span></div>
+<div class="row"><span class="no">LR-MDN</span><span class="t"><span class="fav">M</span>MDN Web Docs <small>developer.mozilla.org</small></span><span class="ty">docs</span><span class="tags"><span class="tag"><i class="b"></i>dev/frontend</span><span class="tag"><i class="g"></i>reference</span></span></div>
+<div class="row"><span class="no">LR-VITE</span><span class="t"><span class="fav">Vi</span>Vite <small>vitejs.dev</small></span><span class="ty">tool</span><span class="tags"><span class="tag"><i class="b"></i>dev/frontend</span></span></div>
+<div class="row"><span class="no">LR-TW</span><span class="t"><span class="fav">Tw</span>Tailwind CSS <small>tailwindcss.com</small></span><span class="ty">docs</span><span class="tags"><span class="tag"><i class="b"></i>dev/frontend</span></span></div>
+<div class="row"><span class="no">LR-CIU</span><span class="t"><span class="fav">Ci</span>Can I use <small>caniuse.com</small></span><span class="ty">reference</span><span class="tags"><span class="tag"><i class="g"></i>reference</span></span></div>
+<div class="row"><span class="no">LR-RX</span><span class="t"><span class="fav">Rx</span>Regex101 <small>regex101.com</small></span><span class="ty">tool</span><span class="tags"><span class="tag"><i class="y"></i>work</span></span></div>
+<div class="row"><span class="no">LR-DRAW</span><span class="t"><span class="fav">Ex</span>Excalidraw <small>excalidraw.com</small></span><span class="ty">tool</span><span class="tags"><span class="tag"><i class="y"></i>work</span></span></div>
+<div class="row"><span class="no">LR-HN</span><span class="t"><span class="fav">Y</span>Hacker News <small>news.ycombinator.com</small></span><span class="ty">forum</span><span class="tags"><span class="tag"><i class="g"></i>reference</span></span></div>
+<div class="ft"><span>10 of 10 links</span><span>Last synced 2026-12-05 09:14</span></div>
+</main>
+
+<aside>
+<div class="plot"><span class="cap" style="opacity:.7">Links added · Dev</span>
+<svg viewBox="0 0 272 64" fill="none" stroke="#F2F2F2" stroke-width="1"><path d="M0 4h40M60 4h18M0 10h70M0 16h52M90 16h30M0 22h96M0 28h60M80 28h70M0 34h120M0 40h88M110 40h80M0 46h140M0 52h104M130 52h120M0 58h172M0 63.5h272" opacity=".85"/></svg>
+<p>2025-01 to 2026-12 · 10 links</p></div>
+<div class="db"><div class="cat">LR-RS</div><h2>Rust std docs</h2><div class="u">https://doc.rust-lang.org/std/</div>
+<div class="acts"><button class="pri"><svg class="i"><use href="#x"/></svg>Open</button><button><svg class="i"><use href="#e"/></svg>Edit</button><button aria-label="Copy URL"><svg class="i"><use href="#k"/></svg></button></div>
+<dl>
+<dt>Short</dt><dd><code>rs</code></dd>
+<dt>Type</dt><dd>docs</dd>
+<dt>Tags</dt><dd class="tags"><span class="tag"><i class="r"></i>dev/rust</span><span class="tag"><i class="g"></i>reference</span></dd>
+<dt>Description</dt><dd>Standard library API reference</dd>
+<dt>Notes</dt><dd>Use <code>?search=</code> to jump straight to a type.</dd>
+<dt>Added</dt><dd>2026-03-02</dd>
+<dt>Updated</dt><dd>2026-11-18</dd>
+</dl></div>
+</aside>
+</body></html>

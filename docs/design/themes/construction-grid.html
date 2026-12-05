@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Linkr · Dev</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{width:1440px;height:900px;overflow:hidden;margin:0}
+*{box-sizing:border-box}
+body{font:500 13px/1.3 'Rethink Sans',sans-serif;color:#111;background:#fff;display:grid;grid-template-columns:240px 792px 408px;grid-template-rows:48px 1fr}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square;stroke-linejoin:miter;flex:none}
+button,input{font:inherit;color:inherit;border-radius:0}
+button{background:#fff;border:1px solid #111;height:32px;padding:0 12px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+button.go{background:#1F3FFF;color:#fff}
+/* top bar */
+.top{grid-column:1/4;display:flex;align-items:center;border-bottom:1px solid #111}
+.brand{width:240px;height:48px;padding:0 24px;display:flex;align-items:center;font-weight:800;font-size:20px;border-right:1px solid #111}
+.search{margin-left:24px;width:384px;height:32px;border:1px solid #111;display:flex;align-items:center;gap:8px;padding:0 8px}
+.search input{border:0;outline:0;flex:1;background:none}
+.search kbd{font:600 11px 'Rethink Sans';border:1px solid #111;padding:1px 5px}
+.ctl{display:flex;gap:8px;margin-left:auto;margin-right:24px;align-items:center}
+.seg{display:flex}.seg button+button{border-left:0}.seg .on{background:#111;color:#fff}
+.chip{height:24px;border:1px solid #111;padding:0 8px;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12px}
+.chip b{width:8px;height:8px;background:#1F3FFF}
+/* nav */
+nav{border-right:1px solid #111;padding:24px 0;overflow:hidden}
+nav h4{margin:24px 24px 0;font-size:13px;font-weight:800;height:24px;display:flex;align-items:center;border-top:1px solid #111;padding-top:0}
+nav a{display:flex;align-items:center;gap:8px;height:24px;padding:0 24px;position:relative}
+nav a span{margin-left:auto;font-size:12px}
+nav a.open{font-weight:800;color:#1F3FFF}
+nav a.open::before{content:"";position:absolute;left:8px;top:8px;width:8px;height:8px;background:#FF2A1F}
+nav a.d1{padding-left:48px}
+nav .tag{font-weight:500}
+/* main */
+main{background-color:#fff;background-image:linear-gradient(#D6DCFF 1px,transparent 1px),linear-gradient(90deg,#D6DCFF 1px,transparent 1px);background-size:24px 24px;position:relative;border-right:1px solid #111}
+.head{height:168px;background:#1F3FFF;color:#fff;display:flex;align-items:center;padding:0 24px;gap:48px}
+.head h1{margin:0;font:800 104px/120px 'Rethink Sans';letter-spacing:-3px}
+.n{display:grid;grid-template:repeat(5,24px)/repeat(3,24px)}
+.n i{background:#fff}.n b{display:block}
+.nn{display:flex;gap:24px}
+.head p{margin:0;font-weight:600;font-size:13px;align-self:flex-end;margin-bottom:24px;line-height:1.3}
+.bar{height:48px;display:flex;align-items:center;gap:8px;padding:0 24px}
+.bar .sp{margin-left:auto;font-size:12px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(4,168px);grid-template-rows:repeat(3,96px) 24px 96px;gap:24px;padding:24px}
+.t{background:#fff;border:1px solid #111;padding:8px;display:flex;flex-direction:column;gap:2px}
+.t .r{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.t .r em{font-style:normal;font-size:11px;font-weight:500}
+.t .r u{margin-left:auto;text-decoration:none}
+.t strong{font-weight:700;font-size:14px;line-height:16px;white-space:nowrap}
+.t small{font-size:11px;font-weight:500;color:#444}
+.t.sel{background:#1F3FFF;color:#fff}.t.sel small{color:#fff}
+.t.sel .fav{background:#fff;color:#1F3FFF}.t.sel .pill{border-color:#fff}
+.fav{width:24px;height:24px;display:grid;place-items:center;background:#111;color:#fff;font:700 11px 'Rethink Sans'}
+.pill{border:1px solid #111;padding:0 6px;font:600 11px/16px 'Rethink Sans'}
+.sub{grid-column:1/-1;margin:0;font-size:13px;font-weight:800;display:flex;align-items:center;background:#fff;width:max-content;padding:0 8px;border:1px solid #111}
+.t.g{flex-direction:row;align-items:flex-start;justify-content:space-between}
+.t.g strong{font-size:16px}
+.t.g .c{font:800 40px/40px 'Rethink Sans';align-self:flex-end}
+.foot{position:absolute;bottom:0;left:0;right:0;height:24px;background:#fff;border-top:1px solid #111;display:flex;align-items:center;padding:0 24px;font-size:12px;gap:16px}
+/* detail */
+aside{padding:24px;overflow:hidden}
+aside .fav{width:48px;height:48px;font-size:18px;background:#1F3FFF}
+.dh{display:flex;gap:16px;align-items:center}
+.dh h2{margin:0;font:800 28px/32px 'Rethink Sans'}
+.dh a{font-size:12px}
+.acts{display:flex;gap:8px;margin:24px 0}
+dl{margin:0;display:grid;grid-template-columns:96px 1fr;border-top:1px solid #111}
+dt,dd{margin:0;min-height:48px;padding:14px 0;border-bottom:1px solid #111}
+dt{font-weight:800;font-size:12px}
+dd .chip{margin-right:6px}
+dd.note{font-weight:400}
+.sync{margin-top:24px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600}
+.sync i{width:8px;height:8px;background:#1F3FFF}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="s" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></symbol>
+<symbol id="f" viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14V12.5H2z"/></symbol>
+<symbol id="c" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+<symbol id="x" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5 7 9M12 10v3.5H2.5V4H6"/></symbol>
+<symbol id="o" viewBox="0 0 16 16"><path d="M3 4h10M3 8h7M3 12h4"/></symbol>
+<symbol id="l" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></symbol>
+<symbol id="g" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5"/><rect x="9" y="2.5" width="4.5" height="4.5"/><rect x="2.5" y="9" width="4.5" height="4.5"/><rect x="9" y="9" width="4.5" height="4.5"/></symbol>
+<symbol id="p" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></symbol>
+<symbol id="e" viewBox="0 0 16 16"><path d="M2.5 13.5l.5-3L11 2.5l2.5 2.5-8 8z"/></symbol>
+<symbol id="k" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8"/><path d="M10.5 5.5v-3h-8v8h3"/></symbol>
+</defs></svg>
+
+<header class="top"><div class="brand">Linkr</div>
+<label class="search"><svg class="i"><use href="#s"/></svg><input placeholder="Search links, tags, shortnames"><kbd>⌘K</kbd></label>
+<div class="ctl"><span class="chip"><b></b>Saved · Gist</span>
+<button><svg class="i"><use href="#o"/></svg>Sort: Manual</button>
+<div class="seg"><button aria-label="List"><svg class="i"><use href="#l"/></svg></button><button class="on" aria-label="Grid"><svg class="i"><use href="#g"/></svg></button></div></div></header>
+
+<nav>
+<a><svg class="i"><use href="#f"/></svg>Pinned<span>6</span></a>
+<a class="open"><svg class="i"><use href="#f"/></svg>Dev<span>13</span></a>
+<a class="d1"><svg class="i"><use href="#c"/></svg>Rust<span>5</span></a>
+<a class="d1"><svg class="i"><use href="#c"/></svg>Frontend<span>6</span></a>
+<a class="d1"><svg class="i"><use href="#c"/></svg>Infra<span>2</span></a>
+<a><svg class="i"><use href="#f"/></svg>Games<span>31</span></a>
+<a><svg class="i"><use href="#f"/></svg>Reading<span>48</span></a>
+<a><svg class="i"><use href="#f"/></svg>Work<span>17</span></a>
+<h4>Smart collections</h4>
+<a><svg class="i"><use href="#s"/></svg>Unread docs<span>12</span></a>
+<a><svg class="i"><use href="#s"/></svg>Work tools<span>8</span></a>
+<h4>Tags</h4>
+<a class="tag">dev/rust<span>14</span></a><a class="tag">dev/frontend<span>22</span></a><a class="tag">work<span>17</span></a><a class="tag">reference<span>26</span></a>
+</nav>
+
+<main>
+<div class="head"><h1>Dev</h1>
+<div class="nn"><div class="n"><b></b><i></i><b></b><i></i><i></i><b></b><b></b><i></i><b></b><b></b><i></i><b></b><i></i><i></i><i></i></div>
+<div class="n"><i></i><i></i><i></i><b></b><b></b><i></i><i></i><i></i><i></i><b></b><b></b><i></i><i></i><i></i><i></i></div></div>
+<p>links in this group<br>3 subgroups</p></div>
+<div class="bar"><button class="go"><svg class="i"><use href="#x"/></svg>Open all 13 in tabs</button><button><svg class="i"><use href="#p"/></svg>Add link</button><span class="sp">Manual order</span></div>
+<div class="tiles">
+<div class="t"><div class="r"><span class="fav">GH</span><em>repo</em><u class="pill">gh</u></div><strong>GitHub</strong><small>github.com</small></div>
+<div class="t sel"><div class="r"><span class="fav">Rs</span><em>docs</em><u class="pill">rs</u></div><strong>Rust std docs</strong><small>doc.rust-lang.org</small></div>
+<div class="t"><div class="r"><span class="fav">Cr</span><em>registry</em><u class="pill">crates</u></div><strong>crates.io</strong><small>crates.io</small></div>
+<div class="t"><div class="r"><span class="fav">M</span><em>docs</em><u class="pill">mdn</u></div><strong>MDN Web Docs</strong><small>developer.mozilla.org</small></div>
+<div class="t"><div class="r"><span class="fav">Vi</span><em>tool</em><u class="pill">vite</u></div><strong>Vite</strong><small>vitejs.dev</small></div>
+<div class="t"><div class="r"><span class="fav">Tw</span><em>docs</em><u class="pill">tw</u></div><strong>Tailwind CSS</strong><small>tailwindcss.com</small></div>
+<div class="t"><div class="r"><span class="fav">Ci</span><em>reference</em><u class="pill">ciu</u></div><strong>Can I use</strong><small>caniuse.com</small></div>
+<div class="t"><div class="r"><span class="fav">Rx</span><em>tool</em><u class="pill">rx</u></div><strong>Regex101</strong><small>regex101.com</small></div>
+<div class="t"><div class="r"><span class="fav">Ex</span><em>tool</em><u class="pill">draw</u></div><strong>Excalidraw</strong><small>excalidraw.com</small></div>
+<div class="t"><div class="r"><span class="fav">Y</span><em>forum</em><u class="pill">hn</u></div><strong>Hacker News</strong><small>news.ycombinator.com</small></div>
+<h3 class="sub">Subgroups</h3>
+<div class="t g"><strong>Rust</strong><span class="c">5</span></div>
+<div class="t g"><strong>Frontend</strong><span class="c">6</span></div>
+<div class="t g"><strong>Infra</strong><span class="c">2</span></div>
+</div>
+<div class="foot"><span>10 links shown</span><span>Last synced 2026-12-05 09:14</span></div>
+</main>
+
+<aside>
+<div class="dh"><div class="fav">Rs</div><div><h2>Rust std docs</h2><a>doc.rust-lang.org/std</a></div></div>
+<div class="acts"><button class="go"><svg class="i"><use href="#x"/></svg>Open</button><button><svg class="i"><use href="#e"/></svg>Edit</button><button><svg class="i"><use href="#k"/></svg>Copy URL</button></div>
+<dl>
+<dt>URL</dt><dd>https://doc.rust-lang.org/std/</dd>
+<dt>Short</dt><dd><span class="pill">rs</span></dd>
+<dt>Type</dt><dd>docs</dd>
+<dt>Tags</dt><dd><span class="chip">dev/rust</span><span class="chip">reference</span></dd>
+<dt>Description</dt><dd class="note">Standard library API reference</dd>
+<dt>Notes</dt><dd class="note">Use ?search= to jump straight to a type.</dd>
+<dt>Added</dt><dd>2026-03-02</dd>
+<dt>Updated</dt><dd>2026-11-18</dd>
+</dl>
+<div class="sync"><i></i>Saved · Gist</div>
+</aside>
+</body></html>

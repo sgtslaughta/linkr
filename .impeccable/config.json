@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/454183-1796507222/content/views.html"
+        ],
+        "createdAt": "2026-12-05T21:47:49.785Z",
+        "reason": "assistant decision: throwaway scaled-down brainstorm wireframe, not shipped UI"
+      },
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          ".superpowers/brainstorm/454183-1796507222/content/views.html"
+        ],
+        "createdAt": "2026-12-05T21:47:49.792Z",
+        "reason": "assistant decision: throwaway scaled-down brainstorm wireframe, not shipped UI"
+      }
+    ]
+  }
+}

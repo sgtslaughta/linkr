@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Linkr</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{width:1440px;height:900px;overflow:hidden;margin:0}
+body{font:14px/1.35 "Hanken Grotesk",system-ui,sans-serif;color:#111;background:#F5F5F2;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:248px 1fr 360px;grid-template-rows:60px 1fr}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.p{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;cursor:pointer}
+/* nav */
+nav{grid-row:1/3;background:#1E1E1E;color:#fff;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:800;font-size:19px;letter-spacing:-.01em;padding:2px 10px 18px;display:flex;align-items:center;gap:10px}
+.brand b{width:28px;height:28px;background:#fff;color:#111;border-radius:4px;display:grid;place-items:center;font-size:15px}
+nav a{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;color:#d9d9d6;font-weight:500}
+nav a.open{color:#fff;font-weight:700;background:#2c2c2c}
+nav a.sub{margin-left:26px;padding:6px 10px;color:#bdbdb9}
+nav a.sub.on{color:#fff;font-weight:700;box-shadow:inset 0 0 0 1.5px #FFCE00}
+nav a em{margin-left:auto;font-style:normal;font-size:12px;color:#8d8d89}
+nav h6{margin:18px 10px 6px;font:600 13px "Hanken Grotesk";color:#8d8d89}
+.sync{margin-top:auto;padding:10px;font-size:12.5px;color:#bdbdb9;display:flex;gap:8px;align-items:center;border-top:1px solid #333}
+.sync i{width:8px;height:8px;border-radius:50%;background:#fff}
+/* top */
+header{grid-column:2/4;display:flex;align-items:center;gap:12px;padding:0 24px;background:#fff;border-bottom:1px solid #dcdcd6}
+.search{flex:1;max-width:520px;height:38px;border:1.5px solid #111;border-radius:6px;display:flex;align-items:center;gap:10px;padding:0 12px;color:#5c5c58;background:#fff}
+.search kbd{margin-left:auto;font:600 12px "Hanken Grotesk";border:1px solid #bbb;border-radius:4px;padding:1px 6px;color:#111}
+.ctl{height:38px;border:1px solid #c9c9c3;background:#fff;border-radius:6px;padding:0 12px;display:flex;align-items:center;gap:8px;font-weight:600}
+.seg{display:flex}.seg .ctl{padding:0 10px}.seg .ctl:first-child{border-radius:6px 0 0 6px}.seg .ctl:last-child{border-radius:0 6px 6px 0;border-left:0}.seg .ctl.on{background:#111;color:#fff;border-color:#111}
+.btn{height:38px;padding:0 16px;border-radius:6px;font-weight:700;border:1.5px solid #111;background:#111;color:#fff;display:flex;align-items:center;gap:8px;margin-left:auto}
+/* main */
+main{min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.band{background:#FFCE00;padding:18px 24px 0;position:sticky;top:0}
+.sign{display:flex;align-items:center;gap:16px}
+.sq{width:48px;height:48px;background:#111;border-radius:4px;display:grid;place-items:center;flex:none}
+.sq svg{width:26px;height:26px}
+.sign h1{margin:0;font-size:40px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.sign>svg{width:30px;height:30px;stroke-width:2.5}
+.chs{display:flex;margin-left:auto;align-self:stretch;align-items:stretch;gap:0}
+.ch{display:flex;align-items:center;gap:8px;padding:0 0 0 20px;font-weight:700;font-size:16px}
+.ch+.ch{margin-left:20px;border-left:1.5px solid #111}
+.ch span{font-weight:500}
+.ch svg{width:20px;height:20px;stroke-width:2.25;margin-right:0}
+.meta{display:flex;align-items:center;gap:8px;padding:12px 0 12px;font-weight:600}
+.cols,.row{display:grid;grid-template-columns:84px 40px minmax(0,1fr) 78px 138px 74px;gap:14px;align-items:center;padding:0 24px}
+.cols{height:34px;font-weight:600;font-size:12.5px;color:#55554f;background:#F5F5F2;border-bottom:1px solid #dcdcd6}
+.cols i{font-style:normal}
+.list{background:#fff;flex:1}
+.row{height:63px;border-bottom:1px solid #e6e6e1}
+.row.sel{background:#FFCE00;border-color:#FFCE00}
+.gate{font-size:34px;font-weight:900;letter-spacing:-.02em;line-height:1}
+.sq.s{width:38px;height:38px}.sq.s svg{width:21px;height:21px}
+.t b{display:block;font-size:15.5px;font-weight:700}
+.t span{font-size:13px;color:#55554f}
+.row.sel .t span{color:#111}
+.ty{font-weight:500}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags u{text-decoration:none;font-size:12px;font-weight:600;border:1px solid #c9c9c3;border-radius:4px;padding:1px 6px;background:#fff}
+.row.sel .tags u{border-color:#111}
+.open-b{height:32px;border:1.5px solid #111;background:#fff;border-radius:6px;font-weight:700;padding:0 12px}
+.row.sel .open-b{background:#111;color:#fff}
+/* detail */
+aside{background:#fff;border-left:1px solid #dcdcd6;padding:22px 24px;overflow:hidden;display:flex;flex-direction:column;gap:16px}
+.dh{display:flex;gap:14px;align-items:center}
+.dh h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.dh span{color:#55554f}
+dl{margin:0;display:grid;grid-template-columns:86px 1fr;gap:10px 12px}
+dt{color:#55554f;font-weight:500}dd{margin:0;font-weight:500}
+dd.url{font-weight:600;border-bottom:1.5px solid #111;justify-self:start}
+.code{display:flex;align-items:center;gap:12px}
+.code .gate{font-size:34px}
+.code small{font-size:12.5px;color:#55554f;line-height:1.3}
+.code small code{font:600 12.5px "Hanken Grotesk";background:#F5F5F2;padding:0 4px;border-radius:3px;color:#111}
+.acts{display:flex;gap:8px}
+.acts .btn{margin:0;height:36px}
+.acts .o{background:#fff;color:#111;border-color:#c9c9c3}
+.del{margin-top:auto;border-top:1px solid #dcdcd6;padding-top:16px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#55554f}
+.del button{height:36px;padding:0 14px;border-radius:6px;border:1.5px solid #111;background:#fff;font-weight:700;display:flex;gap:8px;align-items:center}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="repo" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 5-12 2-12 7"/></symbol>
+<symbol id="docs" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+<symbol id="registry" viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></symbol>
+<symbol id="tool" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 4.8 5L9 21.8a2 2 0 0 1-3-3L16 8.7a4 4 0 0 0-1.5-2.2z"/></symbol>
+<symbol id="forum" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+<symbol id="reference" viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></symbol>
+<symbol id="arr" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="dn" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
+<symbol id="sort" viewBox="0 0 24 24"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+</defs></svg>
+
+<nav>
+<div class="brand"><b>L</b>Linkr</div>
+<a><svg class="i"><use href="#pin"/></svg>Pinned<em>6</em></a>
+<a class="open"><svg class="i"><use href="#dn"/></svg>Dev<em>13</em></a>
+<a class="sub on">Rust<em>4</em></a>
+<a class="sub">Frontend<em>6</em></a>
+<a class="sub">Infra<em>3</em></a>
+<a><svg class="i"><use href="#chev"/></svg>Games<em>9</em></a>
+<a><svg class="i"><use href="#chev"/></svg>Reading<em>41</em></a>
+<a><svg class="i"><use href="#chev"/></svg>Work<em>32</em></a>
+<h6>Smart collections</h6>
+<a><svg class="i"><use href="#spark"/></svg>Unread docs<em>18</em></a>
+<a><svg class="i"><use href="#spark"/></svg>Work tools<em>27</em></a>
+<h6>Tags</h6>
+<a><svg class="i"><use href="#chev"/></svg>dev/rust</a>
+<a><svg class="i"><use href="#chev"/></svg>dev/frontend</a>
+<a><svg class="i"><use href="#chev"/></svg>work</a>
+<a><svg class="i"><use href="#chev"/></svg>reference</a>
+<div class="sync"><i></i>Saved · Gist</div>
+</nav>
+
+<header>
+<div class="search"><svg class="i"><use href="#search"/></svg>Search links, tags, shortnames…<kbd>⌘K</kbd></div>
+<div class="ctl"><svg class="i"><use href="#sort"/></svg>Sort: Manual</div>
+<div class="seg"><div class="ctl on"><svg class="i"><use href="#list"/></svg></div><div class="ctl"><svg class="i"><use href="#grid"/></svg></div></div>
+<button class="btn"><svg class="i"><use href="#ext"/></svg>Open all 13 in tabs</button>
+</header>
+
+<main>
+<div class="band">
+<div class="sign">
+<div class="sq"><svg class="p"><use href="#folder"/></svg></div>
+<h1>Dev</h1>
+<svg class="i"><use href="#arr"/></svg>
+<div class="chs">
+<div class="ch">Rust <span>4</span><svg class="i"><use href="#arr"/></svg></div>
+<div class="ch">Frontend <span>6</span><svg class="i"><use href="#arr"/></svg></div>
+<div class="ch">Infra <span>3</span><svg class="i"><use href="#arr"/></svg></div>
+</div></div>
+<div class="meta">13 links · 4 subgroups in this group</div>
+</div>
+<div class="cols"><i>Shortname</i><i></i><i>Title</i><i>Type</i><i>Tags</i><i></i></div>
+<div class="list">
+<div class="row"><div class="gate">gh</div><div class="sq s"><svg class="p"><use href="#repo"/></svg></div><div class="t"><b>GitHub</b><span>github.com</span></div><div class="ty">Repo</div><div class="tags"><u>work</u></div><button class="open-b">Open</button></div>
+<div class="row sel"><div class="gate">rs</div><div class="sq s"><svg class="p"><use href="#docs"/></svg></div><div class="t"><b>Rust std docs</b><span>doc.rust-lang.org</span></div><div class="ty">Docs</div><div class="tags"><u>dev/rust</u><u>reference</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">crates</div><div class="sq s"><svg class="p"><use href="#registry"/></svg></div><div class="t"><b>crates.io</b><span>crates.io</span></div><div class="ty">Registry</div><div class="tags"><u>dev/rust</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">mdn</div><div class="sq s"><svg class="p"><use href="#docs"/></svg></div><div class="t"><b>MDN Web Docs</b><span>developer.mozilla.org</span></div><div class="ty">Docs</div><div class="tags"><u>dev/frontend</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">vite</div><div class="sq s"><svg class="p"><use href="#tool"/></svg></div><div class="t"><b>Vite</b><span>vitejs.dev</span></div><div class="ty">Tool</div><div class="tags"><u>dev/frontend</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">tw</div><div class="sq s"><svg class="p"><use href="#docs"/></svg></div><div class="t"><b>Tailwind CSS</b><span>tailwindcss.com</span></div><div class="ty">Docs</div><div class="tags"><u>dev/frontend</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">ciu</div><div class="sq s"><svg class="p"><use href="#reference"/></svg></div><div class="t"><b>Can I use</b><span>caniuse.com</span></div><div class="ty">Reference</div><div class="tags"><u>reference</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">rx</div><div class="sq s"><svg class="p"><use href="#tool"/></svg></div><div class="t"><b>Regex101</b><span>regex101.com</span></div><div class="ty">Tool</div><div class="tags"><u>work</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">draw</div><div class="sq s"><svg class="p"><use href="#tool"/></svg></div><div class="t"><b>Excalidraw</b><span>excalidraw.com</span></div><div class="ty">Tool</div><div class="tags"><u>work</u></div><button class="open-b">Open</button></div>
+<div class="row"><div class="gate">hn</div><div class="sq s"><svg class="p"><use href="#forum"/></svg></div><div class="t"><b>Hacker News</b><span>news.ycombinator.com</span></div><div class="ty">Forum</div><div class="tags"><u>reference</u></div><button class="open-b">Open</button></div>
+</div>
+</main>
+
+<aside>
+<div class="dh"><div class="sq"><svg class="p"><use href="#docs"/></svg></div><div><h2>Rust std docs</h2><span>Dev / Rust</span></div></div>
+<div class="code"><div class="gate">rs</div><small>Type <code>lr rs</code> in your address bar to open this link.</small></div>
+<dl>
+<dt>URL</dt><dd class="url">doc.rust-lang.org/std</dd>
+<dt>Type</dt><dd>Docs</dd>
+<dt>Tags</dt><dd class="tags"><u>dev/rust</u><u>reference</u></dd>
+<dt>Description</dt><dd>Standard library API reference</dd>
+<dt>Notes</dt><dd>Use ?search= to jump straight to a type.</dd>
+<dt>Added</dt><dd>2026-03-02</dd>
+<dt>Updated</dt><dd>2026-11-18</dd>
+</dl>
+<div class="acts"><button class="btn"><svg class="i"><use href="#ext"/></svg>Open</button><button class="btn o">Edit</button><button class="btn o">Move to…</button></div>
+<div class="del"><span>Saved · Gist</span><button><svg class="i"><use href="#trash"/></svg>Delete</button></div>
+</aside>
+</body></html>
