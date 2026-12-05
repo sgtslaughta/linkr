@@ -12,7 +12,11 @@ export interface Envelope {
 const ITERATIONS = 600000
 const enc = new TextEncoder()
 
-const b64 = (b: Uint8Array): string => btoa(String.fromCharCode(...b))
+const b64 = (b: Uint8Array): string => {
+  let s = ''
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000))
+  return btoa(s)
+}
 const unb64 = (s: string): Uint8Array<ArrayBuffer> =>
   Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 
@@ -60,17 +64,38 @@ export async function encrypt(plain: string, passphrase: string): Promise<string
   return stringify(env)
 }
 
+const INVALID = 'Not a valid Linkr encrypted file'
+
+function validEnvelope(text: string): Envelope {
+  const e = parseEnvelope(text)
+  const strs = e && [e.salt, e.iv, e.ciphertext].every((v) => typeof v === 'string')
+  const it = e?.iterations ?? 0
+  if (
+    !e ||
+    e.kdf !== 'PBKDF2-SHA256' ||
+    !strs ||
+    !Number.isInteger(it) ||
+    it < 100000 ||
+    it > 10000000
+  )
+    throw new Error(INVALID)
+  return e
+}
+
 export async function decrypt(text: string, passphrase: string): Promise<string> {
+  if (!globalThis.crypto?.subtle) throw new Error('Encryption needs a secure (https) page')
+  const env = validEnvelope(text)
+  let salt, iv, ct
   try {
-    const env = parseEnvelope(text)
-    if (!env) throw new Error('not envelope')
-    const key = await deriveKey(passphrase, unb64(env.salt), env.iterations)
-    const pt = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: unb64(env.iv) },
-      key,
-      unb64(env.ciphertext),
-    )
-    return new TextDecoder().decode(pt)
+    salt = unb64(env.salt)
+    iv = unb64(env.iv)
+    ct = unb64(env.ciphertext)
+  } catch {
+    throw new Error(INVALID)
+  }
+  const key = await deriveKey(passphrase, salt, env.iterations)
+  try {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct))
   } catch {
     throw new Error('Wrong passphrase')
   }
