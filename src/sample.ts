@@ -21,7 +21,7 @@ const dev = [
   }),
   link(3, 'crates.io', 'https://crates.io/', { short: 'crates', type: 'registry', tags: ['dev/rust'] }),
   link(4, 'MDN Web Docs', 'https://developer.mozilla.org/', { short: 'mdn', type: 'docs', tags: ['dev/frontend', 'reference'] }),
-  link(5, 'Vite', 'https://vitejs.dev/', { short: 'vite', type: 'tool', tags: ['dev/frontend'] }),
+  link(5, 'Vite', 'https://vitejs.dev/', { short: 'vite', type: 'tool', tags: ['dev/frontend'], desc: 'Frontend build tooling for JS' }),
   link(6, 'Tailwind CSS', 'https://tailwindcss.com/', { short: 'tw', type: 'docs', tags: ['dev/frontend'] }),
   link(7, 'Can I use', 'https://caniuse.com/', { short: 'ciu', type: 'reference', tags: ['reference'] }),
   link(8, 'Regex101', 'https://regex101.com/', { short: 'rx', type: 'tool', tags: ['work'] }),

@@ -64,3 +64,26 @@ test('archived links are hidden', async () => {
   await openDev()
   expect(within(list()).queryByText('Old Rust book')).not.toBeInTheDocument()
 })
+
+test('row open button opens the link safely', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const user = await openDev()
+  await user.click(screen.getByRole('button', { name: 'Open Rust std docs' }))
+  expect(open).toHaveBeenCalledWith('https://doc.rust-lang.org/std/', '_blank', 'noopener,noreferrer')
+  open.mockRestore()
+})
+
+test('typing j in the search box leaves the selection unchanged', async () => {
+  const user = await openDev()
+  await user.keyboard('jjjjj') // Vite, whose description mentions JS
+  await user.type(screen.getByRole('searchbox'), 'j')
+  expect(useLibrary.getState().selection.linkId).toBe('l_00000005')
+})
+
+test('search clears a selection that is no longer visible', async () => {
+  const user = await openDev()
+  await user.keyboard('j')
+  expect(useLibrary.getState().selection.linkId).toBe('l_00000001')
+  await user.type(screen.getByRole('searchbox'), 'vite')
+  expect(useLibrary.getState().selection.linkId).toBeNull()
+})

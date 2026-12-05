@@ -85,6 +85,9 @@ export function LinkList({ title, links, hidden, settings, selectedId, onSelect 
               <span className="tags col-tags">
                 {l.tags?.slice(0, 2).map((t) => <TagChip key={t} tag={t} settings={settings} />)}
               </span>
+              <button className="btn icon row-open" aria-label={`Open ${l.title}`} onClick={() => openLink(l.url)}>
+                <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+              </button>
             </li>
           ))}
         </ul>

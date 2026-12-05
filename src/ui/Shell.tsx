@@ -64,6 +64,11 @@ export function Shell() {
 
   const found = linkId ? findLink(collection, linkId) : undefined
 
+  // Never keep a selection the list doesn't show: Enter must not open an invisible link.
+  useEffect(() => {
+    if (linkId && !links.some((l) => l.id === linkId)) select({ linkId: null })
+  }, [links, linkId, select])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setNavOpen(false)

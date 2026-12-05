@@ -12,10 +12,14 @@ import './ui/theme.css'
 import App from './App'
 import { loadBrands } from './icons/resolve'
 
-void loadBrands()
+// Set the colour mode before first paint so light users never see a dark flash.
+document.documentElement.dataset.mode = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// Render once brand icons are known (LinkIcon doesn't re-render when they arrive).
+loadBrands().finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 )
