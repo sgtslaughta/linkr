@@ -1,0 +1,66 @@
+import type { Link, Settings } from '../model/types'
+import { hostOf } from '../model/url'
+
+export type IconSpec =
+  | { kind: 'emoji'; value: string }
+  | { kind: 'lucide'; name: string }
+  | { kind: 'brand'; path: string; hex: string; title: string }
+  | { kind: 'img'; src: string; fallback: IconSpec }
+  | { kind: 'letter'; letter: string; color: string }
+
+type Brand = Extract<IconSpec, { kind: 'brand' }>
+
+const HUES = ['#E4002B', '#00A3E0', '#FFC72C', '#00B140']
+const brands = new Map<string, Brand>()
+let loaded: Promise<void> | undefined
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+export function loadBrands(): Promise<void> {
+  loaded ??= import('simple-icons').then((mod) => {
+    for (const i of Object.values(mod) as { slug?: string; title?: string; path?: string; hex?: string }[]) {
+      if (i && i.slug && i.path) brands.set(norm(i.slug), { kind: 'brand', path: i.path, hex: i.hex ?? '000000', title: i.title ?? i.slug })
+    }
+  })
+  return loaded
+}
+
+function brandByHost(host: string): Brand | undefined {
+  const labels = host.split('.')
+  const names = labels.length > 1 ? [labels[labels.length - 2], ...labels.slice(0, -1)] : labels
+  for (const n of names) {
+    const b = brands.get(norm(n))
+    if (b) return b
+  }
+}
+
+function letterIcon(host: string, link: Link): IconSpec {
+  let h = 0
+  for (const c of host) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  const src = host || link.title || '?'
+  return { kind: 'letter', letter: (src.match(/[a-z0-9]/i)?.[0] ?? '?').toUpperCase(), color: HUES[h % HUES.length] }
+}
+
+function serviceUrl(service: Settings['iconService'], host: string): string | undefined {
+  if (service === 'duckduckgo') return `https://icons.duckduckgo.com/ip3/${host}.ico`
+  if (service === 'google') return `https://www.google.com/s2/favicons?domain=${host}&sz=64`
+}
+
+export function resolveIcon(link: Link, iconService: Settings['iconService'], online: boolean): IconSpec {
+  const host = hostOf(link.url)
+  const auto = (): IconSpec => {
+    const brand = brandByHost(host)
+    if (brand) return brand
+    const letter = letterIcon(host, link)
+    if (!online || !host) return letter
+    const svc = serviceUrl(iconService, host)
+    const fallback: IconSpec = svc ? { kind: 'img', src: svc, fallback: letter } : letter
+    return { kind: 'img', src: `https://${host}/favicon.ico`, fallback }
+  }
+  const icon = link.icon?.trim()
+  if (!icon) return auto()
+  if (icon.startsWith('lucide:')) return { kind: 'lucide', name: icon.slice(7) }
+  if (icon.startsWith('simple:')) return brands.get(norm(icon.slice(7))) ?? auto()
+  if (/^(https?:|data:)/i.test(icon)) return { kind: 'img', src: icon, fallback: auto() }
+  return { kind: 'emoji', value: icon }
+}
