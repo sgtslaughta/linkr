@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import { Copy, ExternalLink } from 'lucide-react'
+import type { Link, Settings } from '../model/types'
+import { TagChip, catalogNo, openLink } from './LinkList'
+
+const day = (iso: string) => iso.slice(0, 10)
+
+export function DetailPanel({ link, group, settings }: { link?: Link; group?: string; settings: Settings }) {
+  const [copied, setCopied] = useState(false)
+  if (!link) {
+    return (
+      <aside className="detail" aria-label="Link detail">
+        <span className="cap">No link selected</span>
+        <p className="hint">
+          <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
+        </p>
+      </aside>
+    )
+  }
+  const copy = () => {
+    navigator.clipboard?.writeText(link.url).then(() => setCopied(true), () => {})
+  }
+  return (
+    <aside className="detail" aria-label="Link detail">
+      {link.short && <div className="cat">{catalogNo(link)}</div>}
+      <h2>{link.title}</h2>
+      <div className="u">{link.url}</div>
+      <div className="acts">
+        <button className="btn pri" onClick={() => openLink(link.url)}>
+          <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+          Open
+        </button>
+        <button className="btn icon" onClick={copy} onBlur={() => setCopied(false)} aria-label={copied ? 'URL copied' : 'Copy URL'} title="Copy URL">
+          <Copy size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+      </div>
+      <dl>
+        {link.short && (<><dt>Short</dt><dd><code>{link.short}</code></dd></>)}
+        {link.type && (<><dt>Type</dt><dd>{link.type}</dd></>)}
+        {!!link.tags?.length && (
+          <>
+            <dt>Tags</dt>
+            <dd className="tags">{link.tags.map((t) => <TagChip key={t} tag={t} settings={settings} />)}</dd>
+          </>
+        )}
+        {group && (<><dt>Group</dt><dd>{group}</dd></>)}
+        {link.desc && (<><dt>Description</dt><dd>{link.desc}</dd></>)}
+        {link.notes && (<><dt>Notes</dt><dd>{link.notes}</dd></>)}
+        <dt>Added</dt><dd>{day(link.added)}</dd>
+        <dt>Updated</dt><dd>{day(link.updated)}</dd>
+      </dl>
+    </aside>
+  )
+}

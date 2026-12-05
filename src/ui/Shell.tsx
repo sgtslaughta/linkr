@@ -1,0 +1,131 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLibrary } from '../store/library'
+import { collectLinks, findGroup, findLink } from '../model/tree'
+import type { Collection, Id, Link } from '../model/types'
+import { TopBar } from './TopBar'
+import { GroupTree } from './GroupTree'
+import { LinkList, openLink } from './LinkList'
+import { DetailPanel } from './DetailPanel'
+
+/** Mirror prefers-color-scheme onto <html data-mode>. */
+function useColorMode() {
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: light)')
+    const apply = () => (document.documentElement.dataset.mode = mq?.matches ? 'light' : 'dark')
+    apply()
+    mq?.addEventListener('change', apply)
+    return () => mq?.removeEventListener('change', apply)
+  }, [])
+}
+
+const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
+
+function matches(l: Link, q: string) {
+  return [l.title, l.url, l.short, l.desc, ...(l.tags ?? [])].some((s) => s?.toLowerCase().includes(q))
+}
+
+const typing = (t: EventTarget | null) =>
+  t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
+
+export function Shell() {
+  useColorMode()
+  const collection = useLibrary((s) => s.collection)
+  const { groupId, linkId } = useLibrary((s) => s.selection)
+  const select = useLibrary((s) => s.select)
+  const [query, setQuery] = useState('')
+  const [tag, setTag] = useState<string | null>(null)
+  const [navOpen, setNavOpen] = useState(false)
+  const focusList = useRef(false)
+
+  // After choosing a group or tag, hand focus to the list so j/k/Enter act on it.
+  useEffect(() => {
+    if (!focusList.current) return
+    focusList.current = false
+    const el = document.querySelector<HTMLElement>('[role=listbox]') ?? document.querySelector<HTMLElement>('main')
+    el?.focus()
+  })
+
+  const everything = useMemo(() => allLinks(collection), [collection])
+  const tagCounts = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const l of everything) for (const t of l.tags ?? []) m.set(t, (m.get(t) ?? 0) + 1)
+    return [...m].sort((a, b) => a[0].localeCompare(b[0]))
+  }, [everything])
+
+  const group = (groupId && findGroup(collection, groupId)) || collection.groups[0]
+  const q = query.trim().toLowerCase()
+  const [title, links, hidden] = useMemo((): [string, Link[], number] => {
+    if (q) return [`Search: ${query.trim()}`, everything.filter((l) => matches(l, q)), 0]
+    if (tag) return [`#${tag}`, everything.filter((l) => l.tags?.includes(tag)), 0]
+    if (!group) return ['Library', [], 0]
+    const live = collectLinks(group, false)
+    return [group.name, live, group.links.length - live.length]
+  }, [q, query, tag, group, everything])
+
+  const found = linkId ? findLink(collection, linkId) : undefined
+
+  // Never keep a selection the list doesn't show: Enter must not open an invisible link.
+  useEffect(() => {
+    if (linkId && !links.some((l) => l.id === linkId)) select({ linkId: null })
+  }, [links, linkId, select])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNavOpen(false)
+      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return
+      const inList = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'listbox'
+      const i = links.findIndex((l) => l.id === linkId)
+      let next = -1
+      if (e.key === 'j' || (inList && e.key === 'ArrowDown')) next = Math.min(i + 1, links.length - 1)
+      else if (e.key === 'k' || (inList && e.key === 'ArrowUp')) next = i < 0 ? 0 : Math.max(i - 1, 0)
+      else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
+      else if (e.key === '/') document.getElementById('search')?.focus()
+      else return
+      e.preventDefault()
+      if (next >= 0 && links[next]) select({ linkId: links[next].id })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [links, linkId, found, select])
+
+  const pickGroup = (id: Id) => {
+    setTag(null)
+    setQuery('')
+    setNavOpen(false)
+    focusList.current = true
+    select({ groupId: id, linkId: null })
+  }
+  const pickTag = (t: string) => {
+    setTag(t === tag ? null : t)
+    setQuery('')
+    setNavOpen(false)
+    focusList.current = true
+    select({ linkId: null })
+  }
+
+  return (
+    <div className="shell">
+      <TopBar query={query} onQuery={setQuery} navOpen={navOpen} onToggleNav={() => setNavOpen((o) => !o)} />
+      <GroupTree
+        groups={collection.groups}
+        settings={collection.settings}
+        tagCounts={tagCounts}
+        groupId={group?.id ?? null}
+        tag={tag}
+        open={navOpen}
+        onGroup={pickGroup}
+        onTag={pickTag}
+      />
+      <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
+      <LinkList
+        title={title}
+        links={links}
+        hidden={hidden}
+        settings={collection.settings}
+        selectedId={linkId}
+        onSelect={(id) => select({ linkId: id })}
+      />
+      <DetailPanel link={found?.link} group={found?.group.name} settings={collection.settings} />
+    </div>
+  )
+}

@@ -1,0 +1,115 @@
+/* Catalog Number theme. Reference: docs/design/themes/catalog-number.html */
+:root,
+[data-mode='dark'] {
+  color-scheme: dark;
+  --bg: #0e0e0e;
+  --fg: #f2f2f2;
+  --fg-2: rgba(242, 242, 242, 0.8);
+  --fg-3: rgba(242, 242, 242, 0.64);
+  --line: rgba(242, 242, 242, 0.2);
+  --line-2: rgba(242, 242, 242, 0.14);
+  --line-3: rgba(242, 242, 242, 0.45);
+  --hover: rgba(242, 242, 242, 0.05);
+  --sel: rgba(242, 242, 242, 0.09);
+  --chip: rgba(242, 242, 242, 0.14);
+  --focus: #00a3e0;
+  --ok: #00b140;
+  --warn: #ffc72c;
+  --bad: #e4002b;
+  --sans: 'Manrope', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+[data-mode='light'] {
+  color-scheme: light;
+  --bg: #f7f7f5;
+  --fg: #111111;
+  --fg-2: rgba(17, 17, 17, 0.8);
+  --fg-3: rgba(17, 17, 17, 0.66);
+  --line: rgba(17, 17, 17, 0.2);
+  --line-2: rgba(17, 17, 17, 0.14);
+  --line-3: rgba(17, 17, 17, 0.45);
+  --hover: rgba(17, 17, 17, 0.04);
+  --sel: rgba(17, 17, 17, 0.07);
+  --chip: rgba(17, 17, 17, 0.08);
+}
+
+html,
+body,
+#root { height: 100%; margin: 0; }
+body {
+  font: 500 13px/1.4 var(--sans);
+  color: var(--fg);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--focus); color: #0e0e0e; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-3) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--line-3); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Primitives */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--fg);
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--sel); }
+.btn.pri {
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+}
+.btn.icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.cap {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--fg-3);
+}
+.mono { font-family: var(--mono); }
+.swatch {
+  display: inline-block;
+  width: 20px;
+  height: 8px;
+  flex: none;
+  background: var(--fg-3);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tags {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* #00A3E0 is under 3:1 on the light ground: back it with a dark ring */
+[data-mode='light'] :focus-visible { box-shadow: 0 0 0 6px var(--fg); }
