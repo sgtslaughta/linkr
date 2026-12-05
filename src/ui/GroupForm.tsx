@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { useLibrary } from '../store/library'
+import { addGroup, findGroup, updateGroup } from '../model/tree'
+import type { Id } from '../model/types'
+import { Field, Sheet } from './Sheet'
+
+const HEX = /^#[0-9a-f]{6}$/i
+
+/** Add a top-level group, or edit `groupId`. */
+export function GroupForm({ groupId, onClose }: { groupId?: Id; onClose(): void }) {
+  const { edit, select, collection } = useLibrary.getState()
+  const g = groupId ? findGroup(collection, groupId) : undefined
+  const [f, setF] = useState({ name: g?.name ?? '', icon: g?.icon ?? '', color: g?.color ?? '', desc: g?.desc ?? '' })
+  const [tried, setTried] = useState(false)
+  const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }))
+
+  const color = f.color.trim()
+  const errors = {
+    name: f.name.trim() ? '' : 'Name is required',
+    color: color && !HEX.test(color) ? 'Use a hex color like #00A3E0' : '',
+  }
+
+  const save = () => {
+    setTried(true)
+    if (errors.name || errors.color) return
+    const opt = (s: string) => s.trim() || undefined
+    const data = { name: f.name.trim(), icon: opt(f.icon), color: opt(color), desc: opt(f.desc) }
+    let id = groupId
+    edit((d) => {
+      id ??= addGroup(d, null, data.name)
+      updateGroup(d, id, data)
+    })
+    select({ groupId: id, linkId: null })
+    onClose()
+  }
+
+  return (
+    <Sheet
+      title={groupId ? 'Edit group' : 'Add group'}
+      helper={groupId ? 'Rename or restyle this group. Ctrl+Z undoes.' : 'New groups are added at the top level.'}
+      onClose={onClose}
+      onSubmit={save}
+    >
+      <Field label="Name" value={f.name} onChange={set('name')} error={tried ? errors.name : ''} />
+      <Field label="Icon" value={f.icon} onChange={set('icon')} mono placeholder="lucide:folder" hint="lucide:name or simple:name" />
+      <Field label="Color" value={f.color} onChange={set('color')} mono placeholder="#00A3E0" error={errors.color} hint="Optional hex color" />
+      <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
+    </Sheet>
+  )
+}

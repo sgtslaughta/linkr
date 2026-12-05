@@ -1,4 +1,4 @@
-import { Menu, Search } from 'lucide-react'
+import { Code, FolderPlus, Menu, Plus, Redo2, Search, Undo2 } from 'lucide-react'
 import { useLibrary, type SaveStatus } from '../store/library'
 
 const STATUS: Record<SaveStatus, [string, string]> = {
@@ -16,9 +16,20 @@ interface Props {
   onQuery(q: string): void
   navOpen: boolean
   onToggleNav(): void
+  /** undefined while there is no group to add to */
+  onAddLink?: () => void
+  onAddGroup(): void
+  yamlOpen: boolean
+  onToggleYaml(): void
 }
 
-export function TopBar({ query, onQuery, navOpen, onToggleNav }: Props) {
+const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
+
+export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml }: Props) {
+  const { undo, redo } = useLibrary.getState()
+  const canUndo = useLibrary((s) => s.canUndo)
+  const canRedo = useLibrary((s) => s.canRedo)
+  const readOnly = useLibrary((s) => s.readOnly)
   const status = useLibrary((s) => s.status)
   const message = useLibrary((s) => s.statusMessage)
   const [label, color] = STATUS[status]
@@ -41,6 +52,26 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav }: Props) {
         />
         <kbd aria-hidden>/</kbd>
       </label>
+      <div className="tools">
+        <button className="btn icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z / ⌘Z)">
+          <Undo2 {...I} />
+        </button>
+        <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Y / ⇧⌘Z)">
+          <Redo2 {...I} />
+        </button>
+        <button className="btn" onClick={onAddLink} disabled={!onAddLink || readOnly} aria-label="Add link" title={onAddLink ? 'Add a link to the current group' : 'Add a group first'}>
+          <Plus {...I} />
+          <span className="lbl">Link</span>
+        </button>
+        <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" title="Add a top-level group">
+          <FolderPlus {...I} />
+          <span className="lbl">Group</span>
+        </button>
+        <button className="btn" onClick={onToggleYaml} aria-pressed={yamlOpen} aria-label="YAML" title={yamlOpen ? 'Close the YAML editor' : 'Edit the library as YAML'}>
+          <Code {...I} />
+          <span className="lbl">YAML</span>
+        </button>
+      </div>
       <span className="sync" role="status" title={message || label}>
         <i style={{ background: color }} aria-hidden />
         <span>{label}</span>

@@ -6,6 +6,11 @@ import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
 import { LinkList, openLink } from './LinkList'
 import { DetailPanel } from './DetailPanel'
+import { LinkForm } from './LinkForm'
+import { GroupForm } from './GroupForm'
+import { YamlEditor } from './YamlEditor'
+
+type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
 /** Mirror prefers-color-scheme onto <html data-mode>. */
 function useColorMode() {
@@ -32,6 +37,9 @@ export function Shell() {
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
   const select = useLibrary((s) => s.select)
+  const { undo, redo } = useLibrary.getState()
+  const [form, setForm] = useState<Form>(null)
+  const [yamlOpen, setYamlOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const [navOpen, setNavOpen] = useState(false)
@@ -72,7 +80,15 @@ export function Shell() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setNavOpen(false)
-      if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return
+      if (typing(e.target)) return
+      const k = e.key.toLowerCase()
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && (k === 'z' || (k === 'y' && e.ctrlKey))) {
+        e.preventDefault()
+        if (k === 'y' || e.shiftKey) redo()
+        else undo()
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return
       const inList = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'listbox'
       const i = links.findIndex((l) => l.id === linkId)
       let next = -1
@@ -86,7 +102,7 @@ export function Shell() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, select])
+  }, [links, linkId, found, select, undo, redo])
 
   const pickGroup = (id: Id) => {
     setTag(null)
@@ -104,28 +120,51 @@ export function Shell() {
   }
 
   return (
-    <div className="shell">
-      <TopBar query={query} onQuery={setQuery} navOpen={navOpen} onToggleNav={() => setNavOpen((o) => !o)} />
-      <GroupTree
-        groups={collection.groups}
-        settings={collection.settings}
-        tagCounts={tagCounts}
-        groupId={group?.id ?? null}
-        tag={tag}
-        open={navOpen}
-        onGroup={pickGroup}
-        onTag={pickTag}
-      />
-      <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
-      <LinkList
-        title={title}
-        links={links}
-        hidden={hidden}
-        settings={collection.settings}
-        selectedId={linkId}
-        onSelect={(id) => select({ linkId: id })}
-      />
-      <DetailPanel link={found?.link} group={found?.group.name} settings={collection.settings} />
-    </div>
+    <>
+      <div className={`shell${yamlOpen ? ' with-yaml' : ''}`} inert={!!form}>
+        <TopBar
+          query={query}
+          onQuery={setQuery}
+          navOpen={navOpen}
+          onToggleNav={() => setNavOpen((o) => !o)}
+          onAddLink={group ? () => setForm({ kind: 'link', groupId: group.id }) : undefined}
+          onAddGroup={() => setForm({ kind: 'group' })}
+          yamlOpen={yamlOpen}
+          onToggleYaml={() => setYamlOpen((o) => !o)}
+        />
+        <GroupTree
+          groups={collection.groups}
+          settings={collection.settings}
+          tagCounts={tagCounts}
+          groupId={group?.id ?? null}
+          tag={tag}
+          open={navOpen}
+          onGroup={pickGroup}
+          onTag={pickTag}
+        />
+        <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
+        <LinkList
+          title={title}
+          links={links}
+          hidden={hidden}
+          settings={collection.settings}
+          selectedId={linkId}
+          onSelect={(id) => select({ linkId: id })}
+        />
+        {yamlOpen ? (
+          <YamlEditor onClose={() => setYamlOpen(false)} />
+        ) : (
+          <DetailPanel
+            link={found?.link}
+            group={found?.group.name}
+            settings={collection.settings}
+            onEditLink={() => linkId && setForm({ kind: 'link', linkId })}
+            onEditGroup={group && !q && !tag ? () => setForm({ kind: 'group', groupId: group.id }) : undefined}
+          />
+        )}
+      </div>
+      {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} onClose={() => setForm(null)} />}
+      {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
+    </>
   )
 }
