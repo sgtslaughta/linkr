@@ -123,6 +123,15 @@
   color: var(--fg-3);
 }
 .yaml-err { color: var(--bad-fg); font: 600 12px/1.5 var(--mono); white-space: pre-wrap; max-height: 30%; overflow-y: auto; }
+.yaml-warn {
+  margin: 0;
+  padding: 10px 24px 10px 40px;
+  border-top: 1px solid var(--line);
+  font: 500 12px/1.5 var(--mono);
+  color: var(--fg-2);
+  max-height: 30%;
+  overflow-y: auto;
+}
 
 @media (max-width: 1099px) {
   .shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr); }

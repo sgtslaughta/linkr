@@ -118,3 +118,61 @@ test('Ctrl+Z after a YAML rename restores Dev, Ctrl+Y redoes', async () => {
   await user.keyboard('{Control>}y{/Control}')
   expect(within(nav()).getByRole('button', { name: /^Code\b/ })).toBeInTheDocument()
 })
+
+test('read-only library disables editing with a reason', async () => {
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
+  const user = await openDev()
+  expect(screen.getByRole('button', { name: 'Add link' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Edit group' })).toHaveAttribute('title', 'Read-only library')
+  await user.keyboard('j')
+  expect(screen.getByRole('button', { name: 'Edit link' })).toBeDisabled()
+})
+
+const dev = (c =useLibrary.getState().collection) => c.groups.find((g) => g.name === 'Dev' || g.name === 'Synced')
+
+async function openYaml() {
+  const user = await openDev()
+  await user.click(screen.getByRole('button', { name: 'YAML' }))
+  return user
+}
+
+async function refused(fn: (s: string) => string, msg: RegExp) {
+  await openYaml()
+  const before = useLibrary.getState().collection
+  setDoc(fn)
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(msg))
+  expect(useLibrary.getState().collection).toBe(before)
+}
+
+test('unsafe url in YAML is refused, store unchanged', () =>
+  refused((s) => s.replace('https://github.com/', 'javascript:alert(1)'), /Unsafe URL removed at groups/))
+
+test('deleting everything is refused, store unchanged', () => refused(() => '', /Document must be a mapping with groups/))
+
+test('version 2 is refused in the editor', () => refused((s) => s.replace('version: 1', 'version: 2'), /newer/))
+
+test('load() after blur refreshes the editor and later edits keep the synced data', async () => {
+  await openYaml()
+  act(() => editor().focus())
+  act(() => list().focus())
+  const other = structuredClone(SAMPLE)
+  dev(other)!.name = 'Synced'
+  act(() => useLibrary.getState().load(other))
+  expect(editor().state.doc.toString()).toContain('name: Synced')
+  setDoc((s) => s.replace('name: Pinned', 'name: Top'))
+  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Top\b/ })).toBeInTheDocument())
+  expect(within(nav()).getByRole('button', { name: /^Synced\b/ })).toBeInTheDocument()
+})
+
+test('new items without ids wait for blur, then apply with generated ids', async () => {
+  await openYaml()
+  act(() => editor().focus())
+  const before = useLibrary.getState().collection
+  setDoc((s) => s.replace(/id: l_00000001\n\s+url:/, 'url:'))
+  await waitFor(() => expect(screen.getByRole('status', { name: '' })).toHaveTextContent('New items get ids when you leave the editor'))
+  expect(useLibrary.getState().collection).toBe(before)
+  act(() => list().focus())
+  const gh = dev()!.links.find((l) => l.title === 'GitHub')!
+  expect(gh.id).toMatch(/^l_[0-9a-z]{8}$/)
+  expect(gh.id).not.toBe('l_00000001')
+})

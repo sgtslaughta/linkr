@@ -23,6 +23,8 @@ interface Props {
   onToggleYaml(): void
 }
 
+export const READ_ONLY = 'Read-only library'
+
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
 export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml }: Props) {
@@ -30,6 +32,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
   const readOnly = useLibrary((s) => s.readOnly)
+  const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
   const status = useLibrary((s) => s.status)
   const message = useLibrary((s) => s.statusMessage)
   const [label, color] = STATUS[status]
@@ -59,11 +62,11 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
         <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Y / ⇧⌘Z)">
           <Redo2 {...I} />
         </button>
-        <button className="btn" onClick={onAddLink} disabled={!onAddLink || readOnly} aria-label="Add link" title={onAddLink ? 'Add a link to the current group' : 'Add a group first'}>
+        <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" aria-describedby={linkWhy ? 'edit-hint' : undefined} title={linkWhy ?? 'Add a link to the current group'}>
           <Plus {...I} />
           <span className="lbl">Link</span>
         </button>
-        <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" title="Add a top-level group">
+        <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" aria-describedby={readOnly ? 'edit-hint' : undefined} title={readOnly ? READ_ONLY : 'Add a top-level group'}>
           <FolderPlus {...I} />
           <span className="lbl">Group</span>
         </button>
