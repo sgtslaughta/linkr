@@ -10,6 +10,8 @@ export type OpenResult = 'opened' | 'cancelled' | 'blocked'
 export function openTabs(urls: string[], confirmAbove: number, confirmFn: (n: number) => boolean): OpenResult {
   const safe = urls.filter(isSafeUrl)
   if (safe.length > confirmAbove && !confirmFn(safe.length)) return 'cancelled'
+  // ponytail: no 'noreferrer' because it nulls the return value. The default referrer policy
+  // (strict-origin-when-cross-origin) sends the origin only; the hash route is never sent.
   let blocked = false
   for (const url of safe) {
     const w = window.open(url, '_blank')

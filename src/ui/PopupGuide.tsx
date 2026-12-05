@@ -16,7 +16,9 @@ export function PopupGuide({ onClose }: { onClose(): void }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const back = document.activeElement as HTMLElement | null
+    let back = document.activeElement as HTMLElement | null
+    // Safari/Firefox on mac don't focus clicked buttons: fall back to the Open-all button.
+    if (!back || back === document.body) back = document.querySelector<HTMLElement>('.mh .btn.pri') ?? document.querySelector<HTMLElement>('main')
     ref.current?.querySelector<HTMLElement>('button')?.focus()
     return () => back?.focus()
   }, [])

@@ -5,6 +5,7 @@ import type { Collection, Id, Link } from '../model/types'
 import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
 import { LinkList, openLink } from './LinkList'
+import { isSafeUrl } from '../model/url'
 import { DetailPanel } from './DetailPanel'
 import { useOpenTabs } from './PopupGuide'
 
@@ -64,7 +65,7 @@ export function Shell() {
   }, [q, query, tag, group, everything])
 
   // A plain group view opens the group and its subgroups; search and tag views open what they list.
-  const openSet = useMemo(() => (!q && !tag && group ? collectLinks(group, true) : links), [q, tag, group, links])
+  const openSet = useMemo(() => (!q && !tag && group ? collectLinks(group, true) : links).filter((l) => isSafeUrl(l.url)), [q, tag, group, links])
   const [openAll, guide] = useOpenTabs(useMemo(() => openSet.map((l) => l.url), [openSet]), collection.settings.openTabsConfirmAbove)
 
   const found = linkId ? findLink(collection, linkId) : undefined
@@ -76,6 +77,7 @@ export function Shell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[aria-modal="true"]')) return // a modal owns the keyboard
       if (e.key === 'Escape') setNavOpen(false)
       if (e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return
       const inList = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'listbox'
@@ -84,7 +86,7 @@ export function Shell() {
       if (e.key === 'j' || (inList && e.key === 'ArrowDown')) next = Math.min(i + 1, links.length - 1)
       else if (e.key === 'k' || (inList && e.key === 'ArrowUp')) next = i < 0 ? 0 : Math.max(i - 1, 0)
       else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
-      else if (e.key === 'o' && openSet.length) openAll()
+      else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
       else return
       e.preventDefault()
