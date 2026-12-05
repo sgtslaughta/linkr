@@ -6,5 +6,5 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
-  test: { globals: true, environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
+  test: { include: ['src/**/*.test.{ts,tsx}'], globals: true, environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
 })
