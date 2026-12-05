@@ -1,4 +1,7 @@
 export type Id = string
+
+/** Parent id of top-level groups (e.g. `TrashEntry.from` for a root group). */
+export const ROOT = '__root__'
 export type SortKey = 'manual' | 'title' | 'added' | 'updated' | 'domain'
 
 export interface Link {
