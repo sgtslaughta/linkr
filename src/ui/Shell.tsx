@@ -6,6 +6,7 @@ import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
 import { LinkList, openLink } from './LinkList'
 import { DetailPanel } from './DetailPanel'
+import { useOpenTabs } from './PopupGuide'
 
 /** Mirror prefers-color-scheme onto <html data-mode>. */
 function useColorMode() {
@@ -62,6 +63,10 @@ export function Shell() {
     return [group.name, live, group.links.length - live.length]
   }, [q, query, tag, group, everything])
 
+  // A plain group view opens the group and its subgroups; search and tag views open what they list.
+  const openSet = useMemo(() => (!q && !tag && group ? collectLinks(group, true) : links), [q, tag, group, links])
+  const [openAll, guide] = useOpenTabs(useMemo(() => openSet.map((l) => l.url), [openSet]), collection.settings.openTabsConfirmAbove)
+
   const found = linkId ? findLink(collection, linkId) : undefined
 
   // Never keep a selection the list doesn't show: Enter must not open an invisible link.
@@ -79,6 +84,7 @@ export function Shell() {
       if (e.key === 'j' || (inList && e.key === 'ArrowDown')) next = Math.min(i + 1, links.length - 1)
       else if (e.key === 'k' || (inList && e.key === 'ArrowUp')) next = i < 0 ? 0 : Math.max(i - 1, 0)
       else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
+      else if (e.key === 'o' && openSet.length) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
       else return
       e.preventDefault()
@@ -86,7 +92,7 @@ export function Shell() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, select])
+  }, [links, linkId, found, select, openSet, openAll])
 
   const pickGroup = (id: Id) => {
     setTag(null)
@@ -123,9 +129,12 @@ export function Shell() {
         hidden={hidden}
         settings={collection.settings}
         selectedId={linkId}
+        openCount={openSet.length}
+        onOpenAll={openAll}
         onSelect={(id) => select({ linkId: id })}
       />
       <DetailPanel link={found?.link} group={found?.group.name} settings={collection.settings} />
+      {guide}
     </div>
   )
 }

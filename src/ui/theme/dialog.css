@@ -1,0 +1,24 @@
+/* Modal dialog, Catalog Number look: square corners, hairline border. */
+.dlg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.dlg {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line-3);
+  border-radius: 0;
+}
+.dlg h2 { margin: 0 0 8px; font: 700 18px/1.2 var(--sans); }
+.dlg p { margin: 0 0 16px; color: var(--fg-2); }
+.dlg dl { margin: 0 0 20px; border-top: 1px solid var(--line-2); }
+.dlg dl > div { padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.dlg dt { color: var(--fg-3); }
+.dlg dd { margin: 2px 0 0; font: 500 12px/1.4 var(--mono); color: var(--fg-2); }
