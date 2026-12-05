@@ -20,6 +20,12 @@ function iconOk(i: string): boolean {
   if (/^data:image\//i.test(i)) return !/^data:image\/svg/i.test(i)
   return i.length <= 8 && !/^[a-z][a-z0-9+.-]*:/i.test(i)
 }
+function checkIcon(o: Raw, path: string, ctx: Ctx): void {
+  if (typeof o.icon === 'string' && o.icon && !iconOk(o.icon.trim())) {
+    ctx.issues.push({ path, message: 'Unsafe icon removed' })
+    delete o.icon
+  }
+}
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
 interface Ctx {
@@ -55,10 +61,7 @@ function normLink(raw: Raw, path: string, ctx: Ctx): Link | null {
     ctx.issues.push({ path, message: 'Unsafe preview removed' })
     delete link.preview
   }
-  if (typeof link.icon === 'string' && link.icon && !iconOk(link.icon.trim())) {
-    ctx.issues.push({ path, message: 'Unsafe icon removed' })
-    delete link.icon
-  }
+  checkIcon(link, path, ctx)
   if (typeof link.short === 'string' && link.short) {
     if (ctx.shorts.has(link.short)) ctx.issues.push({ path, message: `Duplicate shortname "${link.short}"` })
     ctx.shorts.add(link.short)
@@ -73,7 +76,9 @@ function normGroup(raw: Raw, path: string, ctx: Ctx): Group {
     return isObj(l) ? normLink(l, p, ctx) ?? [] : (ctx.issues.push({ path: p, message: 'Invalid link removed' }), [])
   })
   const groups = normGroups(arr(raw.groups), `${path}.groups`, ctx)
-  return { ...raw, id, name: str(raw.name) || 'Untitled', ...stamps(raw, ctx), links, groups } as Group
+  const g = { ...raw }
+  checkIcon(g, path, ctx)
+  return { ...g, id, name: str(raw.name) || 'Untitled', ...stamps(raw, ctx), links, groups } as Group
 }
 
 function normGroups(list: unknown[], path: string, ctx: Ctx): Group[] {
@@ -106,6 +111,12 @@ export function parseCollection(text: string): ParseResult {
   const ctx: Ctx = { issues: [], ids: new Set(), shorts: new Set(), now: new Date().toISOString() }
   const settings = { ...structuredClone(DEFAULT_SETTINGS), ...(isObj(raw.settings) ? raw.settings : {}) } as Settings
   const version = typeof raw.version === 'number' ? raw.version : 1
+  settings.types = arr(settings.types).flatMap((t, i) => {
+    if (!isObj(t)) return []
+    const c = { ...t }
+    checkIcon(c, `settings.types[${i}]`, ctx)
+    return [c]
+  }) as unknown as Settings['types']
   if (!['duckduckgo', 'google', 'none'].includes(settings.iconService)) {
     ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using duckduckgo' })
     settings.iconService = 'duckduckgo'

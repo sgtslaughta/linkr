@@ -90,6 +90,14 @@ describe('fix round 1', () => {
       expect(ok(L(`icon: "${i}"`)).collection.groups[0].links[0].icon).toBe(i)
     }
   })
+  it('validates group and type icons', () => {
+    const g = ok('groups:\n- {name: G, icon: "javascript:x"}\n')
+    expect(g.collection.groups[0].icon).toBeUndefined()
+    expect(msgs(g)).toContain('Unsafe icon removed')
+    const t = ok('settings:\n  types:\n  - {id: a, name: A, icon: "data:image/svg+xml,<svg/>"}\n')
+    expect(t.collection.settings.types[0].icon).toBeUndefined()
+    expect(msgs(t)).toContain('Unsafe icon removed')
+  })
   it('validates iconService', () => {
     const r = ok('settings: {iconService: evil}\n')
     expect(r.collection.settings.iconService).toBe('duckduckgo')
