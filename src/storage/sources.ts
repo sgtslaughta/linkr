@@ -23,12 +23,15 @@ export async function removeSource(id: string): Promise<void> {
 export const getActive = async (): Promise<string | null> => (await get<string>('activeSource')) ?? null
 export const setActive = (id: string): Promise<void> => set('activeSource', id)
 
-/** Decrypts when stored encrypted; encrypted without passphrase → null. Wrong passphrase throws. */
+export const NEED_PASSPHRASE = 'Passphrase needed'
+
+/** Decrypts when stored encrypted. Throws NEED_PASSPHRASE without one, 'Wrong passphrase' on a bad one. */
 export async function getToken(id: string, passphrase?: string): Promise<string | null> {
   const stored = await get<string>(`token:${id}`)
   if (!stored) return null
   if (!isEncrypted(stored)) return stored
-  return passphrase ? decrypt(stored, passphrase) : null
+  if (!passphrase) throw new Error(NEED_PASSPHRASE)
+  return decrypt(stored, passphrase)
 }
 
 export async function setToken(id: string, token: string, passphrase?: string): Promise<void> {

@@ -4,16 +4,19 @@ import { emptyCollection, type Collection } from '../model/types'
 import { parseCollection, serializeCollection } from '../model/yaml'
 import { useLibrary } from '../store/library'
 import { createAdapter } from './registry'
-import { getToken, readCache, writeCache } from './sources'
+import { NEED_PASSPHRASE, getToken, readCache, writeCache } from './sources'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
 const DEBOUNCE_MS = 2000
-const MAX_ATTEMPTS = 3
+const MAX_CONFLICT_RETRIES = 3
+const WRONG = 'Wrong passphrase'
 
 interface Session {
   cfg: SourceConfig
   passphrase?: string
   adapter: StorageAdapter
+  /** cfg.encrypted, or anything we loaded was an envelope: never write it back as plaintext. */
+  encrypted: boolean
   /** Last-synced collection = merge base. null → nothing trustworthy loaded yet; never save. */
   base: Collection | null
   version: string | null
@@ -23,7 +26,15 @@ interface Pending {
   merged: Collection
   conflicts: Conflict[]
   base: Collection
+  theirs: Collection
   version: string | null
+  rev: number
+  chosen: Record<string, 'mine' | 'theirs'>
+}
+interface Decoded {
+  collection: Collection
+  readOnly: boolean
+  encrypted: boolean
 }
 
 let session: Session | null = null
@@ -35,22 +46,32 @@ let opens = 0
 
 const lib = () => useLibrary.getState()
 const dirty = (me: Session) => lib().rev !== me.syncedRev
+const isLock = (e: unknown) => e instanceof Error && (e.message === WRONG || e.message === NEED_PASSPHRASE)
 
-class Locked extends Error {}
-
-async function decode(text: string, passphrase?: string): Promise<{ collection: Collection; readOnly: boolean }> {
-  if (isEncrypted(text)) {
-    if (!passphrase) throw new Locked('Passphrase needed')
+async function decode(text: string, passphrase?: string): Promise<Decoded> {
+  const encrypted = isEncrypted(text)
+  if (encrypted) {
+    if (!passphrase) throw new Error(NEED_PASSPHRASE)
     text = await decrypt(text, passphrase)
   }
   const r = parseCollection(text)
   if (!r.ok) throw new Error(`Invalid linkr.yaml: ${r.error}`)
-  return r
+  return { collection: r.collection, readOnly: r.readOnly, encrypted }
+}
+
+/** A corrupt cache is ignored (the remote is tried next); lock errors still propagate. */
+async function decodeCache(text: string, passphrase?: string): Promise<Decoded | null> {
+  try {
+    return await decode(text, passphrase)
+  } catch (e) {
+    if (isLock(e)) throw e
+    return null
+  }
 }
 
 function fail(e: unknown) {
   const msg = e instanceof Error ? e.message : String(e)
-  if (e instanceof Locked || msg === 'Wrong passphrase') return lib().setStatus('locked', msg)
+  if (isLock(e)) return lib().setStatus('locked', msg)
   if (e instanceof StorageError && e.code === 'network') return lib().setStatus('offline', msg)
   if (e instanceof StorageError && e.code === 'auth') {
     return lib().setStatus('error', 'Token rejected — check it in Sources')
@@ -58,27 +79,33 @@ function fail(e: unknown) {
   lib().setStatus('error', msg)
 }
 
+const conflictStatus = (n: number) => lib().setStatus('conflict', `${n} conflict${n > 1 ? 's' : ''} to resolve`)
+
 /** Replace the store with a synced copy and make it the merge base. */
-function show(me: Session, parsed: { collection: Collection; readOnly: boolean }, version: string | null) {
-  lib().load(parsed.collection, parsed.readOnly || !me.adapter.canWrite)
-  me.base = parsed.collection
+function show(me: Session, d: Decoded, version: string | null) {
+  lib().load(d.collection, d.readOnly || !me.adapter.canWrite)
+  me.encrypted ||= d.encrypted
+  me.base = d.collection
   me.version = version
   me.syncedRev = lib().rev
 }
 
 /** Bring a remote copy in: load it if we have no local edits, else 3-way merge into the store. */
-async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'conflict'> {
+async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'> {
   const theirs = await decode(remote.text, me.passphrase)
-  if (me !== session) return 'conflict'
+  if (me !== session) return 'stop'
   if (!me.base || !dirty(me)) {
     show(me, theirs, remote.version)
     return 'clean'
   }
+  me.encrypted ||= theirs.encrypted
   const { merged, conflicts } = merge3(me.base, lib().collection, theirs.collection)
   if (conflicts.length) {
-    pending = { merged, conflicts, base: theirs.collection, version: remote.version }
-    lib().setStatus('conflict', `${conflicts.length} conflict${conflicts.length > 1 ? 's' : ''} to resolve`)
-    return 'conflict'
+    pending = {
+      merged, conflicts, base: me.base, theirs: theirs.collection, version: remote.version, rev: lib().rev, chosen: {},
+    }
+    conflictStatus(conflicts.length)
+    return 'stop'
   }
   // syncedRev untouched → still dirty, so the merged result gets saved
   lib().load(merged, lib().readOnly)
@@ -94,30 +121,36 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
   session = null
   lib().setStatus('idle')
   try {
-    const adapter = createAdapter(cfg, await getToken(cfg.id, passphrase))
-    const me: Session = { cfg, passphrase, adapter, base: null, version: null, syncedRev: lib().rev }
+    const token = await getToken(cfg.id, passphrase)
+    if (gen !== opens) return
+    const adapter = createAdapter(cfg, token)
+    const me: Session = {
+      cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: null, version: null, syncedRev: lib().rev,
+    }
     session = me
     const cached = await readCache(cfg.id)
-    if (cached) {
-      const parsed = await decode(cached.text, passphrase)
-      if (me !== session) return
-      show(me, parsed, cached.version)
-    }
+    const parsed = cached && (await decodeCache(cached.text, passphrase))
+    if (me !== session) return
+    if (cached && parsed) show(me, parsed, cached.version)
+    const startVersion = me.version
     let remote: Loaded
     try {
       remote = await adapter.load()
     } catch (e) {
       const fresh = e instanceof StorageError && e.code === 'not-found' && cfg.kind === 'idb'
       if (!fresh) throw e
-      if (me === session && !me.base) show(me, { collection: emptyCollection(), readOnly: false }, null)
+      if (me === session && !me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null)
       return
     }
-    if (me !== session) return
-    if (!cached || remote.text !== cached.text || remote.version !== cached.version) {
-      if ((await integrate(me, remote)) === 'conflict') return
+    // a save landed meanwhile → this remote copy is older than what we hold
+    if (me !== session || me.version !== startVersion) return
+    if (!parsed || remote.text !== cached.text || remote.version !== cached.version) {
+      if ((await integrate(me, remote)) === 'stop') return
       await writeCache(cfg.id, remote.text, remote.version)
     }
-    if (me === session) lib().setStatus('saved')
+    if (me !== session) return
+    if (dirty(me)) scheduleSave()
+    else lib().setStatus('saved')
   } catch (e) {
     if (gen === opens) fail(e)
   }
@@ -139,22 +172,23 @@ function retryWhenOnline() {
 async function save(me: Session | null) {
   if (!me || me !== session || !me.base || pending) return
   if (!me.adapter.canWrite || lib().readOnly) return
-  if (me.cfg.encrypted && !me.passphrase) return lib().setStatus('locked', 'Passphrase needed')
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    if (!dirty(me)) return
+  if (me.encrypted && !me.passphrase) return lib().setStatus('locked', NEED_PASSPHRASE)
+  let saved = false
+  let conflicts = 0
+  while (dirty(me)) {
     const { collection, rev } = lib()
     lib().setStatus('saving')
     try {
       const plain = serializeCollection(collection)
-      const text = me.cfg.encrypted ? await encrypt(plain, me.passphrase!) : plain
+      const text = me.encrypted ? await encrypt(plain, me.passphrase!) : plain
       const { version } = await me.adapter.save(text, me.version)
       if (me !== session) return
       me.base = collection
       me.version = version
       me.syncedRev = rev
+      saved = true
       await writeCache(me.cfg.id, text, version)
-      lib().setStatus('saved')
-      return
+      continue // edits made during the write are saved in the next round
     } catch (e) {
       if (me !== session) return
       if (!(e instanceof StorageError && e.code === 'conflict')) {
@@ -162,21 +196,28 @@ async function save(me: Session | null) {
         return fail(e)
       }
     }
+    if (++conflicts > MAX_CONFLICT_RETRIES) {
+      return lib().setStatus('error', 'Could not save: the source keeps changing')
+    }
     // Conflict: someone else (or our own landed write) moved the remote. Reload, merge, retry — idempotent.
     try {
-      if ((await integrate(me, await me.adapter.load())) === 'conflict') return
+      if ((await integrate(me, await me.adapter.load())) === 'stop') return
     } catch (e) {
       if (me === session) fail(e)
       return
     }
   }
-  lib().setStatus('error', 'Could not save: the source keeps changing')
+  if (saved && me === session) lib().setStatus('saved')
 }
 
 export function saveNow(): Promise<void> {
   clearTimeout(timer)
   const me = session
-  queue = queue.then(() => save(me)).catch(fail)
+  queue = queue
+    .then(() => save(me))
+    .catch((e) => {
+      if (me === session) fail(e)
+    })
   return queue
 }
 
@@ -185,14 +226,23 @@ export function scheduleSave(): void {
   timer = setTimeout(() => void saveNow(), DEBOUNCE_MS)
 }
 
+/** Apply picks. Edits made while the dialog was open are re-merged, not dropped. */
 export async function resolveConflicts(choices: Record<string, 'mine' | 'theirs'>): Promise<void> {
   const me = session
-  if (!pending || !me) return
-  const { merged, conflicts, base, version } = pending
+  const p = pending
+  if (!p || !me) return
+  let { merged, conflicts } = p
+  if (lib().rev !== p.rev) ({ merged, conflicts } = merge3(p.base, lib().collection, p.theirs))
+  const chosen = { ...p.chosen, ...choices }
+  lib().load(applyChoices(merged, conflicts, chosen), lib().readOnly)
+  const left = conflicts.filter((c) => !chosen[c.key])
+  if (left.length) {
+    pending = { ...p, merged: lib().collection, conflicts: left, rev: lib().rev, chosen }
+    return conflictStatus(left.length)
+  }
   pending = null
-  lib().load(applyChoices(merged, conflicts, choices), lib().readOnly)
-  me.base = base
-  me.version = version
+  me.base = p.theirs
+  me.version = p.version
   await saveNow()
 }
 

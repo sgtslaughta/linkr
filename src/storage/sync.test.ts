@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { encrypt } from '../crypto/crypto'
+import { encrypt, isEncrypted } from '../crypto/crypto'
 import { serializeCollection } from '../model/yaml'
 import { emptyCollection, type Collection, type Group, type Link } from '../model/types'
 import { useLibrary } from '../store/library'
-import { readCache, writeCache } from './sources'
+import { readCache, setToken, writeCache } from './sources'
 import { getPendingConflicts, openSource, resolveConflicts, saveNow, scheduleSave } from './sync'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
-const fake = vi.hoisted(() => ({ adapter: null as unknown as StorageAdapter }))
-vi.mock('./registry', () => ({ createAdapter: () => fake.adapter }))
+const fake = vi.hoisted(() => ({ adapter: null as unknown as StorageAdapter, byId: {} as Record<string, StorageAdapter> }))
+vi.mock('./registry', () => ({ createAdapter: (c: SourceConfig) => fake.byId[c.id] ?? fake.adapter }))
 
 const T0 = '2026-01-01T00:00:00.000Z'
 const link = (id: string, title = id): Link => ({ id, url: `https://${id}.test`, title, added: T0, updated: T0 })
@@ -179,5 +179,88 @@ describe('saveNow', () => {
     await vi.waitFor(() => expect(useLibrary.getState().status).toBe('saved'))
     expect(a.save).toHaveBeenCalledTimes(1)
     expect(a.save.mock.calls[0][0]).toContain('title: c')
+  })
+})
+
+describe('sync hardening', () => {
+  const base = coll(link('l_aaaaaaa1'), link('l_aaaaaaa2'))
+  const conflict = () => new StorageError('conflict', 'changed')
+
+  it('keeps an encrypted remote encrypted even if cfg.encrypted is unset', async () => {
+    const a = adapter()
+    a.load.mockResolvedValueOnce({ text: await encrypt(yaml(base), 'pw'), version: 'v1' })
+    a.save.mockResolvedValue({ version: 'v2' })
+    await openSource(cfg, 'pw')
+    editTitle(0, 'x')
+    await saveNow()
+    expect(isEncrypted(a.save.mock.calls[0][0])).toBe(true)
+  })
+
+  it('a slower earlier open does not take over the later one', async () => {
+    const slow: SourceConfig = { ...cfg, id: `${cfg.id}-slow` }
+    await setToken(slow.id, 'tok', 'pw') // decrypting it on open is slow (PBKDF2)
+    const aSlow = adapter()
+    aSlow.load.mockResolvedValue({ text: yaml(base), version: 'v1' })
+    fake.byId[slow.id] = aSlow
+    const a = adapter()
+    a.load.mockResolvedValue({ text: yaml(coll(link('l_bbbbbbb1'))), version: 'w1' })
+    a.save.mockResolvedValue({ version: 'w2' })
+    const first = openSource(slow, 'pw')
+    await openSource(cfg)
+    await first
+    expect(titles()).toEqual(['l_bbbbbbb1'])
+    editTitle(0, 'x')
+    await saveNow()
+    expect(a.save).toHaveBeenCalledTimes(1)
+    expect(aSlow.save).not.toHaveBeenCalled()
+  })
+
+  it('keeps edits made while conflicts are pending', async () => {
+    const a = adapter()
+    a.load.mockResolvedValueOnce({ text: yaml(base), version: 'v1' })
+    await openSource(cfg)
+    editTitle(0, 'mine')
+    a.load.mockResolvedValueOnce({ text: yaml(coll(link('l_aaaaaaa1', 'theirs'), link('l_aaaaaaa2'))), version: 'v2' })
+    a.save.mockRejectedValueOnce(conflict()).mockResolvedValueOnce({ version: 'v3' })
+    await saveNow()
+    editTitle(1, 'later')
+    await resolveConflicts({ [getPendingConflicts()[0].key]: 'theirs' })
+    expect(titles()).toEqual(['theirs', 'later'])
+    expect(useLibrary.getState().status).toBe('saved')
+  })
+
+  it('saves an edit made during an in-flight save', async () => {
+    const a = adapter()
+    a.load.mockResolvedValueOnce({ text: yaml(base), version: 'v1' })
+    await openSource(cfg)
+    let finish!: (v: { version: string }) => void
+    a.save.mockReturnValueOnce(new Promise((r) => (finish = r))).mockResolvedValueOnce({ version: 'v3' })
+    editTitle(0, 'one')
+    const p = saveNow()
+    await vi.waitFor(() => expect(a.save).toHaveBeenCalledTimes(1))
+    editTitle(0, 'two')
+    finish({ version: 'v2' })
+    await p
+    expect(a.save).toHaveBeenCalledTimes(2)
+    expect(a.save.mock.calls[1][1]).toBe('v2')
+    expect(a.save.mock.calls[1][0]).toContain('title: two')
+    expect(useLibrary.getState().status).toBe('saved')
+  })
+
+  it('encrypted token without passphrase locks', async () => {
+    await setToken(cfg.id, 'tok', 'pw')
+    const a = adapter()
+    await openSource(cfg)
+    expect(useLibrary.getState().status).toBe('locked')
+    expect(a.load).not.toHaveBeenCalled()
+  })
+
+  it('ignores a corrupt cache and uses the remote', async () => {
+    await writeCache(cfg.id, 'groups: [unclosed', 'v0')
+    const a = adapter()
+    a.load.mockResolvedValueOnce({ text: yaml(base), version: 'v1' })
+    await openSource(cfg)
+    expect(titles()).toEqual(['l_aaaaaaa1', 'l_aaaaaaa2'])
+    expect(useLibrary.getState().status).toBe('saved')
   })
 })
