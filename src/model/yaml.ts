@@ -13,6 +13,13 @@ export type ParseResult =
 
 type Raw = Record<string, unknown>
 const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
+const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '')
+const isHttp = (u: string) => isSafeUrl(u) && /^https?:/i.test(u.trim())
+function iconOk(i: string): boolean {
+  if (/^(lucide|simple):/.test(i) || isHttp(i)) return true
+  if (/^data:image\//i.test(i)) return !/^data:image\/svg/i.test(i)
+  return i.length <= 8 && !/^[a-z][a-z0-9+.-]*:/i.test(i)
+}
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
 interface Ctx {
@@ -34,7 +41,7 @@ function fixId(raw: Raw, kind: 'link' | 'group', path: string, ctx: Ctx): string
 }
 
 function stamps(raw: Raw, ctx: Ctx) {
-  const s = (v: unknown) => (typeof v === 'string' && v ? v : ctx.now)
+  const s = (v: unknown) => str(v) || ctx.now
   return { added: s(raw.added), updated: s(raw.updated) }
 }
 
@@ -43,7 +50,15 @@ function normLink(raw: Raw, path: string, ctx: Ctx): Link | null {
     ctx.issues.push({ path, message: 'Unsafe URL removed' })
     return null
   }
-  const link = { ...raw, id: fixId(raw, 'link', path, ctx), url: raw.url, title: typeof raw.title === 'string' ? raw.title : raw.url, ...stamps(raw, ctx) } as Link
+  const link = { ...raw, id: fixId(raw, 'link', path, ctx), url: raw.url, title: str(raw.title) || raw.url, ...stamps(raw, ctx) } as Link
+  if (typeof link.preview === 'string' && link.preview && !isHttp(link.preview)) {
+    ctx.issues.push({ path, message: 'Unsafe preview removed' })
+    delete link.preview
+  }
+  if (typeof link.icon === 'string' && link.icon && !iconOk(link.icon.trim())) {
+    ctx.issues.push({ path, message: 'Unsafe icon removed' })
+    delete link.icon
+  }
   if (typeof link.short === 'string' && link.short) {
     if (ctx.shorts.has(link.short)) ctx.issues.push({ path, message: `Duplicate shortname "${link.short}"` })
     ctx.shorts.add(link.short)
@@ -57,16 +72,27 @@ function normGroup(raw: Raw, path: string, ctx: Ctx): Group {
     const p = `${path}.links[${i}]`
     return isObj(l) ? normLink(l, p, ctx) ?? [] : (ctx.issues.push({ path: p, message: 'Invalid link removed' }), [])
   })
-  const groups = arr(raw.groups).flatMap((g, i) => (isObj(g) ? [normGroup(g, `${path}.groups[${i}]`, ctx)] : []))
-  return { ...raw, id, name: typeof raw.name === 'string' ? raw.name : 'Untitled', ...stamps(raw, ctx), links, groups } as Group
+  const groups = normGroups(arr(raw.groups), `${path}.groups`, ctx)
+  return { ...raw, id, name: str(raw.name) || 'Untitled', ...stamps(raw, ctx), links, groups } as Group
+}
+
+function normGroups(list: unknown[], path: string, ctx: Ctx): Group[] {
+  return list.flatMap((g, i) => {
+    if (isObj(g)) return [normGroup(g, `${path}[${i}]`, ctx)]
+    ctx.issues.push({ path: `${path}[${i}]`, message: 'Invalid group removed' })
+    return []
+  })
 }
 
 function normTrash(raw: unknown, i: number, ctx: Ctx): TrashEntry[] {
-  if (!isObj(raw) || !isObj(raw.item)) return []
   const path = `trash[${i}]`
-  const item = 'links' in raw.item || !('url' in raw.item) ? normGroup(raw.item, path, ctx) : normLink(raw.item, path, ctx)
+  if (!isObj(raw) || !isObj(raw.item)) {
+    ctx.issues.push({ path, message: 'Invalid trash entry removed' })
+    return []
+  }
+  const item = 'url' in raw.item ? normLink(raw.item, path, ctx) : normGroup(raw.item, path, ctx)
   if (!item) return []
-  return [{ ...raw, item, from: typeof raw.from === 'string' ? raw.from : '', deleted: typeof raw.deleted === 'string' ? raw.deleted : ctx.now }]
+  return [{ ...raw, item, from: str(raw.from), deleted: str(raw.deleted) || ctx.now }]
 }
 
 export function parseCollection(text: string): ParseResult {
@@ -80,7 +106,11 @@ export function parseCollection(text: string): ParseResult {
   const ctx: Ctx = { issues: [], ids: new Set(), shorts: new Set(), now: new Date().toISOString() }
   const settings = { ...structuredClone(DEFAULT_SETTINGS), ...(isObj(raw.settings) ? raw.settings : {}) } as Settings
   const version = typeof raw.version === 'number' ? raw.version : 1
-  const groups = arr(raw.groups).flatMap((g, i) => (isObj(g) ? [normGroup(g, `groups[${i}]`, ctx)] : []))
+  if (!['duckduckgo', 'google', 'none'].includes(settings.iconService)) {
+    ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using duckduckgo' })
+    settings.iconService = 'duckduckgo'
+  }
+  const groups = normGroups(arr(raw.groups), 'groups', ctx)
   const trash = arr(raw.trash).flatMap((t, i) => normTrash(t, i, ctx))
   return { ok: true, collection: { ...raw, version, settings, groups, trash }, issues: ctx.issues, readOnly: version > 1 }
 }

@@ -57,6 +57,46 @@ describe('parseCollection', () => {
   })
 })
 
+describe('fix round 1', () => {
+  const msgs = (r: ReturnType<typeof ok>) => r.issues.map((i) => i.message)
+  const L = (extra: string) => `groups:\n- name: G\n  links:\n  - {id: a, url: "https://a.com", title: a, ${extra}}\n`
+  it('coerces scalars', () => {
+    const r = ok('groups:\n- name: 2024\n  links:\n  - {id: a, url: "https://a.com", title: true}\n')
+    expect(r.collection.groups[0].name).toBe('2024')
+    expect(r.collection.groups[0].links[0].title).toBe('true')
+  })
+  it('reports dropped groups and trash entries', () => {
+    expect(msgs(ok('groups: [5]\n'))).toContain('Invalid group removed')
+    expect(msgs(ok('trash: [5, {from: x}]\n')).filter((m) => m === 'Invalid trash entry removed')).toHaveLength(2)
+  })
+  it('validates trash item with url and links', () => {
+    const r = ok('trash:\n- item: {url: "javascript:x", links: []}\n  from: g\n')
+    expect(r.collection.trash).toHaveLength(0)
+    expect(msgs(r)).toContain('Unsafe URL removed')
+  })
+  it('validates preview', () => {
+    const r = ok(L('preview: "ftp://x.com/a.png"'))
+    expect(r.collection.groups[0].links[0].preview).toBeUndefined()
+    expect(msgs(r)).toContain('Unsafe preview removed')
+    expect(ok(L('preview: "https://x.com/a.png"')).collection.groups[0].links[0].preview).toBe('https://x.com/a.png')
+  })
+  it('validates icon', () => {
+    for (const i of ['javascript:alert(1)', 'data:image/svg+xml;base64,AA', 'ftp://x.com/i.png', 'waytoolongtext']) {
+      const r = ok(L(`icon: "${i}"`))
+      expect(r.collection.groups[0].links[0].icon).toBeUndefined()
+      expect(msgs(r)).toContain('Unsafe icon removed')
+    }
+    for (const i of ['lucide:book', 'simple:github', 'https://x.com/i.png', 'data:image/png;base64,AA', '📚']) {
+      expect(ok(L(`icon: "${i}"`)).collection.groups[0].links[0].icon).toBe(i)
+    }
+  })
+  it('validates iconService', () => {
+    const r = ok('settings: {iconService: evil}\n')
+    expect(r.collection.settings.iconService).toBe('duckduckgo')
+    expect(r.issues).toHaveLength(1)
+  })
+})
+
 describe('serializeCollection', () => {
   it('keeps unknown keys at all levels', () => {
     const text = 'x: 1\nsettings:\n  s: 2\ngroups:\n- name: G\n  custom: 7\n  links:\n  - {id: a, url: "https://a.com", title: a, extra: 9}\n'
