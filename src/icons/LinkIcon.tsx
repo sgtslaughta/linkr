@@ -1,0 +1,50 @@
+import { useState } from 'react'
+import { icons } from 'lucide-react'
+import type { Link, Settings } from '../model/types'
+import { resolveIcon, type IconSpec } from './resolve'
+
+function Spec({ spec, size, onImgError }: { spec: IconSpec; size: number; onImgError: () => void }) {
+  switch (spec.kind) {
+    case 'emoji':
+      return <span style={{ fontSize: size * 0.8, lineHeight: 1 }}>{spec.value}</span>
+    case 'lucide': {
+      const key = spec.name.replace(/(^|[-_ ])(\w)/g, (_, __, c: string) => c.toUpperCase())
+      const Cmp = (icons as Record<string, typeof icons.Book>)[key]
+      if (Cmp) return <Cmp size={size} aria-hidden />
+      return <Letter letter={spec.name[0]?.toUpperCase() ?? '?'} color="#00A3E0" size={size} />
+    }
+    case 'brand':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={spec.title}>
+          <path d={spec.path} fill={`#${spec.hex}`} />
+        </svg>
+      )
+    case 'img':
+      return <img src={spec.src} width={size} height={size} alt="" onError={onImgError} />
+    case 'letter':
+      return <Letter letter={spec.letter} color={spec.color} size={size} />
+  }
+}
+
+function Letter({ letter, color, size }: { letter: string; color: string; size: number }) {
+  return (
+    <span
+      aria-hidden
+      style={{
+        width: size, height: size, background: color, color: '#111', fontWeight: 700,
+        fontSize: size * 0.6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+      }}
+    >
+      {letter}
+    </span>
+  )
+}
+
+interface Props { link: Link; size?: number; iconService?: Settings['iconService'] }
+
+export function LinkIcon({ link, size = 20, iconService = 'duckduckgo' }: Props) {
+  const [failed, setFailed] = useState(0)
+  let spec = resolveIcon(link, iconService, navigator.onLine)
+  for (let i = 0; i < failed && spec.kind === 'img'; i++) spec = spec.fallback
+  return <Spec spec={spec} size={size} onImgError={() => setFailed((n) => n + 1)} />
+}
