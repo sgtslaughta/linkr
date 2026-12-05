@@ -75,7 +75,10 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
     timer.current = setTimeout(() => apply(false), DEBOUNCE)
   }
   const focus = (focused: boolean) =>
-    setDraft((d) => (d ? { ...d, focused } : { text: serialized, base: collection, focused, error: null, warnings: [] }))
+    setDraft((d) =>
+      // a draft based on an older library (load, undo outside) is stale: start over from the current text
+      d && (d.focused || d.base === collection) ? { ...d, focused } : { text: serialized, base: collection, focused, error: null, warnings: [] },
+    )
   const onBlur = (e: FocusEvent) => {
     if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
     focus(false)

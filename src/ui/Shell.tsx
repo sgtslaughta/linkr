@@ -10,9 +10,9 @@ import { DetailPanel } from './DetailPanel'
 import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 import { YamlEditor } from './YamlEditor'
+import { useOpenTabs } from './PopupGuide'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
-import { useOpenTabs } from './PopupGuide'
 
 /** Mirror prefers-color-scheme onto <html data-mode>. */
 function useColorMode() {

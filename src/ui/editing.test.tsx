@@ -164,6 +164,33 @@ test('load() after blur refreshes the editor and later edits keep the synced dat
   expect(within(nav()).getByRole('button', { name: /^Synced\b/ })).toBeInTheDocument()
 })
 
+async function refocusAfter(change: () => void, kept: RegExp) {
+  await openYaml()
+  act(() => editor().focus())
+  act(() => list().focus())
+  act(change)
+  act(() => editor().focus())
+  const text = editor().state.doc.toString()
+  setDoc((s) => s.replace('name: Pinned', 'name: Top'))
+  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Top\b/ })).toBeInTheDocument())
+  expect(within(nav()).getByRole('button', { name: kept })).toBeInTheDocument()
+  return text
+}
+
+test('refocus after load() edits the loaded text, not the old draft', async () => {
+  const other = structuredClone(SAMPLE)
+  dev(other)!.name = 'Synced'
+  const text = await refocusAfter(() => useLibrary.getState().load(other), /^Synced\b/)
+  expect(text).toContain('name: Synced')
+})
+
+test('refocus after an undo outside the editor edits the undone text', async () => {
+  act(() => useLibrary.getState().edit((d) => void (d.groups.find((g) => g.name === 'Games')!.name = 'Renamed')))
+  const text = await refocusAfter(() => useLibrary.getState().undo(), /^Games\b/)
+  expect(text).toContain('name: Games')
+  expect(text).not.toContain('name: Renamed')
+})
+
 test('new items without ids wait for blur, then apply with generated ids', async () => {
   await openYaml()
   act(() => editor().focus())
