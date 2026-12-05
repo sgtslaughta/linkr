@@ -1,8 +1,8 @@
 import {
-  deepEqual, flatten, locate, omit, ROOT, slot, trashIds, unflatten,
+  deepEqual, flatten, locate, omit, pruneTrash, slot, trashIds, unflatten,
   type Fields, type Flat, type Node,
 } from './merge-flatten'
-import type { Collection, Id, Settings, TrashEntry } from './types'
+import { ROOT, type Collection, type Id, type Settings, type TrashEntry } from './types'
 
 export interface Conflict {
   key: string
@@ -38,7 +38,9 @@ const deleteEdit = (id: Id, m?: Node, t?: Node): Conflict => ({
 const edited = (a: Node, b: Node) => a.parent !== b.parent || !deepEqual(a.fields, b.fields)
 
 /** Decide which items survive, with merged fields and parent. */
-function mergeNodes(B: Flat, M: Flat, T: Flat, tomb: { m: Set<Id>; t: Set<Id> }, conflicts: Conflict[]) {
+function mergeNodes(
+  B: Flat, M: Flat, T: Flat, tomb: { m: Set<Id>; t: Set<Id> }, conflicts: Conflict[], kept: Map<Id, Flat>,
+) {
   const nodes = new Map<Id, Node>()
   for (const id of new Set([...B.nodes.keys(), ...M.nodes.keys(), ...T.nodes.keys()])) {
     const [b, m, t] = [B.nodes.get(id), M.nodes.get(id), T.nodes.get(id)]
@@ -50,6 +52,7 @@ function mergeNodes(B: Flat, M: Flat, T: Flat, tomb: { m: Set<Id>; t: Set<Id> },
       if (b) {
         if (!edited(b, only)) continue // deleted on one side, untouched on the other
         conflicts.push(deleteEdit(id, m, t))
+        kept.set(id, m ? M : T)
       } else if ((m ? tomb.t : tomb.m).has(id)) continue // the other side trashed it
       nodes.set(id, clone(only))
     }
@@ -58,13 +61,25 @@ function mergeNodes(B: Flat, M: Flat, T: Flat, tomb: { m: Set<Id>; t: Set<Id> },
 }
 
 /** Re-attach orphans: a deleted parent that still has children is kept and flagged. */
-function resurrect(nodes: Map<Id, Node>, M: Flat, T: Flat, conflicts: Conflict[]) {
+function resurrect(nodes: Map<Id, Node>, M: Flat, T: Flat, conflicts: Conflict[], kept: Map<Id, Flat>) {
   for (const n of nodes.values()) { // Map iteration also visits entries added during the loop
     const p = n.parent
     if (p === ROOT || nodes.has(p)) continue
     const [m, t] = [M.nodes.get(p), T.nodes.get(p)]
     nodes.set(p, clone((m ?? t)!))
+    kept.set(p, m ? M : T)
     if (!conflicts.some((c) => c.id === p && c.kind === 'delete-edit')) conflicts.push(deleteEdit(p, m, t))
+  }
+}
+
+/** A group kept against a delete also keeps the base descendants its surviving side still has. */
+function restoreChildren(nodes: Map<Id, Node>, B: Flat, kept: Map<Id, Flat>) {
+  for (const [g, S] of kept) { // also visits groups added below
+    for (const [id, n] of S.nodes) {
+      if (n.parent !== g || nodes.has(id) || !B.nodes.has(id)) continue
+      nodes.set(id, clone(n))
+      kept.set(id, S)
+    }
   }
 }
 
@@ -123,15 +138,15 @@ function mergeOrder(nodes: Map<Id, Node>, B: Flat, M: Flat, T: Flat): Map<string
   return order
 }
 
-/** Trash as a three-way set keyed by item id. Entries of items kept live are retained: they may hold deleted children. */
-function mergeTrash(base: Collection, mine: Collection, theirs: Collection): TrashEntry[] {
+/** Trash as a three-way set keyed by item id, then pruned to be disjoint from the live tree. */
+function mergeTrash(base: Collection, mine: Collection, theirs: Collection, live: Set<Id>): TrashEntry[] {
   const [tb, tm, tt] = [base, mine, theirs].map((c) => new Map(c.trash.map((e) => [e.item.id, e])))
   const out = new Map<Id, TrashEntry>()
   for (const [id, e] of [...tm, ...tt]) {
     if (out.has(id)) continue
     if ((tm.has(id) && tt.has(id)) || !tb.has(id)) out.set(id, clone(e))
   }
-  return [...out.values()]
+  return pruneTrash([...out.values()], live)
 }
 
 export function merge3(base: Collection, mine: Collection, theirs: Collection): { merged: Collection; conflicts: Conflict[] } {
@@ -139,16 +154,19 @@ export function merge3(base: Collection, mine: Collection, theirs: Collection): 
   const [B, M, T] = [base, mine, theirs].map(flatten)
   const baseTomb = trashIds(base)
   const fresh = (c: Collection) => new Set([...trashIds(c)].filter((id) => !baseTomb.has(id)))
-  const nodes = mergeNodes(B, M, T, { m: fresh(mine), t: fresh(theirs) }, conflicts)
-  do resurrect(nodes, M, T, conflicts)
-  while (breakCycles(nodes, M))
+  const kept = new Map<Id, Flat>()
+  const nodes = mergeNodes(B, M, T, { m: fresh(mine), t: fresh(theirs) }, conflicts, kept)
+  do {
+    resurrect(nodes, M, T, conflicts, kept)
+    restoreChildren(nodes, B, kept)
+  } while (breakCycles(nodes, M))
 
   const [bRest, mRest, tRest] = [base, mine, theirs].map((c) => omit(c, ['settings', 'groups', 'trash']))
   const merged = {
     ...mergeFields('collection', bRest, mRest, tRest, []), // version + unknown keys: mine wins silently
     settings: mergeFields('settings', base.settings, mine.settings, theirs.settings, conflicts) as Settings,
     groups: unflatten(nodes, mergeOrder(nodes, B, M, T)),
-    trash: mergeTrash(base, mine, theirs),
+    trash: mergeTrash(base, mine, theirs, new Set(nodes.keys())),
   } as Collection
   return { merged, conflicts }
 }
@@ -166,7 +184,8 @@ export function applyChoices(
     if (c.kind === 'delete-edit') {
       if (value !== null || !hit) continue
       const [item] = hit.arr.splice(hit.i, 1)
-      out.trash.push({ item, from: hit.parent, deleted: new Date().toISOString() })
+      const entry = { item, from: hit.parent, deleted: new Date().toISOString() }
+      out.trash = pruneTrash([entry, ...out.trash], new Set(flatten(out).nodes.keys())) // replaces same-id entry
       continue
     }
     const target = (c.id === 'settings' ? out.settings : hit?.arr[hit.i]) as Fields | undefined

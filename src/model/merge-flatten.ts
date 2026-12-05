@@ -1,6 +1,5 @@
-import type { Collection, Group, Id, Link } from './types'
+import { ROOT, type Collection, type Group, type Id, type Link, type TrashEntry } from './types'
 
-export const ROOT = '__root__'
 export type Kind = 'link' | 'group'
 export type Fields = Record<string, unknown>
 export interface Node { kind: Kind; parent: Id; fields: Fields }
@@ -76,4 +75,36 @@ export function locate(groups: Group[], id: Id, parent: Id = ROOT): Hit | undefi
     const hit = locate(g.groups, id, g.id)
     if (hit) return hit
   }
+}
+
+const kids = (x: Link | Group): (Link | Group)[] =>
+  Array.isArray(x.links) && Array.isArray(x.groups) ? [...x.links, ...x.groups] : []
+
+/**
+ * Make trash disjoint from the live tree and free of duplicate ids, losing nothing:
+ * live (or already-trashed) ids are stripped from entries; their non-live descendants
+ * are salvaged as their own entries. Earlier entries win.
+ */
+export function pruneTrash(entries: TrashEntry[], live: Set<Id>): TrashEntry[] {
+  const taken = new Set(live)
+  const out: TrashEntry[] = []
+  for (const e of entries) {
+    const strip = (x: Link | Group): Link | Group => {
+      if (!Array.isArray(x.links) || !Array.isArray(x.groups)) return x // a link: leaf
+      const keep = (c: Link | Group) => {
+        if (taken.has(c.id)) return visit(c, x.id), false
+        return taken.add(c.id), true
+      }
+      const g = x as Group
+      return { ...g, links: g.links.filter(keep), groups: g.groups.filter(keep).map(strip) as Group[] }
+    }
+    const visit = (x: Link | Group, from: Id): void => {
+      if (taken.has(x.id)) return kids(x).forEach((c) => visit(c, x.id))
+      taken.add(x.id)
+      const item = strip(x)
+      out.push({ ...e, item: structuredClone(item), from })
+    }
+    visit(e.item, e.from)
+  }
+  return out
 }

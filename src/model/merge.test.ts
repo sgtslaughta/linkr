@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyChoices, merge3 } from './merge'
-import { emptyCollection, type Collection, type Group, type Link } from './types'
+import { emptyCollection, ROOT, type Collection, type Group, type Link } from './types'
 
 const T0 = '2026-01-01T00:00:00Z'
 const T1 = '2026-01-02T00:00:00Z'
@@ -19,6 +19,27 @@ const base = () => coll(group('G', [link('l1'), link('l2')]))
 const G = (c: Collection, id = 'G') => c.groups.find((g) => g.id === id)!
 const L = (c: Collection, gid: string, lid: string) => G(c, gid).links.find((l) => l.id === lid)
 const ids = (c: Collection, gid = 'G') => G(c, gid).links.map((l) => l.id)
+
+const walkIds = (items: (Link | Group)[]): string[] => items.flatMap((x) =>
+  [x.id, ...('links' in x ? walkIds([...(x as Group).links, ...(x as Group).groups]) : [])])
+const treeIds = (c: Collection) => walkIds(c.groups)
+const trashIds = (c: Collection) => walkIds(c.trash.map((e) => e.item))
+
+/** Invariant: no id is both live and trashed, and no id is trashed twice. */
+function expectTrashDisjoint(c: Collection) {
+  const live = new Set(treeIds(c))
+  const trashed = trashIds(c)
+  expect(trashed.filter((id) => live.has(id))).toEqual([])
+  expect(trashed.length).toBe(new Set(trashed).size)
+}
+
+/** No loss: every id seen in base, mine or theirs is live or trashed, except ids legitimately `gone`. */
+function expectNoLoss(sides: Collection[], merged: Collection, gone: string[] = []) {
+  const kept = new Set([...treeIds(merged), ...trashIds(merged), ...gone])
+  const all = new Set(sides.flatMap((c) => [...treeIds(c), ...trashIds(c)]))
+  expect([...all].filter((id) => !kept.has(id))).toEqual([])
+  expectTrashDisjoint(merged)
+}
 
 describe('merge3', () => {
   it('applies non-overlapping edits from both sides', () => {
@@ -60,7 +81,10 @@ describe('merge3', () => {
     expect(conflicts).toHaveLength(1)
     expect(conflicts[0]).toMatchObject({ key: 'l1:delete-edit', id: 'l1', kind: 'delete-edit', mine: null })
     expect(L(merged, 'G', 'l1')!.title).toBe('edited')
-    expect(ids(applyChoices(merged, conflicts, { 'l1:delete-edit': 'mine' }))).toEqual(['l2'])
+    expectNoLoss([base(), m, t], merged)
+    const del = applyChoices(merged, conflicts, { 'l1:delete-edit': 'mine' })
+    expect(ids(del)).toEqual(['l2'])
+    expectTrashDisjoint(del)
     expect(ids(applyChoices(merged, conflicts, { 'l1:delete-edit': 'theirs' }))).toEqual(['l1', 'l2'])
   })
 
@@ -69,13 +93,15 @@ describe('merge3', () => {
     const { merged, conflicts } = merge3(base(), base(), t)
     expect(conflicts).toEqual([])
     expect(ids(merged)).toEqual(['l1'])
+    expectNoLoss([base(), t], merged, ['l2'])
   })
 
   it('keeps a group deleted by one side when the other added a child, and flags it', () => {
     const m = coll()
     const t = base(); G(t).links.push(link('l3'))
     const { merged, conflicts } = merge3(base(), m, t)
-    expect(ids(merged)).toEqual(['l3'])
+    expect(ids(merged)).toEqual(['l1', 'l2', 'l3'])
+    expectNoLoss([base(), m, t], merged)
     expect(conflicts).toEqual([
       expect.objectContaining({ key: 'G:delete-edit', id: 'G', kind: 'delete-edit', mine: null }),
     ])
@@ -142,13 +168,16 @@ describe('merge3', () => {
     const t = base(); t.trash.push({ item: group('X', [link('l3')]), from: 'G', deleted: T1 })
     const { merged } = merge3(base(), m, t)
     expect(ids(merged)).toEqual(['l1', 'l2'])
+    expectNoLoss([base(), m, t], merged)
   })
 
   it('merges trash three-way by item id', () => {
     const b = base(); b.trash.push({ item: link('a'), from: 'G', deleted: T0 })
     const m = structuredClone(b); m.trash = [] // purged on mine
     const t = structuredClone(b); t.trash.push({ item: link('b'), from: 'G', deleted: T1 })
-    expect(merge3(b, m, t).merged.trash.map((e) => e.item.id)).toEqual(['b'])
+    const { merged } = merge3(b, m, t)
+    expect(merged.trash.map((e) => e.item.id)).toEqual(['b'])
+    expectNoLoss([b, m, t], merged, ['a'])
   })
 
   it('breaks parent cycles created by crossing group moves', () => {
@@ -158,6 +187,7 @@ describe('merge3', () => {
     const { merged } = merge3(b, m, t)
     expect(merged.groups.map((g) => g.id)).toEqual(['B'])
     expect(G(merged, 'B').groups.map((g) => g.id)).toEqual(['A'])
+    expectNoLoss([b, m, t], merged)
   })
 
   it('merges settings per key with id settings', () => {
@@ -180,18 +210,20 @@ describe('merge3', () => {
     const { merged } = merge3(b, m, t)
     expect(ids(merged)).toEqual(['l1', 'l2', 'l9'])
     expect(merged.trash).toEqual([])
+    expectNoLoss([b, m, t], merged)
   })
 
   it('loses no link when a trashed group is kept, and choosing delete re-trashes the subtree', () => {
-    const m = coll(); m.trash.push({ item: group('G', [link('l1'), link('l2')]), from: '__root__', deleted: T1 })
+    const m = coll(); m.trash.push({ item: group('G', [link('l1'), link('l2')]), from: ROOT, deleted: T1 })
     const t = base(); G(t).links.push(link('l3'))
     const { merged, conflicts } = merge3(base(), m, t)
-    const linksIn = (c: Collection) => [...c.groups, ...c.trash.map((e) => e.item as Group)]
-      .flatMap((g) => g.links.map((l) => l.id)).sort()
-    expect(linksIn(merged)).toEqual(['l1', 'l2', 'l3'])
+    expect(ids(merged)).toEqual(['l1', 'l2', 'l3'])
+    expect(merged.trash).toEqual([])
+    expectNoLoss([base(), m, t], merged)
     const chosen = applyChoices(merged, conflicts, { 'G:delete-edit': 'mine' })
     expect(chosen.groups).toEqual([])
-    expect(linksIn(chosen)).toEqual(['l1', 'l2', 'l3'])
+    expect(trashIds(chosen)).toEqual(['G', 'l1', 'l2', 'l3'])
+    expectNoLoss([merged], chosen)
   })
 
   it('preserves where an undeleted item sat when weaving orders', () => {
@@ -199,5 +231,41 @@ describe('merge3', () => {
     const m = structuredClone(b); G(m).links.splice(1, 1)
     const t = structuredClone(b); G(t).links[1].title = 'edited'
     expect(ids(merge3(b, m, t).merged)).toEqual(['l1', 'l2', 'l3'])
+  })
+
+  it('trashed on mine, edited on theirs: one l1, live until deleted, then trashed once', () => {
+    const m = base(); m.trash.push({ item: G(m).links.shift()!, from: 'G', deleted: T1 })
+    const t = base(); G(t).links[0].title = 'edited'
+    const { merged, conflicts } = merge3(base(), m, t)
+    expect(ids(merged)).toEqual(['l1', 'l2'])
+    expect(trashIds(merged)).toEqual([])
+    expectNoLoss([base(), m, t], merged)
+    const del = applyChoices(merged, conflicts, { 'l1:delete-edit': 'mine' })
+    expect(ids(del)).toEqual(['l2'])
+    expect(trashIds(del)).toEqual(['l1'])
+    expectNoLoss([merged], del)
+  })
+
+  it('mine trashes G{l1,l2}, theirs moves l1 to H: l1 live in H only', () => {
+    const b = base(); b.groups.push(group('H'))
+    const m = structuredClone(b); m.trash.push({ item: m.groups.shift()!, from: ROOT, deleted: T1 })
+    const t = structuredClone(b); G(t, 'H').links.push(G(t).links.shift()!)
+    const { merged, conflicts } = merge3(b, m, t)
+    expect(merged.groups.map((g) => g.id)).toEqual(['H'])
+    expect(ids(merged, 'H')).toEqual(['l1'])
+    expect(trashIds(merged)).toEqual(['G', 'l2'])
+    expect(conflicts.map((c) => c.key)).toEqual(['l1:delete-edit'])
+    expectNoLoss([b, m, t], merged)
+  })
+
+  it('keeps unchanged base children of a group kept by delete-edit', () => {
+    const b = coll(group('G', [link('l1')]), group('H'))
+    const m = coll(group('H')) // G removed entirely, not trashed
+    const t = coll(group('H', [], [group('G', [link('l1'), link('l3')])]))
+    const { merged, conflicts } = merge3(b, m, t)
+    expect(merged.groups.map((g) => g.id)).toEqual(['H'])
+    expect(G(merged, 'H').groups[0].links.map((l) => l.id)).toEqual(['l1', 'l3'])
+    expect(conflicts.map((c) => c.key)).toEqual(['G:delete-edit'])
+    expectNoLoss([b, m, t], merged)
   })
 })
