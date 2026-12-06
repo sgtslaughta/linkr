@@ -2,7 +2,7 @@ import { encrypt, isEncrypted } from '../crypto/crypto'
 import type { Collection } from '../model/types'
 import { serializeCollection } from '../model/yaml'
 import { useLibrary } from '../store/library'
-import { writeCache } from './sources'
+import { deleteCache, writeCache } from './sources'
 
 /** Unsaved edits reach the device cache this long after the last edit… */
 const DRAFT_MS = 1000
@@ -23,6 +23,9 @@ export interface CacheTarget {
 }
 
 let chain: Promise<unknown> = Promise.resolve()
+let inflight = 0
+/** Bumped by closeCache: writes from before it must not leave anything behind. */
+let epoch = 0
 /** Resolves once every queued cache write has landed (or failed). */
 export const cacheSettled = (): Promise<void> => chain.then(() => undefined)
 
@@ -36,33 +39,43 @@ export function writeDeviceCopy(t: CacheTarget, edits: Collection | null): Promi
   if (!base) return Promise.resolve(true)
   const { raw, version, encrypted, passphrase } = t
   const id = t.cfg.id
+  const at = epoch
   const seal = async (plain: string) => {
     if (!encrypted || isEncrypted(plain)) return plain
     return passphrase ? encrypt(plain, passphrase) : null
   }
+  const write = async (text: string, baseText?: string) => {
+    if (at !== epoch) return false
+    await writeCache(id, text, version, baseText)
+    if (at === epoch) return true
+    await deleteCache(id) // the session closed (source forgotten) while this write was in flight: undo it
+    return false
+  }
   return cacheTask(async () => {
     const baseText = await seal(raw ?? serializeCollection(base))
     if (baseText === null) return false
-    if (!edits) {
-      await writeCache(id, baseText, version)
-      return true
-    }
+    if (!edits) return write(baseText)
     const text = await seal(serializeCollection(edits))
     if (text === null) return false
-    await writeCache(id, text, version, baseText)
-    return true
+    return write(text, baseText)
   })
 }
 
 /** Run a cache change in order with every other one. Resolves false if it threw. */
 export function cacheTask(run: () => Promise<boolean | void>): Promise<boolean> {
+  inflight++
   const ok = chain.then(run).then(
     (r) => r !== false,
     () => false,
   )
-  chain = ok
+  chain = ok.finally(() => inflight--)
   return ok
 }
+
+/** Edits exist that the device cache doesn't hold yet: not yet written, or being written. */
+export const draftPending = (): boolean => unwritten !== null || inflight > 0
+
+
 
 /**
  * Edit tracking. The library is captured at edit time: by the time a draft is written the store may
@@ -94,8 +107,9 @@ export function flushEdits(): void {
   if (e) onFlush(e.owner, e.collection)
 }
 
-/** Forget unwritten edits (the session is gone, e.g. its source was removed). */
-export function dropEdits(): void {
+/** The session is gone (its source is being removed): drop unwritten edits, and undo writes still in flight. */
+export function closeCache(): void {
   clearTimeout(timer)
   unwritten = null
+  epoch++
 }

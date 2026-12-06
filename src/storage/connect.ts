@@ -202,7 +202,10 @@ export async function openDraft(d: Draft, seed: Collection = emptyCollection()):
   await remember(d.cfg, d.token, d.passphrase)
   await activate(d.cfg)
   // Encryption was asked for an existing plain file: write it back encrypted now (merging, never overwriting).
-  if (d.passphrase && !created && !remoteEncrypted && lib().status === 'saved') await encryptSession(d.passphrase)
+  if (d.passphrase && !created && !remoteEncrypted && lib().status === 'saved') {
+    await encryptSession(d.passphrase)
+    await markEncrypted(d.cfg, d.passphrase) // the file is encrypted now: so are its config and token
+  }
 }
 
 /** "Save to…": write the current library to a source (new or saved) and make it active, only once written. */
