@@ -1,12 +1,26 @@
 import { useState } from 'react'
-import { Copy, ExternalLink } from 'lucide-react'
+import { Copy, ExternalLink, Pencil } from 'lucide-react'
 import type { Link, Settings } from '../model/types'
 import { TagChip, catalogNo, openLink } from './LinkList'
+import { useLibrary } from '../store/library'
+import { READ_ONLY } from './TopBar'
 
 const day = (iso: string) => iso.slice(0, 10)
 
-export function DetailPanel({ link, group, settings }: { link?: Link; group?: string; settings: Settings }) {
+interface Props {
+  link?: Link
+  group?: string
+  settings: Settings
+  onEditLink(): void
+  /** undefined when the list is not a group (search, tag) */
+  onEditGroup?: () => void
+}
+
+export function DetailPanel({ link, group, settings, onEditLink, onEditGroup }: Props) {
   const [copied, setCopied] = useState(false)
+  const readOnly = useLibrary((s) => s.readOnly)
+  const noGroups = useLibrary((s) => s.collection.groups.length === 0)
+  const why = readOnly ? 'Read-only library: editing is off.' : noGroups ? 'Add a group first, then add links to it.' : null
   if (!link) {
     return (
       <aside className="detail" aria-label="Link detail">
@@ -14,6 +28,13 @@ export function DetailPanel({ link, group, settings }: { link?: Link; group?: st
         <p className="hint">
           <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
         </p>
+        {why && <p id="edit-hint" className="hint">{why}</p>}
+        {onEditGroup && (
+          <button className="btn" onClick={onEditGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Rename or restyle the current group'}>
+            <Pencil size={16} strokeWidth={1.5} aria-hidden />
+            Edit group
+          </button>
+        )}
       </aside>
     )
   }
@@ -32,6 +53,9 @@ export function DetailPanel({ link, group, settings }: { link?: Link; group?: st
         </button>
         <button className="btn icon" onClick={copy} onBlur={() => setCopied(false)} aria-label={copied ? 'URL copied' : 'Copy URL'} title="Copy URL">
           <Copy size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+        <button className="btn icon" onClick={onEditLink} disabled={readOnly} aria-label="Edit link" title={readOnly ? READ_ONLY : 'Edit link'}>
+          <Pencil size={16} strokeWidth={1.5} aria-hidden />
         </button>
       </div>
       <dl>
