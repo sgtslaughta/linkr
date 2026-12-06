@@ -1,10 +1,22 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { opensearchXml } from './src/app/opensearch'
+
+declare const process: { env: Record<string, string | undefined> }
+
+/** Emits `opensearch.xml` so browsers can add Linkr as a go-link search engine. Self-hosters set LINKR_SITE_URL. */
+const opensearch = (): Plugin => ({
+  name: 'linkr-opensearch',
+  generateBundle() {
+    const site = process.env.LINKR_SITE_URL ?? 'https://sgtslaughta.github.io/linkr/'
+    this.emitFile({ type: 'asset', fileName: 'opensearch.xml', source: opensearchXml(site) })
+  },
+})
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), opensearch()],
   test: { include: ['src/**/*.test.{ts,tsx}'], globals: true, environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
 })
