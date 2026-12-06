@@ -30,8 +30,10 @@ interface ShellKeys {
 export function saveFromGesture() {
   // The YAML editor applies its pending text on blur: flush it so the save includes it.
   const el = document.activeElement
-  if (el instanceof HTMLElement && el.closest('.yaml')) el.blur()
+  const inYaml = el instanceof HTMLElement && !!el.closest('.yaml')
+  if (inYaml) el.blur()
   void (needsFileAccess() ? grantFileAccess() : saveNow())
+  if (inYaml) el.focus() // keep typing where you were
 }
 
 /** Every rebindable action (through useShortcuts) plus the fixed keys: Esc, arrows in the list, m. */

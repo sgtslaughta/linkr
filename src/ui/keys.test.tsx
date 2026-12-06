@@ -203,6 +203,7 @@ test('saving flushes the focused YAML editor first', () => {
   screen.getByLabelText('src').focus()
   saveFromGesture()
   expect(order).toEqual(['blur', 'save'])
+  expect(screen.getByLabelText('src')).toHaveFocus()
 })
 
 test('arrow keys are taken; the Library menu opens the shortcut list', async () => {
@@ -229,4 +230,23 @@ test('isCommandCombo', () => {
   expect(isCommandCombo('mod+s')).toBe(true)
   expect(isCommandCombo('f2')).toBe(true)
   expect(isCommandCombo('shift+s')).toBe(false)
+})
+
+test('Tab ends a recording; the next Enter is not captured', async () => {
+  const user = await openDev()
+  const dlg = await openHelp(user)
+  await user.click(within(dlg).getByRole('button', { name: 'Change Next link' }))
+  ;(document.activeElement as HTMLElement | null)?.blur() // Safari/Firefox: never focused, so no blur either
+  fireEvent.keyDown(document.body, { key: 'Tab' })
+  expect(row(dlg, 'Next link')).not.toHaveTextContent('Press keys…')
+  fireEvent.keyDown(document.body, { key: 'Enter' })
+  expect(shortcuts()).toEqual({})
+})
+
+test('a click outside the row ends a recording', async () => {
+  const user = await openDev()
+  const dlg = await openHelp(user)
+  await user.click(within(dlg).getByRole('button', { name: 'Change Next link' }))
+  await user.click(within(dlg).getByRole('heading', { name: 'Keyboard shortcuts' }))
+  expect(row(dlg, 'Next link')).not.toHaveTextContent('Press keys…')
 })

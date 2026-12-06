@@ -37,7 +37,7 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
     })
 
   const capture = (a: Action, e: KeyboardEvent) => {
-    if (e.key === 'Tab') return // focus moves on; blur cancels
+    if (e.key === 'Tab') return setRecording(null) // Tab moves focus on and ends the recording
     e.preventDefault()
     e.stopPropagation() // Esc cancels the recording, not the dialog
     if (e.key === 'Escape') return setRecording(null)
@@ -59,8 +59,16 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
   useEffect(() => {
     if (!recording) return
     const on = (e: KeyboardEvent) => latest.current(recording, e)
+    // A click or focus outside the recording row ends it (a never-focused button gets no blur).
+    const away = (e: Event) => (e.target as Element | null)?.closest?.(`[data-kh="${recording}"]`) || setRecording(null)
     window.addEventListener('keydown', on, true)
-    return () => window.removeEventListener('keydown', on, true)
+    window.addEventListener('mousedown', away, true)
+    window.addEventListener('focusin', away, true)
+    return () => {
+      window.removeEventListener('keydown', on, true)
+      window.removeEventListener('mousedown', away, true)
+      window.removeEventListener('focusin', away, true)
+    }
   }, [recording])
 
   const close = () => (setRecording(null), setNote(null), onClose())
@@ -92,7 +100,7 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
               const rec = recording === a
               const mine = note?.action === a ? note : null
               return (
-                <tr key={a} className={rec ? 'rec' : undefined}>
+                <tr key={a} data-kh={a} className={rec ? 'rec' : undefined}>
                   <th scope="row">{label}</th>
                   <td className="kh-keys">
                     {rec ? (
