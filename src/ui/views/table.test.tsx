@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test, vi } from 'vitest'
-import { DEFAULT_SETTINGS, type Link } from '../../model/types'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { DEFAULT_SETTINGS, emptyCollection, type Link } from '../../model/types'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { VIEWS } from '../../views/registry'
@@ -9,6 +9,7 @@ import { Shell } from '../Shell'
 import { sortRows } from './tableSort'
 import { TableView } from './TableView'
 import { windowRange } from './windowRange'
+import { useTableUi } from './tableState'
 
 const s = DEFAULT_SETTINGS
 const mk = (n: number, title = (i: number) => `Link ${i}`): Link[] =>
@@ -23,6 +24,11 @@ const mk = (n: number, title = (i: number) => `Link ${i}`): Link[] =>
 const bodyRows = () => within(screen.getByRole('grid').querySelector('tbody')!).queryAllByRole('row')
 
 afterEach(() => vi.restoreAllMocks())
+// the table state is global (settings.table): each test starts from none
+beforeEach(() => {
+  act(() => useLibrary.getState().load(emptyCollection()))
+  useTableUi.setState({ draft: null, session: null })
+})
 
 test('windowRange: a slice around the viewport with overscan, all rows when small', () => {
   expect(windowRange(10000, 32, 3200, 640)).toEqual({ start: 92, end: 128, padTop: 2944, padBottom: (10000 - 128) * 32 })

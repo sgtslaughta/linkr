@@ -1,0 +1,60 @@
+import { create } from 'zustand'
+import { compactTable, type TableSettings } from '../../model/tableSettings'
+import { useLibrary } from '../../store/library'
+
+interface TableUi {
+  /** changes not yet written: a drag in progress, or keys waiting for IDLE_MS */
+  draft: TableSettings | null
+  /** a read-only library keeps its table state here, for this session (as rememberView) */
+  session: TableSettings | null
+}
+
+export const useTableUi = create<TableUi>(() => ({ draft: null, session: null }))
+
+const EMPTY: TableSettings = {}
+export const IDLE_MS = 400
+
+const pick = (draft: TableSettings | null, session: TableSettings | null, readOnly: boolean, stored?: TableSettings) =>
+  draft ?? (readOnly ? session : null) ?? stored ?? EMPTY
+
+/** The table state in effect: a pending draft, else the session copy (read-only), else `settings.table`. */
+export function useTable(): TableSettings {
+  const stored = useLibrary((s) => s.collection.settings.table)
+  const readOnly = useLibrary((s) => s.readOnly)
+  const draft = useTableUi((s) => s.draft)
+  const session = useTableUi((s) => s.session)
+  return pick(draft, session, readOnly, stored)
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * Change the table state. `now` writes at once (one undo step); `idle` writes after IDLE_MS without
+ * another change (keyboard resize); `drag` holds it until commitTable (pointerup).
+ */
+export function setTable(fn: (t: TableSettings) => TableSettings, when: 'now' | 'idle' | 'drag' = 'now') {
+  const { draft, session } = useTableUi.getState()
+  const { collection, readOnly } = useLibrary.getState()
+  useTableUi.setState({ draft: fn(pick(draft, session, readOnly, collection.settings.table)) })
+  clearTimeout(timer)
+  if (when === 'now') commitTable()
+  else if (when === 'idle') timer = setTimeout(commitTable, IDLE_MS)
+}
+
+/** Write the draft: one store.edit, or the session copy when read-only. */
+export function commitTable() {
+  clearTimeout(timer)
+  const { draft } = useTableUi.getState()
+  if (!draft) return
+  const next = compactTable(draft)
+  const lib = useLibrary.getState()
+  if (lib.readOnly) useTableUi.setState({ session: next ?? EMPTY, draft: null })
+  else {
+    if (JSON.stringify(next) !== JSON.stringify(lib.collection.settings.table))
+      lib.edit((c) => {
+        if (next) c.settings.table = next
+        else delete c.settings.table
+      })
+    useTableUi.setState({ draft: null })
+  }
+}

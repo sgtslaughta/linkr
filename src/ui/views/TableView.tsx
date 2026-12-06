@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
 import { useLayout } from '../../theme/useTheme'
@@ -15,6 +15,8 @@ type TitleHandlers = ReturnType<typeof useRowPointer>['title']
 import { sortRows, type ColKey, type Sort } from './tableSort'
 import { windowRange } from './windowRange'
 import { TABLE_ROW_H } from './density'
+import { TableHead, type Col } from './TableHead'
+import { commitTable, useTable } from './tableState'
 
 interface Props {
   links: Link[]
@@ -32,7 +34,6 @@ interface Props {
   onOrder?: (rows: Link[] | null) => void
 }
 
-type Col = { key: ColKey | 'lens'; label: string }
 const COLS: Col[] = [
   { key: 'short', label: 'Short' },
   { key: 'title', label: 'Title' },
@@ -44,7 +45,6 @@ const COLS: Col[] = [
 ]
 /** Windowing starts above this many rows; below it every row renders. */
 const WINDOW_ABOVE = 200
-const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
 /** asc → desc → none on the same column; a new column starts at asc. */
 const nextSort = (s: Sort | null, key: ColKey): Sort | null =>
@@ -81,12 +81,12 @@ function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l
   }
 }
 
-type RowProps = { l: Link; index: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; desc: boolean; onSelect(id: Id): void; onMenu?: RowMenuAt }
+type RowProps = { l: Link; index: number; hdr: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; desc: boolean; onSelect(id: Id): void; onMenu?: RowMenuAt }
 
-function Row({ l, index, selected, cols, settings, lensLabel, desc, onSelect, onMenu }: RowProps) {
+function Row({ l, index, hdr, selected, cols, settings, lensLabel, desc, onSelect, onMenu }: RowProps) {
   const rp = useRowPointer(l, () => onSelect(l.id), onMenu)
   return (
-    <tr id={optionId(l.id)} role="row" aria-rowindex={index + 2} aria-selected={selected} className="dt-row" {...rp.row}>
+    <tr id={optionId(l.id)} role="row" aria-rowindex={index + hdr + 1} aria-selected={selected} className="dt-row" {...rp.row}>
       {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} desc={desc} />)}
     </tr>
   )
@@ -98,6 +98,9 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
   const rowH = TABLE_ROW_H[density] ?? TABLE_ROW_H.comfortable
   const desc = density === 'spacious'
   const [sort, setSort] = useState<Sort | null>(null)
+  const state = useTable()
+  const hdr = 1
+  useEffect(() => commitTable, []) // a pending resize is written when the table goes
   const lensOn = (lens === 'domain' || lens === 'tag' || lens === 'type') && !!buckets
   // each link once, in its first bucket (a link with two tags sorts by its first tag in bucket order)
   const bucketOf = useMemo(() => {
@@ -147,11 +150,12 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
 
   const windowed = rows.length > WINDOW_ABOVE
   const w = windowed ? windowRange(rows.length, rowH, vp.top, Math.max(0, vp.vh - vp.headH)) : { start: 0, end: rows.length, padTop: 0, padBottom: 0 }
-  const pad = (key: string, h: number) => h > 0 && <tr key={key} className="dt-pad" aria-hidden style={{ height: h }}><td colSpan={cols.length} /></tr>
+  // one cell per column, not a colSpan: a folded (display: none) column would leave an extra empty column
+  const pad = (key: string, h: number) => h > 0 && <tr key={key} className="dt-pad" aria-hidden style={{ height: h }}>{cols.map((c) => <td key={c.key} className={`dt-c-${c.key}`} />)}</tr>
   const row = (i: number) => {
     const l = rows[i]
     const lensLabel = lensOn ? buckets![bucketOf.get(l.id) ?? 0]?.label : undefined
-    return <Row key={l.id} l={l} index={i} selected={l.id === selectedId} cols={cols} settings={settings} lensLabel={lensLabel} desc={desc} onSelect={onSelect} onMenu={onMenu} />
+    return <Row key={l.id} l={l} index={i} hdr={hdr} selected={l.id === selectedId} cols={cols} settings={settings} lensLabel={lensLabel} desc={desc} onSelect={onSelect} onMenu={onMenu} />
   }
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, j) => row(a + j))
   // the active row outside the window still renders, between split spacers: aria-activedescendant never dangles
@@ -172,30 +176,13 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
         className={`dt${lensOn ? ' dt-lensed' : ''}`}
         role="grid"
         aria-label={label}
-        aria-rowcount={rows.length + 1}
+        aria-rowcount={rows.length + hdr}
         aria-multiselectable="false"
         tabIndex={0}
         aria-activedescendant={active}
         style={{ '--dt-h': `${rowH}px` } as CSSProperties}
       >
-        <thead>
-          <tr role="row" aria-rowindex={1}>
-            {cols.map((c) => {
-              const dir = sort?.key === c.key ? sort.dir : null
-              if (c.key === 'lens') return <th key={c.key} scope="col" className="dt-c-lens">{c.label}</th>
-              const key = c.key
-              const Arrow = dir === 'desc' ? ArrowDown : ArrowUp
-              return (
-                <th key={key} scope="col" className={`dt-c-${key}`} aria-sort={dir ? ARIA_SORT[dir] : 'none'}>
-                  <button type="button" className="dt-sort" title={`Sort by ${c.label}`} onClick={() => setSort((s) => nextSort(s, key))}>
-                    {c.label}
-                    <Arrow size={12} strokeWidth={2} aria-hidden className={dir ? 'on' : undefined} />
-                  </button>
-                </th>
-              )
-            })}
-          </tr>
-        </thead>
+        <TableHead cols={cols} state={state} sort={sort ?? undefined} onSort={(key) => setSort((s) => nextSort(s, key))} />
         <tbody>{body}</tbody>
       </table>
     </div>

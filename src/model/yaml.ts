@@ -4,6 +4,7 @@ import { newId } from './ids'
 import { isRemoteIcon, isSafeIcon } from './iconUrl'
 import { isGlyphId } from './glyphId'
 import { isSafeUrl } from './url'
+import { normTable } from './tableSettings'
 
 export interface Issue {
   path: string
@@ -158,6 +159,9 @@ export function parseCollection(text: string): ParseResult {
     ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using direct' })
     settings.iconService = 'direct'
   }
+  const table = normTable(settings.table, (path, message) => ctx.issues.push({ path, message }))
+  if (table) settings.table = table
+  else delete settings.table
   const groups = normGroups(arr(raw.groups), 'groups', ctx)
   const trash = arr(raw.trash).flatMap((t, i) => normTrash(t, i, ctx))
   ctx.issues.push(...ignoredIssues(ctx.ignored))

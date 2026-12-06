@@ -29,10 +29,9 @@
   line-height: 1.2;
 }
 .dt td { border-bottom: 1px solid var(--line-2); }
+.dt thead { position: sticky; top: 0; z-index: 1; }
 .dt th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+  position: relative;
   padding: 0;
   border-bottom: 1px solid var(--line);
   background: var(--bg);
@@ -40,23 +39,24 @@
 :root[data-bg] .dt th { background: var(--surface); }
 .dt-pad td { padding: 0; border: 0; }
 
-/* Columns (table-layout: fixed sizes them from the header row) */
+/* Columns (table-layout: fixed sizes them from the header row). --w: a resized width (settings.table.widths,
+   set inline by TableHead); the fallbacks match DEFAULT_W. The title has no width: it takes the rest. */
 .dt-c-lens { width: 128px; }
-.dt-c-short { width: 96px; }
-.dt-c-domain { width: 140px; }
-.dt-c-type { width: 88px; }
-.dt-c-tags { width: 124px; }
+.dt-c-short { width: var(--w, 96px); }
+.dt-c-domain { width: var(--w, 140px); }
+.dt-c-type { width: var(--w, 88px); }
+.dt-c-tags { width: var(--w, 124px); }
 .dt-c-added,
-.dt-c-updated { width: 96px; }
+.dt-c-updated { width: var(--w, 96px); }
 /* Narrower main (detail panel open): fold the second date and tags before the title gets cramped */
-@container (max-width: 760px) {
+@container (max-width: 960px) {
   .dt :is(.dt-c-updated, .dt-updated) { display: none; }
 }
 /* A lens adds its key column: fold the dates sooner */
-@container (max-width: 1000px) {
+@container (max-width: 1100px) {
   .dt-lensed :is(.dt-c-updated, .dt-updated) { display: none; }
 }
-@container (max-width: 860px) {
+@container (max-width: 900px) {
   .dt-lensed :is(.dt-c-added, .dt-added) { display: none; }
 }
 @container (max-width: 640px) {
@@ -87,6 +87,24 @@
 [aria-sort='ascending'] .dt-sort,
 [aria-sort='descending'] .dt-sort { color: var(--fg); }
 .dt-sort:focus-visible { outline-offset: -2px; }
+
+/* Resize handle: the header cell's right edge; a hairline on hover, focus and drag */
+.dt-rs {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.dt-rs::after { content: ''; position: absolute; top: 6px; bottom: 6px; right: 0; width: 2px; background: var(--line); opacity: 0; }
+.dt th:hover .dt-rs::after { opacity: 1; }
+.dt-rs:is(:hover, :active, :focus-visible)::after { top: 0; bottom: 0; background: var(--focus); opacity: 1; }
+@media (pointer: coarse) {
+  .dt-rs { width: 16px; }
+}
 
 /* Body */
 .dt-row { height: var(--dt-h); color: var(--fg-2); cursor: default; /* a click selects; the title link opens */ }

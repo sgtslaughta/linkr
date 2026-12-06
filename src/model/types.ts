@@ -1,5 +1,6 @@
 import type { ThemeSettings } from '../theme/types'
 import type { ViewId } from '../views/registry'
+import type { TableSettings } from './tableSettings'
 export type Id = string
 
 /** Parent id of top-level groups (e.g. `TrashEntry.from` for a root group). */
@@ -62,6 +63,8 @@ export interface Settings {
   /** Default main view; groups may override (Group.view). Unknown values show as cards. */
   view?: ViewId
   smart: { id: string; name: string; query: string }[]
+  /** Table view columns: widths, sort, filters. Global (all groups share it); absent until changed. */
+  table?: TableSettings
   [k: string]: unknown
 }
 

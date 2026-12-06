@@ -229,3 +229,29 @@ describe('serializeCollection', () => {
     expect(ok(out).collection).toEqual(c)
   })
 })
+
+describe('settings.table', () => {
+  it('keeps valid widths, sort and filters, and round-trips them', () => {
+    const r = ok('settings:\n  table:\n    widths: { domain: 200, short: 80 }\n    sort: { key: title, dir: desc }\n    filters: { tags: dev, title: rust, added: "30" }\n')
+    expect(r.issues).toEqual([])
+    const t = r.collection.settings.table
+    expect(t).toEqual({ widths: { domain: 200, short: 80 }, sort: { key: 'title', dir: 'desc' }, filters: { tags: 'dev', title: 'rust', added: '30' } })
+    expect(ok(serializeCollection(r.collection)).collection.settings.table).toEqual(t)
+  })
+  it('drops unknown columns, clamps widths and reports each fix', () => {
+    const r = ok('settings:\n  table:\n    widths: { domain: 5000, title: 300, nope: 90, type: x }\n    sort: { key: nope, dir: up }\n    filters: { nope: a, added: "9", url: b, short: go }\n')
+    expect(r.collection.settings.table).toEqual({ widths: { domain: 640 }, filters: { short: 'go' } })
+    const paths = r.issues.map((i) => i.path)
+    expect(paths).toEqual(
+      expect.arrayContaining(['settings.table.widths.domain', 'settings.table.widths.title', 'settings.table.widths.nope', 'settings.table.widths.type', 'settings.table.sort', 'settings.table.filters.nope', 'settings.table.filters.added', 'settings.table.filters.url']),
+    )
+  })
+  it('removes an invalid or empty table and writes nothing for it', () => {
+    const bad = ok('settings:\n  table: 3\n')
+    expect(bad.collection.settings.table).toBeUndefined()
+    expect(bad.issues).toEqual([{ path: 'settings.table', message: 'Invalid table settings removed' }])
+    const empty = ok('settings:\n  table: { widths: {}, filters: { title: "" } }\n')
+    expect(empty.collection.settings.table).toBeUndefined()
+    expect(serializeCollection(empty.collection)).not.toContain('table')
+  })
+})

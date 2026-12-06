@@ -2,16 +2,15 @@ import type { Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
 import { typeLabel } from './LinkTiles'
 
-export type ColKey = 'short' | 'title' | 'domain' | 'type' | 'tags' | 'added' | 'updated'
-export interface Sort {
-  key: ColKey
-  dir: 'asc' | 'desc'
-}
+import type { ColKey, TableSort } from '../../model/tableSettings'
+
+export type { ColKey }
+export type Sort = TableSort
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 
 /** The sort text of one cell; type detection is cached per host so 10k links stay fast. */
-function keyFn(key: ColKey, settings: Settings): (l: Link) => string {
+export function keyFn(key: ColKey, settings: Settings): (l: Link) => string {
   if (key === 'title') return (l) => l.title
   if (key === 'short') return (l) => l.short ?? ''
   if (key === 'domain') return (l) => hostOf(l.url)

@@ -30,6 +30,8 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'settings.theme.background', type: 'map', desc: 'Background `kind` (`none`, `solid`, `gradient`, `image`, `local`), `value`, `blur`, `dim`, `tint`.' },
   { path: 'settings.theme.customCss', type: 'string', desc: 'Your own CSS, applied last. Off for files opened from a URL until you allow it.' },
   { path: 'settings.theme.presets', type: 'list', desc: 'Saved theme presets, each with `id`, `name` and `theme`.' },
+  { path: 'settings.table', type: 'map', desc: 'The table view\'s column widths. Global: every group and search shares one table state. Written only once you change it; resizes are saved when the drag ends, or 0.4 s after the last key. A read-only file keeps them for this session only.', example: 'table: { widths: { domain: 180 } }' },
+  { path: 'settings.table.widths', type: 'map', desc: 'Width in pixels per column: `short`, `domain`, `type`, `tags`, `added`, `updated` (each has a minimum, 48 to 80; the maximum is 640). The title column has none: it takes the room left. Unknown columns are removed on load and out-of-range widths clamped.' },
   { path: 'settings.smart[]', type: 'list', default: '[]', desc: 'Smart collections (saved searches).' },
   { path: 'settings.smart[].id', type: 'string', desc: 'Collection id.' },
   { path: 'settings.smart[].name', type: 'string', desc: 'Display name.' },

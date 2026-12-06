@@ -1,0 +1,120 @@
+import { useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import { clampW, MAX_W, MIN_W, SIZED_COLS, type ColKey, type SizedCol, type TableSettings } from '../../model/tableSettings'
+import { commitTable, setTable } from './tableState'
+
+export type Col = { key: ColKey | 'lens'; label: string }
+
+/** Widths before any resize (the CSS uses the same values as fallbacks). */
+export const DEFAULT_W: Record<SizedCol, number> = { short: 96, domain: 140, type: 88, tags: 124, added: 96, updated: 96 }
+/** A resize never squeezes the title below this. */
+const TITLE_MIN = 160
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
+const sized = (k: Col['key']): k is SizedCol => (SIZED_COLS as readonly string[]).includes(k)
+
+const withW = (col: SizedCol, w: number) => (t: TableSettings): TableSettings => ({ ...t, widths: { ...t.widths, [col]: w } })
+
+/** Clamp to the column's range, and grow only as far as the title keeps TITLE_MIN (when laid out). */
+function limit(col: SizedCol, th: HTMLElement | null, want: number) {
+  const titleW = th?.parentElement?.querySelector<HTMLElement>('.dt-c-title')?.offsetWidth
+  const cur = th?.offsetWidth || want
+  const max = titleW ? cur + Math.max(0, titleW - TITLE_MIN) : MAX_W
+  return clampW(col, Math.min(want, Math.max(max, MIN_W[col])))
+}
+
+/** Widest rendered content of the column (header label and the windowed rows), plus cell padding. */
+function fitWidth(th: HTMLElement, col: SizedCol) {
+  const r = document.createRange()
+  const width = (el: Element) => (r.selectNodeContents(el), r.getBoundingClientRect().width)
+  const label = th.querySelector('.dt-l')
+  let w = label ? width(label) + 32 : 0 // padding, gap and the sort arrow
+  th.closest('table')?.querySelectorAll(`tbody td.dt-${col}`).forEach((td) => (w = Math.max(w, width(td) + 18)))
+  return Math.ceil(w)
+}
+
+function Resizer({ col, label, width }: { col: SizedCol; label: string; width: number }) {
+  const drag = useRef<{ x: number; w: number; id: number } | null>(null)
+  const th = (el: Element) => el.closest('th')
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    drag.current = { x: e.clientX, w: th(e.currentTarget)?.offsetWidth || width, id: e.pointerId }
+  }
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    if (d?.id === e.pointerId) setTable(withW(col, limit(col, th(e.currentTarget), d.w + e.clientX - d.x)), 'drag')
+  }
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id !== e.pointerId) return
+    drag.current = null
+    commitTable()
+  }
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!by) return
+    e.preventDefault()
+    e.stopPropagation()
+    setTable(withW(col, limit(col, th(e.currentTarget), width + by * (e.shiftKey ? 32 : 8))), 'idle')
+  }
+  const fit = (e: MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation()
+    const h = th(e.currentTarget)
+    if (h) setTable(withW(col, limit(col, h, fitWidth(h, col))))
+  }
+  return (
+    <div
+      className="dt-rs"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize ${label} column`}
+      aria-valuenow={width}
+      aria-valuemin={MIN_W[col]}
+      aria-valuemax={MAX_W}
+      title="Drag to resize, double-click to fit"
+      tabIndex={0}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onLostPointerCapture={up}
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={fit}
+      onKeyDown={key}
+    />
+  )
+}
+
+interface HeadProps {
+  cols: Col[]
+  state: TableSettings
+  sort: TableSettings['sort']
+  onSort(key: ColKey): void
+}
+
+/** Header row: sort buttons and resize handles. */
+export function TableHead({ cols, state, sort, onSort }: HeadProps) {
+  return (
+    <thead>
+      <tr role="row" aria-rowindex={1}>
+        {cols.map((c) => {
+          if (c.key === 'lens') return <th key={c.key} scope="col" className="dt-c-lens">{c.label}</th>
+          const key = c.key
+          const dir = sort?.key === key ? sort.dir : null
+          const Arrow = dir === 'desc' ? ArrowDown : ArrowUp
+          const w = sized(key) ? state.widths?.[key] : undefined
+          return (
+            <th key={key} scope="col" className={`dt-c-${key}`} aria-sort={dir ? ARIA_SORT[dir] : 'none'} style={w ? ({ '--w': `${w}px` } as CSSProperties) : undefined}>
+              <button type="button" className="dt-sort" title={`Sort by ${c.label}`} onClick={() => onSort(key)}>
+                <span className="dt-l">{c.label}</span>
+                <Arrow size={12} strokeWidth={2} aria-hidden className={dir ? 'on' : undefined} />
+              </button>
+              {sized(key) && <Resizer col={key} label={c.label} width={w ?? DEFAULT_W[key]} />}
+            </th>
+          )
+        })}
+      </tr>
+    </thead>
+  )
+}
