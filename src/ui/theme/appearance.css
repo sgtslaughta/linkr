@@ -1,0 +1,116 @@
+/* Appearance panel: a modal Dialog docked right with a clear backdrop, so the app behind is the live preview. */
+.modal.theme-panel {
+  width: min(420px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+}
+.modal.theme-panel::backdrop { background: transparent; }
+@media (max-width: 767px) {
+  /* full-screen sheet */
+  .modal.theme-panel { width: 100vw; max-width: 100vw; border: 0; }
+}
+
+.tp { display: flex; flex-direction: column; margin-top: -8px; }
+.tp fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tp legend,
+.tp-sec > summary {
+  font: 600 11px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+.tp legend { padding: 0; margin-bottom: 6px; }
+.tp-sec { border-bottom: 1px solid var(--line); }
+.tp-sec > summary {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.tp-sec > summary::-webkit-details-marker { display: none; }
+.tp-sec > summary::after { content: '+'; font-size: 14px; line-height: 1; }
+.tp-sec[open] > summary::after { content: '−'; }
+.tp-sec > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tp-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; }
+
+/* field row: label | control | reset, hints span the row */
+.tp-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; }
+.tp-row > label { font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.tp-row > :is(.tp-hint, .tp-note) { grid-column: 1 / -1; }
+.tp-ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tp :is(input[type='text'], select, textarea) {
+  box-sizing: border-box;
+  border: 1px solid var(--line-3);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+.tp :is(input[type='text'], select) { flex: 1; min-width: 0; height: 32px; padding: 0 8px; }
+.tp input.mono { font: 400 12px var(--mono); }
+.tp :is(input[type='text'], select, textarea):focus { border-color: var(--fg); }
+.tp input[type='range'] { flex: 1; min-width: 0; margin: 0; accent-color: var(--accent); }
+.tp :is(input[type='radio'], input[type='checkbox']) { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; flex: none; }
+.tp-val { min-width: 7ch; text-align: right; font: 500 12px var(--mono); color: var(--fg-2); }
+.tp-swatch { flex: none; width: 32px; height: 32px; padding: 2px; border: 1px solid var(--line-3); border-radius: 2px; background: none; cursor: pointer; }
+.tp-reset { width: 28px; height: 28px; }
+.tp-reset:disabled { opacity: 0.35; }
+.tp-hint, .tp-note { margin: 0; font-size: 12px; line-height: 1.45; }
+.tp-hint { color: var(--fg-2); }
+.tp-hint.bad { color: var(--bad-fg); font-weight: 600; }
+.tp-hint:empty { display: none; }
+.tp-note { color: var(--fg-3); }
+
+/* segmented radios (scope, mode): the native radio stays visible, so the choice never rests on colour */
+.tp-seg { display: flex; flex-wrap: wrap; }
+.tp-seg legend { width: 100%; }
+.tp-seg label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  margin-right: -1px;
+  border: 1px solid var(--line-3);
+  font-size: 13px;
+  cursor: pointer;
+}
+.tp-seg label:has(:checked) { background: var(--sel); font-weight: 600; }
+.tp-seg label:has(:disabled) { opacity: 0.5; cursor: default; }
+
+/* theme cards: radio + name, three swatches (bg / fg / accent), check mark and heavier frame when chosen */
+.tp-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tp-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line-3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tp-card:has(:checked) { padding: 9px; border: 2px solid var(--fg); }
+.tp-card:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tp-card-n { min-width: 0; padding-right: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-card-ok { position: absolute; top: 8px; right: 8px; }
+.tp-mini { grid-column: 1 / -1; display: flex; height: 20px; border: 1px solid var(--line-2); }
+.tp-mini i { flex: 1; }
+
+.tp-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.tp-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 6px 12px; align-items: center; }
+.tp-checks legend { grid-column: 1 / -1; }
+
+.tp textarea { width: 100%; padding: 8px; resize: vertical; }
+.tp-css { font: 400 12px/1.5 var(--mono); }
+.tp-problems { margin: 0; padding-left: 18px; font-size: 12px; font-weight: 600; color: var(--bad-fg); }
+.tp-problems:empty { display: none; }
+.tp-presets { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line-2); }
+.tp-presets li { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line-2); }
+.tp-pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.tp-inline { display: flex; flex-wrap: wrap; gap: 8px; }
+.tp-inline label.btn { position: relative; cursor: pointer; }

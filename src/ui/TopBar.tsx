@@ -1,4 +1,4 @@
-import { Code, Database, FolderPlus, Menu, Plus, Redo2, Rows3, Search, Undo2 } from 'lucide-react'
+import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Rows3, Search, Undo2 } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { SaveStatus } from './SaveStatus'
 import { useShortcutHint } from '../keys/useShortcutHint'
@@ -17,6 +17,7 @@ interface Props {
   yamlOpen: boolean
   onToggleYaml(): void
   onSources(): void
+  onAppearance(): void
   /** The sync chip was clicked in this state. */
   onStatus(s: Status): void
   menu: LibraryMenuProps
@@ -28,7 +29,7 @@ const NARROW = '(max-width: 520px)'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
-export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml, onSources, onStatus, menu }: Props) {
+export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml, onSources, onAppearance, onStatus, menu }: Props) {
   const { undo, redo } = useLibrary.getState()
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
@@ -99,6 +100,10 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
           />
           <span className="lbl density-v" aria-hidden>{densityName}</span>
         </label>
+        <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
+          <Palette {...I} />
+          <span className="lbl">Appearance</span>
+        </button>
         <LibraryMenu {...menu} />
         <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
           <Database {...I} />

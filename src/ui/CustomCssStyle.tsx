@@ -60,6 +60,23 @@ const useProblems = create<{ problems: string[] }>(() => ({ problems: [] }))
 /** What sanitizing removed from the library's custom CSS (shown by the theme panel). */
 export const useCustomCssProblems = (): string[] => useProblems((s) => s.problems)
 
+/** Hashes this device allowed (null until idb answers); shared so the panel's Apply takes effect at once. */
+const useAllowed = create<{ list: string[] | null }>(() => ({ list: null }))
+
+/** The scoped form of raw custom CSS, as CustomCssStyle hashes it ('' when nothing survives sanitizing). */
+const scopedOf = (raw: string): { css: string; problems: string[] } => {
+  const r = sanitizeCss(raw)
+  return { css: r.css.trim() ? scopeCss(r.css) : '', problems: r.problems }
+}
+
+/** The user wrote this CSS on this device: allow its exact hash here, so no consent banner follows. */
+export async function allowOwnCss(raw: string): Promise<void> {
+  const { css } = scopedOf(raw)
+  if (!css) return
+  await allowCss(await cssHash(css))
+  useAllowed.setState({ list: await getCssAllowed() })
+}
+
 /** "Keep off" lasts for this session only: a refusal is never stored. */
 const keptOff = new Set<string>()
 
@@ -72,13 +89,13 @@ export function CustomCssStyle() {
   // With an active source its kind decides, also under ?demo=1.
   const kind = sample || (demo && !src) ? null : (src?.kind ?? null)
   const { css, sheet, problems } = useMemo(() => {
-    const r = sanitizeCss(raw)
-    const scoped = r.css.trim() ? scopeCss(r.css) : ''
+    const r = scopedOf(raw)
+    const scoped = r.css
     const p = prepare(scoped)
     return { css: scoped, sheet: p.sheet, problems: p.problem ? [...r.problems, p.problem] : r.problems }
   }, [raw])
   const [hashed, setHashed] = useState<{ css: string; hash: string } | null>(null)
-  const [allowed, setAllowed] = useState<string[] | null>(null)
+  const allowed = useAllowed((s) => s.list)
   const [, rerender] = useState(0)
 
   useEffect(() => {
@@ -88,7 +105,7 @@ export function CustomCssStyle() {
   }, [css])
   useEffect(() => {
     let live = true
-    void getCssAllowed().then((l) => live && setAllowed(l))
+    void getCssAllowed().then((l) => live && useAllowed.setState({ list: l }))
     return () => void (live = false)
   }, [])
   useEffect(() => useProblems.setState({ problems }), [problems])
@@ -102,7 +119,7 @@ export function CustomCssStyle() {
   const allow = async () => {
     try {
       await allowCss(hash)
-      setAllowed(await getCssAllowed())
+      useAllowed.setState({ list: await getCssAllowed() })
     } catch {
       toast('Could not save that choice on this device. Try again.')
     }

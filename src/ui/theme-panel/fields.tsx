@@ -1,0 +1,231 @@
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { RotateCcw } from 'lucide-react'
+import { contrast } from '../../theme/contrast'
+import { setThemeField } from '../../theme/edit'
+import { isSafeTokenValue, tokenVar, type TokenKey } from '../../theme/tokens'
+import type { ResolvedTheme, ThemeSettings } from '../../theme/types'
+
+export type Scope = 'synced' | 'device'
+
+export interface PanelState {
+  scope: Scope
+  /** The layer being edited: the library's theme or this device's override. */
+  layer: ThemeSettings
+  resolved: ResolvedTheme
+  /** Colors write `tokens.` (both modes) instead of the current mode's map. */
+  both: boolean
+}
+
+export const PanelCtx = createContext<PanelState | null>(null)
+export const usePanel = (): PanelState => {
+  const c = useContext(PanelCtx)
+  if (!c) throw new Error('usePanel outside ThemePanel')
+  return c
+}
+
+type Map = Record<string, unknown>
+const TOKEN_PATH = /^(tokens|light|dark)\./
+
+/** The value at a dot path, or undefined. */
+export function at(o: unknown, path: string): unknown {
+  return path.split('.').reduce<unknown>((v, k) => (typeof v === 'object' && v !== null && Object.hasOwn(v, k) ? (v as Map)[k] : undefined), o)
+}
+
+/** The value in effect for a settings path (token paths read the resolved tokens of the current mode). */
+export function effective(r: ResolvedTheme, path: string): unknown {
+  const [head, ...rest] = path.split('.')
+  const key = rest.join('.')
+  if (TOKEN_PATH.test(path)) return r.tokens[key as TokenKey]
+  if (head === 'slots' || head === 'layout' || head === 'background') return at(r[head], key)
+  return undefined
+}
+
+/** One committed change (one undo step when synced). A background sub-field on a layer without one copies the effective background. */
+export function useSet() {
+  const { scope, layer, resolved } = usePanel()
+  return (path: string, value: unknown) => {
+    const m = /^background\.(\w+)$/.exec(path)
+    if (m && !layer.background) return void setThemeField('background', { ...resolved.background, [m[1]]: value }, scope)
+    void setThemeField(path, value, scope)
+  }
+}
+
+export function ResetButton({ label, path }: { label: string; path: string }) {
+  const { layer } = usePanel()
+  const set = useSet()
+  const name = `Reset ${label} to theme default`
+  return (
+    <button type="button" className="btn icon tp-reset" aria-label={name} title={name} disabled={at(layer, path) === undefined} onClick={() => set(path, undefined)}>
+      <RotateCcw size={14} strokeWidth={1.5} aria-hidden />
+    </button>
+  )
+}
+
+/** Field row: label, control(s), Reset, then any hint below. */
+export function Row({ label, path, id, children, hint }: { label: string; path: string; id: string; children: ReactNode; hint?: ReactNode }) {
+  return (
+    <div className="tp-row">
+      <label htmlFor={id}>{label}</label>
+      <div className="tp-ctl">{children}</div>
+      <ResetButton label={label} path={path} />
+      {hint}
+    </div>
+  )
+}
+
+/** A text input that commits on blur or Enter (one undo step), reverting on Escape-free invalid input. */
+export function CommitText(p: { id?: string; value: string; label: string; title: string; onCommit(v: string): void; valid?(v: string): boolean; list?: string; maxLength?: number; className?: string }) {
+  const [draft, setDraft] = useState(p.value)
+  const [seen, setSeen] = useState(p.value)
+  if (seen !== p.value) {
+    setSeen(p.value)
+    setDraft(p.value)
+  }
+  const commit = () => {
+    const v = draft.trim()
+    if (v === p.value) return
+    if (v && (p.valid ?? isSafeTokenValue)(v)) p.onCommit(v)
+    else setDraft(p.value)
+  }
+  return (
+    <input
+      id={p.id}
+      className={p.className}
+      type="text"
+      value={draft}
+      aria-label={p.label}
+      title={p.title}
+      list={p.list}
+      maxLength={p.maxLength}
+      spellCheck={false}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter') return
+        e.preventDefault()
+        commit()
+      }}
+    />
+  )
+}
+
+/** The native `change` event: fired once when a slider drag or colour pick ends (React's onChange fires per input). */
+function useNativeChange<T extends HTMLInputElement>(onChange: (v: string) => void, sync?: string) {
+  const ref = useRef<T>(null)
+  const latest = useRef(onChange)
+  useEffect(() => void (latest.current = onChange))
+  useEffect(() => {
+    const el = ref.current
+    const on = () => el && latest.current(el.value)
+    el?.addEventListener('change', on)
+    return () => el?.removeEventListener('change', on)
+  }, [])
+  // Uncontrolled (so a picker isn't reset mid-pick): follow outside changes.
+  useEffect(() => void (sync !== undefined && ref.current && (ref.current.value = sync)), [sync])
+  return ref
+}
+
+const HEX6 = /^#[0-9a-f]{6}$/i
+const toHex = (v: string) => (HEX6.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000')
+
+export function ColorField({ label, path, against, min = 4.5 }: { label: string; path: string; against?: string; min?: 4.5 | 3 }) {
+  const { resolved, both } = usePanel()
+  const set = useSet()
+  const id = useId()
+  const key = path as TokenKey
+  const target = `${both ? 'tokens' : resolved.mode}.${key}`
+  const value = resolved.tokens[key] ?? ''
+  const pick = useNativeChange<HTMLInputElement>((v) => v.toLowerCase() !== value.toLowerCase() && set(target, v), toHex(value))
+  const ratio = against ? contrast(value, resolved.tokens[against as TokenKey] ?? '') : 0
+  const failing = ratio > 0 && ratio < min
+  const hint = against && (
+    <p className="tp-hint bad" aria-live="polite">
+      {failing && `Contrast ${ratio.toFixed(1)}:1 — below AA (${min}:1)`}
+    </p>
+  )
+  return (
+    <Row label={label} path={target} id={id} hint={hint}>
+      <input ref={pick} type="color" className="tp-swatch" defaultValue={toHex(value)} aria-label={`${label} picker`} title={`Pick ${label.toLowerCase()}`} />
+      <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} onCommit={(v) => set(target, v)} />
+    </Row>
+  )
+}
+
+const fmt = (n: number) => String(Number(n.toFixed(3)))
+
+export function RangeField({ label, path, min, max, step, unit = '', hint }: { label: string; path: string; min: number; max: number; step: number; unit?: string; hint?: ReactNode }) {
+  const { resolved } = usePanel()
+  const set = useSet()
+  const id = useId()
+  const token = TOKEN_PATH.test(path)
+  const n = parseFloat(String(effective(resolved, path) ?? ''))
+  const value = Number.isFinite(n) ? n : min
+  const [live, setLive] = useState<number | null>(null)
+  const ref = useNativeChange<HTMLInputElement>((v) => {
+    setLive(null)
+    const x = Number(v)
+    if (x !== value) set(path, token ? `${fmt(x)}${unit}` : x)
+  })
+  const shown = live ?? value
+  return (
+    <Row label={label} path={path} id={id} hint={hint}>
+      <input
+        ref={ref}
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={shown}
+        aria-valuetext={`${fmt(shown)}${unit}`}
+        title={`${label}: ${min}${unit} to ${max}${unit} · release to apply`}
+        onChange={(e) => {
+          if (e.nativeEvent.type !== 'input') return // the native change listener commits
+          const x = Number(e.target.value)
+          setLive(x)
+          // Live preview without a store edit: applyTheme rewrites the var on commit.
+          if (token) document.documentElement.style.setProperty(tokenVar(path.split('.')[1] as TokenKey), `${fmt(x)}${unit}`)
+        }}
+      />
+      <output htmlFor={id} className="tp-val">{`${fmt(shown)}${unit}`}</output>
+    </Row>
+  )
+}
+
+export function ChoiceField<T extends string>({ label, path, options, encode }: { label: string; path: string; options: { value: T; label: string }[]; encode?(v: T): unknown }) {
+  const { resolved } = usePanel()
+  const set = useSet()
+  const id = useId()
+  return (
+    <Row label={label} path={path} id={id}>
+      <select id={id} value={String(effective(resolved, path) ?? '')} title={`${label}: choose one`} onChange={(e) => set(path, encode ? encode(e.target.value as T) : e.target.value)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </Row>
+  )
+}
+
+export function TextField({ label, path, title, list, maxLength }: { label: string; path: string; title: string; list?: string; maxLength?: number }) {
+  const { resolved } = usePanel()
+  const set = useSet()
+  const id = useId()
+  return (
+    <Row label={label} path={path} id={id}>
+      <CommitText id={id} value={String(effective(resolved, path) ?? '')} label={label} title={title} list={list} maxLength={maxLength} onCommit={(v) => set(path, v)} />
+    </Row>
+  )
+}
+
+/** A collapsible panel section. */
+export function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details className="tp-sec" open={open}>
+      <summary title={`Show or hide ${title}`}>{title}</summary>
+      <div className="tp-body">{children}</div>
+    </details>
+  )
+}

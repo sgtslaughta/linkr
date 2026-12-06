@@ -36,8 +36,8 @@ function useSystemDark(): boolean {
   return dark
 }
 
-/** undefined until idb answers. */
-function useDeviceTheme(): ThemeSettings | null | undefined {
+/** This device's theme override, live; undefined until idb answers. */
+export function useDeviceTheme(): ThemeSettings | null | undefined {
   const [device, setDevice] = useState<ThemeSettings | null>()
   useEffect(() => {
     let live = true

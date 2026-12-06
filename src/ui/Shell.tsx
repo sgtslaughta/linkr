@@ -32,6 +32,7 @@ import type { SaveStatus } from '../store/library'
 import { useThemeController } from '../theme/useTheme'
 import { CustomCssStyle } from './CustomCssStyle'
 import { BackgroundLayer } from './BackgroundLayer'
+import { ThemePanel } from './theme-panel/ThemePanel'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -63,6 +64,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [askGroup, setAskGroup] = useState<Id | null>(null)
   const [dialog, setDialog] = useState<LibraryDialog>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [themeOpen, setThemeOpen] = useState(false)
   const { trash } = useTrashActions()
   const focusList = useRef(false)
 
@@ -198,6 +200,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             yamlOpen={yamlOpen}
             onToggleYaml={() => setYamlOpen((o) => !o)}
             onSources={onSources}
+            onAppearance={() => setThemeOpen(true)}
             onStatus={onStatus}
             menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openHelp }}
           />
@@ -289,6 +292,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
       <KeyboardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ThemePanel open={themeOpen} onClose={() => setThemeOpen(false)} />
       <Toaster />
     </div>
   )

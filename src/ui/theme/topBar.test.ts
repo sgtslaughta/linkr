@@ -19,10 +19,10 @@ describe('top bar controls', () => {
     expect(ty).toMatch(/:is\(\.btn, \.density,/)
     expect(ty).toMatch(/\.top \.density\)\s*\{\s*border-color:\s*var\(--line-3\)/)
   })
-  test('folding is staged: density label below 1500px, tool labels below 1280px', () => {
+  test('folding is staged: density label below 1500px, tool labels below 1440px', () => {
     const f = css('forms.css')
     expect(f).toMatch(/@media \(max-width: 1499px\)\s*\{\s*\.density \.lbl\s*\{\s*display:\s*none/)
-    expect(f).toMatch(/@media \(max-width: 1279px\)\s*\{\s*\.tools \.lbl\s*\{\s*display:\s*none/)
+    expect(f).toMatch(/@media \(max-width: 1439px\)\s*\{\s*\.tools \.lbl\s*\{\s*display:\s*none/)
   })
   test('search shrinks but keeps 280px on desktop; status truncates', () => {
     expect(css('layout.css')).toMatch(/\.search\s*\{\s*flex:\s*0 1 420px;\s*min-width:\s*280px/)
