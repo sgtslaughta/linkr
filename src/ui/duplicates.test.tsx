@@ -38,7 +38,7 @@ test('lists cluster, merges into chosen link, one undo restores', async () => {
   expect(findLink(c, 'a')).toBeUndefined()
   expect(findLink(c, 'b')?.link.tags).toEqual(['y', 'x'])
   expect(c.trash.map((t) => t.item.id)).toEqual(['a'])
-  expect(screen.getAllByText('Merged 1 duplicates').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('Merged 1 duplicate').length).toBeGreaterThan(0)
   expect(screen.getByText('No duplicates found')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Undo' }))
   expect(useLibrary.getState().collection.trash).toHaveLength(0)

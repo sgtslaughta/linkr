@@ -67,7 +67,7 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
     useLibrary.getState().edit((c) => {
       n = mergeClusters(c, which, keep)
     })
-    if (n) toast(`Merged ${n.toLocaleString()} duplicates`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+    if (n) toast(`Merged ${n.toLocaleString()} ${n === 1 ? 'duplicate' : 'duplicates'}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
   }
 
   const footer = (
