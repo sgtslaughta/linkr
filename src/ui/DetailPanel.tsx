@@ -36,29 +36,34 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
   if (!link) {
     return (
       <aside className="detail" aria-label="Link detail">
-        <span className="cap">No link selected</span>
-        <p className="hint">
+        <div className="d-head">
+          <span className="cap">No link selected</span>
+          {(onEditGroup || onMoveGroup || onTrashGroup) && (
+            <div className="g-acts">
+              {onEditGroup && (
+                <button className="btn" onClick={onEditGroup} disabled={readOnly} aria-label="Edit group" title={readOnly ? READ_ONLY : 'Rename or restyle the current group'}>
+                  <Pencil size={14} strokeWidth={1.5} aria-hidden />
+                  Edit
+                </button>
+              )}
+              {onMoveGroup && (
+                <button className="btn" onClick={onMoveGroup} disabled={readOnly} aria-label="Move group…" title={readOnly ? READ_ONLY : 'Move the current group into another group or to the top level'}>
+                  <FolderInput size={14} strokeWidth={1.5} aria-hidden />
+                  Move…
+                </button>
+              )}
+              {onTrashGroup && (
+                <button className="btn icon g-trash" onClick={onTrashGroup} disabled={readOnly} aria-label="Move group to Trash" title={readOnly ? READ_ONLY : 'Move this group and its links to Trash for 30 days'}>
+                  <Trash2 size={14} strokeWidth={1.5} aria-hidden />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {why && <p id="edit-hint" className="hint">{why}</p>}
+        <p className="hint d-keys">
           <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
         </p>
-        {why && <p id="edit-hint" className="hint">{why}</p>}
-        {onEditGroup && (
-          <button className="btn" onClick={onEditGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Rename or restyle the current group'}>
-            <Pencil size={16} strokeWidth={1.5} aria-hidden />
-            Edit group
-          </button>
-        )}
-        {onMoveGroup && (
-          <button className="btn" onClick={onMoveGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Move the current group into another group or to the top level'}>
-            <FolderInput size={16} strokeWidth={1.5} aria-hidden />
-            Move group…
-          </button>
-        )}
-        {onTrashGroup && (
-          <button className="btn" onClick={onTrashGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Move this group and its links to Trash for 30 days'}>
-            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-            Move group to Trash
-          </button>
-        )}
         {stats && <StatsCard onPick={onPickLink} />}
       </aside>
     )

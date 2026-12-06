@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { emptyCollection, type Collection, type Group, type Link } from '../../model/types'
-import { cachedStats, libraryStats } from './libraryStats'
+import { cachedStats, cumulative, libraryStats, monthDelta } from './libraryStats'
 
 let n = 0
 const link = (p: Partial<Link> = {}): Link =>
@@ -55,6 +55,22 @@ test('types, last added and duplicates', () => {
   expect(s.types).toEqual([{ key: 'video', count: 2 }, { key: 'repo', count: 1 }])
   expect(s.last).toEqual({ link: newest, groupId: 'g-B' })
   expect(s.duplicates).toBe(1)
+})
+
+test('monthDelta: this month vs last', () => {
+  const m = (prev: number, now: number) => [...new Array<number>(10).fill(0), prev, now]
+  expect(monthDelta(m(8, 10))).toEqual({ dir: 'up', now: 10, prev: 8, pct: 25 })
+  expect(monthDelta(m(10, 8))).toEqual({ dir: 'down', now: 8, prev: 10, pct: -20 })
+  expect(monthDelta(m(4, 4))).toEqual({ dir: 'flat', now: 4, prev: 4, pct: 0 })
+  expect(monthDelta(m(0, 3))).toEqual({ dir: 'up', now: 3, prev: 0, pct: null })
+  expect(monthDelta(m(0, 0))).toEqual({ dir: 'flat', now: 0, prev: 0, pct: 0 })
+  expect(monthDelta(m(3, 4)).pct).toBeCloseTo(33.33, 2)
+})
+
+test('cumulative: library size at the end of each month', () => {
+  expect(cumulative(10, [1, 0, 2, 3])).toEqual([5, 5, 7, 10])
+  expect(cumulative(0, [0, 0, 0])).toEqual([0, 0, 0])
+  expect(cumulative(4, [0, 1])).toEqual([3, 4]) // the last month always ends at `links`
 })
 
 test('cachedStats is memoized on collection identity', () => {

@@ -35,9 +35,6 @@
   .grip { display: none; }
 }
 
-/* Detail panel: Edit group + Move group side by side */
-.detail > .btn + .btn { margin-left: 8px; }
-
 /* Move to dialog (kit .modal): fixed height so filtering never makes it jump */
 .modal.move { height: min(560px, calc(100dvh - 32px)); }
 .modal.move .modal-b { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }

@@ -125,7 +125,6 @@
   padding: 16px 24px;
   border-top: 1px solid var(--line);
 }
-.detail > .btn { margin-top: 16px; }
 
 /* YAML editor, beside the list */
 .shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(420px, 42%); }

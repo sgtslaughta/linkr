@@ -1,15 +1,17 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
+import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import type { Id } from '../../model/types'
 import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
 import { tagColor } from '../slots/TagDisplay'
 import { LinkGlyph } from '../slots/LinkGlyph'
-import { cachedStats, type LibraryStats, type Ranked } from './libraryStats'
+import { AreaChart } from './AreaChart'
+import { cachedStats, cumulative, monthDelta, type LibraryStats } from './libraryStats'
 
 const num = new Intl.NumberFormat()
 const fmt = (n: number) => num.format(n)
-const monthName = (d: Date, style: 'long' | 'narrow') => d.toLocaleString('en', { month: style, ...(style === 'long' ? { year: 'numeric' } : {}) })
-const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`
+const monthName = (d: Date, style: 'long' | 'short') => d.toLocaleString('en', { month: style, ...(style === 'long' ? { year: 'numeric' } : {}) })
+const share = (n: number, of: number) => `${of ? Math.round((n / of) * 100) : 0}%`
 
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' })
 /** 'today', 'yesterday', '5 days ago', '3 mo. ago', '2 yr. ago'. */
@@ -34,38 +36,97 @@ function Block({ title, aside, low, children }: { title: string; aside?: ReactNo
   )
 }
 
-function Months({ s }: { s: LibraryStats }) {
-  const max = Math.max(...s.months)
-  const peak = s.months.indexOf(max)
-  const last = s.months.length - 1
-  const summary = s.months.map((n, i) => `${monthName(s.monthStarts[i], 'long')}: ${n}`).join(', ')
+/** This month vs last: arrow and words, so direction never rests on colour. */
+function DeltaChip({ s }: { s: LibraryStats }) {
+  const d = monthDelta(s.months)
+  const prev = monthName(s.monthStarts[s.monthStarts.length - 2], 'short')
+  const Icon = d.dir === 'up' ? ArrowUpRight : d.dir === 'down' ? ArrowDownRight : Minus
+  const pct = Math.abs(d.pct ?? 0)
+  const value = d.pct === null ? `+${fmt(d.now)}` : `${pct < 10 && pct % 1 ? pct.toFixed(1) : Math.round(pct)}%`
   return (
-    <div className="st-months" role="img" aria-label={`Links added per month, last 12 months. ${summary}`}>
-      {s.months.map((n, i) => (
-        <div key={i} className={i === last ? 'st-m st-now' : 'st-m'} aria-hidden>
-          <span className="st-mv">{max > 0 && (i === peak || i === last) && n > 0 ? n : ''}</span>
-          <span className="st-mbar">
-            {/* a month with links is never thinner than 2px */}
-            <i style={{ blockSize: n ? `max(2px, ${(n / Math.max(1, max)) * 100}%)` : undefined }} />
-          </span>
-          <span className="st-ml">{monthName(s.monthStarts[i], 'narrow')}</span>
-        </div>
-      ))}
+    <span className="st-delta" data-dir={d.dir} title={`${fmt(d.now)} added this month, ${fmt(d.prev)} in ${prev}`}>
+      <Icon size={12} strokeWidth={2.25} aria-hidden />
+      {d.dir === 'flat' ? (
+        <span>Same as {prev}</span>
+      ) : (
+        <span>
+          <span className="sr-only">{d.dir === 'up' ? 'Up' : 'Down'} </span>
+          {value}
+          <span className="st-vs"> vs {prev}</span>
+        </span>
+      )}
+    </span>
+  )
+}
+
+function Hero({ s }: { s: LibraryStats }) {
+  const total = cumulative(s.links, s.months)
+  const added = s.months.reduce((a, b) => a + b, 0)
+  const first = monthName(s.monthStarts[0], 'short')
+  const last = monthName(s.monthStarts[s.monthStarts.length - 1], 'short')
+  return (
+    <div className="st-hero">
+      <div className="st-bh">
+        <span className="cap">Library</span>
+        <span className="st-aside" title={s.prior === null ? undefined : `${fmt(s.prior)} in the 12 months before`}>+{fmt(added)} in 12 mo</span>
+      </div>
+      <p className="st-fig">
+        <span className="st-big">{fmt(s.links)}</span>
+        <span className="st-unit">{s.links === 1 ? 'link' : 'links'}</span>
+        <DeltaChip s={s} />
+      </p>
+      <AreaChart
+        values={total}
+        from={first}
+        to={last}
+        format={fmt}
+        label={`Library size, last 12 months: ${fmt(total[0])} at the end of ${monthName(s.monthStarts[0], 'long')}, ${fmt(s.links)} now.`}
+      />
+      <ul className="sr-only" aria-label="Links added per month">
+        {s.months.map((n, i) => <li key={i}>{monthName(s.monthStarts[i], 'long')}: {fmt(n)} added, {fmt(total[i])} total</li>)}
+      </ul>
     </div>
   )
 }
 
-function Bars({ rows, label, color, icon }: { rows: Ranked[]; label: string; color(key: string): string | undefined; icon?(key: string): ReactNode }) {
-  const max = rows[0]?.count ?? 1
+function Cells({ cells, label }: { cells: [string, number, string?][]; label: string }) {
   return (
-    <ol className="st-bars" aria-label={label}>
-      {rows.map((r) => (
+    <dl className="st-cells" aria-label={label} data-n={cells.length}>
+      {cells.map(([k, v, tip]) => (
+        <div key={k} title={tip}>
+          <dt>{k}</dt>
+          <dd>{fmt(v)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Top tags as tinted tiles: the tag's colour washes the surface; text stays on fg tokens. */
+function TagTiles({ s }: { s: LibraryStats }) {
+  const settings = useLibrary((x) => x.collection.settings)
+  return (
+    <ol className="st-tiles" aria-label="Top tags">
+      {s.topTags.map((t) => (
+        <li key={t.key} style={{ '--tag': tagColor(t.key, settings) } as CSSProperties}>
+          <span className="st-k" title={t.key}>{t.key}</span>
+          <span className="st-tn">{fmt(t.count)}</span>
+          <span className="st-pill" title={`${share(t.count, s.links)} of links`}>{share(t.count, s.links)}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Domains({ s }: { s: LibraryStats }) {
+  const max = s.topDomains[0]?.count ?? 1
+  return (
+    <ol className="st-bars" aria-label="Top domains">
+      {s.topDomains.map((r) => (
         <li key={r.key}>
-          {icon?.(r.key)}
+          <LinkGlyph link={r.link} size={14} />
           <span className="st-k" title={r.key}>{r.key}</span>
-          <span className="st-track" aria-hidden>
-            <i className={color(r.key) ? 'st-tint' : undefined} style={{ inlineSize: `${(r.count / max) * 100}%`, background: color(r.key) }} />
-          </span>
+          <span className="st-track" aria-hidden><i style={{ inlineSize: `${(r.count / max) * 100}%` }} /></span>
           <span className="st-n">{fmt(r.count)}</span>
         </li>
       ))}
@@ -73,7 +134,7 @@ function Bars({ rows, label, color, icon }: { rows: Ranked[]; label: string; col
   )
 }
 
-/** Types meter: the three largest, then the rest as Other. */
+/** Types meter: the three largest, then the rest as Other. Fills differ in pattern, not only colour. */
 function Types({ s }: { s: LibraryStats }) {
   const settings = useLibrary((x) => x.collection.settings)
   const head = s.types.slice(0, 3).map((t) => ({ ...t, name: t.key ? typeName(t.key, settings) : 'Untyped' }))
@@ -86,23 +147,15 @@ function Types({ s }: { s: LibraryStats }) {
       </div>
       <ul className="st-legend">
         {parts.map((p, i) => (
-          <li key={p.key}><i className={`st-c${i}`} aria-hidden />{p.name}<span className="st-n">{fmt(p.count)}</span></li>
+          <li key={p.key}>
+            <i className={`st-c${i}`} aria-hidden />
+            <span className="st-k">{p.name}</span>
+            <span className="st-n">{fmt(p.count)}</span>
+            <span className="st-n st-pct">{share(p.count, s.links)}</span>
+          </li>
         ))}
       </ul>
     </>
-  )
-}
-
-function Cells({ cells, label }: { cells: [string, number, string?][]; label: string }) {
-  return (
-    <dl className="st-cells" aria-label={label}>
-      {cells.map(([k, v, tip]) => (
-        <div key={k} title={tip}>
-          <dt>{k}</dt>
-          <dd>{fmt(v)}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }
 
@@ -111,64 +164,43 @@ interface Props {
   onPick?(linkId: Id, groupId: Id): void
 }
 
-/** Whole-library stats. Colours are theme tokens only; compact density hides the .st-low blocks. */
+/** Whole-library stats. Colours are theme tokens (and tag colours) only; compact density hides the .st-low blocks. */
 export function StatsCard({ onPick }: Props) {
   const collection = useLibrary((x) => x.collection)
   const s = cachedStats(collection)
-  const added = s.months.reduce((a, b) => a + b, 0)
-  const delta = s.prior === null ? null : added - s.prior
   const last = s.last
   return (
     <section className="stats" aria-label="Library stats">
-      <div className="st-hero">
-        <span className="cap">Library</span>
-        <p><span className="st-big">{fmt(s.links)}</span> {s.links === 1 ? 'link' : 'links'}</p>
-      </div>
+      <Hero s={s} />
       <Cells
         label="Totals"
-        cells={[['Groups', s.groups], ['Tags', s.tags], ['Pinned', s.pinned], ['Archived', s.archived, 'Not counted in links'], ['Trash', s.trashed, 'Links in Trash']]}
+        cells={[
+          ['Groups', s.groups], ['Tags', s.tags], ['Pinned', s.pinned],
+          ['Archived', s.archived, 'Not counted in links'], ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
+        ]}
       />
-      <Block
-        title="Added · 12 mo"
-        aside={<>{fmt(added)}{delta !== null && <span title={`${plural(s.prior!, 'link')} in the 12 months before`}> · {delta >= 0 ? '+' : '−'}{fmt(Math.abs(delta))} vs prior</span>}</>}
-      >
-        <Months s={s} />
-      </Block>
-      {s.topTags.length > 0 && (
-        <Block title="Top tags">
-          <Bars rows={s.topTags} label="Top tags" color={(t) => tagColor(t, collection.settings)} />
-        </Block>
-      )}
-      {s.topDomains.length > 0 && (
-        <Block title="Top domains">
-          <Bars
-            rows={s.topDomains}
-            label="Top domains"
-            color={() => undefined}
-            icon={(h) => <LinkGlyph link={s.topDomains.find((d) => d.key === h)!.link} size={14} />}
-          />
-        </Block>
-      )}
-      {s.types.length > 0 && (
-        <Block title="Types" low>
-          <Types s={s} />
-        </Block>
-      )}
+      {s.topTags.length > 0 && <Block title="Top tags"><TagTiles s={s} /></Block>}
+      {s.topDomains.length > 0 && <Block title="Top domains"><Domains s={s} /></Block>}
+      {s.types.length > 0 && <Block title="Types" low><Types s={s} /></Block>}
       {last && (
-        <Block title="Last added" aside={relative(last.link.added)}>
-          {onPick ? (
-            <button type="button" className="st-last" onClick={() => onPick(last.link.id, last.groupId)} title={`Show ${last.link.title}`}>
-              {last.link.title}
-            </button>
-          ) : (
-            <p className="st-last">{last.link.title}</p>
-          )}
+        <Block title="Last added">
+          <div className="st-lastrow">
+            <LinkGlyph link={last.link} size={14} />
+            {onPick ? (
+              <button type="button" className="st-last" onClick={() => onPick(last.link.id, last.groupId)} title={`Show ${last.link.title}`}>
+                {last.link.title}
+              </button>
+            ) : (
+              <span className="st-last">{last.link.title}</span>
+            )}
+            <time className="st-n" dateTime={last.link.added}>{relative(last.link.added)}</time>
+          </div>
         </Block>
       )}
       <Block title="Health" low>
         <Cells
           label="Health"
-          cells={[['Duplicates', s.duplicates, 'URLs saved more than once'], ['Untagged', s.untagged, 'Links without tags'], ['Empty groups', s.emptyGroups, 'Groups with no links or subgroups']]}
+          cells={[['Duplicates', s.duplicates, 'URLs saved more than once'], ['Empty groups', s.emptyGroups, 'Groups with no links or subgroups']]}
         />
       </Block>
     </section>

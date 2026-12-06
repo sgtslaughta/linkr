@@ -157,6 +157,14 @@
   color: var(--fg-2);
   line-height: 2;
 }
+/* No link selected: the pane's label, then the current group's actions as one row of small buttons. */
+.d-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 28px; }
+.g-acts { display: flex; gap: 6px; }
+.g-acts .btn { height: 28px; gap: 6px; padding: 0 10px; border-color: var(--line-3); font-size: 12px; }
+.g-acts .btn.icon { width: 28px; padding: 0; }
+.g-acts .g-trash:not(:disabled):hover { border-color: var(--bad); background: var(--bad); color: var(--on-bad); }
+.d-keys { margin: 10px 0 0; color: var(--fg-3); font-size: 11px; }
+.d-keys kbd { font-size: 11px; }
 
 @media (max-width: 1099px) {
   .search { min-width: 200px; } /* the nav still takes 240px: search gives a little before any tool does (topFold.ts) */

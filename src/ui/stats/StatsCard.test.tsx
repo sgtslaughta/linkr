@@ -23,7 +23,8 @@ test.each<ThemeId>(['catalog-number', 'index-grid', 'construction-grid', 'termin
   render(<Shell />)
   const c = card()!
   expect(c).toBeInTheDocument()
-  expect(within(c).getByRole('img', { name: /^Links added per month, last 12 months\./ })).toBeInTheDocument()
+  expect(within(c).getByRole('img', { name: /^Library size, last 12 months:/ })).toBeInTheDocument()
+  expect(within(within(c).getByRole('list', { name: 'Links added per month' })).getAllByRole('listitem')).toHaveLength(12)
   expect(within(c).getByRole('list', { name: 'Top tags' })).toBeInTheDocument()
   expect(within(c).getByRole('list', { name: 'Top domains' })).toBeInTheDocument()
 })
