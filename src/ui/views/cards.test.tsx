@@ -108,7 +108,7 @@ describe('density drives what a card shows', () => {
     expect(ph).not.toBeNull()
     expect(ph.querySelector('.fav')).not.toBeNull()
     expect(ph).toHaveAttribute('aria-hidden', 'true')
-    expect(ph.parentElement).toHaveClass('tile-media') // the css overfills .tile-ph (scaled to ~130% of the box)
+    expect(ph.parentElement).toHaveClass('tile-media') // the css overfills .tile-ph (scaled to 130% of the box height)
     expect(ph.querySelector('.fav')!.firstElementChild).toHaveAttribute('width', '100') // drawn at the base size the scale assumes
   })
 
