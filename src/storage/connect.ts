@@ -5,13 +5,13 @@ import { emptyCollection, type Collection } from '../model/types'
 import { parseCollection, serializeCollection } from '../model/yaml'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
-import { createGist } from './github'
+import { createGist, isPublicRepo } from './github'
 import { createSnippet, secureHost } from './gitlab'
 import { FILE_LABEL, setFileHandle, type FileHandle } from './file'
 import { idbAdapter } from './local'
 import { createAdapter } from './registry'
-import { getActive, getToken, listSources, removeSource, saveSource, setActive, setToken } from './sources'
-import { openSource, saveTo } from './sync'
+import { getActive, getToken, listSources, NEED_PASSPHRASE, removeSource, saveSource, setActive, setToken } from './sources'
+import { closeSession, encryptSession, flush, openSource, saveTo, sessionEncrypted } from './sync'
 import { StorageError, type SourceConfig } from './types'
 
 /** Saved sources and which one is active, mirrored from IndexedDB for the UI. */
@@ -55,25 +55,44 @@ function showSample() {
   lib().setStatus('idle')
 }
 
+/** Record that `cfg` is encrypted; with the passphrase, also keep its token encrypted under it. */
+async function markEncrypted(cfg: SourceConfig, passphrase?: string) {
+  if (passphrase) {
+    const token = await getToken(cfg.id, passphrase).catch(() => null)
+    if (token) await setToken(cfg.id, token, passphrase)
+    passes.set(cfg.id, passphrase)
+  }
+  await saveSource({ ...cfg, encrypted: true })
+  await refresh()
+}
+
+/** Open `cfg`; an envelope found in a source saved as plain is remembered as encrypted from now on. */
+async function open(cfg: SourceConfig, passphrase?: string) {
+  await openSource(cfg, passphrase)
+  if (!cfg.encrypted && sessionEncrypted() && activeSource()?.id === cfg.id) await markEncrypted(cfg, passphrase)
+}
+
 export async function boot(): Promise<void> {
   await refresh()
   const cfg = activeSource()
-  if (cfg) await openSource(cfg, await passFor(cfg.id))
+  if (cfg) await open(cfg, await passFor(cfg.id))
   else showSample()
 }
 
+/** Switch to `cfg`. Pending edits are saved first; if they can't be, nothing switches (throws). */
 export async function activate(cfg: SourceConfig): Promise<void> {
+  await flush()
   await setActive(cfg.id)
   await refresh()
   lib().select({ groupId: null, linkId: null })
-  await openSource(cfg, await passFor(cfg.id))
+  await open(cfg, await passFor(cfg.id))
 }
 
 /** Retry the active source with a passphrase. false → still locked (wrong passphrase). */
 export async function unlock(passphrase: string, remember: boolean): Promise<boolean> {
   const cfg = activeSource()
   if (!cfg) return false
-  await openSource(cfg, passphrase)
+  await open(cfg, passphrase)
   if (lib().status === 'locked') return false
   passes.set(cfg.id, passphrase)
   if (remember) await set(`pass:${cfg.id}`, passphrase)
@@ -87,8 +106,13 @@ async function remember(cfg: SourceConfig, token?: string, passphrase?: string) 
   await refresh()
 }
 
-export async function forget(id: string): Promise<void> {
+/** Forget a source on this device. The active one is flushed first unless `force` (throws if that fails). */
+export async function forget(id: string, force = false): Promise<void> {
   const wasActive = useSources.getState().activeId === id
+  if (wasActive) {
+    if (!force) await flush()
+    closeSession()
+  }
   await removeSource(id)
   passes.delete(id)
   await del(`pass:${id}`)
@@ -108,6 +132,7 @@ const where = (cfg: SourceConfig) =>
 export function explain(e: unknown, cfg: SourceConfig): string {
   const msg = e instanceof Error ? e.message : String(e)
   if (/must use https/.test(msg)) return 'Use an https:// address. Plain http is allowed only for localhost.'
+  if (msg === NEED_PASSPHRASE) return `${cfg.name} is encrypted. Switch to it and unlock it with its passphrase first.`
   if (msg === 'Wrong passphrase') return 'That passphrase did not unlock this source. Check it and try again.'
   if (!(e instanceof StorageError)) return msg
   if (e.code === 'auth') {
@@ -131,13 +156,14 @@ export function explain(e: unknown, cfg: SourceConfig): string {
   return msg
 }
 
-/** Read the source once to prove it works before saving it; plain text must be a valid linkr.yaml. */
-async function probe(cfg: SourceConfig, token?: string) {
+/** Read the source once to prove it works before saving it; plain text must be a valid linkr.yaml. True → encrypted. */
+async function probe(cfg: SourceConfig, token?: string): Promise<boolean> {
   try {
     const { text } = await createAdapter(cfg, token ?? null).load()
-    if (isEncrypted(text)) return
+    if (isEncrypted(text)) return true
     const r = parseCollection(text)
     if (!r.ok) throw new Error(`This is not a valid linkr.yaml: ${r.error}`)
+    return false
   } catch (e) {
     throw new Error(explain(e, cfg), { cause: e })
   }
@@ -169,41 +195,56 @@ const isNew = (cfg: SourceConfig) => (cfg.kind === 'gist' && !cfg.gistId) || (cf
 
 /** Add a source and switch to it, loading what it holds. New Gists/snippets start from `seed`. */
 export async function openDraft(d: Draft, seed: Collection = emptyCollection()): Promise<void> {
+  await flush()
   const created = isNew(d.cfg)
   d = await createRemote(d, seed)
-  if (!created) await probe(d.cfg, d.token)
+  const remoteEncrypted = !created && (await probe(d.cfg, d.token))
   await remember(d.cfg, d.token, d.passphrase)
   await activate(d.cfg)
-  // Encryption was asked for an existing plain file: write it back encrypted now.
-  if (d.passphrase && !created && lib().status === 'saved') await saveTo(d.cfg, d.passphrase)
+  // Encryption was asked for an existing plain file: write it back encrypted now (merging, never overwriting).
+  if (d.passphrase && !created && !remoteEncrypted && lib().status === 'saved') await encryptSession(d.passphrase)
 }
 
-/** "Save to…": write the current library to a source (new or saved) and make it active. */
+/** "Save to…": write the current library to a source (new or saved) and make it active, only once written. */
 export async function saveDraftHere(d: Draft): Promise<void> {
   d = await createRemote(d, lib().collection)
-  const pass = d.passphrase ?? passes.get(d.cfg.id) ?? (await get<string>(`pass:${d.cfg.id}`))
+  const isNewSource = !useSources.getState().sources.some((s) => s.id === d.cfg.id)
+  const pass = d.passphrase ?? (await passFor(d.cfg.id))
+  let encrypted: boolean
   try {
     if (d.token) await setToken(d.cfg.id, d.token, d.cfg.encrypted ? pass : undefined)
-    else await getToken(d.cfg.id, pass) // surfaces a locked token before we switch
-    await saveTo(d.cfg, pass)
+    ;({ encrypted } = await saveTo(d.cfg, pass))
   } catch (e) {
     // a failed new source leaves no token behind
-    if (d.token && !useSources.getState().sources.some((s) => s.id === d.cfg.id)) await del(`token:${d.cfg.id}`)
+    if (d.token && isNewSource) await del(`token:${d.cfg.id}`)
     throw new Error(explain(e, d.cfg), { cause: e })
   }
-  await remember(d.cfg, undefined, pass)
+  if (encrypted) await markEncrypted(d.cfg, pass)
+  else await saveSource(d.cfg)
   await setActive(d.cfg.id)
   await refresh()
 }
 
-/** Encrypt the active source from now on: re-store its token and rewrite the file encrypted. */
+/** Encrypt the active source: write it encrypted (merging remote changes), then record it. Throws if not written. */
 export async function encryptActive(passphrase: string): Promise<void> {
   const cfg = activeSource()
   if (!cfg) return
-  const token = await getToken(cfg.id, passes.get(cfg.id))
-  const next = { ...cfg, encrypted: true }
-  await remember(next, token ?? undefined, passphrase)
-  await saveTo(next, passphrase)
+  await encryptSession(passphrase)
+  await markEncrypted(cfg, passphrase)
+}
+
+export const PUBLIC_REPO = 'This repo is public. Anyone can read your bookmarks. Encrypt first?'
+export const UNKNOWN_REPO = 'Couldn’t check whether this repo is public. Encrypt first to be safe?'
+
+/** Warning before an unencrypted write to a GitHub repo file: public, or unknown (fails closed). Null → fine. */
+export async function repoRisk(cfg: SourceConfig, token?: string): Promise<string | null> {
+  if (cfg.kind !== 'github-file' || cfg.encrypted) return null
+  try {
+    const t = token ?? (await getToken(cfg.id, await passFor(cfg.id))) ?? ''
+    return (await isPublicRepo(cfg.owner, cfg.repo, t)) ? PUBLIC_REPO : null
+  } catch {
+    return UNKNOWN_REPO
+  }
 }
 
 export async function startFresh(): Promise<void> {

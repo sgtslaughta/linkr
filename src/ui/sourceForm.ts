@@ -78,6 +78,9 @@ const DEFAULT_NAME: Record<AddKind, (f: SourceForm) => string> = {
   'gitlab-file': (f) => `GitLab ${f.projectId.trim()}`,
 }
 
+/** A Gist ID from an ID or a pasted link (query and #file-… anchors dropped). */
+export const gistIdOf = (s: string) => s.trim().split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? ''
+
 /** Build a Draft from a valid form. */
 export function toDraft(f: SourceForm): Draft {
   const t = (s: string) => s.trim()
@@ -86,7 +89,7 @@ export function toDraft(f: SourceForm): Draft {
   const cfgs: Record<AddKind, () => SourceConfig> = {
     idb: () => ({ ...base, kind: 'idb' }),
     url: () => ({ ...base, kind: 'url', url: t(f.url) }),
-    gist: () => ({ ...base, kind: 'gist', gistId: f.gistMode === 'new' ? '' : (t(f.gistId).split('/').filter(Boolean).pop() ?? '') }),
+    gist: () => ({ ...base, kind: 'gist', gistId: f.gistMode === 'new' ? '' : gistIdOf(f.gistId) }),
     'github-file': () => ({ ...base, kind: 'github-file', owner: t(f.owner), repo: t(f.repo), path: t(f.path), branch: t(f.branch) }),
     'gitlab-snippet': () => ({ ...base, kind: 'gitlab-snippet', host, snippetId: t(f.snippetId) }),
     'gitlab-file': () => ({ ...base, kind: 'gitlab-file', host, projectId: t(f.projectId), path: t(f.path), branch: t(f.branch) }),

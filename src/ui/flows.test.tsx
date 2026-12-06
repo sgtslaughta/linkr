@@ -158,3 +158,68 @@ test('adding an unencrypted repo file in a public repo warns first', async () =>
   await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
   expect(await within(dlg).findByText('This repo is public. Anyone can read your bookmarks. Encrypt first?')).toBeInTheDocument()
 })
+
+/** Sources dialog with a github-file form filled in for me/<repo>. */
+async function repoForm(repo: string) {
+  await withSource()
+  const user = userEvent.setup()
+  render(<App />)
+  await screen.findByText('Saved · This browser')
+  await user.click(screen.getByRole('button', { name: 'Sources' }))
+  const dlg = await screen.findByRole('dialog', { name: 'Sources' })
+  await user.selectOptions(within(dlg).getByLabelText('Kind'), 'github-file')
+  await user.type(within(dlg).getByLabelText('GitHub token'), TOKEN)
+  await user.type(within(dlg).getByLabelText('Owner'), 'me')
+  await user.type(within(dlg).getByLabelText('Repository'), repo)
+  return { user, dlg }
+}
+const UNKNOWN = 'Couldn’t check whether this repo is public. Encrypt first to be safe?'
+
+test('the public-repo check fails closed', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))))
+  const { user, dlg } = await repoForm('maybe')
+  await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
+  expect(await within(dlg).findByText(UNKNOWN)).toBeInTheDocument()
+})
+
+test('a warning is per repo: another repo is checked again', async () => {
+  const f = vi.fn(async (url: string) => (url.includes('/repos/') && !url.includes('/contents/') ? json({ private: false }) : json({}, 404)))
+  vi.stubGlobal('fetch', f)
+  const { user, dlg } = await repoForm('pub')
+  await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
+  await within(dlg).findByRole('button', { name: 'Save unencrypted' })
+  await user.type(within(dlg).getByLabelText('Repository'), '2')
+  await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
+  await within(dlg).findByRole('button', { name: 'Save unencrypted' })
+  expect(f.mock.calls.filter(([u]) => String(u).endsWith('/repos/me/pub2'))).toHaveLength(1)
+})
+
+test('Save here to a saved public repo file warns first', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => json({ private: false })))
+  await saveSource({ id: 's_repo0001', name: 'me/pub', kind: 'github-file', owner: 'me', repo: 'pub', path: 'linkr.yaml', branch: 'main' })
+  await withSource()
+  const user = userEvent.setup()
+  render(<App />)
+  await screen.findByText('Saved · This browser')
+  await user.click(screen.getByRole('button', { name: 'Sources' }))
+  const dlg = await screen.findByRole('dialog', { name: 'Sources' })
+  await user.click(within(dlg).getByRole('button', { name: 'Save here' }))
+  expect(await within(dlg).findByText('This repo is public. Anyone can read your bookmarks. Encrypt first?')).toBeInTheDocument()
+})
+
+test('Apply sends each pick, mixed', async () => {
+  vi.mocked(getPendingConflicts).mockReturnValue([
+    { key: 'l_a:title', id: 'l_a', kind: 'field', field: 'title', mine: 'Mine A', theirs: 'Theirs A' },
+    { key: 'l_b:url', id: 'l_b', kind: 'field', field: 'url', mine: 'https://m.test', theirs: 'https://t.test' },
+  ])
+  vi.mocked(resolveConflicts).mockClear()
+  await withSource()
+  const user = userEvent.setup()
+  render(<App />)
+  await screen.findByText('Saved · This browser')
+  act(() => useLibrary.getState().setStatus('conflict', '2 conflicts to resolve'))
+  const dlg = await screen.findByRole('dialog', { name: /conflict/i })
+  await user.click(within(dlg).getAllByRole('radio', { name: /Theirs/ })[1])
+  await user.click(within(dlg).getByRole('button', { name: 'Apply' }))
+  expect(resolveConflicts).toHaveBeenCalledWith({ 'l_a:title': 'mine', 'l_b:url': 'theirs' })
+})

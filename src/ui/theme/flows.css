@@ -59,13 +59,7 @@
 .path-top:has(> .path-h:not(:disabled):hover) { background: var(--hover); }
 .path-top:has(> .path-h:not(:disabled):hover) .path-i { color: var(--fg); }
 .path-h:not(:disabled):hover .path-no,
-.path.open /* The whole row (title + description) is the button's hit area; the focus ring wraps it too. */
-.path-top { position: relative; }
-.path-h::after { content: ''; position: absolute; inset: 0; }
-.path-h:focus-visible { outline: none; box-shadow: none; }
-.path-top:has(> .path-h:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
-[data-mode='light'] .path-top:has(> .path-h:focus-visible) { box-shadow: inset 0 0 0 4px var(--fg); }
-.path-no { color: var(--fg); }
+.path.open .path-no { color: var(--fg); }
 .path-h:disabled { cursor: default; color: var(--fg-3); }
 .path-h:disabled + .path-d { color: var(--fg-3); }
 .path-soon {
