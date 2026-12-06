@@ -10,6 +10,7 @@ import {
 import { createAdapter } from './registry'
 import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
 import { AT_RISK, PLAIN_LEFT, SAVE_TO_DOWNLOAD, notKept, setAside, updatedFrom } from './messages'
+import { MANUAL_SAVE, autosaves, pollOf } from './syncPrefs'
 import { StorageError, type Loaded, type SourceConfig } from './types'
 import { retryLater as armRetry, stopRetry } from './retry'
 import { watchRemote } from './watch'
@@ -141,7 +142,7 @@ function refresh(me: Session, v: string): Promise<void> {
     await persist(me)
     if (me !== session) return
     // decided now, not before the load: an edit made meanwhile must be saved, not reported as synced
-    if (dirty(me)) return save(me)
+    if (dirty(me)) return autosaves(me) ? save(me) : scheduleSave()
     // keep any other warning (set-aside edits, draft failure)
     if (lib().status !== 'error' || lib().statusMessage === watchIssue) lib().setStatus('saved', updatedFrom(me.cfg.name))
   })
@@ -156,7 +157,7 @@ function watch(me: Session | null) {
   const { adapter } = me ?? {}
   watchIssue = ''
   watchRemote(
-    me && adapter?.peek
+    me && adapter?.peek && pollOf(me.cfg)
       ? {
           peek: () => adapter.peek!(),
           known: () => (me === session && me.base && !pending && adapter.autosave !== false ? me.version : undefined),
@@ -168,6 +169,7 @@ function watch(me: Session | null) {
           },
         }
       : null,
+    pollOf(me?.cfg),
   )
 }
 
@@ -242,7 +244,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
 function retryLater() {
   const armed = session
   armRetry(() => {
-    if (armed && armed === session && armed.adapter.autosave !== false) void saveNow()
+    if (armed && armed === session && autosaves(armed)) void saveNow()
   })
 }
 
@@ -421,8 +423,8 @@ export async function encryptSession(passphrase: string): Promise<void> {
 export function scheduleSave(): void {
   clearTimeout(timer)
   const me = session
-  if (me?.adapter.autosave === false) {
-    if (me.base && dirty(me)) lib().setStatus('unsaved', SAVE_TO_DOWNLOAD)
+  if (me && !autosaves(me)) {
+    if (me.base && dirty(me)) lib().setStatus('unsaved', me.adapter.autosave === false ? SAVE_TO_DOWNLOAD : MANUAL_SAVE)
     return
   }
   timer = setTimeout(() => void saveNow(), DEBOUNCE_MS)

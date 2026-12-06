@@ -1,9 +1,14 @@
 import { del, get, keys, set } from 'idb-keyval'
 import { decrypt, encrypt, isEncrypted } from '../crypto/crypto'
+import { cleanSync } from './syncPrefs'
 import type { SourceConfig } from './types'
 
+/** Saved sources; sync settings that aren't valid are dropped (the defaults apply). */
 export async function listSources(): Promise<SourceConfig[]> {
-  return (await get<SourceConfig[]>('sources')) ?? []
+  return ((await get<SourceConfig[]>('sources')) ?? []).map(({ sync, ...s }) => {
+    const ok = cleanSync(sync)
+    return (ok ? { ...s, sync: ok } : s) as SourceConfig
+  })
 }
 
 export async function saveSource(s: SourceConfig): Promise<void> {
