@@ -49,9 +49,25 @@ test('Tags and Smart collections collapse from their headers, and stay collapsed
   expect(tagNames()).toHaveLength(4)
 })
 
-test('a few tags get no filter field', () => {
+test('the filter field shows above 6 tags, not at 6', () => {
+  const withTags = (n: number) => {
+    const c = structuredClone(SAMPLE)
+    const clear = (g: (typeof c.groups)[number]): void => { g.links = []; g.groups.forEach(clear) }
+    c.groups.forEach(clear)
+    Array.from({ length: n }, (_, i) => c.groups[0].links.push({ id: `l_t${i}`, url: `https://t${i}.example.com/`, title: `T ${i}`, tags: [`t${i}`], added: '2026-01-01T00:00:00Z', updated: '2026-01-01T00:00:00Z' }))
+    act(() => {
+      useLibrary.getState().load(c)
+      useLibrary.getState().select({ groupId: null, linkId: null })
+    })
+  }
+  withTags(6)
+  const six = render(<Shell />)
+  expect(within(nav()).queryByRole('searchbox', { name: 'Filter tags' })).toBeNull()
+  six.unmount()
+
+  withTags(7)
   render(<Shell />)
-  expect(within(nav()).queryByRole('searchbox')).toBeNull()
+  expect(find()).toBeInTheDocument()
 })
 
 test('the filter narrows tags by path; arrows walk into the list; Esc clears', async () => {

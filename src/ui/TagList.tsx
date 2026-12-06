@@ -4,7 +4,7 @@ import type { Settings } from '../model/types'
 import { tagRows } from './tagRows'
 
 /** above this many tags the section gets a filter field */
-const FIND_FROM = 8
+const FIND_FROM = 6
 
 interface Props {
   tagCounts: [string, number][]
