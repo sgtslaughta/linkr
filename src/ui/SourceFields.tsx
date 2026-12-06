@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Check, Field } from './Sheet'
-import { canEncrypt, emptyForm, GIST_WARNING, hasErrors, MIN_PASS, TOKEN_HINT, validate, type AddKind, type FormErrors, type SourceForm } from './sourceForm'
+import { canEncrypt, emptyForm, GIST_WARNING, hasErrors, MIN_PASS, passErrors, TOKEN_HINT, validate, type AddKind, type FormErrors, type SourceForm } from './sourceForm'
 
 /** Form state, validation shown after the first submit, and a busy/error wrapper for the async action. */
 export function useSourceForm(init: Partial<SourceForm> = {}) {
@@ -44,7 +44,14 @@ export function EncryptFields({ f, set, errors }: Props) {
         label="Encrypt this source"
         hint="Encrypt the file with a passphrase before it leaves this device"
         checked={f.encrypt}
-        onChange={set('encrypt')}
+        onChange={(on) => {
+          set('encrypt')(on)
+          // never keep a passphrase the user backed out of
+          if (!on) {
+            set('pass')('')
+            set('pass2')('')
+          }
+        }}
       />
       {f.encrypt && (
         <>
@@ -54,6 +61,42 @@ export function EncryptFields({ f, set, errors }: Props) {
         </>
       )}
     </div>
+  )
+}
+
+/** Passphrase typed twice, then `onSubmit`. Errors from it are shown inline. */
+export function PassForm({ submit, onSubmit }: { submit: string; onSubmit(pass: string): Promise<void> }) {
+  const [f, setF] = useState({ pass: '', pass2: '' })
+  const [tried, setTried] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const errors = tried ? passErrors(f) : {}
+  const go = async (e: FormEvent) => {
+    e.preventDefault()
+    setTried(true)
+    if (hasErrors(passErrors(f))) return
+    setBusy(true)
+    setError('')
+    try {
+      await onSubmit(f.pass)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="src-enc stack" onSubmit={go} noValidate>
+      <p className="note warn">If you lose this passphrase, your bookmarks cannot be recovered.</p>
+      <Field label="Passphrase" type="password" value={f.pass} onChange={(v) => setF((p) => ({ ...p, pass: v }))} error={errors.pass} hint={`At least ${MIN_PASS} characters.`} />
+      <Field label="Repeat passphrase" type="password" value={f.pass2} onChange={(v) => setF((p) => ({ ...p, pass2: v }))} error={errors.pass2} hint="Type it again to rule out typos." />
+      {error && <p className="form-err" role="alert">{error}</p>}
+      <div className="form-acts">
+        <button type="submit" className="btn pri" disabled={busy} title="Encrypt with this passphrase and save now (Enter)">
+          {busy ? 'Saving…' : submit}
+        </button>
+      </div>
+    </form>
   )
 }
 

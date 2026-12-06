@@ -52,9 +52,10 @@ export default function App() {
   const need: Open = !ready ? null : !hasSource ? 'welcome' : status === 'conflict' ? 'conflict' : status === 'locked' ? 'locked' : null
   const [seen, setSeen] = useState('')
   const key = `${need}:${message}`
-  if (need && key !== seen) {
+  // Marked seen only once its dialog really opens, so a need that arrives behind another dialog still shows later.
+  if (need && key !== seen && !open) {
     setSeen(key)
-    if (!open) setOpen(need)
+    setOpen(need)
   }
   // The source went away (welcome) or got resolved: drop dialogs that no longer apply.
   if (open === 'welcome' && hasSource) setOpen(null)

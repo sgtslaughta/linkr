@@ -75,6 +75,7 @@ export function Field({ label, value, onChange, hint, error, multiline, placehol
     // Secrets stay uncontrolled: React mirrors a controlled value into the DOM `value` attribute.
     value: type === 'password' ? undefined : value,
     placeholder,
+    title: hint ?? label,
     className: mono ? 'mono' : undefined,
     'aria-invalid': !!error,
     'aria-describedby': note ? `${id}-n` : undefined,

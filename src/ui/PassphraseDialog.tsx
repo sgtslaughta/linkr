@@ -6,6 +6,8 @@ import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
 import { Check, Field } from './Sheet'
 
+const REMEMBER_HINT = 'Stored unencrypted in this browser. Anyone using this browser profile can open your library.'
+
 /** Asks for the passphrase of the locked active source. Kept in memory; stored only when "Remember" is ticked. */
 export function PassphraseDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   return (
@@ -41,10 +43,11 @@ function UnlockForm({ onClose }: { onClose(): void }) {
       <Field label="Passphrase" type="password" value={pass} onChange={setPass} error={error || (wrong ? 'That passphrase did not unlock this source. Check it and try again.' : '')} />
       <Check
         label="Remember on this device"
-        hint="Store the passphrase in this browser so you are not asked again here"
+        hint={REMEMBER_HINT}
         checked={rememberIt}
         onChange={setRemember}
       />
+      <p className="note">{REMEMBER_HINT}</p>
       <p className="note warn">If you lose this passphrase, your bookmarks cannot be recovered.</p>
       <div className="form-acts">
         <button type="submit" className="btn pri" disabled={busy} title="Unlock with this passphrase (Enter)">
