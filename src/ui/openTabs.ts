@@ -25,3 +25,25 @@ export function openTabs(urls: string[]): OpenCount {
   }
   return r
 }
+
+/** Device pref (not synced): skip the "Open N links?" question on this device. */
+export const NO_CONFIRM_KEY = 'linkr:open-tabs-no-confirm'
+
+/** True unless this device chose "Don't ask again". Blocked storage (private mode) means ask. */
+export function askBeforeOpen(): boolean {
+  try {
+    return !localStorage.getItem(NO_CONFIRM_KEY)
+  } catch {
+    return true
+  }
+}
+
+/** With blocked storage the choice is simply not kept. */
+export function setAskBeforeOpen(ask: boolean) {
+  try {
+    if (ask) localStorage.removeItem(NO_CONFIRM_KEY)
+    else localStorage.setItem(NO_CONFIRM_KEY, '1')
+  } catch {
+    // storage blocked: nothing to keep
+  }
+}

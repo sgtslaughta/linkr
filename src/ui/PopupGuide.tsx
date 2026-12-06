@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isSafeUrl } from '../model/url'
-import { openTabs, type OpenCount } from './openTabs'
+import { askBeforeOpen, openTabs, setAskBeforeOpen, type OpenCount } from './openTabs'
 import { Dialog } from './kit/Dialog'
-
-/** Device pref (not synced): skip the "Open N links?" question on this device. */
-export const NO_CONFIRM_KEY = 'linkr:open-tabs-no-confirm'
 
 const BROWSERS: [string, string][] = [
   ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then Done.'],
@@ -54,7 +51,7 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
   return (
     <Dialog
       open
-      title={`Open ${n} links in new tabs?`}
+      title={n === 1 ? 'Open 1 link in a new tab?' : `Open ${n} links in new tabs?`}
       onClose={onClose}
       fallbackFocus={openAllButton}
       footer={
@@ -69,7 +66,7 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
       }
     >
       <p>Your browser may block all but the first tab until you allow pop-ups for this site.</p>
-      <label className="check" title="Open without asking on this device. Other devices still ask.">
+      <label className="check" title="Open without asking on this device. Turn it back on in Library, Ask before opening many tabs.">
         <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} />
         Don't ask again
       </label>
@@ -91,7 +88,7 @@ export function useOpenTabs(urls: string[] | (() => string[]), confirmAbove: num
   }, [])
   const openAll = useCallback(() => {
     const list = (typeof urls === 'function' ? urls() : urls).filter(isSafeUrl)
-    if (list.length > confirmAbove && !localStorage.getItem(NO_CONFIRM_KEY)) setAsk(list)
+    if (list.length > confirmAbove && askBeforeOpen()) setAsk(list)
     else run(list)
   }, [urls, confirmAbove, run])
   const el = ask ? (
@@ -99,7 +96,7 @@ export function useOpenTabs(urls: string[] | (() => string[]), confirmAbove: num
       n={ask.length}
       onClose={() => setAsk(null)}
       onOpen={(dontAsk) => {
-        if (dontAsk) localStorage.setItem(NO_CONFIRM_KEY, '1')
+        if (dontAsk) setAskBeforeOpen(false)
         setAsk(null)
         run(ask)
       }}

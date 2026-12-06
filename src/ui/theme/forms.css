@@ -51,7 +51,7 @@
 .tools .btn:where(:not(.icon)) { padding: 0 10px; } /* :where keeps it below the icon-only fold */
 .tools :is(.btn:not(.pri, [aria-pressed='true']), .density) { border-color: transparent; }
 .top .density { gap: 6px; padding: 0 8px; }
-.top .density input { width: 36px; }
+.top .density input { width: 36px; height: 24px; } /* >= 24px hit target */
 .tools + .sync { margin-left: 8px; }
 
 /* Side sheet form */

@@ -1,7 +1,9 @@
+import { useReducer } from 'react'
 import { Library } from 'lucide-react'
 import { navigate } from '../app/route'
 import { MenuButton } from './kit/Menu'
 import { useImportBlocked } from './readOnly'
+import { askBeforeOpen, setAskBeforeOpen } from './openTabs'
 
 export interface LibraryMenuProps {
   onImport(): void
@@ -15,6 +17,9 @@ export interface LibraryMenuProps {
 /** Top-bar menu for whole-library chores: import, export, duplicates, trash, capture setup. */
 export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp }: LibraryMenuProps) {
   const blocked = useImportBlocked()
+  // device pref in localStorage: read on every render, re-render after a toggle
+  const [, rerender] = useReducer((n: number) => n + 1, 0)
+  const ask = askBeforeOpen()
   return (
     <MenuButton
       label="Library"
@@ -31,6 +36,15 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
         { label: 'Find duplicates…', title: 'Find links saved more than once and merge them', onSelect: onDuplicates },
         { label: 'Trash', title: 'Deleted links and groups, kept for 30 days', onSelect: onTrash },
         { label: 'Capture and go-links…', title: 'Set up the bookmarklet and address-bar go-links', onSelect: () => navigate('#/setup') },
+        {
+          label: 'Ask before opening many tabs',
+          title: ask ? 'On: Open all asks first on this device. Choose to stop asking' : "Off on this device (Don't ask again). Choose to ask again",
+          checked: ask,
+          onSelect: () => {
+            setAskBeforeOpen(!ask)
+            rerender()
+          },
+        },
         ...(onHelp ? [{ label: 'Keyboard shortcuts…', title: 'See and change every shortcut', onSelect: onHelp }] : []),
       ]}
     />

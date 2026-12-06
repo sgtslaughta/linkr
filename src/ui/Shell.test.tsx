@@ -87,6 +87,7 @@ test('search clears a selection that is no longer visible', async () => {
   await user.type(screen.getByRole('searchbox'), 'vite')
   expect(useLibrary.getState().selection.linkId).toBeNull()
 })
+
 describe('open group in tabs', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -155,6 +156,34 @@ describe('open group in tabs', () => {
     expect(openAllBtn()).toHaveFocus()
     await user.click(openAllBtn())
     expect(screen.getByRole('dialog', { name: 'Pop-ups blocked' })).toBeInTheDocument()
+  })
+
+  test('the Library menu turns the question back on', async () => {
+    localStorage.setItem('linkr:open-tabs-no-confirm', '1')
+    ok()
+    const user = await openDev()
+    await user.click(screen.getByRole('button', { name: 'Library' }))
+    const item = screen.getByRole('menuitemcheckbox', { name: 'Ask before opening many tabs' })
+    expect(item).toHaveAttribute('aria-checked', 'false')
+    await user.click(item)
+    expect(localStorage.getItem('linkr:open-tabs-no-confirm')).toBeNull()
+    await user.click(openAllBtn())
+    expect(screen.getByRole('dialog', { name: 'Open 15 links in new tabs?' })).toBeInTheDocument()
+  })
+
+  test('blocked storage: still asks, and opening still works', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('denied')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('denied')
+    })
+    const open = ok()
+    const user = await openDev()
+    await user.click(openAllBtn())
+    await user.click(screen.getByRole('checkbox', { name: "Don't ask again" }))
+    await user.click(screen.getByRole('button', { name: 'Open 15 tabs' }))
+    expect(open).toHaveBeenCalledTimes(15)
   })
 
   test('shortcuts are inert and Tab is trapped while the dialog is open', async () => {

@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Check } from 'lucide-react'
 
 export interface MenuItem {
   label: string
@@ -6,6 +7,8 @@ export interface MenuItem {
   onSelect(): void
   disabled?: boolean
   shortcut?: string
+  /** A toggle: rendered as menuitemcheckbox with this state. */
+  checked?: boolean
 }
 
 interface MenuButtonProps {
@@ -104,7 +107,8 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
           {items.map((item, i) => (
             <div
               key={i}
-              role="menuitem"
+              role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+              aria-checked={item.checked}
               tabIndex={-1}
               className="mb-i"
               title={item.title}
@@ -115,6 +119,7 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
             >
               <span>{item.label}</span>
               {item.shortcut && <kbd aria-hidden>{item.shortcut}</kbd>}
+              {item.checked !== undefined && <Check size={16} strokeWidth={1.5} aria-hidden className={item.checked ? undefined : 'off'} />}
             </div>
           ))}
         </div>
