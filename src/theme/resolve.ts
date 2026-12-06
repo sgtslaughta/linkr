@@ -1,3 +1,4 @@
+import { checkBackground, clampSurfaceAlpha } from './background'
 import { BUILTINS, DEFAULT_THEME_ID } from './builtins'
 import { normalizeThemeSettings } from './normalize'
 import type { Tokens } from './tokens'
@@ -44,6 +45,9 @@ export function resolveTheme({ settings, device, url, systemDark }: ResolveInput
   const mode = want === 'system' ? (systemDark ? 'dark' : 'light') : want
   const tokens: Tokens = { ...def[mode] }
   for (const l of layers) Object.assign(tokens, l.tokens, l[mode])
+  tokens.surfaceAlpha = clampSurfaceAlpha(tokens.surfaceAlpha, issues)
+  const bg = checkBackground(last('background') ?? { kind: 'none' })
+  if (bg.issue) issues.push(bg.issue)
 
   return {
     id: def.id,
@@ -51,7 +55,7 @@ export function resolveTheme({ settings, device, url, systemDark }: ResolveInput
     slots: Object.assign({ ...def.slots }, ...layers.map((l) => l.slots)),
     layout: Object.assign({ ...def.layout }, ...layers.map((l) => l.layout)),
     tokens,
-    background: last('background') ?? { kind: 'none' },
+    background: bg.bg,
     customCss: (preset ? [preset.theme, s.theme] : [s.theme]).reduce((c, l) => l.customCss ?? c, ''),
     issues,
   }

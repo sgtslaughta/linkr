@@ -1,8 +1,10 @@
+import { BG_VARS } from './background'
 import { TOKEN_KEYS, isSafeTokenValue, tokenVar } from './tokens'
 import type { ResolvedTheme } from './types'
 
 const ATTR_VALUE = /^[a-z0-9-]{1,40}$/
-const TOKEN_VARS = new Set<string>(TOKEN_KEYS.map(tokenVar))
+/** Token vars, plus the background vars BackgroundLayer owns. */
+const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS])
 
 /** ':root{--bg:#000000;…}', one declaration per token. Only safe values (normalize already enforced it). */
 export function themeCss(t: ResolvedTheme): string {
@@ -23,7 +25,7 @@ function attrsOf(t: ResolvedTheme): Record<string, string> {
  * <style>), so dialogs in the top layer inherit them too.
  */
 function setVars(root: HTMLElement, t: ResolvedTheme) {
-  // Only token vars live inline on <html>: drop any other custom property (stale or injected).
+  // Only token (and background) vars live inline on <html>: drop any other custom property (stale or injected).
   for (const name of [...root.style]) if (name.startsWith('--') && !TOKEN_VARS.has(name)) root.style.removeProperty(name)
   for (const k of TOKEN_KEYS) {
     const v = t.tokens[k]

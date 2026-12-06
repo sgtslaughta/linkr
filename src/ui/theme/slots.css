@@ -155,3 +155,34 @@
   font-size: 11px;
   color: var(--fg-3);
 }
+
+/* Background (src/ui/BackgroundLayer.tsx sets --bg-* and data-bg on <html>). Without one nothing below
+   applies, so built-in themes are unchanged. The layer keeps --bg as its fallback ground. */
+.lr-bg { position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--bg); }
+/* bleeds past the edges by twice the blur so they stay solid; the clip above keeps it out of the scroll area */
+.lr-bg-img {
+  position: absolute;
+  inset: calc(-2 * var(--bg-blur, 0px));
+  background: var(--bg-layer, none) center / cover no-repeat;
+  filter: blur(var(--bg-blur, 0px));
+}
+.lr-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(0 0 0 / var(--bg-dim, 0)), rgb(0 0 0 / var(--bg-dim, 0))), var(--bg-tint, transparent);
+}
+:root[data-bg] body { background: transparent; }
+/* Panel and row grounds turn translucent (alpha floored at 0.6 in resolve.ts); selected grounds stay opaque. */
+:root[data-bg] :is(.top, .banner, .nav, .detail),
+:root[data-bg] :is(.mh, .row, .cols, .ft, .tile):not([aria-selected='true']) {
+  background-color: color-mix(in srgb, var(--surface) calc(var(--surface-alpha) * 100%), transparent);
+  backdrop-filter: blur(var(--surface-blur));
+}
+:root[data-bg] .row[aria-selected='true'],
+:root[data-bg] .tile[aria-selected='true'] {
+  background: linear-gradient(var(--sel), var(--sel)) var(--surface);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-bg] { --surface-alpha: 1 !important; --surface-blur: 0px !important; }
+}

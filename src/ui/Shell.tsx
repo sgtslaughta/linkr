@@ -31,6 +31,7 @@ import { usePalette } from './usePalette'
 import type { SaveStatus } from '../store/library'
 import { useThemeController } from '../theme/useTheme'
 import { CustomCssStyle } from './CustomCssStyle'
+import { BackgroundLayer } from './BackgroundLayer'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -46,7 +47,8 @@ interface ShellProps {
 const noop = () => {}
 
 export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps = {}) {
-  const { sidebar } = useThemeController().layout
+  const theme = useThemeController()
+  const { sidebar } = theme.layout
   const navAside = sidebar === 'hidden' || sidebar === 'floating'
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
@@ -183,6 +185,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   return (
     // data-lr-root: custom CSS is scoped to it (display: contents, so the layout is unchanged)
     <div className="lr-root" data-lr-root>
+      <BackgroundLayer bg={theme.background} />
       <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId}>
         <DndShell>
           <TopBar
