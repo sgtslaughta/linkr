@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Copy, ExternalLink, FolderInput, Pencil, Trash2 } from 'lucide-react'
 import type { Link, Settings } from '../model/types'
-import { TagChip, catalogNo, openLink } from './LinkList'
+import { openLink } from './LinkList'
+import { ShortName } from './slots/ShortName'
+import { TagDisplay } from './slots/TagDisplay'
 import { useLibrary } from '../store/library'
 import { READ_ONLY } from './TopBar'
 
@@ -59,7 +61,7 @@ export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onE
   }
   return (
     <aside className="detail" aria-label="Link detail">
-      {link.short && <div className="cat">{catalogNo(link)}</div>}
+      {link.short && <div className="cat"><ShortName link={link} size="detail" /></div>}
       <h2>{link.title}</h2>
       <div className="u">{link.url}</div>
       <div className="acts">
@@ -86,7 +88,7 @@ export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onE
         {!!link.tags?.length && (
           <>
             <dt>Tags</dt>
-            <dd className="tags">{link.tags.map((t) => <TagChip key={t} tag={t} settings={settings} />)}</dd>
+            <dd className="tags">{link.tags.map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</dd>
           </>
         )}
         {group && (<><dt>Group</dt><dd>{group}</dd></>)}

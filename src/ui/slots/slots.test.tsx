@@ -1,0 +1,83 @@
+import { act, render } from '@testing-library/react'
+import { beforeEach, expect, test } from 'vitest'
+import { emptyCollection, type Link, type Settings } from '../../model/types'
+import { useLibrary } from '../../store/library'
+import { BUILTINS } from '../../theme/builtins'
+import { writeThemeCache } from '../../theme/cache'
+import type { ThemeSlots } from '../../theme/types'
+import { bootTheme } from '../../theme/useTheme'
+import { LinkGlyph } from './LinkGlyph'
+import { ShortName, shortLabel } from './ShortName'
+import { TagDisplay } from './TagDisplay'
+
+const cn = BUILTINS['catalog-number'].slots
+const link = (p: Partial<Link> = {}): Link =>
+  ({ id: 'l1', url: 'https://example.com/x', title: 'X', added: '2026-01-01', updated: '2026-01-01', ...p }) as Link
+const settings = (): Settings => emptyCollection().settings
+
+function boot(slots: Partial<ThemeSlots>) {
+  writeThemeCache({ settings: { slots }, device: null })
+  act(() => bootTheme())
+}
+
+beforeEach(() => {
+  localStorage.clear()
+  act(() => useLibrary.getState().load(emptyCollection()))
+  boot({})
+})
+
+test('shortLabel per shortname slot', () => {
+  expect(shortLabel(link({ short: 'rs' }), cn)).toBe('LR-RS')
+  expect(shortLabel(link({ short: 'rs' }), { ...cn, shortPrefix: '' })).toBe('RS')
+  expect(shortLabel(link({ short: 'rs' }), { ...cn, shortname: 'gate-code' })).toBe('RS')
+  expect(shortLabel(link({ short: 'rs' }), { ...cn, shortname: 'pill' })).toBe('rs')
+  expect(shortLabel(link(), cn)).toBe('')
+})
+
+test('ShortName renders the slot class, nothing without a short', () => {
+  const { container, rerender } = render(<ShortName link={link({ short: 'rs' })} />)
+  expect(container.querySelector('.short.short-catalog-number')).toHaveTextContent('LR-RS')
+  rerender(<ShortName link={link()} />)
+  expect(container).toBeEmptyDOMElement()
+})
+
+test('TagDisplay: colour-strip and chip', () => {
+  const { container, rerender } = render(<TagDisplay tag="dev/rust" settings={settings()} />)
+  expect(container.querySelector('.swatch')).toBeInTheDocument()
+  expect(container).toHaveTextContent('dev/rust')
+  boot({ tags: 'chip' })
+  rerender(<TagDisplay tag="dev/rust" settings={settings()} />)
+  expect(container.querySelector('.chip')).toHaveTextContent('dev/rust')
+  expect(container.querySelector('.swatch')).toBeNull()
+})
+
+test('TagDisplay colour: explicit, else by hash of the top segment', () => {
+  const s = settings()
+  s.tags['dev/rust'] = { color: '#123456' }
+  const { container, rerender } = render(<TagDisplay tag="dev/rust" settings={s} />)
+  expect(container.querySelector<HTMLElement>('.swatch')!.style.background).toBe('rgb(18, 52, 86)')
+  rerender(<TagDisplay tag="dev/go" settings={settings()} />)
+  const a = container.querySelector<HTMLElement>('.swatch')!.style.background
+  rerender(<TagDisplay tag="dev" settings={settings()} />)
+  expect(container.querySelector<HTMLElement>('.swatch')!.style.background).toBe(a)
+  expect(a).toMatch(/^var\(--tag-[1-4]\)$/)
+})
+
+test('LinkGlyph: pictogram slot', () => {
+  boot({ icons: 'pictogram' })
+  const { container, rerender } = render(<LinkGlyph link={link({ type: 'docs' })} />)
+  const g = container.querySelector('[data-pictogram="docs"]')!
+  expect(g).toHaveAttribute('title', 'Type: docs')
+  expect(g).toHaveAttribute('aria-label', 'Type: docs')
+  rerender(<LinkGlyph link={link()} />)
+  expect(container.querySelector('[data-pictogram="link"]')).toBeInTheDocument()
+  // detected from the host when link.type is unset
+  rerender(<LinkGlyph link={link({ url: 'https://github.com/a/b' })} />)
+  expect(container.querySelector('[data-pictogram="repo"]')).toBeInTheDocument()
+})
+
+test('LinkGlyph: favicon slot has no pictogram', () => {
+  const { container } = render(<LinkGlyph link={link({ type: 'docs' })} />)
+  expect(container.querySelector('[data-pictogram]')).toBeNull()
+  expect(container.querySelector('.fav')).toHaveAttribute('title', 'Type: docs')
+})

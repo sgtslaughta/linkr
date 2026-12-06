@@ -7,7 +7,9 @@ import { LinkIcon } from '../icons/LinkIcon'
 import type { Id } from '../model/types'
 import { Dialog } from './kit/Dialog'
 import { EmptyState } from './kit/EmptyState'
-import { catalogNo, openLink } from './LinkList'
+import { openLink } from './LinkList'
+import { shortLabel } from './slots/ShortName'
+import { useSlots } from '../theme/useTheme'
 import { plural } from './trashFormat'
 import type { Command } from './commands'
 import { paletteResults, type Option } from './paletteResults'
@@ -35,6 +37,7 @@ const optionTitle = (o: Option) =>
 function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<PaletteProps, 'open'>) {
   const collection = useLibrary((s) => s.collection)
   const { iconService, shortcuts } = collection.settings
+  const slots = useSlots()
   const [query, setQuery] = useState(initialQuery)
   const { sections, best } = useMemo(() => paletteResults(collection, query, commands), [collection, query, commands])
   const flat = useMemo(() => sections.flatMap((s) => s.options), [sections])
@@ -132,7 +135,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
                         </span>
                         <span className="pal-t">{o.link.title}</span>
                         <small className="pal-m">{hostOf(o.link.url)}</small>
-                        <span className="pal-no">{catalogNo(o.link)}</span>
+                        <span className="pal-no">{shortLabel(o.link, slots)}</span>
                       </>
                     ) : o.kind === 'group' ? (
                       <span className="pal-t">{o.path}</span>
