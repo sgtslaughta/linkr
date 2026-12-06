@@ -12,7 +12,7 @@ import { idbAdapter } from './local'
 import { createAdapter } from './registry'
 import { CORS_HINT } from './s3'
 import { getActive, getToken, listSources, NEED_PASSPHRASE, removeSource, saveSource, setActive, setToken } from './sources'
-import { closeSession, encryptSession, flush, openSource, saveTo, sessionEncrypted } from './sync'
+import { closeSession, encryptSession, flush, keepEdits, openSource, saveTo, sessionEncrypted } from './sync'
 import { StorageError, type SourceConfig } from './types'
 
 /** Saved sources and which one is active, mirrored from IndexedDB for the UI. */
@@ -92,10 +92,10 @@ export async function boot(): Promise<void> {
 
 /**
  * Switch to `cfg`. Pending edits are saved first; if they can't be, nothing switches (throws).
- * `leaveUnsaved` skips that: the edits stay in this device's cache and return when the source reopens.
+ * `leaveUnsaved` skips that: the edits stay in this device's cache and return when the source reopens (throws, staying put, if they can't be kept).
  */
 export async function activate(cfg: SourceConfig, leaveUnsaved = false): Promise<void> {
-  if (!leaveUnsaved) await flush()
+  await (leaveUnsaved ? keepEdits() : flush())
   await setActive(cfg.id)
   await refresh()
   lib().select({ groupId: null, linkId: null })
@@ -225,7 +225,7 @@ const isNew = (cfg: SourceConfig) => (cfg.kind === 'gist' && !cfg.gistId) || (cf
 
 /** Add a source and switch to it, loading what it holds. New Gists/snippets start from `seed`. */
 export async function openDraft(d: Draft, seed: Collection = emptyCollection(), leaveUnsaved = false): Promise<void> {
-  if (!leaveUnsaved) await flush()
+  await (leaveUnsaved ? keepEdits() : flush())
   const created = isNew(d.cfg)
   d = await createRemote(d, seed)
   const remoteEncrypted = !created && (await probe(d.cfg, d.token))

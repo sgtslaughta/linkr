@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { CircleAlert, CircleCheck, Info, LoaderCircle, X } from 'lucide-react'
+import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert, X } from 'lucide-react'
 import { useModalStack } from './modalStack'
 import { useShortcutHint } from '../../keys/useShortcutHint'
 import { KIND_COLOR, dismiss, sticky, useToasts, type ToastAction, type ToastItem } from './toastStore'
@@ -13,7 +13,7 @@ const TOAST_MS = 6000
 const GAP = 8
 /** A horizontal swipe past this dismisses, px. */
 const SWIPE = 80
-const ICON = { success: CircleCheck, error: CircleAlert, info: Info, loading: LoaderCircle }
+const ICON = { success: CircleCheck, error: CircleAlert, info: Info, warn: TriangleAlert, loading: LoaderCircle }
 
 function usePageHidden() {
   const [hidden, setHidden] = useState(() => document.hidden)

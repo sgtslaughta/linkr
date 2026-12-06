@@ -1,9 +1,10 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { UnsavedToast } from './UnsavedToast'
-import { Toaster, useToasts } from './kit/toast'
+import { Toaster, toast, useToasts } from './kit/toast'
 import { useLibrary, type SaveStatus } from '../store/library'
 import { useSources } from '../storage/connect'
+import { useModalStack } from './kit/modalStack'
 
 const sync = vi.hoisted(() => ({ dirty: false, download: false, needs: false, grant: vi.fn(), save: vi.fn() }))
 vi.mock('../storage/sync', () => ({
@@ -74,7 +75,7 @@ test('permission, download and conflict get their own action', async () => {
   status('conflict', '1 conflict')
   await clickAction('Resolve')
   expect(onStatus).toHaveBeenCalledWith('conflict')
-  expect(toasts()).toHaveLength(0) // an action closes it; the status change re-raises if still unsaved
+  expect(toasts()).toHaveLength(0) // an action closes it while it works
 })
 
 test('saved dismisses it', () => {
@@ -115,4 +116,48 @@ test('never more than one, and never for a read-only library or nothing to save'
   dirty(false)
   edit()
   expect(toasts()).toHaveLength(0)
+})
+
+test('Resolve: the toast comes back when its dialog closes without fixing anything', async () => {
+  mount()
+  dirty()
+  status('conflict', '1 conflict')
+  edit()
+  await clickAction('Resolve')
+  expect(toasts()).toHaveLength(0)
+  const dlg = document.createElement('dialog')
+  act(() => useModalStack.setState({ stack: [dlg] }))
+  expect(toasts()).toHaveLength(0)
+  act(() => useModalStack.setState({ stack: [] }))
+  expect(toasts()).toHaveLength(1)
+})
+
+test('Retry that fails again brings it back; so does a refused permission prompt after a moment', async () => {
+  mount()
+  dirty()
+  status('error', 'boom')
+  edit()
+  await clickAction('Retry')
+  expect(toasts()).toHaveLength(0)
+  status('saving')
+  status('error', 'boom') // same message as before
+  expect(toasts()).toHaveLength(1)
+  await clickAction('Retry')
+  expect(toasts()).toHaveLength(0)
+  act(() => void vi.advanceTimersByTime(3_100)) // nothing changed
+  expect(toasts()).toHaveLength(1)
+})
+
+test('it is a warning toast, and the 3-toast cap never evicts it for a passing one', () => {
+  mount()
+  dirty()
+  status('error', 'boom')
+  edit()
+  expect(toasts()[0].dataset.kind).toBe('warn')
+  act(() => {
+    toast.error('a')
+    toast.error('b')
+    toast.error('c')
+  })
+  expect(toasts().some((t) => t.dataset.kind === 'warn')).toBe(true)
 })

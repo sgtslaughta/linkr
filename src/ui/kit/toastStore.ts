@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { useModalStack } from './modalStack'
 
-export type ToastKind = 'success' | 'error' | 'info' | 'loading'
+export type ToastKind = 'success' | 'error' | 'info' | 'warn' | 'loading'
 export interface ToastAction {
   label: string
   run(): void
@@ -24,6 +24,7 @@ export const KIND_COLOR: Record<ToastKind, string> = {
   success: 'var(--toast-ok)',
   error: 'var(--bad-fg)',
   info: 'var(--fg-2)',
+  warn: 'var(--toast-warn)',
   loading: 'var(--fg-2)',
 }
 /** Errors and pending work stay until dismissed or settled. */
@@ -43,9 +44,10 @@ function show(kind: ToastKind, message: string, action?: ToastAction, id = ++seq
     const items = s.items.some((t) => t.id === id)
       ? s.items.map((t) => (t.id === id ? { ...t, kind, message, action, persist } : t))
       : [...s.items, { id, kind, message, action, persist, depth: useModalStack.getState().stack.length }]
-    // Over the cap: drop the oldest non-sticky toast, else the oldest of all.
+    // Over the cap: drop the oldest passing toast, else the oldest error/loading one, else the oldest of all.
     while (items.length > MAX) {
-      const i = items.findIndex((t) => !keeps(t))
+      let i = items.findIndex((t) => !keeps(t))
+      if (i < 0) i = items.findIndex((t) => !t.persist)
       items.splice(i < 0 ? 0 : i, 1)
     }
     return { items }
@@ -65,8 +67,8 @@ export const toast = Object.assign((message: string, action?: ToastAction) => sh
   success: (message: string, action?: ToastAction) => show('success', message, action),
   error: (message: string, action?: ToastAction) => show('error', message, action),
   loading: (message: string) => show('loading', message),
-  /** Info that stays until dismissed. Pass the returned `id` to update it in place. */
-  persist: (message: string, action?: ToastAction, id?: number) => show('info', message, action, id, true),
+  /** A warning that stays until dismissed. Pass the returned `id` to update it in place. */
+  persist: (message: string, action?: ToastAction, id?: number) => show('warn', message, action, id, true),
   dismiss,
   /** One toast that goes loading -> success/error in place. Returns `p` itself. */
   promise<T>(p: Promise<T>, o: { loading: string; success: Text<T>; error: Text<unknown> }): Promise<T> {

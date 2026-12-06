@@ -9,7 +9,15 @@ import { getActive, listSources, saveSource, setActive, setToken } from './sourc
 import { encryptSession, flush, openSource, saveNow, saveTo } from './sync'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
-const fake = vi.hoisted(() => ({ byId: {} as Record<string, StorageAdapter> }))
+const fake = vi.hoisted(() => ({ byId: {} as Record<string, StorageAdapter>, failCache: false }))
+vi.mock('./sources', async (orig) => {
+  const m = await orig<typeof import('./sources')>()
+  const writeCache: typeof m.writeCache = async (...a) => {
+    if (fake.failCache) throw new Error('quota')
+    return m.writeCache(...a)
+  }
+  return { ...m, writeCache }
+})
 vi.mock('./registry', () => ({ createAdapter: (c: SourceConfig) => fake.byId[c.id] }))
 
 const T0 = '2026-01-01T00:00:00.000Z'
@@ -49,6 +57,7 @@ async function twoSources() {
 beforeEach(async () => {
   await clear()
   fake.byId = {}
+  fake.failCache = false
   useLibrary.getState().load(emptyCollection())
   useLibrary.getState().setStatus('idle')
 })
@@ -80,6 +89,19 @@ describe('switching never loses edits', () => {
     await activate(src('a'))
     expect(useLibrary.getState().collection.groups[0].links[0].title).toBe('unsaved')
     expect(useLibrary.getState().status).toBe('unsaved')
+  })
+
+  it('switching without saving stays put, naming why, when the device cache refuses the edits', async () => {
+    const { a, b } = await twoSources()
+    fake.failCache = true
+    await expect(activate(src('b'), true)).rejects.toThrow(/Couldn't keep your edits on this device: .*Save first or choose Discard\./)
+    expect(b.load).not.toHaveBeenCalled()
+    expect(await getActive()).toBe('a')
+    expect(useLibrary.getState().collection.groups[0].links[0].title).toBe('unsaved')
+    fake.failCache = false
+    a.save.mockResolvedValue({ version: 'v2' })
+    await flush() // the session is intact: saving still works
+    expect(a.save).toHaveBeenCalled()
   })
 
   it('flush throws while conflicts are pending', async () => {

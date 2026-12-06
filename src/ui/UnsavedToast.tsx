@@ -3,9 +3,12 @@ import { useLibrary, type SaveStatus } from '../store/library'
 import { useSources } from '../storage/connect'
 import { grantFileAccess, hasUnsaved, needsFileAccess, savesOnRequest } from '../storage/sync'
 import { toast, useToasts, type ToastAction } from './kit/toast'
+import { useModalStack } from './kit/modalStack'
 
 /** Edits unsaved this long get a warning even when a save is on its way. */
 export const LATE_MS = 10_000
+/** After a save action that changes nothing, the warning returns this soon. */
+const HOLD_MS = 3_000
 
 interface Plan {
   reason: string
@@ -19,7 +22,6 @@ interface Plan {
 function plan(status: SaveStatus, name: string, allow: boolean, download: boolean): Plan {
   if (allow) return { reason: `Linkr needs your OK to save to ${name}`, now: true, label: 'Allow saving', go: 'save' }
   if (status === 'conflict') return { reason: 'Conflicts need your choice', now: true, label: 'Resolve', go: 'status' }
-  if (status === 'locked') return { reason: `${name} is locked`, now: true, label: 'Unlock', go: 'status' }
   if (status === 'error') return { reason: `Couldn't save to ${name}`, now: true, label: 'Retry', go: 'save' }
   if (status === 'offline') return { reason: 'Offline, will retry', now: true, label: 'Retry', go: 'save' }
   if (download) return { reason: `${name} saves only when you download it`, now: true, label: 'Download', go: 'save' }
@@ -29,7 +31,7 @@ function plan(status: SaveStatus, name: string, allow: boolean, download: boolea
 
 /**
  * One persistent "Unsaved changes" toast, never stacked. Shown at once when nothing will save on its own
- * (error, offline, conflict, locked, needs permission, download-only), else after LATE_MS unsaved.
+ * (error, offline, conflict, needs permission, download-only), else after LATE_MS unsaved.
  * Dismissing hides it until the next edit; saving removes it. Renders nothing itself.
  */
 export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
@@ -41,6 +43,8 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
   const unsaved = !readOnly && !!name && hasUnsaved()
   const [late, setLate] = useState(false)
   const [dismissed, setDismissed] = useState(-1)
+  // Closed by its own action: stays away while that works, and comes back if nothing was fixed.
+  const [held, setHeld] = useState(false)
   const id = useRef<number | null>(null)
   const acted = useRef(false)
   const go = useRef(onStatus)
@@ -51,6 +55,13 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
     const t = setTimeout(() => setLate(true), LATE_MS)
     return () => (clearTimeout(t), setLate(false))
   }, [unsaved])
+
+  useEffect(() => {
+    const free = () => setHeld(false)
+    const offLib = useLibrary.subscribe((s, p) => (s.status !== p.status || s.statusMessage !== p.statusMessage || s.rev !== p.rev) && free())
+    const offModal = useModalStack.subscribe((s, p) => p.stack.length > 0 && s.stack.length === 0 && free()) // its dialog closed
+    return () => (offLib(), offModal())
+  }, [])
 
   // The user closed it (X, Esc, swipe): quiet until the next edit. An action click also closes it, but is not a dismissal.
   useEffect(
@@ -64,7 +75,7 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
   )
 
   const p = unsaved ? plan(status, name!, needsFileAccess() && (status === 'error' || status === 'offline'), savesOnRequest()) : null
-  const want = !!p && (p.now || late) && dismissed !== rev
+  const want = !!p && (p.now || late) && dismissed !== rev && !held
   const text = p ? `Unsaved changes: ${p.reason}` : ''
   const label = p?.label
   const mode = p?.go
@@ -77,6 +88,8 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
             title: mode === 'status' ? 'Open the dialog that fixes this' : 'Save now',
             run: () => {
               acted.current = true
+              setHeld(true)
+              if (mode === 'save') setTimeout(() => setHeld(false), HOLD_MS) // e.g. access refused: no status change to wait for
               if (mode === 'status') go.current(useLibrary.getState().status)
               else void grantFileAccess()
             },

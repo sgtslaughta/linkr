@@ -2,9 +2,11 @@
 :root,
 [data-mode='dark'] {
   --toast-ok: #3fb950;
+  --toast-warn: #e3b341;
 }
 [data-mode='light'] {
   --toast-ok: #1a7f37;
+  --toast-warn: #8a5a00;
 }
 
 .toast-host { display: contents; }

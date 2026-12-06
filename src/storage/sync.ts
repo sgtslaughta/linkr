@@ -1,49 +1,25 @@
 import { encrypt } from '../crypto/crypto'
 import { applyChoices, merge3, type Conflict } from '../model/merge'
-import { emptyCollection, type Collection } from '../model/types'
+import { emptyCollection } from '../model/types'
 import { serializeCollection } from '../model/yaml'
 import { useLibrary, type SaveStatus } from '../store/library'
 import { decode, decodeCache, isLock, probeTarget, type Decoded } from './codec'
 import {
-  DRAFT_FAILED, cacheSettled, cacheTask, closeCache, draftPending, flushEdits, sealDeviceCopies, trackEdits, writeDeviceCopy,
+  DRAFT_FAILED, cacheSettled, cacheTask, closeCache, flushEdits, sealDeviceCopies, trackEdits, writeDeviceCopy,
 } from './draft'
 import { createAdapter } from './registry'
 import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
 import { AT_RISK, PLAIN_LEFT, SAVE_TO_DOWNLOAD, notKept, setAside, updatedFrom } from './messages'
-import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
+import { StorageError, type Loaded, type SourceConfig } from './types'
 import { retryLater as armRetry, stopRetry } from './retry'
 import { watchRemote } from './watch'
+import type { Pending, Session } from './sessionTypes'
+import { editsKept, hasUnsaved, keepFailed, setProbe } from './unsaved'
+export { hasUnsaved, editsKept, savesOnRequest, unloadRisk } from './unsaved'
 
 const DEBOUNCE_MS = 2000
 const MAX_CONFLICT_RETRIES = 3
 
-interface Session {
-  cfg: SourceConfig
-  passphrase?: string
-  adapter: StorageAdapter
-  /** cfg.encrypted, or anything we loaded was an envelope: never write it back as plaintext. */
-  encrypted: boolean
-  /** Last-synced collection = merge base. null → nothing trustworthy loaded yet; never save. */
-  base: Collection | null
-  /** `base` exactly as the source stores it (maybe encrypted); null → serialize `base`. */
-  raw: string | null
-  version: string | null
-  syncedRev: number
-  /** An encrypted write reached the source: the session may never fall back to plain. */
-  sealed?: boolean
-  /** The cached entry was unreadable and couldn't be set aside: leave it untouched. */
-  keepCache?: boolean
-}
-interface Pending {
-  merged: Collection
-  conflicts: Conflict[]
-  base: Collection
-  theirs: Collection
-  theirsRaw: string
-  version: string | null
-  rev: number
-  chosen: Record<string, 'mine' | 'theirs'>
-}
 let session: Session | null = null
 let pending: Pending | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -96,39 +72,13 @@ async function persist(me: Session, edits = dirty(me) && !lib().readOnly ? lib()
   return ok
 }
 
-/** Edits the source doesn't hold yet (never for a read-only library, a sample or no source). */
-export function hasUnsaved(): boolean {
-  const me = session
-  return !!me?.base && me.adapter.canWrite && !lib().readOnly && dirty(me)
-}
-
-/** The source only saves when asked (a file that downloads). */
-export const savesOnRequest = (): boolean => session?.adapter.autosave === false
-
-/** Unsaved edits would survive leaving this source: the device cache holds (or is about to hold) them. */
-export function editsKept(): boolean {
-  const me = session
-  return !!me && !draftLost && !me.keepCache && !(me.encrypted && !me.passphrase)
-}
-
-/** Closing the tab now could lose edits: they are unsaved and no finished device copy holds them. */
-export function unloadRisk(): boolean {
-  const me = session
-  if (!me?.base || lib().readOnly || !dirty(me)) return false
-  return draftLost || draftPending() || !!me.keepCache || (me.encrypted && !me.passphrase)
-}
-
-// once per page, even when this module is hot-reloaded
-const g = globalThis as { linkrUnloadGuard?: boolean }
-if (!g.linkrUnloadGuard) {
-  g.linkrUnloadGuard = true
-  window.addEventListener('beforeunload', (e) => {
-    flushEdits() // best effort: the write may not land before the page goes
-    if (!unloadRisk()) return
-    e.preventDefault()
-    e.returnValue = '' // older browsers need this to show the prompt
-  })
-}
+setProbe(
+  () =>
+    session && {
+      ready: !!session.base, canWrite: session.adapter.canWrite, dirty: dirty(session), download: session.adapter.autosave === false,
+      draftLost, keepCache: !!session.keepCache, locked: session.encrypted && !session.passphrase,
+    },
+)
 
 trackEdits(
   () => session,
@@ -136,6 +86,15 @@ trackEdits(
     if (me === session && me.base && dirty(me)) void persist(me, collection)
   },
 )
+
+/** Before leaving unsaved edits behind: write them to this device's cache and wait. Throws (stay!) if that can't be done. */
+export async function keepEdits(): Promise<void> {
+  const me = session
+  if (!me || !hasUnsaved()) return
+  const ok = await persist(me)
+  if (ok && editsKept()) return
+  throw new Error(keepFailed(me.keepCache ? "this device's saved copy couldn't be replaced" : 'this device refused the write'))
+}
 
 /** Before switching sessions: land the outgoing session's unsaved edits in its cache. */
 function leave() {
