@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { findGroup } from '../../model/tree'
 import type { Collection, Group } from '../../model/types'
 import { SAMPLE } from '../../sample'
@@ -27,7 +27,11 @@ function open(edit: (c: Collection) => void = () => {}, readOnly = false) {
 
 const built = VIEWS.map((v) => v.available)
 beforeEach(() => localStorage.clear())
-afterEach(() => VIEWS.forEach((v, i) => (v.available = built[i])))
+const scrollIntoView = Element.prototype.scrollIntoView
+afterEach(() => {
+  VIEWS.forEach((v, i) => (v.available = built[i]))
+  Element.prototype.scrollIntoView = scrollIntoView
+})
 const allAvailable = () => VIEWS.forEach((v) => (v.available = true))
 
 test('the switcher is hidden while only one view is built', () => {
@@ -99,12 +103,43 @@ test('lens tag: a link in two tags shows twice with unique ids, both selected; j
   expect(useLibrary.getState().selection.linkId).toBe(RUST_STD)
   expect(copies.map((c) => c.getAttribute('aria-selected'))).toEqual(['true', 'true'])
   expect(box.getAttribute('aria-activedescendant')).toBe(copies[0].id)
-  // j/k follow the bucket order, each link once
+  // j/k follow the bucket order
   act(() => useLibrary.getState().select({ linkId: null }))
   ;(document.activeElement as HTMLElement | null)?.blur()
   await user.keyboard('j')
   const first = within(within(box).getAllByRole('group')[0]).getAllByRole('option')[0]
   expect(first).toHaveAttribute('aria-selected', 'true')
+})
+
+/** Click the later copy of a duplicated link: it stays active, the list does not jump, j continues from it. */
+async function laterCopy(theme?: ThemeSettings) {
+  const scrolled: Element[] = []
+  Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this) })
+  const user = open((c) => theme && (c.settings.theme = theme))
+  await user.selectOptions(lens(), 'tag')
+  const box = screen.getByRole('listbox')
+  const all = () => within(box).getAllByRole('option')
+  const copies = within(box).getAllByRole('option', { name: /Rust std docs/ })
+  const after = all()[all().indexOf(copies[1]) + 1]
+  await user.click(copies[1])
+  expect(box.getAttribute('aria-activedescendant')).toBe(copies[1].id)
+  expect(scrolled).not.toContain(copies[0])
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  await user.keyboard('j')
+  expect(box.getAttribute('aria-activedescendant')).toBe(after.id)
+  expect(useLibrary.getState().selection.linkId).toBe(after.id.replace(/^row-b\d+-/, ''))
+  await user.keyboard('k')
+  expect(box.getAttribute('aria-activedescendant')).toBe(copies[1].id)
+}
+
+test('rows: the clicked copy of a duplicated link stays active; j/k continue from it', () => laterCopy())
+test('tiles: the clicked copy of a duplicated link stays active; j/k continue from it', () => laterCopy({ layout: { cardStyle: 'tile' } } as ThemeSettings))
+
+test('the Type column shows the type name, detected when unset', () => {
+  open((c) => delete (findGroup(c, DEV) as Group).links[0].type) // GitHub: detected as repo
+  const box = screen.getByRole('listbox')
+  expect(within(box).getByRole('option', { name: /GitHub/ }).querySelector('.ty')).toHaveTextContent('Repository')
+  expect(within(box).getByRole('option', { name: /MDN/ }).querySelector('.ty')).toHaveTextContent('Docs')
 })
 
 test('lens type in tiles mode: buckets named by type', async () => {

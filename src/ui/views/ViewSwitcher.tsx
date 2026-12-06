@@ -1,17 +1,15 @@
 import { useRef, type KeyboardEvent } from 'react'
-import { VIEWS, type ViewDef, type ViewId } from '../../views/registry'
+import { VIEWS, type ViewId } from '../../views/registry'
 
 interface Props {
   value: ViewId
   onChange(v: ViewId): void
-  /** test seam; defaults to the registry */
-  views?: ViewDef[]
 }
 
 /** Compact segmented radiogroup of the built views. Hidden until there are two to choose from. */
-export function ViewSwitcher({ value, onChange, views = VIEWS }: Props) {
+export function ViewSwitcher({ value, onChange }: Props) {
   const ref = useRef<HTMLDivElement>(null)
-  const shown = views.filter((v) => v.available)
+  const shown = VIEWS.filter((v) => v.available)
   if (shown.length < 2) return null
   const at = Math.max(0, shown.findIndex((v) => v.id === value))
   // Roving focus: arrows move and choose, like native radios.
@@ -37,7 +35,7 @@ export function ViewSwitcher({ value, onChange, views = VIEWS }: Props) {
             aria-label={v.label}
             tabIndex={on ? 0 : -1}
             className="vs-opt"
-            title={`${v.label} view${on ? '' : ' · remembered for this group'}`}
+            title={`${v.label} view`}
             onClick={() => onChange(v.id)}
           >
             <Icon size={16} strokeWidth={1.5} aria-hidden />

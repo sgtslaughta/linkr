@@ -140,4 +140,18 @@ describe('serializeCollection', () => {
     }
     expect(ok(serializeCollection(c)).collection).toEqual(c)
   })
+  it('round-trips settings.view and group.view, unknown values included', () => {
+    const c: Collection = {
+      version: 1,
+      settings: { ...structuredClone(DEFAULT_SETTINGS), view: 'table' },
+      groups: [
+        { id: 'g_00000001', name: 'A', view: 'miller', added: T, updated: T, groups: [], links: [] },
+        { id: 'g_00000002', name: 'B', view: 'bogus' as never, added: T, updated: T, groups: [], links: [] },
+      ],
+      trash: [],
+    }
+    const out = serializeCollection(c)
+    expect(out).toContain('view: table')
+    expect(ok(out).collection).toEqual(c)
+  })
 })

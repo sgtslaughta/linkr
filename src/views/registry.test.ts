@@ -10,7 +10,7 @@ const gamesId = () => SAMPLE.groups.find((g) => g.name === 'Games')!.id
 function lib(view: string | undefined, devView?: string) {
   const c = structuredClone(SAMPLE)
   c.settings.view = view as never
-  if (devView) (findGroup(c, DEV) as Group).view = devView
+  if (devView) (findGroup(c, DEV) as Group).view = devView as never
   return c
 }
 

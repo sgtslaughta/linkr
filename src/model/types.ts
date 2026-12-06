@@ -32,7 +32,8 @@ export interface Group {
   icon?: string
   color?: string
   desc?: string
-  view?: string
+  /** This group's own view (not inherited). Unknown values show as cards. */
+  view?: ViewId
   sort?: SortKey
   added: string
   updated: string

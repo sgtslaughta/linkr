@@ -53,3 +53,10 @@ export function bucketLinks(links: Link[], by: BucketBy, settings: Settings): Bu
   const out = [...map].map(([key, ls]) => ({ key, label: label(key), links: ls }))
   return out.sort((a, b) => (!a.key ? 1 : !b.key ? -1 : a.label.localeCompare(b.label)))
 }
+
+/** The bucket showing the active copy of a link: `prefer` while it still holds the link, else the first copy; -1 when none. */
+export function activeBucket(buckets: Bucket[], id: string | null, prefer: number | null): number {
+  if (!id) return -1
+  const has = (i: number) => !!buckets[i]?.links.some((l) => l.id === id)
+  return prefer !== null && has(prefer) ? prefer : buckets.findIndex((_, i) => has(i))
+}

@@ -14,7 +14,7 @@ import { EmptyState } from './kit/EmptyState'
 import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
-import { activeOption, BucketGroup, LinkTiles, optionId, SubgroupTiles } from './views/LinkTiles'
+import { activeOption, BucketGroup, LinkTiles, optionId, SubgroupTiles, typeLabel } from './views/LinkTiles'
 import type { Bucket } from '../views/lens'
 import type { ViewId } from '../views/registry'
 
@@ -36,7 +36,8 @@ interface Props {
   /** manual order in a plain, editable group view */
   canDrag: boolean
   onOpenAll(): void
-  onSelect(id: Id): void
+  /** `bucket`: which copy was clicked, in a lens */
+  onSelect(id: Id, bucket?: number): void
   /** open Move to for a link; undefined when read-only */
   onMove?: (id: Id) => void
   /** offered by the empty state; undefined when links can't be added here */
@@ -53,6 +54,8 @@ interface Props {
   onAutoGroup?: () => void
   /** lens buckets (domain, tag, type); `links` is then their unique links in order */
   buckets?: Bucket[] | null
+  /** bucket of the active copy of the selected link; -1 when none */
+  activeBucket?: number
   /** lens select and view switcher for the header's action row */
   tools?: ReactNode
   /** the routed view, for styling hooks */
@@ -75,7 +78,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowPr
       role="option"
       aria-selected={selected}
       className={`row${isDragging ? ' dragging' : ''}`}
-      onClick={() => onSelect(l.id)}
+      onClick={() => onSelect(l.id, bucket)}
       onDoubleClick={() => openLink(l.url)}
       {...press}
     >
@@ -98,7 +101,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowPr
         <span className="title">{l.title}</span>
         <small>{hostOf(l.url)}</small>
       </span>
-      <span className="ty col-type">{l.type}</span>
+      <span className="ty col-type">{typeLabel(l, settings)}</span>
       <span className="tags col-tags">
         {l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}
       </span>
@@ -120,7 +123,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowPr
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, tools, view = 'cards' }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards' }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -129,7 +132,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
-  const active = activeOption(links, buckets, selectedId)
+  const active = activeOption(links, buckets, selectedId, activeBucket)
   useEffect(() => {
     if (active) document.getElementById(active)?.scrollIntoView?.({ block: 'nearest' })
   }, [active])
@@ -169,7 +172,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         </EmptyState>)
       ) : cards ? (
         <div className="cards">
-          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMove={onMove} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} />
+          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMove={onMove} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} activeBucket={activeBucket} />
           {group && <SubgroupTiles group={group} onSelectGroup={onSelectGroup} />}
         </div>
       ) : buckets ? (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
-import type { Collection, Id, Link } from '../model/types'
+import type { Collection, Group, Id, Link } from '../model/types'
 import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
 import { LinkList } from './LinkList'
@@ -36,11 +36,14 @@ import { BackgroundLayer } from './BackgroundLayer'
 import { ThemePanel } from './theme-panel/ThemePanel'
 import { bucketLinks, isBucketLens, type Lens } from '../views/lens'
 import { useViewMode } from './views/useViewMode'
+import { useLensCursor } from './views/useLensCursor'
 import { ViewSwitcher } from './views/ViewSwitcher'
 import { LensSelect } from './views/LensSelect'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
+/** Archived links in a group and its subgroups. */
+const archivedIn = (g: Group): number => g.links.filter((l) => l.archived).length + g.groups.reduce((n, s) => n + archivedIn(s), 0)
 const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
 
 interface ShellProps {
@@ -98,14 +101,15 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [title, listed, hidden] = useMemo((): [string, Link[], number] => {
     if (searching) return [smart?.name ?? sv.title, sv.links, 0]
     if (!group) return ['Library', [], 0]
-    if (flat) return [group.name, collectLinks(group, true), 0]
+    if (flat) return [group.name, collectLinks(group, true), archivedIn(group)]
     const live = collectLinks(group, false)
     return [group.name, live, group.links.length - live.length]
   }, [searching, smart, sv.title, sv.links, group, flat])
   const { settings } = collection
   const buckets = useMemo(() => (isBucketLens(lens) && listed.length ? bucketLinks(listed, lens, settings) : null), [listed, lens, settings])
-  // what j/k, Delete and the detail panel walk: bucket order, each link once
+  // what Delete and the detail panel walk: bucket order, each link once (j/k walk every copy: useLensCursor)
   const links = useMemo(() => (buckets ? [...new Set(buckets.flatMap((b) => b.links))] : listed), [buckets, listed])
+  const lc = useLensCursor(buckets, links)
 
   // A plain group view opens the group and its subgroups; a search opens what it lists.
   // A search opens every match, even past the rendered rows: gathered at click time.
@@ -158,7 +162,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const shellVars = useMemo(() => groupVars(over, theme), [over, theme])
   const openHelp = useCallback(() => setHelpOpen(true), [])
   useShellKeys({
-    links, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
+    links: lc.keyLinks, cursor: lc.cursor, pick: lc.pick, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
     askTrash, onMove: setMoveId, onEscape: closeNav,
     editSelected: (gid) => {
       const id = gid ?? (found ? undefined : plainGroup?.id)
@@ -253,12 +257,13 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             canDrag={canDrag}
             buckets={buckets}
             view={views.shown}
-            tools={<div className="mh-tools"><LensSelect value={lens} onChange={setLens} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
+            tools={<div className="mh-tools"><LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}
             onSelectGroup={pickGroup}
             onOpenAll={openAll}
-            onSelect={(id) => select({ linkId: id })}
+            onSelect={lc.onSelect}
+            activeBucket={lc.activeBucket}
             onMove={readOnly ? undefined : move}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
             filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} />}
