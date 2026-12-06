@@ -61,7 +61,12 @@ function SourceList({ onDone }: { onDone(): void }) {
   const remove = (s: SourceConfig) =>
     forget(s.id).then(
       () => toast(`Removed ${s.name} from this device.`),
-      (e) => toast(msgOf(e), { label: 'Remove anyway', title: 'Remove it and drop the unsaved edits', run: () => void forget(s.id, true) }),
+      (e) => toast(msgOf(e), { label: 'Remove anyway', title: 'Remove it and drop the unsaved edits', run: () =>
+          void forget(s.id, true).then(
+            () => toast(`Removed ${s.name} from this device.`),
+            (e2) => toast(msgOf(e2)),
+          ),
+      }),
     )
   const saveHere = async (s: SourceConfig, passphrase?: string) => {
     const cfg = passphrase ? { ...s, encrypted: true } : s

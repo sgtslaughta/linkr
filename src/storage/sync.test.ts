@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { get } from 'idb-keyval'
 import { encrypt, isEncrypted } from '../crypto/crypto'
 import { serializeCollection } from '../model/yaml'
 import { emptyCollection, type Collection, type Group, type Link } from '../model/types'
 import { useLibrary } from '../store/library'
-import { readCache, setToken, writeCache } from './sources'
+import { corruptKeys, readCache, setToken, writeCache } from './sources'
 import { getPendingConflicts, openSource, resolveConflicts, saveNow, saveTo, scheduleSave } from './sync'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
@@ -262,6 +263,8 @@ describe('sync hardening', () => {
     await openSource(cfg)
     expect(titles()).toEqual(['l_aaaaaaa1', 'l_aaaaaaa2'])
     expect(useLibrary.getState().status).toBe('saved')
+    const [key] = await corruptKeys(cfg.id)
+    expect(await get(key)).toMatchObject({ text: 'groups: [unclosed' })
   })
 })
 

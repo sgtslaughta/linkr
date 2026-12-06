@@ -5,7 +5,7 @@ import { purgeExpired } from '../model/trash'
 
 enablePatches()
 
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'conflict' | 'error' | 'locked'
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'unsaved' | 'offline' | 'conflict' | 'error' | 'locked'
 
 interface Entry {
   patches: Patch[]

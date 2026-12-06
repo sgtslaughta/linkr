@@ -1,15 +1,26 @@
-import { decrypt, encrypt, isEncrypted } from '../crypto/crypto'
+import { encrypt } from '../crypto/crypto'
 import { applyChoices, merge3, type Conflict } from '../model/merge'
 import { emptyCollection, type Collection } from '../model/types'
-import { parseCollection, serializeCollection } from '../model/yaml'
-import { useLibrary } from '../store/library'
+import { serializeCollection } from '../model/yaml'
+import { useLibrary, type SaveStatus } from '../store/library'
+import { decode, decodeCache, isLock, probeTarget, type Decoded } from './codec'
+import {
+  DRAFT_FAILED, cacheSettled, cacheTask, closeCache, draftPending, flushEdits, sealDeviceCopies, trackEdits, writeDeviceCopy,
+} from './draft'
 import { createAdapter } from './registry'
-import { NEED_PASSPHRASE, getToken, readCache, writeCache } from './sources'
+import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
 const DEBOUNCE_MS = 2000
 const MAX_CONFLICT_RETRIES = 3
-const WRONG = 'Wrong passphrase'
+const RETRY_MS = 30_000
+const RETRY_MAX_MS = 5 * 60_000
+/** Appended to offline/error messages while unsaved edits exist only in this tab. */
+export const AT_RISK = "Unsaved edits aren't kept on this device — don't close this tab."
+/** Status message of a source that only saves when asked (a file that downloads). */
+export const SAVE_TO_DOWNLOAD = 'Save to download'
+export const PLAIN_LEFT =
+  "Couldn't remove the unencrypted copy of this library from this device, so it wasn't encrypted. Try again."
 
 interface Session {
   cfg: SourceConfig
@@ -19,77 +30,111 @@ interface Session {
   encrypted: boolean
   /** Last-synced collection = merge base. null → nothing trustworthy loaded yet; never save. */
   base: Collection | null
+  /** `base` exactly as the source stores it (maybe encrypted); null → serialize `base`. */
+  raw: string | null
   version: string | null
   syncedRev: number
+  /** An encrypted write reached the source: the session may never fall back to plain. */
+  sealed?: boolean
+  /** The cached entry was unreadable and couldn't be set aside: leave it untouched. */
+  keepCache?: boolean
 }
 interface Pending {
   merged: Collection
   conflicts: Conflict[]
   base: Collection
   theirs: Collection
+  theirsRaw: string
   version: string | null
   rev: number
   chosen: Record<string, 'mine' | 'theirs'>
 }
-interface Decoded {
-  collection: Collection
-  readOnly: boolean
-  encrypted: boolean
-}
-
 let session: Session | null = null
 let pending: Pending | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
+let retryTimer: ReturnType<typeof setTimeout> | undefined
+let retries = 0
 let queue: Promise<void> = Promise.resolve()
 let onlineHooked = false
+let onlineRetry: () => void = () => {}
 let opens = 0
+let needsAccess = false
+/** A draft write failed: unsaved edits exist only in memory until a draft write or a save succeeds. */
+let draftLost = false
 /** The last error a save hit, so callers that must know (saveTo) can explain it precisely. */
 let lastError: unknown = null
 
 const lib = () => useLibrary.getState()
 const dirty = (me: Session) => lib().rev !== me.syncedRev
-const isLock = (e: unknown) => e instanceof Error && (e.message === WRONG || e.message === NEED_PASSPHRASE)
 
-async function decode(text: string, passphrase?: string): Promise<Decoded> {
-  const encrypted = isEncrypted(text)
-  if (encrypted) {
-    if (!passphrase) throw new Error(NEED_PASSPHRASE)
-    text = await decrypt(text, passphrase)
-  }
-  const r = parseCollection(text)
-  if (!r.ok) throw new Error(`Invalid linkr.yaml: ${r.error}`)
-  return { collection: r.collection, readOnly: r.readOnly, encrypted }
-}
-
-/** A corrupt cache is ignored (the remote is tried next); lock errors still propagate. */
-async function decodeCache(text: string, passphrase?: string): Promise<Decoded | null> {
-  try {
-    return await decode(text, passphrase)
-  } catch (e) {
-    if (isLock(e)) throw e
-    return null
-  }
+/** Set the status; while edits exist only in this tab, the message keeps saying so. */
+function say(s: SaveStatus, msg: string) {
+  const loud = s === 'offline' || s === 'error' || s === 'conflict'
+  const warn = draftLost && loud && msg !== DRAFT_FAILED && !msg.includes(AT_RISK)
+  lib().setStatus(s, warn ? `${msg} ${AT_RISK}` : msg)
 }
 
 function fail(e: unknown) {
   const msg = e instanceof Error ? e.message : String(e)
-  if (isLock(e)) return lib().setStatus('locked', msg)
-  if (e instanceof StorageError && e.code === 'network') return lib().setStatus('offline', msg)
-  if (e instanceof StorageError && e.code === 'auth') {
-    return lib().setStatus('error', 'Token rejected — check it in Sources')
-  }
-  lib().setStatus('error', msg)
+  if (isLock(e)) return say('locked', msg)
+  if (e instanceof StorageError && e.code === 'network') return say('offline', msg)
+  if (e instanceof StorageError && e.code === 'permission') needsAccess = true
+  if (e instanceof StorageError && e.code === 'auth') return say('error', 'Token rejected — check it in Sources')
+  say('error', msg)
 }
 
-const conflictStatus = (n: number) => lib().setStatus('conflict', `${n} conflict${n > 1 ? 's' : ''} to resolve`)
+const conflictStatus = (n: number) => say('conflict', `${n} conflict${n > 1 ? 's' : ''} to resolve`)
 
 /** Replace the store with a synced copy and make it the merge base. */
-function show(me: Session, d: Decoded, version: string | null) {
+function show(me: Session, d: Decoded, version: string | null, raw: string | null) {
   lib().load(d.collection, d.readOnly || !me.adapter.canWrite)
   me.encrypted ||= d.encrypted
   me.base = d.collection
+  me.raw = raw
   me.version = version
   me.syncedRev = lib().rev
+}
+
+/** Device copy of the session: clean, or a draft when unsaved. A lost draft is reported, never silent. */
+async function persist(me: Session, edits = dirty(me) && !lib().readOnly ? lib().collection : null): Promise<boolean> {
+  // an unreadable entry we couldn't set aside must not be overwritten: nothing is cached this session
+  const ok = me.keepCache ? false : await writeDeviceCopy(me, edits)
+  if (me !== session || !edits) return ok
+  draftLost = !ok
+  if (!ok) say('error', DRAFT_FAILED)
+  return ok
+}
+
+/** Closing the tab now could lose edits: they are unsaved and no finished device copy holds them. */
+export function unloadRisk(): boolean {
+  const me = session
+  if (!me?.base || lib().readOnly || !dirty(me)) return false
+  return draftLost || draftPending() || !!me.keepCache || (me.encrypted && !me.passphrase)
+}
+
+// once per page, even when this module is hot-reloaded
+const g = globalThis as { linkrUnloadGuard?: boolean }
+if (!g.linkrUnloadGuard) {
+  g.linkrUnloadGuard = true
+  window.addEventListener('beforeunload', (e) => {
+    flushEdits() // best effort: the write may not land before the page goes
+    if (!unloadRisk()) return
+    e.preventDefault()
+    e.returnValue = '' // older browsers need this to show the prompt
+  })
+}
+
+trackEdits(
+  () => session,
+  (me, collection) => {
+    if (me === session && me.base && dirty(me)) void persist(me, collection)
+  },
+)
+
+/** Before switching sessions: land the outgoing session's unsaved edits in its cache. */
+function leave() {
+  needsAccess = false
+  flushEdits()
 }
 
 /** Bring a remote copy in: load it if we have no local edits, else 3-way merge into the store. */
@@ -97,14 +142,14 @@ async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'>
   const theirs = await decode(remote.text, me.passphrase)
   if (me !== session) return 'stop'
   if (!me.base || !dirty(me)) {
-    show(me, theirs, remote.version)
+    show(me, theirs, remote.version, remote.text)
     return 'clean'
   }
   me.encrypted ||= theirs.encrypted
   const { merged, conflicts } = merge3(me.base, lib().collection, theirs.collection)
   if (conflicts.length) {
     pending = {
-      merged, conflicts, base: me.base, theirs: theirs.collection, version: remote.version, rev: lib().rev, chosen: {},
+      merged, conflicts, base: me.base, theirs: theirs.collection, theirsRaw: remote.text, version: remote.version, rev: lib().rev, chosen: {},
     }
     conflictStatus(conflicts.length)
     return 'stop'
@@ -112,28 +157,51 @@ async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'>
   // syncedRev untouched → still dirty, so the merged result gets saved
   lib().load(merged, lib().readOnly)
   me.base = theirs.collection
+  me.raw = remote.text
   me.version = remote.version
   return 'clean'
 }
 
+const setAside = (name: string) =>
+  `Unsaved edits to ${name} on this device couldn't be read, so they were set aside. Your library was loaded from the source.`
+const notKept = (name: string) =>
+  `Unsaved edits to ${name} on this device couldn't be read or set aside. They were left unchanged, and nothing is kept on this device until you reload. Your library was loaded from the source.`
+
 export async function openSource(cfg: SourceConfig, passphrase?: string): Promise<void> {
   clearTimeout(timer)
   const gen = ++opens
+  leave()
+  stopRetry()
+  draftLost = false
   pending = null
   session = null
   lib().setStatus('idle')
+  let aside = '' // a set-aside draft is reported whatever else happens during this open
   try {
     const token = await getToken(cfg.id, passphrase)
     if (gen !== opens) return
     const adapter = createAdapter(cfg, token)
     const me: Session = {
-      cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: null, version: null, syncedRev: lib().rev,
+      cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: null, raw: null, version: null, syncedRev: lib().rev,
     }
     session = me
+    await cacheSettled() // a draft of the previous session may still be landing
     const cached = await readCache(cfg.id)
-    const parsed = cached && (await decodeCache(cached.text, passphrase))
+    const cachedRaw = cached?.base ?? cached?.text
+    const parsed = cached && (await decodeCache(cachedRaw!, passphrase))
+    // unsaved edits from a closed tab: shown on top of their base and kept dirty so the next sync merges them
+    const draft = cached?.dirty && parsed ? await decodeCache(cached.text, passphrase) : null
+    // unreadable → kept under cache-corrupt:<id>, never overwritten; only a lost draft needs the user's attention
+    const corrupt = !!cached && (!parsed || (!!cached.dirty && !draft))
+    if (corrupt && !(await cacheTask(() => setAsideCache(cfg.id)))) me.keepCache = true
+    if (corrupt && cached.dirty) aside = me.keepCache ? notKept(cfg.name) : setAside(cfg.name)
     if (me !== session) return
-    if (cached && parsed) show(me, parsed, cached.version)
+    if (cached && parsed) show(me, parsed, cached.version, cachedRaw!)
+    if (draft) {
+      lib().load(draft.collection, lib().readOnly)
+      me.syncedRev = -1
+      lib().setStatus('unsaved', 'Unsaved edits from your last visit')
+    }
     const startVersion = me.version
     let remote: Loaded
     try {
@@ -141,31 +209,51 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     } catch (e) {
       const fresh = e instanceof StorageError && e.code === 'not-found' && cfg.kind === 'idb'
       if (!fresh) throw e
-      if (me === session && !me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null)
+      if (me === session && !me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null, null)
       return
     }
     // a save landed meanwhile → this remote copy is older than what we hold
     if (me !== session || me.version !== startVersion) return
-    if (!parsed || remote.text !== cached.text || remote.version !== cached.version) {
+    if (!parsed || remote.text !== cachedRaw || remote.version !== cached.version) {
       if ((await integrate(me, remote)) === 'stop') return
-      await writeCache(cfg.id, remote.text, remote.version)
+      await persist(me)
     }
     if (me !== session) return
+    if (aside) say('error', aside)
+    else if (!dirty(me)) lib().setStatus('saved')
     if (dirty(me)) scheduleSave()
-    else lib().setStatus('saved')
   } catch (e) {
-    if (gen === opens) fail(e)
+    if (gen !== opens) return
+    fail(e)
+    if (aside) lib().setStatus(lib().status, `${lib().statusMessage} ${aside}`)
+    if (e instanceof StorageError && e.code === 'network' && session?.base && dirty(session)) retryLater()
   }
 }
 
-function retryWhenOnline() {
+/** A retry armed for one session must never fire a save on the next. */
+function stopRetry() {
+  clearTimeout(retryTimer)
+  retries = 0
+}
+
+/** After a network failure: retry when the browser comes online, and with backoff while it claims to be. */
+function retryLater() {
+  const armed = session
+  // only for the session it was armed for, and never a save the user must start (a download)
+  const retry = () => {
+    if (armed && armed === session && armed.adapter.autosave !== false) void saveNow()
+  }
+  clearTimeout(retryTimer)
+  if (navigator.onLine) retryTimer = setTimeout(retry, Math.min(RETRY_MS * 2 ** retries++, RETRY_MAX_MS))
+  onlineRetry = retry
   if (onlineHooked) return
   onlineHooked = true
   window.addEventListener(
     'online',
     () => {
       onlineHooked = false
-      void saveNow()
+      clearTimeout(retryTimer)
+      onlineRetry()
     },
     { once: true },
   )
@@ -184,23 +272,28 @@ async function save(me: Session | null) {
       const plain = serializeCollection(collection)
       const text = me.encrypted ? await encrypt(plain, me.passphrase!) : plain
       const { version } = await me.adapter.save(text, me.version)
+      if (me.encrypted) me.sealed = true // recorded even if the session switched meanwhile
       if (me !== session) return
       me.base = collection
+      me.raw = text
       me.version = version
       me.syncedRev = rev
       saved = true
-      await writeCache(me.cfg.id, text, version)
+      needsAccess = false
+      draftLost = false // the source holds these edits now
+      stopRetry()
+      await persist(me) // clean entry, or a fresh draft if edits landed during the write
       continue // edits made during the write are saved in the next round
     } catch (e) {
       if (me !== session) return
       lastError = e
       if (!(e instanceof StorageError && e.code === 'conflict')) {
-        if (e instanceof StorageError && e.code === 'network') retryWhenOnline()
+        if (e instanceof StorageError && e.code === 'network') retryLater()
         return fail(e)
       }
     }
     if (++conflicts > MAX_CONFLICT_RETRIES) {
-      return lib().setStatus('error', 'Could not save: the source keeps changing')
+      return say('error', 'Could not save: the source keeps changing')
     }
     // Conflict: someone else (or our own landed write) moved the remote. Reload, merge, retry — idempotent.
     try {
@@ -238,12 +331,20 @@ export async function flush(): Promise<void> {
   }
 }
 
-/** Stop syncing: nothing is loaded or saved until the next openSource/saveTo. */
-export function closeSession(): void {
+/**
+ * Stop syncing: nothing is loaded, saved or cached until the next openSource/saveTo. Resolves once
+ * in-flight cache writes have landed, so removing the source afterwards can't be undone by one.
+ */
+export async function closeSession(): Promise<void> {
   clearTimeout(timer)
+  stopRetry()
+  closeCache(session?.cfg.id)
   ++opens
   session = null
   pending = null
+  needsAccess = false
+  draftLost = false
+  await cacheSettled()
 }
 
 /** The active session writes encrypted envelopes (configured, or an envelope was loaded). */
@@ -270,27 +371,22 @@ const unsaved = () =>
  */
 export async function saveTo(cfg: SourceConfig, passphrase?: string): Promise<{ encrypted: boolean }> {
   clearTimeout(timer)
-  await queue // no save of the old session may land after the switch
-  const adapter = createAdapter(cfg, await getToken(cfg.id, passphrase))
-  let version: string | null = null
-  let encrypted = !!cfg.encrypted
-  try {
-    const remote = await adapter.load()
-    version = remote.version
-    if (isEncrypted(remote.text)) {
-      if (!passphrase) throw new Error(`${cfg.name} is encrypted. Unlock it with its passphrase before saving to it.`)
-      await decrypt(remote.text, passphrase) // throws 'Wrong passphrase': never re-key someone else's file
-      encrypted = true
-    }
-  } catch (e) {
-    if (!(e instanceof StorageError && (e.code === 'not-found' || e.code === 'unsupported'))) throw e
-  }
-  if (encrypted && !passphrase) throw new Error(NEED_PASSPHRASE)
   const prev = session
+  let target: Awaited<ReturnType<typeof probeTarget>>
+  try {
+    await queue // no save of the old session may land after the switch
+    target = await probeTarget(cfg, passphrase)
+  } catch (e) {
+    if (session === prev && prev && dirty(prev)) scheduleSave() // the old source keeps its pending save
+    throw e
+  }
+  const { adapter, version, encrypted } = target
   ++opens
+  leave() // the outgoing session's unsaved edits land in its own cache first
+  stopRetry()
   pending = null
   // syncedRev one behind → dirty, so saveNow writes now
-  const me: Session = { cfg, passphrase, adapter, encrypted, base: lib().collection, version, syncedRev: lib().rev - 1 }
+  const me: Session = { cfg, passphrase, adapter, encrypted, base: lib().collection, raw: null, version, syncedRev: lib().rev - 1 }
   session = me
   lastError = null
   await saveNow()
@@ -305,19 +401,40 @@ export async function encryptSession(passphrase: string): Promise<void> {
   const me = session
   if (!me || !me.base) throw new Error('Open the source before encrypting it.')
   await queue
+  const id = me.cfg.id
+  // No plaintext of a source about to be encrypted may stay on this device: kept and set-aside entries first…
+  if (!(await sealDeviceCopies(id, passphrase, !!me.keepCache))) throw new Error(PLAIN_LEFT)
+  me.keepCache = false
   const was = { encrypted: me.encrypted, passphrase: me.passphrase }
   Object.assign(me, { encrypted: true, passphrase })
+  // …then the device copy itself: re-sealed, or removed
+  if (!(await persist(me)) && !(await cacheTask(() => deleteCache(id)))) {
+    Object.assign(me, was)
+    throw new Error(PLAIN_LEFT)
+  }
   lastError = null
   me.syncedRev = lib().rev - 1 // force a write: the conflict path reloads and merges, never overwrites
   await saveNow()
   if (me === session && lib().status === 'saved' && !dirty(me)) return
+  // An encrypted write landed (even if the session switched since): never downgrade to plain. Returning
+  // lets the caller record the source as encrypted; a later failure shows in the status as usual.
+  if (me.sealed) return
   const err = unsaved()
-  if (me === session && !pending) Object.assign(me, was)
+  if (me === session) {
+    // config and token still say plain: the session must too, and so must its device copy
+    Object.assign(me, was)
+    await persist(me)
+  }
   throw err
 }
 
 export function scheduleSave(): void {
   clearTimeout(timer)
+  const me = session
+  if (me?.adapter.autosave === false) {
+    if (me.base && dirty(me)) lib().setStatus('unsaved', SAVE_TO_DOWNLOAD)
+    return
+  }
   timer = setTimeout(() => void saveNow(), DEBOUNCE_MS)
 }
 
@@ -337,8 +454,26 @@ export async function resolveConflicts(choices: Record<string, 'mine' | 'theirs'
   }
   pending = null
   me.base = p.theirs
+  me.raw = p.theirsRaw
   me.version = p.version
   await saveNow()
+}
+
+/** True after a save or load was refused until the user allows access to the local file. */
+export const needsFileAccess = (): boolean => needsAccess
+
+/**
+ * User-initiated save (Save button): call straight from the click/keydown handler. Asks for file access
+ * first when needed, then saves (or reloads when nothing is unsaved). Otherwise it is just saveNow().
+ */
+export async function grantFileAccess(): Promise<void> {
+  const me = session
+  if (!needsAccess || !me?.adapter.requestAccess) return saveNow()
+  if (!(await me.adapter.requestAccess())) return
+  if (me !== session) return
+  needsAccess = false
+  if (me.base && dirty(me)) return saveNow()
+  return openSource(me.cfg, me.passphrase)
 }
 
 export const getPendingConflicts = (): Conflict[] => pending?.conflicts ?? []
