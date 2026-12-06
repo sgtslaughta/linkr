@@ -19,8 +19,15 @@ describe('top bar controls', () => {
     expect(ty).toMatch(/:is\(\.btn, \.density,/)
     expect(ty).toMatch(/\.top \.density\)\s*\{\s*border-color:\s*var\(--line-3\)/)
   })
-  test('labels fold below 1500px so search keeps its width', () => {
-    expect(css('forms.css')).toMatch(/@media \(max-width: 1499px\)\s*\{\s*\.tools \.lbl\s*\{\s*display:\s*none/)
+  test('folding is staged: density label below 1500px, tool labels below 1280px', () => {
+    const f = css('forms.css')
+    expect(f).toMatch(/@media \(max-width: 1499px\)\s*\{\s*\.density \.lbl\s*\{\s*display:\s*none/)
+    expect(f).toMatch(/@media \(max-width: 1279px\)\s*\{\s*\.tools \.lbl\s*\{\s*display:\s*none/)
+  })
+  test('search shrinks but keeps 280px on desktop; status truncates', () => {
+    expect(css('layout.css')).toMatch(/\.search\s*\{\s*flex:\s*0 1 420px;\s*min-width:\s*280px/)
+    expect(css('themes/terminal-yellow.css')).toMatch(/\.search\s*\{\s*flex-basis:\s*520px/)
+    expect(css('layout.css')).toMatch(/\.sync span\s*\{[^}]*text-overflow:\s*ellipsis/)
   })
 })
 
