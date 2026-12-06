@@ -9,18 +9,14 @@ import {
 } from './draft'
 import { createAdapter } from './registry'
 import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
+import { AT_RISK, PLAIN_LEFT, SAVE_TO_DOWNLOAD, notKept, setAside, updatedFrom } from './messages'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
+import { watchRemote } from './watch'
 
 const DEBOUNCE_MS = 2000
 const MAX_CONFLICT_RETRIES = 3
 const RETRY_MS = 30_000
 const RETRY_MAX_MS = 5 * 60_000
-/** Appended to offline/error messages while unsaved edits exist only in this tab. */
-export const AT_RISK = "Unsaved edits aren't kept on this device — don't close this tab."
-/** Status message of a source that only saves when asked (a file that downloads). */
-export const SAVE_TO_DOWNLOAD = 'Save to download'
-export const PLAIN_LEFT =
-  "Couldn't remove the unencrypted copy of this library from this device, so it wasn't encrypted. Try again."
 
 interface Session {
   cfg: SourceConfig
@@ -162,10 +158,27 @@ async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'>
   return 'clean'
 }
 
-const setAside = (name: string) =>
-  `Unsaved edits to ${name} on this device couldn't be read, so they were set aside. Your library was loaded from the source.`
-const notKept = (name: string) =>
-  `Unsaved edits to ${name} on this device couldn't be read or set aside. They were left unchanged, and nothing is kept on this device until you reload. Your library was loaded from the source.`
+/**
+ * Watch tick: the source changed outside Linkr → reload a clean library ("Updated from …"), or 3-way
+ * merge unsaved edits and save. Quiet: a failed check only counts toward the watch's backoff.
+ */
+function checkRemote(): Promise<boolean> {
+  const me = session
+  const peek = me?.adapter.autosave !== false ? me?.adapter.peek : undefined
+  if (!me || !peek) return Promise.resolve(true)
+  let ok = true
+  const run = async () => {
+    if (me !== session || !me.base || pending) return
+    const now = await peek()
+    if (me !== session || now === null || now === me.version) return
+    const edited = dirty(me)
+    if ((await integrate(me, await me.adapter.load())) === 'stop') return
+    await persist(me)
+    if (me === session) return edited ? save(me) : lib().setStatus('saved', updatedFrom(me.cfg.name))
+  }
+  queue = queue.then(run).catch(() => void (ok = false))
+  return queue.then(() => ok)
+}
 
 export async function openSource(cfg: SourceConfig, passphrase?: string): Promise<void> {
   clearTimeout(timer)
@@ -185,6 +198,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
       cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: null, raw: null, version: null, syncedRev: lib().rev,
     }
     session = me
+    watchRemote(checkRemote)
     await cacheSettled() // a draft of the previous session may still be landing
     const cached = await readCache(cfg.id)
     const cachedRaw = cached?.base ?? cached?.text
@@ -342,6 +356,7 @@ export async function closeSession(): Promise<void> {
   clearTimeout(timer)
   stopRetry()
   closeCache(session?.cfg.id)
+  watchRemote(null)
   ++opens
   session = null
   pending = null
@@ -391,6 +406,7 @@ export async function saveTo(cfg: SourceConfig, passphrase?: string): Promise<{ 
   // syncedRev one behind → dirty, so saveNow writes now
   const me: Session = { cfg, passphrase, adapter, encrypted, base: lib().collection, raw: null, version, syncedRev: lib().rev - 1 }
   session = me
+  watchRemote(checkRemote)
   lastError = null
   await saveNow()
   if (session === me && lib().status === 'saved' && !dirty(me)) return { encrypted }

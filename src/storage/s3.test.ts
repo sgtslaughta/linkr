@@ -111,6 +111,14 @@ describe('s3Adapter', () => {
     mock(res('a: 1', 200))
     await expect(a.load()).rejects.toMatchObject({ code: 'network', message: expect.stringContaining('ETag') })
   })
+  it('peek: a signed HEAD returns the strong ETag without the body', async () => {
+    const f = mock(res(null, 200, 'W/"e7"'))
+    expect(await a.peek!()).toBe('"e7"')
+    expect(req(f).method).toBe('HEAD')
+    expect(req(f).headers.get('Authorization')).toMatch(/^AWS4-HMAC-SHA256 /)
+    mock(res('', 403))
+    await expect(a.peek!()).rejects.toMatchObject({ code: 'auth', message: expect.not.stringContaining(SECRET) })
+  })
   it('does not retry on 5xx', async () => {
     const f = mock(res('', 503))
     await expect(a.load()).rejects.toMatchObject({ code: 'network' })

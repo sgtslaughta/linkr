@@ -82,6 +82,7 @@ export function s3Adapter(t: S3Target, token: string): StorageAdapter {
       const version = etag(res)
       return { text: await res.text(), version }
     },
+    peek: async () => etag(await call('HEAD')),
     async save(text, baseVersion) {
       if (baseVersion !== null) {
         // Guard for stores that ignore If-Match (older MinIO/Ceph): catches a stale device, not the last-moment race.

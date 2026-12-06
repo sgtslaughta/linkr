@@ -47,9 +47,9 @@ To sync later, use Save to… and pick GitHub or GitLab.`,
     related: ['storage-overview', 'yaml-editor'],
     body: `Open a \`linkr.yaml\` file from your computer. You can keep it in a folder that another tool syncs, such as a cloud drive.
 
-- In Chrome, Edge and Brave, Linkr asks for permission to save back to the same file.
-- In Firefox and Safari, browsers can't write to files. Saving downloads an updated copy. Replace the old file with it.
-- After reloading the page, open the file again.`,
+- In Chrome, Edge and Brave, Linkr saves back to the same file. After a reload it remembers the file; select Allow saving once to let it write again, or choose "Allow on every visit" when the browser asks.
+- A file on a shared drive (a mapped network drive or a \\\\server\\share path) works too. You need write access to its folder, not just the file. If someone else changes it, Linkr reloads it, or merges it with your unsaved edits.
+- In Firefox and Safari, browsers can't write to files, so the source is labelled Download on save. Saving downloads an updated copy. Replace the old file with it.`,
   },
   {
     id: 'storage-url',

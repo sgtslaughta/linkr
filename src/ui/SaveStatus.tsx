@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react'
 import { CircleAlert, GitMerge, Lock, WifiOff, type LucideIcon } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
-import { AT_RISK, SAVE_TO_DOWNLOAD, grantFileAccess, needsFileAccess } from '../storage/sync'
+import { AT_RISK, SAVE_TO_DOWNLOAD } from '../storage/messages'
+import { grantFileAccess, needsFileAccess } from '../storage/sync'
 
 const COLOR: Record<Status, string> = {
   idle: 'var(--fg-3)',

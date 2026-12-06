@@ -3,9 +3,10 @@ import { get, set } from 'idb-keyval'
 import { encrypt, isEncrypted } from '../crypto/crypto'
 import { useLibrary } from '../store/library'
 import { DRAFT_FAILED } from './draft'
+import { SAVE_TO_DOWNLOAD } from './messages'
 import { corruptKeys, readCache, removeSource } from './sources'
 import {
-  SAVE_TO_DOWNLOAD, closeSession, encryptSession, grantFileAccess, needsFileAccess, openSource, saveNow, saveTo,
+  closeSession, encryptSession, grantFileAccess, needsFileAccess, openSource, saveNow, saveTo,
   scheduleSave, sessionEncrypted,
 } from './sync'
 import { StorageError, type SourceConfig, type StorageAdapter } from './types'
