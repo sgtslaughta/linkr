@@ -28,7 +28,9 @@ export const FEATURES: HelpTopic[] = [
 
 ## Combine
 
-Operators combine with each other and with words: \`tag:work type:tool deploy\`. Quote values with spaces: \`in:"Side projects"\`.`,
+Operators combine with each other and with words: \`tag:work type:tool deploy\`. Quote values with spaces: \`in:"Side projects"\`.
+
+When the search box holds only filters and ends in a space, Backspace removes the last chip whole.`,
   },
   {
     id: 'smart-collections',

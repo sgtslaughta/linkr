@@ -1,0 +1,81 @@
+/* Catalog Number: search filter chips, smart collections */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.chips .btn { height: 28px; padding: 0 12px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 100%;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line-3);
+  border-radius: 2px;
+  background: var(--chip);
+  color: var(--fg);
+  font: 500 12px var(--mono);
+  cursor: pointer;
+}
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip svg { flex: none; color: var(--fg-2); }
+.chip:hover { border-color: var(--fg); }
+.chip:hover svg { color: var(--fg); }
+.chip.bad,
+.chip.bad svg {
+  border-color: var(--bad-fg);
+  color: var(--bad-fg);
+}
+.chip.bad { border-style: dashed; }
+.filters .mb-list { max-height: min(360px, 60vh); overflow-y: auto; }
+.filter-errs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--bad-fg);
+  font: 500 12px/1.5 var(--mono);
+}
+.filter-errs:empty { display: none; }
+
+/* Smart collections in the nav */
+.nav-empty { padding: 0 24px; }
+.nav-empty .empty-state { padding: 0; }
+.nav-empty .empty-state-t { font-size: 10px; margin-bottom: 4px; }
+.nav-empty .empty-state p { font-size: 12px; line-height: 1.5; }
+.nav-row:has(.nav-opts) .nav-item { padding-right: 52px; }
+.nav-opts {
+  position: absolute;
+  right: 16px;
+  top: 3px;
+  opacity: 0;
+}
+.nav-opts .btn.icon {
+  width: 24px;
+  height: 24px;
+  border-color: var(--line-3);
+  background: var(--bg);
+}
+.nav-row:hover .nav-opts,
+.nav-row:focus-within .nav-opts { opacity: 1; }
+@media (max-width: 767px), (pointer: coarse) {
+  .nav-opts { opacity: 1; }
+}
+.chips .btn[aria-disabled='true'] { color: var(--fg-3); border-color: var(--line-3); background: none; cursor: default; }
+.empty-state code {
+  display: inline-block;
+  margin: 2px 4px 0 0;
+  padding: 0 5px;
+  border: 1px solid var(--line-3);
+  background: var(--chip);
+  color: var(--fg-2);
+  font: 500 12px/1.5 var(--mono);
+}

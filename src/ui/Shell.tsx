@@ -18,8 +18,11 @@ import { Confirm } from './kit/Confirm'
 import { TrashView } from './TrashView'
 import { useTrashActions } from './useTrashActions'
 import { linkCount, plural } from './trashFormat'
+import { useSearchView } from './useSearchView'
+import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
 import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
+import { addToken } from '../search/query'
 import type { SaveStatus } from '../store/library'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
@@ -36,10 +39,6 @@ function useColorMode() {
 }
 
 const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
-
-function matches(l: Link, q: string) {
-  return [l.title, l.url, l.short, l.desc, ...(l.tags ?? [])].some((s) => s?.toLowerCase().includes(q))
-}
 
 /** The group id of a focused nav item, if any. */
 const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
@@ -67,7 +66,6 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [yamlOpen, setYamlOpen] = useState(false)
   const [moveId, setMoveId] = useState<Id | null>(null)
   const [query, setQuery] = useState('')
-  const [tag, setTag] = useState<string | null>(null)
   const [navOpen, setNavOpen] = useState(false)
   const [view, setView] = useState<'library' | 'trash'>('library')
   const [askGroup, setAskGroup] = useState<Id | null>(null)
@@ -91,18 +89,26 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   }, [everything])
 
   const group = (groupId && findGroup(collection, groupId)) || collection.groups[0]
-  const q = query.trim().toLowerCase()
+  const sv = useSearchView(query)
+  const searching = sv.active
+  const smart = searching ? collection.settings.smart.find((s) => s.query === query.trim()) : undefined
+  const tag = (searching && tagCounts.find(([t]) => addToken('', 'tag', t) === query.trim())?.[0]) || null
   const [title, links, hidden] = useMemo((): [string, Link[], number] => {
-    if (q) return [`Search: ${query.trim()}`, everything.filter((l) => matches(l, q)), 0]
-    if (tag) return [`#${tag}`, everything.filter((l) => l.tags?.includes(tag)), 0]
+    if (searching) return [smart?.name ?? sv.title, sv.links, 0]
     if (!group) return ['Library', [], 0]
     const live = collectLinks(group, false)
     return [group.name, live, group.links.length - live.length]
-  }, [q, query, tag, group, everything])
+  }, [searching, smart, sv.title, sv.links, group])
 
-  // A plain group view opens the group and its subgroups; search and tag views open what they list.
-  const openSet = useMemo(() => (!q && !tag && group ? collectLinks(group, true) : links).filter((l) => isSafeUrl(l.url)), [q, tag, group, links])
-  const [openAll, guide] = useOpenTabs(useMemo(() => openSet.map((l) => l.url), [openSet]), collection.settings.openTabsConfirmAbove)
+  // A plain group view opens the group and its subgroups; a search opens what it lists.
+  // A search opens every match, even past the rendered rows: gathered at click time.
+  const { everyLink } = sv
+  const groupUrls = useMemo(() => (group ? collectLinks(group, true) : links).map((l) => l.url).filter(isSafeUrl), [group, links])
+  const openCount = searching ? sv.openable : groupUrls.length
+  const [openAll, guide] = useOpenTabs(
+    useMemo(() => (searching ? () => everyLink().map((l) => l.url) : groupUrls), [searching, everyLink, groupUrls]),
+    collection.settings.openTabsConfirmAbove,
+  )
 
   const found = linkId ? findLink(collection, linkId) : undefined
 
@@ -143,7 +149,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       if (e.key === 'j' || (inList && e.key === 'ArrowDown')) next = Math.min(i + 1, links.length - 1)
       else if (e.key === 'k' || (inList && e.key === 'ArrowUp')) next = i < 0 ? 0 : Math.max(i - 1, 0)
       else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
-      else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
+      else if (e.key === 'o' && !e.repeat && openCount) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
       else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) setMoveId(navGroup(e.target) ?? linkId)
       else if ((e.key === 'Delete' || e.key === 'Backspace') && !readOnly && (navGroup(e.target) || (found && (inList || e.target === document.body))))
@@ -154,11 +160,18 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, readOnly, select, undo, redo, openSet, openAll, view, askTrash])
+  }, [links, linkId, found, readOnly, select, undo, redo, openCount, openAll, view, askTrash])
 
+  const onQuery = useCallback((v: string) => (setQuery(v), setView('library')), [])
+  /** Run a search from the nav (tag or smart collection) and hand focus to the results. */
+  const runQuery = (v: string) => {
+    onQuery(v)
+    setNavOpen(false)
+    focusList.current = true
+    select({ linkId: null })
+  }
   const pickGroup = (id: Id) => {
     setView('library')
-    setTag(null)
     setQuery('')
     setNavOpen(false)
     focusList.current = true
@@ -170,16 +183,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     setMoveId(id)
   }
   const showTrash = () => (setView('trash'), setNavOpen(false), (focusList.current = true))
-  const plainGroup = group && !q && !tag ? group : undefined
+  const plainGroup = group && !searching ? group : undefined
   const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
-  const pickTag = (t: string) => {
-    setView('library')
-    setTag(t === tag ? null : t)
-    setQuery('')
-    setNavOpen(false)
-    focusList.current = true
-    select({ linkId: null })
-  }
+  const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
   return (
     <>
@@ -187,7 +193,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         <DndShell>
           <TopBar
             query={query}
-            onQuery={(v) => (setQuery(v), setView('library'))}
+            onQuery={onQuery}
             navOpen={navOpen}
             onToggleNav={() => setNavOpen((o) => !o)}
             onAddLink={group ? () => setForm({ kind: 'link', groupId: group.id }) : undefined}
@@ -203,12 +209,14 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             groups={collection.groups}
             settings={collection.settings}
             tagCounts={tagCounts}
-            groupId={view === 'trash' ? null : (group?.id ?? null)}
+            groupId={view === 'trash' || searching ? null : (group?.id ?? null)}
             tag={view === 'trash' ? null : tag}
             open={navOpen}
             onGroup={pickGroup}
             onTag={pickTag}
             onMove={readOnly ? undefined : setMoveId}
+            smartId={view === 'trash' ? null : (smart?.id ?? null)}
+            onSmart={(s) => runQuery(s.query)}
             trashCount={collection.trash.length}
             trashActive={view === 'trash'}
             onTrash={showTrash}
@@ -220,14 +228,19 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             hidden={hidden}
             settings={collection.settings}
             selectedId={linkId}
-            openCount={openSet.length}
+            openCount={openCount}
+            openTitle={searching ? `Open all ${openCount} matching links in new tabs (o)` : undefined}
             canDrag={canDrag}
             onOpenAll={openAll}
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
+            filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} />}
+            total={searching ? sv.total : undefined}
             empty={
-              collection.groups.length === 0 && !q ? (
+              searching ? (
+                <NoMatch onClear={() => runQuery('')} />
+              ) : collection.groups.length === 0 ? (
                 <EmptyState title="Empty library" helper="Start with a group, a shelf for related links. Then add links to it.">
                   {!readOnly && (
                     <button className="btn pri" onClick={() => setForm({ kind: 'group' })} title="Add a top-level group">

@@ -33,6 +33,8 @@ interface Props {
   settings: Settings
   selectedId: Id | null
   openCount: number
+  /** tooltip for Open all; defaults to the group wording */
+  openTitle?: string
   /** manual order in a plain, editable group view */
   canDrag: boolean
   onOpenAll(): void
@@ -41,6 +43,10 @@ interface Props {
   onMove?: (id: Id) => void
   /** offered by the empty state; undefined when links can't be added here */
   onAddLink?: () => void
+  /** shown above the title, e.g. search filter chips */
+  filters?: ReactNode
+  /** every match when `links` is a capped search result */
+  total?: number
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
@@ -104,7 +110,8 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ empty, title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove, onAddLink }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty }: Props) {
+  const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
@@ -112,11 +119,12 @@ export function LinkList({ empty, title, links, hidden, settings, selectedId, op
   const active = links.some((l) => l.id === selectedId) ? `row-${selectedId}` : undefined
   return (
     <main className="main" aria-labelledby="list-title" tabIndex={-1}>
+      {filters}
       <div className="mh">
         <h1 id="list-title">{title}</h1>
-        <span className="n">{links.length} {links.length === 1 ? 'link' : 'links'}</span>
+        <span className="n" role="status">{count}</span>
         {openCount > 0 && (
-          <button className="btn pri" onClick={onOpenAll} title="Open every link in this group and its subgroups in new tabs (o)">
+          <button className="btn pri" onClick={onOpenAll} title={openTitle ?? 'Open every link in this group and its subgroups in new tabs (o)'}>
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
             Open all {openCount} in tabs
           </button>
@@ -146,7 +154,10 @@ export function LinkList({ empty, title, links, hidden, settings, selectedId, op
         </ul>
       )}
       <div className="ft">
-        <span>{links.length} {links.length === 1 ? 'link' : 'links'}{hidden > 0 && ` · ${hidden} archived hidden`}</span>
+        <span>
+          {total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : count}
+          {hidden > 0 && ` · ${hidden} archived hidden`}
+        </span>
         <span className="ft-hint">j / k to move · Enter to open</span>
       </div>
     </main>
