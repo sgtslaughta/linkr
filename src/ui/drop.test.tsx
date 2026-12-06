@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, test } from 'vitest'
 import { SAMPLE } from '../sample'
+import { LinkIcon } from '../icons/LinkIcon'
 import { useLibrary } from '../store/library'
 import { useToasts } from './kit/toast'
 import { Shell } from './Shell'
@@ -44,7 +45,7 @@ test('dropping a url on a group adds it there as one undo step', async () => {
 test('dropping a saved url adds nothing and says so', async () => {
   render(<Shell />)
   fireEvent.drop(navRow('Games'), { dataTransfer: uris('https://itch.io/') })
-  await screen.findAllByText(/1 already saved/)
+  await screen.findAllByText('Nothing added to Games · 1 link already saved')
   expect(groupNamed('Games').links).toHaveLength(1)
 })
 
@@ -69,7 +70,7 @@ test('read-only libraries refuse drops', async () => {
   act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
   render(<Shell />)
   fireEvent.drop(navRow('Games'), { dataTransfer: uris('https://new.example') })
-  await screen.findAllByText('This file is read-only.')
+  await screen.findAllByText("The sample can't be changed. Choose Get started to add your own links.")
   expect(groupNamed('Games').links).toHaveLength(1)
 })
 
@@ -93,4 +94,42 @@ test('pasting into the search box adds nothing', () => {
   render(<Shell />)
   paste('https://p.example', document.getElementById('search')!)
   expect(groupNamed('Dev').links.some((l) => l.url === 'https://p.example')).toBe(false)
+})
+
+test('pasting while a dialog is open adds nothing', () => {
+  act(() => useLibrary.getState().select({ groupId: groupNamed('Dev').id, linkId: null }))
+  render(<Shell />)
+  act(() => useDropState.setState({ file: { name: 'b.html', text: '', groupId: groupNamed('Dev').id } }))
+  expect(screen.getByRole('dialog', { name: 'Import bookmarks' })).toBeInTheDocument()
+  paste('https://p.example')
+  expect(groupNamed('Dev').links.some((l) => l.url === 'https://p.example')).toBe(false)
+})
+
+test('pasting during a search asks for a group', () => {
+  render(<Shell />)
+  fireEvent.change(document.getElementById('search')!, { target: { value: 'rust' } })
+  paste('https://p.example')
+  expect(toastText()).toContain('Open a group to paste links into it.')
+})
+
+test('a file dropped in CodeMirror is left to it; elsewhere it never replaces the app', () => {
+  render(<Shell />)
+  const cm = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'cm-editor' }))
+  const files = () => ({ dataTransfer: { types: ['Files'], getData: () => '', files: [new File(['x'], 'a.yaml')] } })
+  expect(fireEvent.drop(cm, files())).toBe(true)
+  expect(fireEvent.drop(document.getElementById('search')!, files())).toBe(false)
+  cm.remove()
+})
+
+test('dropping several files says which one is imported', async () => {
+  render(<Shell />)
+  const f = (n: string) => new File(['<!DOCTYPE NETSCAPE-Bookmark-file-1>'], n, { type: 'text/html' })
+  fireEvent.drop(navRow('Games'), { dataTransfer: { types: ['Files'], getData: () => '', files: [f('a.html'), f('b.html')] } })
+  await screen.findByRole('dialog', { name: 'Import bookmarks' })
+  expect(toastText()).toContain('Only a.html was imported.')
+})
+
+test('favicons are not draggable', () => {
+  const { container } = render(<LinkIcon link={{ id: 'l', title: 'X', url: 'https://x.example/', icon: 'https://x.example/i.png', added: '', updated: '' }} />)
+  expect(container.querySelector('img')).toHaveAttribute('draggable', 'false')
 })

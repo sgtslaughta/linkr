@@ -170,3 +170,6 @@
   pointer-events: none;
 }
 .drop-hint:not(.on) { padding: 0; clip-path: inset(50%); }
+@media (max-width: 767px) {
+  .drop-hint { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
+}

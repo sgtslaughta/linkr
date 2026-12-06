@@ -20,7 +20,7 @@ function Spec({ spec, size, onImgError }: { spec: IconSpec; size: number; onImgE
         </svg>
       )
     case 'img':
-      return <img src={spec.src} width={size} height={size} alt="" onError={onImgError} />
+      return <img src={spec.src} width={size} height={size} alt="" draggable={false} onError={onImgError} />
     case 'letter':
       return <Letter letter={spec.letter} color={spec.color} size={size} />
   }
