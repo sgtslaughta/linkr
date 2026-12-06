@@ -114,9 +114,10 @@ test('Ctrl+Z after a YAML rename restores Dev, Ctrl+Y redoes', async () => {
   list().focus()
   await user.keyboard('{Control>}z{/Control}')
   expect(within(nav()).getByRole('button', { name: /^Dev\b/ })).toBeInTheDocument()
-  expect(editor().state.doc.toString()).toContain('name: Dev')
+  // the editor doc follows the store in an effect, so it lags the nav by a tick
+  await waitFor(() => expect(editor().state.doc.toString()).toContain('name: Dev'))
   await user.keyboard('{Control>}y{/Control}')
-  expect(within(nav()).getByRole('button', { name: /^Code\b/ })).toBeInTheDocument()
+  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Code\b/ })).toBeInTheDocument())
 })
 
 test('read-only library disables editing with a reason', async () => {

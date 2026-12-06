@@ -13,3 +13,10 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     setTimeout(() => this.dispatchEvent(new Event('close')))
   }
 }
+
+// jsdom has no layout: CodeMirror measures text via Range rects (coordsIn), which throws without these.
+if (typeof Range !== 'undefined') {
+  const rect = () => new DOMRect()
+  Range.prototype.getClientRects ??= () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList
+  Range.prototype.getBoundingClientRect ??= rect
+}
