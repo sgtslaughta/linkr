@@ -6,6 +6,7 @@ import { grantFileAccess, needsFileAccess, saveNow } from '../storage/sync'
 import { isDragging } from './Dnd'
 import { isTextTarget, listOrBody, navGroup } from './dom'
 import { openLink } from './LinkList'
+import { gridStep, optionBoxes } from './views/gridStep'
 
 interface ShellKeys {
   /** The links the list shows, in order (in a lens: every copy, bucket by bucket). */
@@ -84,9 +85,12 @@ export function useShellKeys(a: ShellKeys): void {
       const { selection, select } = useLibrary.getState()
       const i = cursor ?? links.findIndex((l) => l.id === selection.linkId)
       let next = -1
-      // Arrows in the list are fixed aliases of next/prev (tiles: left/right too, row-major); m opens Move to.
+      // Arrows in the list are fixed aliases of next/prev; in cards Left/Right step one and Up/Down a row
+      // (by the columns on screen, row-major); m opens Move to.
       const tiles = inList && (e.target as HTMLElement).matches('.tiles, .tiles-lens')
-      if (inList && (e.key === 'ArrowDown' || (tiles && e.key === 'ArrowRight'))) next = Math.min(i + 1, links.length - 1)
+      const vertical = e.key === 'ArrowDown' || e.key === 'ArrowUp'
+      if (tiles && vertical) next = gridStep(optionBoxes(e.target as HTMLElement), i, e.key === 'ArrowDown' ? 1 : -1)
+      else if (inList && (e.key === 'ArrowDown' || (tiles && e.key === 'ArrowRight'))) next = Math.min(i + 1, links.length - 1)
       else if (inList && (e.key === 'ArrowUp' || (tiles && e.key === 'ArrowLeft'))) next = i < 0 ? 0 : Math.max(i - 1, 0)
       // the table grid: Home / End pick the first / last row (they would only scroll it)
       else if (inList && (e.target as HTMLElement).getAttribute('role') === 'grid' && (e.key === 'Home' || e.key === 'End')) next = e.key === 'Home' ? 0 : links.length - 1

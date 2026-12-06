@@ -10,8 +10,7 @@ import { ChoiceField, ColorField, PanelCtx, Section, type PanelState } from './t
 import { BackgroundFields } from './theme-panel/sections-layout'
 
 const CARD_STYLES = [
-  { value: 'list', label: 'List' },
-  { value: 'tile', label: 'Tile' },
+  { value: 'tile', label: 'Card' },
   { value: 'icon', label: 'Icon' },
   { value: 'preview', label: 'Preview' },
 ] as const

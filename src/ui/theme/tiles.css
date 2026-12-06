@@ -1,4 +1,6 @@
-/* Card layouts (LinkTiles: layout.cardStyle tile | icon | preview). Themes restyle them (construction-grid.css). */
+/* Cards (LinkTiles / Card: layout.cardStyle tile | icon | preview). The Cards view always draws cards;
+   density (data-density on .tiles) sets size and detail. Each theme skins the same anatomy in its own file:
+   .tile-h (icon, short, pin, type) · .tile-t · .tile-dom · .tile-desc · .tile-notes · .tile-dates · .tile-f (tags, acts). */
 .cards {
   flex: 1;
   min-height: 0;
@@ -7,36 +9,44 @@
   padding-inline: var(--main-x);
 }
 .tiles {
-  --tile-w: var(--card-w, 168px);
-  --tile-gap: 12px;
-  --tile-pad: 12px;
+  /* the Card width token scales every density: 168px gives 180 / 260 / 340 */
+  --tile-w: calc(var(--card-w, 168px) * 1.548);
+  --tile-gap: 16px;
+  --tile-pad: 14px;
+  --desc-lines: 2;
   display: grid;
   /* layout.columns 'auto'; a number writes repeat(n, minmax(0,1fr)) inline */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
   gap: var(--tile-gap);
   margin: 0;
-  padding: 16px 0;
+  padding: 16px 0 24px;
   list-style: none;
 }
-.tiles-icon { --tile-w: 96px; }
-.tiles-preview { --tile-w: calc(var(--card-w, 168px) + 48px); }
+.tiles[data-density='compact'] { --tile-w: calc(var(--card-w, 168px) * 1.072); --tile-gap: 10px; --tile-pad: 10px; }
+.tiles[data-density='spacious'] { --tile-w: calc(var(--card-w, 168px) * 2.024); --tile-gap: 20px; --tile-pad: 16px; --desc-lines: 4; }
+.tiles-icon { --tile-w: 112px; }
 .tiles-subs { padding-top: 0; }
-[data-density='compact'] .tiles { --tile-gap: 8px; --tile-pad: 8px; }
+/* phones: two compact cards a row */
+@container (max-width: 440px) {
+  .tiles[data-density='compact'] { --tile-w: 140px; }
+}
 
 .tile {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   padding: var(--tile-pad);
-  border: 1px solid var(--line-2);
-  background: var(--bg);
+  border: var(--border-w, 1px) solid var(--line);
+  border-radius: var(--radius, 0);
+  background: var(--surface);
   color: var(--fg-2);
   font: inherit;
   text-align: left;
   cursor: default; /* a click selects; the title link opens */
   overflow: hidden;
+  -webkit-touch-callout: none;
 }
 .tile > * { flex-shrink: 0; }
 .tile:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
@@ -45,53 +55,115 @@
   background: var(--sel);
   border-color: var(--fg);
 }
-:is([data-grid='faint'], [data-grid='visible']) .tile { background-color: var(--surface); }
+.tile.dragging { opacity: 0.4; }
 :is([data-grid='faint'], [data-grid='visible']) .tile[aria-selected='true'] {
   background: linear-gradient(var(--sel), var(--sel)) var(--surface);
 }
-/* Focus: like rows, the ring sits on the selected tile, inset in --on-sel. */
+/* Focus: like rows, the ring sits on the selected card, inset in --on-sel. */
 .tiles:focus-visible:has([aria-selected='true']) { outline: none; box-shadow: none; }
 [data-mode='light'] .tiles:focus-visible .tile[aria-selected='true'] { box-shadow: inset 0 0 0 4px var(--fg); }
 .tiles:focus-visible .tile[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
 
-.tile-r {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 24px;
-  margin-bottom: 4px;
-}
-.tile-r .fav { width: 24px; height: 24px; }
-.tile-ty { font: 500 11px var(--mono); font-style: normal; }
-.tile-sh { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tile-t,
-.tile small {
+/* Header: icon, short name; pin and type to the right */
+.tile-h { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; }
+.tile-h .fav { width: 24px; height: 24px; }
+.tile-sh { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-pin { display: inline-flex; margin-left: auto; color: var(--fg); }
+.tile-ty { margin-left: auto; overflow: hidden; font: 500 11px var(--mono); font-style: normal; white-space: nowrap; text-overflow: ellipsis; }
+.tile-pin + .tile-ty { margin-left: 0; }
+
+.tile-t {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  overflow-wrap: anywhere;
 }
-.tile-t { color: var(--fg); font-size: 14px; font-weight: 700; line-height: 18px; }
-.tile small { font-size: 11px; font-weight: 500; color: var(--fg-2); }
-.tile .tags { display: flex; gap: 4px; overflow: hidden; }
+.tile-dom { overflow: hidden; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+:is(.tile-desc, .tile-notes) {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--desc-lines);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.tile-notes { -webkit-line-clamp: 2; font-size: 12px; line-height: 16px; font-style: italic; }
+.tile-dates { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; }
+.tile-dates small { font: inherit; }
 .tile-preview {
   display: block;
   width: calc(100% + 2 * var(--tile-pad));
   max-width: none;
   margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 4px;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: 2 / 1;
   object-fit: cover;
   background: var(--chip);
+  border-bottom: 1px solid var(--line-2);
 }
-.tiles-icon .tile {
-  aspect-ratio: 1;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+
+/* Footer: tags left, actions right, pinned to the bottom so a row of cards lines up */
+.tile-f { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: auto; }
+.tile .tags { display: flex; flex: 1; flex-flow: row nowrap; align-items: center; gap: 4px 10px; min-width: 0; overflow: hidden; }
+.tile .tags > * { flex-shrink: 0; }
+.tile-dots { display: inline-flex; flex: 1; gap: 4px; }
+.tile-dots i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }
+.tile-acts { display: inline-flex; gap: 4px; margin-left: auto; }
+/* Launch, Move and the drag grip sit in the flow (no layout shift): shown on hover, on the selected card, always on touch */
+.tile-acts .btn { position: static; transform: none; width: 28px; height: 28px; padding: 0; justify-content: center; }
+.tile-acts > * { opacity: 0; }
+.tile:is(:hover, [aria-selected='true']) .tile-acts > *,
+.tile-acts > :focus-visible { opacity: 1; }
+.tile .grip { display: inline-flex; align-items: center; cursor: grab; }
+@media (pointer: coarse) {
+  .tile-acts > * { opacity: 1; }
 }
+/* touch and narrow screens use long-press Move to instead of the grip (dnd.css) */
+@media (max-width: 767px), (pointer: coarse) {
+  .tile .grip { display: none; }
+}
+
+/* Grid themes (Index Grid, Construction Grid): cards snap to whole grid cells, a cell apart, rows a fixed
+   number of cells tall (content is clamped to fit). Narrow lists fall back to fluid columns. */
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
+  --cell: var(--grid-cell, 24px);
+  --cols: 11;
+  --rows: 7;
+  grid-template-columns: repeat(auto-fill, calc(var(--cols) * var(--cell)));
+  grid-auto-rows: calc(var(--rows) * var(--cell));
+  gap: var(--cell);
+}
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --cols: 8; --rows: 4; }
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; --rows: 20; }
+:is([data-grid='faint'], [data-grid='visible']) .tiles-subs:not(.tiles-icon) { --rows: 4; grid-template-rows: var(--cell); }
+@container (max-width: 400px) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
+    grid-auto-rows: auto;
+    gap: 16px;
+  }
+}
+
+/* Compact: icon beside title and domain; dots and actions under them */
+.tiles[data-density='compact'] .tile { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; gap: 2px 10px; }
+.tiles[data-density='compact'] .tile > * { grid-column: 2; }
+.tiles[data-density='compact'] .tile-h { grid-column: 1; grid-row: 1 / 3; align-self: start; min-height: 20px; padding-top: 0; }
+.tiles[data-density='compact'] .tile-h .fav { width: 20px; height: 20px; }
+.tiles[data-density='compact'] .tile-t { -webkit-line-clamp: 1; }
+.tiles[data-density='compact'] .tile-f { min-height: 24px; margin-top: 4px; }
+.tiles[data-density='compact'] .tile-acts .btn { width: 24px; height: 24px; }
+
+/* Icon style: glyph and title only */
+.tiles-icon .tile { aspect-ratio: 1; align-items: center; justify-content: center; text-align: center; }
 .tiles-icon .tile .fav { width: 40px; height: 40px; }
-.tiles-icon .tile-t { width: 100%; font-size: 12px; }
-/* The launch button (list.css: hover, selection, touch) sits in the corner */
-.tile .row-open { top: auto; bottom: 4px; transform: none; }
+.tiles-icon .tile-t { width: 100%; font-size: 12px; -webkit-line-clamp: 2; }
+.tiles-icon .tile-f { position: absolute; right: 4px; bottom: 4px; min-height: 0; }
 
 /* Subgroups under the links: a label, then one tile per subgroup that opens it. */
 .tiles .sub {
@@ -109,6 +181,8 @@
   cursor: pointer;
 }
 .tile-n { align-self: flex-end; font-size: 28px; font-weight: 800; line-height: 1; color: var(--fg); }
+.tiles[data-density='compact'] .tile-group { display: flex; min-height: 56px; }
+.tiles[data-density='compact'] .tile-group > * { grid-column: auto; }
 
 /* Density control (TopBar): icon, label, a two-stop range (compact | comfortable) and its state.
    Labels fold away with the other top-bar labels; phones keep the default density. */

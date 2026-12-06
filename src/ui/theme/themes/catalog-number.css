@@ -15,3 +15,19 @@
 
 /* Rows recede to --fg-3 (>=4.5:1, themes.test.tsx); the selected row keeps --fg / --on-sel. */
 [data-theme='catalog-number'] .row:not([aria-selected='true']) { color: var(--fg-3); }
+
+/* Cards: library catalog cards. The catalog number heads the card in mono over a double rule; type in
+   small mono caps at the right; title and the rest below. Unselected text recedes like rows. */
+[data-theme='catalog-number'] .tile { border-color: var(--line); background-color: var(--bg); }
+[data-theme='catalog-number'] .tile[aria-selected='true'] { border-color: var(--fg); background-color: var(--sel); box-shadow: inset 0 0 0 1px var(--fg); }
+[data-theme='catalog-number'] .tile-h {
+  padding-bottom: 8px;
+  margin-bottom: 2px;
+  border-bottom: 3px double var(--line);
+}
+[data-theme='catalog-number'] .tile-sh { font: 700 18px/1 var(--mono); letter-spacing: 0.02em; color: var(--fg); }
+[data-theme='catalog-number'] .tile-ty { text-transform: uppercase; letter-spacing: 0.06em; font-size: 10.5px; }
+[data-theme='catalog-number'] .tile-t { font-size: 15px; }
+[data-theme='catalog-number'] .tile-dom { font: 400 12px var(--mono); }
+[data-theme='catalog-number'] .tile:not([aria-selected='true']) :is(.tile-dom, .tile-ty, .tile-dates) { color: var(--fg-3); }
+[data-theme='catalog-number'] .tiles[data-density='compact'] .tile-h { padding: 0; margin: 0; border: 0; }

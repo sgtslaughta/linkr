@@ -154,8 +154,6 @@ describe('construction-grid', () => {
     expect(list.querySelector('.row')).toBeNull()
     expect(list.style.gridTemplateColumns).toBe('')
     expect(document.getElementById(`row-${rustStd.id}`)).toHaveAttribute('aria-selected', 'true')
-    // the mockup's 7×4 tile: glyph, type, short, title, domain; tags stay in the detail panel
-    expect(list.querySelector('.tile .tags')).toBeNull()
   })
   test('subgroup labels render as .sub boxes between tile groups', () => {
     renderShell('construction-grid', 'light')
@@ -166,9 +164,10 @@ describe('construction-grid', () => {
     for (const name of ['Rust', 'Frontend', 'Infra']) expect(within(box as HTMLElement).getByRole('button', { name: new RegExp(`^${name}`) })).toHaveClass('tile')
   })
 
-  test('tiles snap to the grid: 7×4 cells, gap and padding one cell', () => {
-    expect(css()).toMatch(/\.tile\s*\{[^}]*width:\s*calc\(7 \* var\(--grid-cell[^}]*height:\s*calc\(4 \* var\(--grid-cell/)
-    expect(css()).toMatch(/\.tiles\s*\{[^}]*gap:\s*var\(--grid-cell[^}]*padding:\s*var\(--grid-cell/)
+  test('cards snap to whole grid cells, a cell apart; the list is padded one cell', () => {
+    const tiles = fs.readFileSync(`${cwd}/src/ui/theme/tiles.css`, 'utf8')
+    expect(tiles).toMatch(/\[data-grid='visible'\]\) \.tiles:not\(\.tiles-icon\)\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill, calc\(var\(--cols\) \* var\(--cell\)\)\)[^}]*grid-auto-rows:\s*calc\(var\(--rows\) \* var\(--cell\)\)[^}]*gap:\s*var\(--cell\)/)
+    expect(css()).toMatch(/\.tiles\s*\{\s*padding:\s*var\(--grid-cell/)
   })
   test('selected tile is --sel; active nav item is accent text with an 8px marker', () => {
     expect(css()).toMatch(/\.tile\[aria-selected='true'\]\s*\{[^}]*background:\s*var\(--sel\)/)

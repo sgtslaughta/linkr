@@ -18,11 +18,14 @@ export interface ThemeSlots {
   texture: 'none' | 'topo'
 }
 
-export type CardField = 'short' | 'icon' | 'domain' | 'type' | 'tags' | 'desc' | 'added' | 'updated'
+/** What a card can show; density picks a subset (src/ui/views/density.ts), layout.cardFields filters it. */
+export const CARD_FIELDS = ['short', 'icon', 'domain', 'type', 'tags', 'desc', 'pinned', 'preview', 'notes', 'added', 'updated'] as const
+export type CardField = (typeof CARD_FIELDS)[number]
 
 export interface Layout {
   sidebar: 'left' | 'right' | 'floating' | 'hidden'
   columns: number | 'auto'
+  /** 'list' is legacy: the Cards view always draws cards (the Table view has the rows), so it reads as 'tile'. */
   cardStyle: 'list' | 'tile' | 'icon' | 'preview'
   cardFields: CardField[]
   density: 'compact' | 'comfortable'

@@ -21,11 +21,11 @@ describe('slot contrast', () => {
     // the square's edge is --line-3 (>=3:1 on bg/surface, builtins.test.ts), so it shows on dark grounds
     expect(picto).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--line-3\)/)
   })
-  it('selected rows draw the gate-code bar in --on-sel', () => {
-    expect(rule(".row[aria-selected='true'] .short-gate-code")).toMatch(/border-left-color:\s*var\(--on-sel\)/)
+  it('selected rows and cards draw the gate-code bar in --on-sel', () => {
+    expect(rule(":is(.row, .tile)[aria-selected='true'] .short-gate-code")).toMatch(/border-left-color:\s*var\(--on-sel\)/)
   })
-  it('selected rows outline pills, chips and pictograms in --on-sel', () => {
-    const sel = rule(".row[aria-selected='true'] :is(.short-pill, .chip, .fav.picto)")
+  it('selected rows and cards outline pills, chips and pictograms in --on-sel', () => {
+    const sel = rule(":is(.row, .tile)[aria-selected='true'] :is(.short-pill, .chip, .fav.picto)")
     expect(sel).toMatch(/background:\s*none/)
     expect(sel).toMatch(/color:\s*var\(--on-sel\)/)
     expect(sel).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--on-sel\)/)

@@ -49,7 +49,7 @@ test('icon style: glyph and title only', () => {
   expect(tile.querySelector('.fav')).not.toBeNull()
 })
 
-test('preview style: http(s) previews as lazy decorative images, unsafe ones fall back to the glyph', () => {
+test('preview style: https and data: previews as lazy decorative images; others and failed ones show none', () => {
   const c = structuredClone(dev)
   c.links[0].preview = 'https://example.com/shot.png'
   c.links[1].preview = 'javascript:alert(1)'
@@ -63,12 +63,13 @@ test('preview style: http(s) previews as lazy decorative images, unsafe ones fal
   })
   render(<Shell />)
   const imgs = screen.getByRole('listbox').querySelectorAll('img.tile-preview')
-  expect(imgs).toHaveLength(1)
+  expect(imgs).toHaveLength(2)
   expect(imgs[0]).toHaveAttribute('src', 'https://example.com/shot.png')
+  expect(imgs[1]).toHaveAttribute('src', 'data:image/png;base64,AAAA')
   expect(imgs[0]).toHaveAttribute('loading', 'lazy')
   expect(imgs[0]).toHaveAttribute('alt', '')
   fireEvent.error(imgs[0])
-  expect(screen.getByRole('listbox').querySelector('img.tile-preview')).toBeNull()
+  expect(screen.getByRole('listbox').querySelectorAll('img.tile-preview')).toHaveLength(1)
 })
 
 test('numeric columns write the grid inline; auto leaves it to CSS', () => {

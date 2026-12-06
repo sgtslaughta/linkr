@@ -129,9 +129,9 @@
 }
 
 /* Inside a selected row the gate-code bar joins --on-sel. */
-.row[aria-selected='true'] .short-gate-code { border-left-color: var(--on-sel); }
+:is(.row, .tile)[aria-selected='true'] .short-gate-code { border-left-color: var(--on-sel); }
 /* Inside a selected row the --sel ground can be dark or translucent: outline in --on-sel instead of a fill. */
-.row[aria-selected='true'] :is(.short-pill, .chip, .fav.picto) {
+:is(.row, .tile)[aria-selected='true'] :is(.short-pill, .chip, .fav.picto) {
   background: none;
   color: var(--on-sel);
   box-shadow: inset 0 0 0 1px var(--on-sel);

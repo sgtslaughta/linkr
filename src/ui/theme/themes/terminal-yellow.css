@@ -174,3 +174,25 @@
 
 /* Detail */
 [data-theme='terminal-yellow'] .detail h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+
+/* Cards: white signboards with a yellow rule across the top, the gate code as the sign's big word,
+   the pictogram square beside it and a labelled Open on every card. */
+[data-theme='terminal-yellow'] .tile { border-top: 6px solid var(--accent); color: var(--fg); }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] { border-color: var(--on-sel); }
+[data-theme='terminal-yellow'] .tile-h { gap: 12px; }
+[data-theme='terminal-yellow'] .tile-h .fav.picto { width: 32px; height: 32px; border-radius: 4px; }
+[data-theme='terminal-yellow'] .tile-h .fav.picto svg { width: 18px; height: 18px; }
+[data-theme='terminal-yellow'] .tile-sh .short-gate-code { font-size: 28px; }
+[data-theme='terminal-yellow'] .tile-ty { font: 500 12px var(--sans); text-transform: capitalize; }
+[data-theme='terminal-yellow'] .tile-t { font-size: 15.5px; line-height: 20px; }
+[data-theme='terminal-yellow'] .tile-dom { font-size: 13px; }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .fav.picto { background: var(--picto-bg); color: var(--picto-fg); box-shadow: none; }
+[data-theme='terminal-yellow'] .tile-acts .btn.row-open { width: auto; padding: 0 10px; opacity: 1; }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .row-open { border-color: var(--on-sel); background: var(--on-sel); color: var(--sel); }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile { border-top-width: 4px; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-h .fav.picto { width: 20px; height: 20px; border-radius: 3px; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-h .fav.picto svg { width: 13px; height: 13px; }
+/* compact: the launch icon instead of the label */
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-acts .btn.row-open { width: 24px; padding: 0; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open svg { display: block; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open::after { content: none; }

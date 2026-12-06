@@ -40,9 +40,9 @@ describe('builtins', () => {
       })
     }
   }
-  it('distinct (bg, accent, cardStyle) per mode', () => {
+  it('distinct (bg, accent) per mode', () => {
     for (const mode of ['light', 'dark'] as const) {
-      const keys = ids.map((i) => [BUILTINS[i][mode].bg, BUILTINS[i][mode].accent, BUILTINS[i].layout.cardStyle].join('|'))
+      const keys = ids.map((i) => [BUILTINS[i][mode].bg, BUILTINS[i][mode].accent].join('|'))
       expect(new Set(keys).size).toBe(4)
     }
   })
@@ -54,6 +54,5 @@ describe('builtins', () => {
     expect(a.light.accent).not.toBe(b.light.accent)
     expect(a.dark.accent).not.toBe(b.dark.accent)
     expect(a.light.sans).not.toBe(b.light.sans)
-    expect(a.layout.cardStyle).not.toBe(b.layout.cardStyle)
   })
 })

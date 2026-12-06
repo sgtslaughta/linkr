@@ -1,20 +1,16 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
-import { ExternalLink } from 'lucide-react'
+import type { CSSProperties, ReactNode } from 'react'
+import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import type { Group, Id, Link, Settings } from '../../model/types'
 import { collectLinks } from '../../model/tree'
-import { hostOf, isSafeUrl } from '../../model/url'
-import type { CardField, Layout } from '../../theme/types'
+import type { CardField } from '../../theme/types'
 import { useLayout, useResolvedTheme } from '../../theme/useTheme'
-import { LinkGlyph } from '../slots/LinkGlyph'
-import { ShortName } from '../slots/ShortName'
-import { TagDisplay } from '../slots/TagDisplay'
 import { plural } from '../trashFormat'
 import type { Bucket } from '../../views/lens'
-import { linkType, typeName } from '../../model/linkType'
-import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
-import { TitleLink } from './TitleLink'
+import type { RowMenuAt } from './rowPointer'
+import { Card, optionId, type CardStyle } from './Card'
+import { DENSITY_FIELDS } from './density'
 
-type Style = Exclude<Layout['cardStyle'], 'list'>
+export { optionId, typeLabel } from './Card'
 
 interface Props {
   links: Link[]
@@ -22,32 +18,28 @@ interface Props {
   selectedId: Id | null
   /** `bucket`: which copy was clicked, in a lens */
   onSelect(id: Id, bucket?: number): void
-  style: Style
+  style: CardStyle
+  /** the theme's filter on what the density shows */
   fields: CardField[]
+  /** manual order in a plain, editable group view */
+  canDrag?: boolean
   /** accessible name of the listbox */
   label?: string
   /** right click / long press: the row menu */
   onMenu?: RowMenuAt
+  /** open Move to for a link; undefined when read-only */
+  onMove?: (id: Id) => void
   /** lens buckets: labelled groups inside the one listbox */
   buckets?: Bucket[] | null
   /** bucket of the active copy of the selected link; -1 when none */
   activeBucket?: number
 }
 
-/** Option id: `row-<id>`, or `row-b<bucket>-<id>` in a lens, where a link can show twice. */
-export const optionId = (id: Id, bucket?: number) => (bucket === undefined ? `row-${id}` : `row-b${bucket}-${id}`)
-
 /** The active option: the copy in bucket `at` (Shell resolves it: the clicked copy, else the first). */
 export function activeOption(links: Link[], buckets: Bucket[] | null | undefined, selectedId: Id | null, at = -1): string | undefined {
   if (!selectedId) return undefined
   if (!buckets) return links.some((l) => l.id === selectedId) ? optionId(selectedId) : undefined
   return at < 0 ? undefined : optionId(selectedId, at)
-}
-
-/** The type cell: the type's name, detected from the host when unset; '' when none. */
-export const typeLabel = (l: Link, s: Settings) => {
-  const t = linkType(l, s)
-  return t ? typeName(t, s) : ''
 }
 
 /** A lens bucket: a labelled group (the visible label is presentational; the group carries the name). */
@@ -63,85 +55,48 @@ export function BucketGroup({ b, children, as: El = 'li' }: { b: Bucket; childre
   )
 }
 
-/** Only http(s) previews: never data:, javascript: or file: (isSafeUrl alone allows file: and mailto:). */
-const safePreview = (u?: string | null): string | null => (u && /^https?:/i.test(u.trim()) && isSafeUrl(u) ? u : null)
-
-function Preview({ link }: { link: Link }) {
-  const src = safePreview(link.preview)
-  const [failed, setFailed] = useState<string | null>(null)
-  if (!src || failed === src) return <LinkGlyph link={link} size={24} />
-  return <img className="tile-preview" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
-}
-
-type TileProps = { l: Link; settings: Settings; selected: boolean; style: Style; has: (f: CardField) => boolean; bucket?: number } & Pick<Props, 'onSelect' | 'onMenu'>
-
-function Tile({ l, settings, selected, style, has, onSelect, onMenu, bucket }: TileProps) {
-  const rp = useRowPointer(l, () => onSelect(l.id, bucket), onMenu)
-  const icon = style === 'icon'
-  const ty = has('type') ? typeLabel(l, settings) : ''
-  return (
-    <li id={optionId(l.id, bucket)} role="option" aria-selected={selected} className="tile" {...rp.row}>
-      {style === 'preview' && <Preview link={l} />}
-      {icon ? (
-        <LinkGlyph link={l} size={32} />
-      ) : (
-        <div className="tile-r">
-          {has('icon') && style !== 'preview' && <LinkGlyph link={l} size={24} />}
-          {has('type') && ty && <em className="tile-ty">{ty}</em>}
-          {has('short') && <span className="tile-sh"><ShortName link={l} /></span>}
-        </div>
-      )}
-      <TitleLink link={l} className="tile-t" handlers={rp.title} />
-      {!icon && has('domain') && <small>{hostOf(l.url)}</small>}
-      {!icon && has('desc') && l.desc && <small className="tile-desc">{l.desc}</small>}
-      {!icon && has('tags') && !!l.tags?.length && (
-        <span className="tags">{l.tags.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span>
-      )}
-      {!icon && has('added') && <small>Added {l.added.slice(0, 10)}</small>}
-      {!icon && has('updated') && <small>Updated {l.updated.slice(0, 10)}</small>}
-      <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
-        <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-      </button>
-    </li>
-  )
-}
-
-/** Links as cards: same listbox semantics as LinkList (aria-activedescendant, row-<id> options). */
-export function LinkTiles({ links, settings, selectedId, onSelect, style, fields, label = 'Links', onMenu, buckets, activeBucket = -1 }: Props) {
+/** Links as cards in one listbox (aria-activedescendant, row-<id> options); density sets size and detail. */
+export function LinkTiles({ links, settings, selectedId, onSelect, style, fields, canDrag = false, label = 'Links', onMenu, onMove, buckets, activeBucket = -1 }: Props) {
   const { slots } = useResolvedTheme()
   const layout = useLayout()
-  // Construction Grid snaps tiles to its grid cells in its stylesheet: no inline columns there.
-  const snapped = slots.grid === 'visible' && style === 'tile'
+  const density = layout.density
+  // Grid themes snap cards to their grid cells in the stylesheet: no inline columns there.
+  const snapped = slots.grid !== 'none' && style !== 'icon'
   const cols: CSSProperties | undefined =
     typeof layout.columns === 'number' && !snapped ? { gridTemplateColumns: `repeat(${layout.columns}, minmax(0,1fr))` } : undefined
   const active = activeOption(links, buckets, selectedId, activeBucket)
-  const has = (f: CardField) => fields.includes(f)
-  const tile = (l: Link, bucket?: number) => (
-    <Tile key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} has={has} onSelect={onSelect} onMenu={onMenu} bucket={bucket} />
+  const allowed = DENSITY_FIELDS[density] ?? DENSITY_FIELDS.comfortable
+  const has = (f: CardField) => allowed.includes(f) && fields.includes(f)
+  const card = (l: Link, bucket?: number) => (
+    <Card key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} />
   )
+  const cls = `tiles tiles-${style}`
   if (buckets) {
     return (
       <div className="tiles-lens" role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
           <BucketGroup key={b.key} b={b} as="div">
-            <ul role="none" className={`tiles tiles-${style}`} style={cols}>{b.links.map((l) => tile(l, i))}</ul>
+            <ul role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</ul>
           </BucketGroup>
         ))}
       </div>
     )
   }
   return (
-    <ul className={`tiles tiles-${style}`} role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active} style={cols}>
-      {links.map((l) => tile(l))}
+    <ul className={cls} data-density={density} role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active} style={cols}>
+      <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
+        {links.map((l) => card(l))}
+      </SortableContext>
     </ul>
   )
 }
 
 /** A group's subgroups as tiles under a .sub label; each opens its subgroup. Not part of the link listbox. */
 export function SubgroupTiles({ group, onSelectGroup }: { group: Group; onSelectGroup(id: Id): void }) {
+  const density = useLayout().density
   if (!group.groups.length) return null
   return (
-    <div className="tiles tiles-subs" role="group" aria-labelledby="tiles-sub">
+    <div className="tiles tiles-subs" data-density={density} role="group" aria-labelledby="tiles-sub">
       <h2 className="sub" id="tiles-sub">Subgroups</h2>
       {group.groups.map((g) => {
         const n = collectLinks(g, true).length

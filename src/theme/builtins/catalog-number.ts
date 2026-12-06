@@ -5,7 +5,6 @@ export const catalogNumber: ThemeSource = {
   name: 'Catalog Number',
   native: 'dark',
   slots: { header: 'plain', shortname: 'catalog-number', shortPrefix: '', grid: 'none', gridCell: 24, tags: 'colour-strip', icons: 'favicon', accentRule: 'everywhere', detailPlot: 'stats', texture: 'none' },
-  cardStyle: 'list',
   common: {
     sans: "'Manrope', system-ui, sans-serif",
     display: "'Manrope', system-ui, sans-serif",

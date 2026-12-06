@@ -91,37 +91,48 @@
 }
 [data-theme='construction-grid'] .detail > dl > dt { color: var(--fg); font-size: 12px; font-weight: 800; }
 
-/* Tiles (LinkTiles, cardStyle 'tile'): 7×4 cells, gap and padding one cell, solid over the grid. */
-[data-theme='construction-grid'] .tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, calc(7 * var(--grid-cell, 24px)));
-  grid-auto-rows: calc(4 * var(--grid-cell, 24px));
-  gap: var(--grid-cell, 24px);
-  padding: var(--grid-cell, 24px);
-  margin: 0;
-  list-style: none;
+/* Cards: construction-sheet cards on the grid (tiles.css snaps them to whole cells). A ruled header strip
+   (short name boxed, type right), a red marker on the title, and a title block along the foot. */
+[data-theme='construction-grid'] .cards { padding-inline: 0; }
+[data-theme='construction-grid'] .tiles { padding: var(--grid-cell, 24px); }
+[data-theme='construction-grid'] .tile { padding: 0 10px; gap: 4px; border-color: var(--line); color: var(--fg-2); }
+[data-theme='construction-grid'] .tile[aria-selected='true'] { background: var(--sel); color: var(--on-sel); }
+[data-theme='construction-grid'] .tile-h {
+  min-height: var(--grid-cell, 24px);
+  margin: 0 -10px 4px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
 }
-[data-theme='construction-grid'] .tile {
-  box-sizing: border-box;
-  width: calc(7 * var(--grid-cell, 24px));
-  height: calc(4 * var(--grid-cell, 24px));
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--fg);
-  overflow: hidden;
+[data-theme='construction-grid'] .tile-h .fav { width: 18px; height: 18px; }
+[data-theme='construction-grid'] .tile-h .fav > :is(img, svg) { width: 100%; height: 100%; }
+[data-theme='construction-grid'] .tile-ty { font: 800 11px var(--sans); }
+[data-theme='construction-grid'] .tile-t { position: relative; padding-left: 14px; font-size: 14px; font-weight: 800; }
+[data-theme='construction-grid'] .tile-t::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  background: var(--marker);
 }
-[data-theme='construction-grid'] .tile:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
-[data-theme='construction-grid'] .tile[aria-selected='true'] {
-  background: var(--sel);
-  color: var(--on-sel);
+[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-t::before { background: var(--on-sel); }
+[data-theme='construction-grid'] .tile-f {
+  min-height: var(--grid-cell, 24px);
+  margin: auto -10px 0;
+  padding: 0 0 0 10px;
+  border-top: 1px solid var(--line);
 }
+[data-theme='construction-grid'] .tile-acts { gap: 0; align-self: stretch; }
+[data-theme='construction-grid'] .tile-acts .btn { height: auto; min-height: 23px; border-width: 0 0 0 1px; border-color: var(--line); }
+[data-theme='construction-grid'] .tile-preview { margin-top: 0; margin-bottom: 0; border-bottom-color: var(--line); }
+/* compact: no header strip; the title block still runs along the foot */
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-top: 8px; }
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-h { margin: 0; padding: 0; border: 0; min-height: 16px; }
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-t { padding-left: 0; }
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-t::before { content: none; }
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-f { grid-column: 1 / -1; margin: auto -10px 0; }
 [data-theme='construction-grid'] .tiles .sub {
-  grid-column: 1 / -1;
   align-self: center;
   justify-self: start;
   height: var(--grid-cell, 24px);
@@ -133,18 +144,10 @@
   font-size: 13px;
   font-weight: 800;
 }
-/* Subgroup boxes: a one-cell label row, then 7×4 group tiles with the count bottom right. */
-[data-theme='construction-grid'] .cards { padding-inline: 0; }
-[data-theme='construction-grid'] .tiles-subs { padding-top: 0; grid-template-rows: var(--grid-cell, 24px); }
-[data-theme='construction-grid'] .tile-r { gap: 8px; margin-bottom: 6px; }
-[data-theme='construction-grid'] .tile-t { font-size: 14px; line-height: 16px; }
-[data-theme='construction-grid'] .tile small { color: var(--fg-2); }
-[data-theme='construction-grid'] .tile-group { flex-direction: row; align-items: flex-start; justify-content: space-between; cursor: pointer; }
-[data-theme='construction-grid'] .tile-group .tile-t { font-size: 16px; }
+[data-theme='construction-grid'] .tile-group { padding: 8px 10px; }
+[data-theme='construction-grid'] .tile-group .tile-t { padding-left: 0; font-size: 16px; }
+[data-theme='construction-grid'] .tile-group .tile-t::before { content: none; }
 [data-theme='construction-grid'] .tile-n { font-size: 40px; line-height: 40px; }
-/* 390px: two tiles fit at 16px padding; a narrower main falls back to fluid columns. */
 @container (max-width: 400px) {
-  [data-theme='construction-grid'] .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); padding: 16px 0; gap: 16px; }
-  [data-theme='construction-grid'] .tile { width: auto; }
-  [data-theme='construction-grid'] .cards { padding-inline: var(--main-x); }
+  [data-theme='construction-grid'] .tiles { padding: 16px var(--main-x); }
 }

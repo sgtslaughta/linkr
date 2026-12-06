@@ -17,7 +17,7 @@ beforeEach(() => {
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
 const box = () => screen.getByRole('searchbox', { name: 'Search' })
 const heading = () => screen.getByRole('heading', { level: 1 })
-const titles = () => within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.querySelector('.title')?.textContent)
+const titles = () => within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.querySelector('.title-link')?.textContent)
 const devTitles = flattenLinks(SAMPLE)
   .filter((x) => !x.link.archived && x.link.tags?.some((t) => t === 'dev' || t.startsWith('dev/')))
   .map((x) => x.link.title)

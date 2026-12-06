@@ -139,8 +139,8 @@ test('tiles: the clicked copy of a duplicated link stays active; j/k continue fr
 test('the Type column shows the type name, detected when unset', () => {
   open((c) => delete (findGroup(c, DEV) as Group).links[0].type) // GitHub: detected as repo
   const box = screen.getByRole('listbox')
-  expect(within(box).getByRole('option', { name: /GitHub/ }).querySelector('.ty')).toHaveTextContent('Repository')
-  expect(within(box).getByRole('option', { name: /MDN/ }).querySelector('.ty')).toHaveTextContent('Docs')
+  expect(within(box).getByRole('option', { name: /GitHub/ }).querySelector('.tile-ty')).toHaveTextContent('Repository')
+  expect(within(box).getByRole('option', { name: /MDN/ }).querySelector('.tile-ty')).toHaveTextContent('Docs')
 })
 
 test('lens type in tiles mode: buckets named by type', async () => {

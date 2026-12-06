@@ -1,22 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
 import type { Group, Id, Link, Settings } from '../model/types'
-import { hostOf } from '../model/url'
 import { collectLinks } from '../model/tree'
 import { useLayout, useResolvedTheme } from '../theme/useTheme'
-import { LinkGlyph } from './slots/LinkGlyph'
-import { ShortName } from './slots/ShortName'
-import { TagDisplay } from './slots/TagDisplay'
 import { EmptyState } from './kit/EmptyState'
 import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
-import { activeOption, BucketGroup, LinkTiles, optionId, SubgroupTiles, typeLabel } from './views/LinkTiles'
+import { activeOption, LinkTiles, SubgroupTiles } from './views/LinkTiles'
 import { TableView } from './views/TableView'
-import { launch, useRowPointer, type RowMenuAt } from './views/rowPointer'
-import { TitleLink } from './views/TitleLink'
+import type { RowMenuAt } from './views/rowPointer'
 import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
@@ -71,73 +63,14 @@ interface Props {
   onOrder?: (rows: Link[] | null) => void
 }
 
-type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean; bucket?: number; onMenu: RowMenuAt } & Pick<Props, 'onSelect' | 'onMove'>
-
-function Row({ l, settings, selected, canDrag, onSelect, onMove, onMenu, bucket }: RowProps) {
-  const id = optionId(l.id, bucket)
-  // a lens can show a link twice: its sortable id must stay unique (drag is off there)
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag })
-  const select = () => onSelect(l.id, bucket)
-  const rp = useRowPointer(l, select, onMenu)
-  return (
-    <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      {...listeners}
-      {...rp.row}
-      id={id}
-      role="option"
-      aria-selected={selected}
-      className={`row${isDragging ? ' dragging' : ''}`}
-    >
-      {canDrag && (
-        <button
-          ref={setActivatorNodeRef}
-          {...attributes}
-          tabIndex={selected ? 0 : -1}
-          className="grip"
-          aria-label={`Drag ${l.title}`}
-          title="Drag to reorder, or onto a group to move it there · Space picks up with the keyboard"
-          onClick={(e) => (e.stopPropagation(), select())}
-        >
-          <GripVertical size={16} strokeWidth={1.5} aria-hidden />
-        </button>
-      )}
-      <span className="no"><ShortName link={l} /></span>
-      <span className="t">
-        <LinkGlyph link={l} />
-        <TitleLink link={l} className="title" handlers={rp.title} />
-        <small>{hostOf(l.url)}</small>
-      </span>
-      <span className="ty col-type">{typeLabel(l, settings)}</span>
-      <span className="tags col-tags">
-        {l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}
-      </span>
-      {onMove && (
-        <button
-          className="btn icon row-move"
-          tabIndex={selected ? 0 : -1}
-          aria-label={`Move ${l.title} to…`}
-          title="Move to another group (m)"
-          onClick={(e) => (e.stopPropagation(), onMove(l.id))}
-        >
-          <FolderInput size={16} strokeWidth={1.5} aria-hidden />
-        </button>
-      )}
-      <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
-        <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-      </button>
-    </li>
-  )
-}
-
 export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
   const gridCell = slots.gridCell
   const table = view === 'table'
-  const cards = !table && layout.cardStyle !== 'list' ? layout.cardStyle : null
+  // the Cards view always draws cards; a legacy cardStyle 'list' reads as 'tile' (the Table view has the rows)
+  const cards = layout.cardStyle === 'list' ? 'tile' : layout.cardStyle
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
@@ -165,10 +98,6 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
     const r = at.getBoundingClientRect()
     onMenu(l, r.left + 24, r.bottom)
   }
-  const row = (l: Link, bucket?: number) => (
-    <Row key={l.id} l={l} settings={settings} selected={l.id === selectedId} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMove={onMove} onMenu={onMenu} bucket={bucket} />
-  )
-
   return (
     <main
       ref={mainRef}
@@ -195,12 +124,6 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onSelectGroup={onSelectGroup}
         tools={tools}
       />
-      {!cards && !table && <div className="cols" aria-hidden>
-        <span className="cap">Catalog no.</span>
-        <span className="cap">Title</span>
-        <span className="cap col-type">Type</span>
-        <span className="cap col-tags">Tags</span>
-      </div>}
       {links.length === 0 ? (
         (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
           {onAddLink && (
@@ -211,25 +134,11 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         </EmptyState>)
       ) : table ? (
         <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} />
-      ) : cards ? (
+      ) : (
         <div className="cards">
-          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} activeBucket={activeBucket} />
+          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} onMove={onMove} canDrag={canDrag} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} activeBucket={activeBucket} />
           {group && <SubgroupTiles group={group} onSelectGroup={onSelectGroup} />}
         </div>
-      ) : buckets ? (
-        <ul className="rows rows-lens" role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
-          {buckets.map((b, i) => (
-            <BucketGroup key={b.key} b={b}>
-              <ul role="none" className="bucket-l">{b.links.map((l) => row(l, i))}</ul>
-            </BucketGroup>
-          ))}
-        </ul>
-      ) : (
-        <ul className={`rows${canDrag ? ' sortable' : ''}`} role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
-          <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>
-            {links.map((l) => row(l))}
-          </SortableContext>
-        </ul>
       )}
       <div className="ft">
         <span>

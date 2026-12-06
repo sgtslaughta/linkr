@@ -19,8 +19,8 @@ export function ShapeSection() {
 
 const opts = <T extends string>(...pairs: [T, string][]) => pairs.map(([value, label]) => ({ value, label }))
 const FIELDS: [CardField, string][] = [
-  ['short', 'Shortname'], ['icon', 'Icon'], ['domain', 'Domain'], ['type', 'Type'],
-  ['tags', 'Tags'], ['desc', 'Description'], ['added', 'Added'], ['updated', 'Updated'],
+  ['short', 'Shortname'], ['icon', 'Icon'], ['domain', 'Domain'], ['type', 'Type'], ['tags', 'Tags'], ['desc', 'Description'],
+  ['pinned', 'Pinned mark'], ['preview', 'Preview image'], ['notes', 'Notes'], ['added', 'Added'], ['updated', 'Updated'],
 ]
 
 export function LayoutSection() {
@@ -37,11 +37,11 @@ export function LayoutSection() {
         options={opts(['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'])}
         encode={(v) => (v === 'auto' ? v : Number(v))}
       />
-      <ChoiceField label="Card style" path="layout.cardStyle" options={opts(['list', 'List'], ['tile', 'Tile'], ['icon', 'Icon'], ['preview', 'Preview'])} />
+      <ChoiceField label="Card style" path="layout.cardStyle" options={opts(['tile', 'Card'], ['icon', 'Icon'], ['preview', 'Preview'])} />
       <fieldset className="tp-checks">
         <legend>Card shows</legend>
         {FIELDS.map(([k, label]) => (
-          <label key={k} className="tp-check" title={`Show ${label.toLowerCase()} on each link`}>
+          <label key={k} className="tp-check" title={`Show ${label.toLowerCase()} on each card, when the density has room`}>
             <input type="checkbox" checked={shown.includes(k)} onChange={(e) => toggle(k, e.target.checked)} />
             {label}
           </label>

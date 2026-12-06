@@ -1,0 +1,142 @@
+import { useState } from 'react'
+import { ExternalLink, FolderInput, GripVertical, Pin } from 'lucide-react'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import type { Id, Link, Settings } from '../../model/types'
+import { hostOf } from '../../model/url'
+import { isSafeImageUrl } from '../../theme/background'
+import type { CardField, Layout } from '../../theme/types'
+import { LinkGlyph } from '../slots/LinkGlyph'
+import { ShortName } from '../slots/ShortName'
+import { TagDisplay, tagColor } from '../slots/TagDisplay'
+import { linkType, typeName } from '../../model/linkType'
+import { notesSnippet } from './cardText'
+import type { Density } from './density'
+import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
+import { TitleLink } from './TitleLink'
+
+export type CardStyle = Exclude<Layout['cardStyle'], 'list'>
+
+/** Option id: `row-<id>`, or `row-b<bucket>-<id>` in a lens, where a link can show twice. */
+export const optionId = (id: Id, bucket?: number) => (bucket === undefined ? `row-${id}` : `row-b${bucket}-${id}`)
+
+/** The type cell: the type's name, detected from the host when unset; '' when none. */
+export const typeLabel = (l: Link, s: Settings) => {
+  const t = linkType(l, s)
+  return t ? typeName(t, s) : ''
+}
+
+/** A lazy preview with a fixed aspect ratio (no layout shift): https or data: images only; hidden if it fails. */
+function Preview({ src }: { src: string }) {
+  const [failed, setFailed] = useState<string | null>(null)
+  if (failed === src) return null
+  return <img className="tile-preview" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+}
+
+/** Compact cards show tags as colour dots; the names stay in the accessible name and the tooltip. */
+function TagDots({ tags, settings }: { tags: string[]; settings: Settings }) {
+  const name = `Tags: ${tags.join(', ')}`
+  return (
+    <span className="tile-dots" role="img" aria-label={name} title={name}>
+      {tags.slice(0, 5).map((t) => <i key={t} style={{ background: tagColor(t, settings) }} />)}
+    </span>
+  )
+}
+
+const day = (iso: string) => iso.slice(0, 10)
+
+export interface CardProps {
+  l: Link
+  settings: Settings
+  selected: boolean
+  style: CardStyle
+  density: Density
+  /** density fields, filtered by the theme's cardFields */
+  has: (f: CardField) => boolean
+  canDrag: boolean
+  bucket?: number
+  onSelect(id: Id, bucket?: number): void
+  onMenu?: RowMenuAt
+  onMove?: (id: Id) => void
+}
+
+/**
+ * One link as a card. A click on the body selects it; the title (a real link), Open, a double click or
+ * Enter open it; right click, long-press or Shift+F10 show its menu. Themes skin the same anatomy:
+ * header (icon, short name, pin, type) · title · domain · description · notes · dates · footer (tags, actions).
+ */
+export function Card({ l, settings, selected, style, density, has, canDrag, bucket, onSelect, onMenu, onMove }: CardProps) {
+  const id = optionId(l.id, bucket)
+  // a lens can show a link twice: its sortable id must stay unique (drag is off there)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag })
+  const select = () => onSelect(l.id, bucket)
+  const rp = useRowPointer(l, select, onMenu)
+  const icon = style === 'icon'
+  const ty = !icon && has('type') ? typeLabel(l, settings) : ''
+  const preview = !icon && (style === 'preview' || has('preview')) && l.preview && isSafeImageUrl(l.preview) ? l.preview : null
+  const notes = !icon && has('notes') ? notesSnippet(l.notes) : ''
+  const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
+  const dates = !icon && (has('added') || has('updated'))
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...listeners}
+      {...rp.row}
+      id={id}
+      role="option"
+      aria-selected={selected}
+      className={`tile${isDragging ? ' dragging' : ''}`}
+    >
+      {preview && <Preview src={preview} />}
+      <div className="tile-h">
+        {(icon || has('icon')) && <LinkGlyph link={l} size={icon ? 32 : density === 'compact' ? 20 : 24} />}
+        {!icon && has('short') && l.short && <span className="tile-sh"><ShortName link={l} /></span>}
+        {!icon && has('pinned') && l.pinned && (
+          <span className="tile-pin" role="img" aria-label="Pinned" title="Pinned">
+            <Pin size={14} strokeWidth={1.75} aria-hidden />
+          </span>
+        )}
+        {ty && <em className="tile-ty">{ty}</em>}
+      </div>
+      <TitleLink link={l} className="tile-t" handlers={rp.title} />
+      {!icon && has('domain') && <small className="tile-dom">{hostOf(l.url)}</small>}
+      {!icon && has('desc') && l.desc && <p className="tile-desc">{l.desc}</p>}
+      {notes && <p className="tile-notes">{notes}</p>}
+      {dates && (
+        <p className="tile-dates">
+          {has('added') && <small>Added <time dateTime={day(l.added)}>{day(l.added)}</time></small>}
+          {has('updated') && <small>Updated <time dateTime={day(l.updated)}>{day(l.updated)}</time></small>}
+        </p>
+      )}
+      <div className="tile-f">
+        {tags && (density === 'compact' ? <TagDots tags={tags} settings={settings} /> : (
+          <span className="tags">{tags.slice(0, 3).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span>
+        ))}
+        <span className="tile-acts">
+          {canDrag && (
+            <button
+              ref={setActivatorNodeRef}
+              {...attributes}
+              tabIndex={selected ? 0 : -1}
+              className="btn icon grip"
+              aria-label={`Drag ${l.title}`}
+              title="Drag to reorder, or onto a group to move it there · Space picks up with the keyboard"
+              onClick={(e) => (e.stopPropagation(), select())}
+            >
+              <GripVertical size={16} strokeWidth={1.5} aria-hidden />
+            </button>
+          )}
+          {onMove && (
+            <button className="btn icon row-move" tabIndex={selected ? 0 : -1} aria-label={`Move ${l.title} to…`} title="Move to another group (m)" onClick={(e) => (e.stopPropagation(), onMove(l.id))}>
+              <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+            </button>
+          )}
+          <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
+            <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </span>
+      </div>
+    </li>
+  )
+}

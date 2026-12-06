@@ -7,7 +7,6 @@ export const terminalYellow: ThemeSource = {
   name: 'Terminal Yellow',
   native: 'light',
   slots: { header: 'sign-band', shortname: 'gate-code', shortPrefix: '', grid: 'none', gridCell: 24, tags: 'chip', icons: 'pictogram', accentRule: 'everywhere', detailPlot: 'stats', texture: 'topo' },
-  cardStyle: 'list',
   common: { sans: hanken, display: hanken, mono: hanken, radius: '6px', rowH: '64px', fontSize: '14px', borderW: '1.5px' },
   light: {
     bg: '#F5F5F2', surface: '#FFFFFF', fg: '#111111', fg2: '#2A2A27', fg3: '#4D4D47',

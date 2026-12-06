@@ -2,7 +2,7 @@ import { DATA_IMAGE } from '../model/iconUrl'
 import { isSafeImageUrl } from './background'
 import { BUILTINS, DEFAULT_THEME_ID } from './builtins'
 import { TOKEN_KEYS, isSafeTokenValue } from './tokens'
-import type { Background, Layout, Preset, ThemeSettings, ThemeSlots } from './types'
+import { CARD_FIELDS, type Background, type Layout, type Preset, type ThemeSettings, type ThemeSlots } from './types'
 
 type Raw = Record<string, unknown>
 const has = (o: object, k: string): boolean => Object.hasOwn(o, k)
@@ -27,7 +27,6 @@ const LAYOUT_ENUMS: Record<string, readonly string[]> = {
   cardStyle: ['list', 'tile', 'icon', 'preview'],
   density: ['compact', 'comfortable'],
 }
-const CARD_FIELDS = ['short', 'icon', 'domain', 'type', 'tags', 'desc', 'added', 'updated']
 const MODES = ['light', 'dark', 'system']
 const FIELDS = ['base', 'mode', 'tokens', 'light', 'dark', 'slots', 'layout', 'background', 'customCss', 'presets']
 /** Background image data URIs above this are dropped (the file syncs everywhere). */
@@ -62,7 +61,7 @@ const slotExtra = (k: string, val: unknown) =>
   (k === 'gridCell' && isNum(val, 4, 200)) || (k === 'shortPrefix' && typeof val === 'string' && val.length <= 8 && isSafeTokenValue(val))
 const layoutExtra = (k: string, val: unknown) =>
   (k === 'columns' && (val === 'auto' || isNum(val, 1, 12))) ||
-  (k === 'cardFields' && Array.isArray(val) && val.every((f) => CARD_FIELDS.includes(f as string)))
+  (k === 'cardFields' && Array.isArray(val) && val.every((f) => (CARD_FIELDS as readonly string[]).includes(f as string)))
 
 function background(v: unknown, imported: boolean, library: boolean, issues: string[]): Background | undefined {
   const kinds = imported ? ['none', 'solid', 'gradient', 'image'] : ['none', 'solid', 'gradient', 'image', 'local']
