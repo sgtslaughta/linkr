@@ -4,6 +4,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import type { Group, Id, Link, Settings } from '../model/types'
 import { hostOf, isSafeUrl } from '../model/url'
+import { collectLinks } from '../model/tree'
 import { useSlots } from '../theme/useTheme'
 import { LinkGlyph } from './slots/LinkGlyph'
 import { ShortName } from './slots/ShortName'
@@ -113,6 +114,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const gridCell = useSlots().gridCell
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
+  // the themed headers count subgroup links too: say where the rest are
+  const below = group ? collectLinks(group, true).length - links.length : 0
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
@@ -158,7 +161,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       )}
       <div className="ft">
         <span>
-          {total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : count}
+          {total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
           {hidden > 0 && ` · ${hidden} archived hidden`}
         </span>
         <span className="ft-hint">j / k to move · Enter to open</span>

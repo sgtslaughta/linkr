@@ -1,9 +1,5 @@
 /* Group headers by slots.header (src/ui/slots/GroupHeader.tsx). References: docs/design/themes/*.html.
    Text on accent grounds is --on-accent, never --fg (headerContrast.test.ts). */
-.main { --main-x: 32px; }
-@media (max-width: 767px) {
-  .main { --main-x: 16px; }
-}
 
 /* Shared: Open all / Add link / Auto-group */
 .gh-acts { display: flex; flex-wrap: wrap; gap: 8px; }

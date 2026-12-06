@@ -210,7 +210,8 @@ Tag colours: `settings.tags[tag].color`, else `tag1..tag4` by hash of the tag's 
 
 **Interfaces — Produces:**
 ```ts
-function GroupHeader(p: { group: Group | null; title: string; links: Link[]; onOpenAll(): void; onAdd(): void; onAutoGroup?(): void; onSelectGroup(id: Id): void }): JSX.Element
+function GroupHeader(p: { group: Group | null; title: string; links: Link[]; total?: number; openCount?: number; openTitle?: string; onOpenAll(): void; onAdd?(): void; onAutoGroup?(): void; onSelectGroup(id: Id): void }): JSX.Element
+// total: every match when links is a capped search result; openCount/openTitle: Open all (safe URLs / sv.openable); onAdd omitted when read-only or searching
 function GridNumeral(p: { value: number }): JSX.Element   // role="img" aria-label=String(value); each digit a 3×5 grid of cells, lit cells data-on
 const DIGITS: Record<string, string>   // 15-char row-major masks, exact:
 // 0 '111101101101111' 1 '010110010010111' 2 '111001111100111' 3 '111001111001111' 4 '101101111001001'

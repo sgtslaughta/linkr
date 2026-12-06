@@ -4,7 +4,8 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: 0 32px;
+  --main-x: 32px; /* group header bands bleed by this much (header.css) */
+  padding: 0 var(--main-x);
   container-type: inline-size;
 }
 .mh {
@@ -21,6 +22,8 @@
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+.mh:not(.gh) .n { font: 400 13px var(--mono); color: var(--fg-3); }
+.mh:not(.gh) .btn { margin-left: auto; }
 .row,
 .cols {
   display: grid;

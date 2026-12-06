@@ -8,7 +8,7 @@ import type { ThemeId } from '../../theme/types'
 const fsMod = 'node:fs'
 const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, e: 'utf8'): string }
 const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd()
-const css = fs.readFileSync(cwd + '/src/ui/theme/header.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const css = ['header.css', 'list.css'].map((f) => fs.readFileSync(cwd + '/src/ui/theme/' + f, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
 const rule = (sel: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, s]) => s.trim() === sel)?.[2] ?? ''
 const decl = (sel: string, prop: string) => new RegExp(`(?:^|[;{\\s])${prop}:\\s*([^;]+);`).exec(rule(sel))?.[1].trim() ?? ''
 /** var(--on-accent) -> onAccent, var(--fg-3) -> fg3 */
@@ -18,6 +18,8 @@ const key = (v: string) => /^var\(--([a-z0-9-]+)\)$/.exec(v)![1].replace(/-([a-z
 const ACCENT = ['accent'] as const
 const PAGE = ['bg', 'surface'] as const
 const checks: [string, string, string, readonly (keyof Tokens)[], number][] = [
+  // other .mh headers (Trash)
+  ['.mh:not(.gh) .n', 'color', 'var(--fg-3)', PAGE, 4.5],
   // plain (Catalog Number)
   ['.gh-plain .n', 'color', 'var(--fg-3)', PAGE, 4.5],
   // monumental-count (Index Grid): page ground (surface over a grid)
@@ -38,6 +40,15 @@ describe('group header contrast', () => {
   it('accent grounds paint --accent', () => {
     expect(decl('.gh-band', 'background')).toBe('var(--accent)')
     expect(decl('.gh-plane', 'background')).toBe('var(--accent)')
+  })
+  it('other .mh headers keep a mono count and a right-aligned action', () => {
+    expect(decl('.mh:not(.gh) .n', 'font')).toMatch(/var\(--mono\)/)
+    expect(decl('.mh:not(.gh) .btn', 'margin-left')).toBe('auto')
+  })
+  it('bands bleed by the main padding', () => {
+    expect(decl('.main', 'padding')).toBe('0 var(--main-x)')
+    expect(decl('.gh-band', 'margin-inline')).toBe('calc(-1 * var(--main-x))')
+    expect(decl('.gh-plane', 'margin-inline')).toBe('calc(-1 * var(--main-x))')
   })
   it('lit numeral cells take the plane text colour', () => {
     expect(decl('.gn [data-on]', 'background')).toBe('currentColor')

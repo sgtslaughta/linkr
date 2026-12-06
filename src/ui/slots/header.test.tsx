@@ -10,6 +10,7 @@ import type { ThemeSlots } from '../../theme/types'
 import { bootTheme } from '../../theme/useTheme'
 import { DIGITS, GridNumeral } from './GridNumeral'
 import { GroupHeader } from './GroupHeader'
+import { Shell } from '../Shell'
 
 const dev = SAMPLE.groups.flatMap((g) => [g, ...g.groups]).find((g) => g.name === 'Dev')!
 const rust = dev.groups.find((g) => g.name === 'Rust')!
@@ -91,4 +92,11 @@ test('GridNumeral lights the digit masks', () => {
   expect(container.querySelectorAll('[data-on]')).toHaveLength(12)
   expect(Object.keys(DIGITS)).toHaveLength(10)
   for (const m of Object.values(DIGITS)) expect(m).toMatch(/^[01]{15}$/)
+})
+
+test('the footer counts subgroup links too, matching the header total', () => {
+  boot('monumental-count')
+  act(() => useLibrary.getState().select({ groupId: dev.id, linkId: null }))
+  render(<Shell />)
+  expect(document.querySelector('.ft')).toHaveTextContent(`${own} links here · ${total - own} in subgroups`)
 })

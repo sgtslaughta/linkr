@@ -200,7 +200,7 @@
     background: rgba(0, 0, 0, 0.5);
   }
   .main {
-    padding: 0 16px;
+    --main-x: 16px;
   }
   .mh {
     min-height: 64px;
