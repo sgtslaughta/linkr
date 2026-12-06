@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
 import type { Collection, Id, Link } from '../model/types'
@@ -19,9 +19,10 @@ import { TrashView } from './TrashView'
 import { useTrashActions } from './useTrashActions'
 import { linkCount, plural } from './trashFormat'
 import { useSearchView } from './useSearchView'
-import { FilterChips } from './FilterChips'
+import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
 import { addToken } from '../search/query'
+import type { SaveStatus } from '../store/library'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -38,15 +39,22 @@ function useColorMode() {
 
 const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
 
-const OPS = ['tag:', 'type:', 'domain:', 'in:', 'is:', 'added:', 'updated:']
-
 /** The group id of a focused nav item, if any. */
 const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
 
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
-export function Shell() {
+interface ShellProps {
+  onSources?: () => void
+  onStatus?: (s: SaveStatus) => void
+  /** A full-width notice under the top bar (sample, read-only). */
+  banner?: ReactNode
+}
+
+const noop = () => {}
+
+export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps = {}) {
   useColorMode()
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
@@ -178,7 +186,7 @@ export function Shell() {
 
   return (
     <>
-      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId}>
+      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}${banner ? ' has-banner' : ''}`} inert={!!form || !!moveId}>
         <DndShell>
           <TopBar
             query={query}
@@ -189,7 +197,10 @@ export function Shell() {
             onAddGroup={() => setForm({ kind: 'group' })}
             yamlOpen={yamlOpen}
             onToggleYaml={() => setYamlOpen((o) => !o)}
+            onSources={onSources}
+            onStatus={onStatus}
           />
+          {banner}
           <GroupTree
             groups={collection.groups}
             settings={collection.settings}
@@ -222,13 +233,19 @@ export function Shell() {
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
             filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} />}
             total={searching ? sv.total : undefined}
-            empty={searching ? (
-              <EmptyState title="No links match" helper={<>Try fewer filters or check the spelling. Operators: {OPS.map((o) => <code key={o}>{o}</code>)}</>}>
-                <button className="btn" onClick={() => runQuery('')} title="Clear the search and show the group again">
-                  Clear search
-                </button>
-              </EmptyState>
-            ) : undefined}
+            empty={
+              searching ? (
+                <NoMatch onClear={() => runQuery('')} />
+              ) : collection.groups.length === 0 ? (
+                <EmptyState title="Empty library" helper="Start with a group, a shelf for related links. Then add links to it.">
+                  {!readOnly && (
+                    <button className="btn pri" onClick={() => setForm({ kind: 'group' })} title="Add a top-level group">
+                      Add a group
+                    </button>
+                  )}
+                </EmptyState>
+              ) : undefined
+            }
           />}
         </DndShell>
         {yamlOpen ? (

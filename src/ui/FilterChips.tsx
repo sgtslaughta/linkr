@@ -9,6 +9,7 @@ import type { Collection } from '../model/types'
 import { MenuButton, type MenuItem } from './kit/Menu'
 import { NameDialog, editSmart } from './SmartList'
 import { READ_ONLY } from './TopBar'
+import { EmptyState } from './kit/EmptyState'
 
 const searchBox = () => document.getElementById('search') as HTMLInputElement | null
 
@@ -159,5 +160,18 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
         />
       )}
     </div>
+  )
+}
+
+const OPS = ['tag:', 'type:', 'domain:', 'in:', 'is:', 'added:', 'updated:']
+
+/** Empty search results: what to try next, and where the operators are explained. */
+export function NoMatch({ onClear }: { onClear(): void }) {
+  return (
+    <EmptyState title="No links match" helper={<>Try fewer filters or check the spelling. Operators: {OPS.map((o) => <code key={o}>{o}</code>)}</>}>
+      <button className="btn" onClick={onClear} title="Clear the search and show the group again">
+        Clear search
+      </button>
+    </EmptyState>
   )
 }

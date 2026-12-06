@@ -25,6 +25,8 @@ export function TagChip({ tag, settings }: { tag: string; settings: Settings }) 
 }
 
 interface Props {
+  /** Replaces the plain "No links here." when the list is empty. */
+  empty?: ReactNode
   title: string
   links: Link[]
   hidden: number
@@ -45,8 +47,6 @@ interface Props {
   filters?: ReactNode
   /** every match when `links` is a capped search result */
   total?: number
-  /** replaces the default empty state */
-  empty?: ReactNode
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
@@ -137,13 +137,13 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         <span className="cap col-tags">Tags</span>
       </div>
       {links.length === 0 ? (
-        empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
+        (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
           {onAddLink && (
             <button className="btn" onClick={onAddLink} title="Add a link to this group">
               + Link
             </button>
           )}
-        </EmptyState>
+        </EmptyState>)
       ) : (
         <ul className={`rows${canDrag ? ' sortable' : ''}`} role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
           <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>

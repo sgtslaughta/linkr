@@ -1,0 +1,62 @@
+import { useState, type FormEvent } from 'react'
+import { activeSource, unlock } from '../storage/connect'
+import { NEED_PASSPHRASE } from '../storage/sources'
+import { useLibrary } from '../store/library'
+import { Dialog } from './kit/Dialog'
+import { toast } from './kit/toast'
+import { Check, Field } from './Sheet'
+
+const REMEMBER_HINT = 'Stored unencrypted in this browser. Anyone using this browser profile can open your library.'
+
+/** Asks for the passphrase of the locked active source. Kept in memory; stored only when "Remember" is ticked. */
+export function PassphraseDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+  return (
+    <Dialog open={open} title="Unlock your library" onClose={onClose} fallbackFocus={() => document.querySelector('.sync')}>
+      <UnlockForm onClose={onClose} />
+    </Dialog>
+  )
+}
+
+function UnlockForm({ onClose }: { onClose(): void }) {
+  const [pass, setPass] = useState('')
+  const [rememberIt, setRemember] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const name = activeSource()?.name ?? 'This source'
+  const wrong = useLibrary((s) => s.status === 'locked' && s.statusMessage !== NEED_PASSPHRASE)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!pass) return setError('Enter the passphrase you chose when you turned on encryption.')
+    setBusy(true)
+    setError('')
+    const ok = await unlock(pass, rememberIt)
+    setBusy(false)
+    if (!ok) return setError('That passphrase did not unlock this source. Check it and try again.')
+    toast(`Unlocked ${name}.`)
+    onClose()
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="stack">
+      <p>{name} is encrypted. Enter its passphrase to open and save it on this device.</p>
+      <Field label="Passphrase" type="password" value={pass} onChange={setPass} error={error || (wrong ? 'That passphrase did not unlock this source. Check it and try again.' : '')} />
+      <Check
+        label="Remember on this device"
+        hint={REMEMBER_HINT}
+        checked={rememberIt}
+        onChange={setRemember}
+      />
+      <p className="note">{REMEMBER_HINT}</p>
+      <p className="note warn">If you lose this passphrase, your bookmarks cannot be recovered.</p>
+      <div className="form-acts">
+        <button type="submit" className="btn pri" disabled={busy} title="Unlock with this passphrase (Enter)">
+          {busy ? 'Unlocking…' : 'Unlock'}
+        </button>
+        <button type="button" className="btn" onClick={onClose} title="Close. The library stays locked and nothing is saved (Esc)">
+          Not now
+        </button>
+      </div>
+    </form>
+  )
+}

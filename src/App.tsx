@@ -1,14 +1,75 @@
-import { useEffect } from 'react'
-import { useLibrary } from './store/library'
-import { SAMPLE } from './sample'
+import { useEffect, useState } from 'react'
+import { boot, useSources } from './storage/connect'
+import { scheduleSave } from './storage/sync'
+import { useLibrary, type SaveStatus } from './store/library'
+import { ConflictDialog } from './ui/ConflictDialog'
+import { PassphraseDialog } from './ui/PassphraseDialog'
 import { Shell } from './ui/Shell'
+import { SourceDialog } from './ui/SourceDialog'
+import { Welcome } from './ui/Welcome'
+
+type Open = 'welcome' | 'sources' | 'conflict' | 'locked' | null
+
+/** The notice under the top bar, or null: the sample, or a read-only library. */
+function useBanner(onStart: () => void) {
+  const ready = useSources((s) => s.ready)
+  const hasSource = useSources((s) => !!s.activeId)
+  const readOnly = useLibrary((s) => s.readOnly)
+  const newer = useLibrary((s) => s.collection.version > 1)
+  if (!ready) return null
+  if (!hasSource)
+    return (
+      <div className="banner" role="note">
+        <span className="banner-tag">Sample</span>
+        <span>Sample library. Nothing here is saved.</span>
+        <button type="button" className="btn pri" onClick={onStart} title="Choose where your own library lives">
+          Get started
+        </button>
+      </div>
+    )
+  if (!readOnly) return null
+  return (
+    <div className="banner" role="note">
+      <span className="banner-tag">Read-only</span>
+      <span>{newer ? 'This file was made by a newer Linkr. Read-only.' : 'This source is read-only. To edit, use Sources and save the library to another place.'}</span>
+    </div>
+  )
+}
 
 export default function App() {
-  const empty = useLibrary((s) => s.collection.groups.length === 0)
-  const load = useLibrary((s) => s.load)
-  // ponytail: sample library until storage wiring lands
-  useEffect(() => {
-    if (empty) load(structuredClone(SAMPLE))
-  }, [empty, load])
-  return <Shell />
+  const ready = useSources((s) => s.ready)
+  const hasSource = useSources((s) => !!s.activeId)
+  const status = useLibrary((s) => s.status)
+  const message = useLibrary((s) => s.statusMessage)
+  const [open, setOpen] = useState<Open>(null)
+  const close = () => setOpen(null)
+
+  useEffect(() => void boot(), [])
+  // Every edit (and undo/redo) bumps rev: debounce a save.
+  useEffect(() => useLibrary.subscribe((s, p) => s.rev !== p.rev && scheduleSave()), [])
+
+  // Surface what needs the user: first run, a conflict, a locked source. Not over another open dialog.
+  const need: Open = !ready ? null : !hasSource ? 'welcome' : status === 'conflict' ? 'conflict' : status === 'locked' ? 'locked' : null
+  const [seen, setSeen] = useState('')
+  const key = `${need}:${message}`
+  // Marked seen only once its dialog really opens, so a need that arrives behind another dialog still shows later.
+  if (need && key !== seen && !open) {
+    setSeen(key)
+    setOpen(need)
+  }
+  // The source went away (welcome) or got resolved: drop dialogs that no longer apply.
+  if (open === 'welcome' && hasSource) setOpen(null)
+
+  const banner = useBanner(() => setOpen('welcome'))
+  const onStatus = (s: SaveStatus) => setOpen(!hasSource ? 'welcome' : s === 'conflict' ? 'conflict' : s === 'locked' ? 'locked' : 'sources')
+
+  return (
+    <>
+      <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />
+      {open === 'welcome' && <Welcome onClose={close} />}
+      <SourceDialog open={open === 'sources'} onClose={close} />
+      <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
+      <PassphraseDialog open={open === 'locked'} onClose={close} />
+    </>
+  )
 }
