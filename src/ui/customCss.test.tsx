@@ -6,7 +6,7 @@ import { useSources } from '../storage/connect'
 import { allowCss, getCssAllowed } from '../storage/sources'
 import type { SourceConfig } from '../storage/types'
 import { useLibrary } from '../store/library'
-import { currentCustomCss, useCustomCssProblems } from './CustomCssStyle'
+import { containedSheet, currentCustomCss, useCustomCssProblems } from './CustomCssStyle'
 import { Shell } from './Shell'
 
 const own: SourceConfig = { id: 's_own', name: 'Mine', kind: 'idb' }
@@ -79,6 +79,45 @@ test('problems are exposed, cleaned CSS still applies', async () => {
   await waitFor(() => expect(seen).toEqual(['Removed @import']))
   expect(currentCustomCss()).toContain('color:red')
   unmount()
+})
+
+test('remote kinds and ?demo=1 with an active source still ask', async () => {
+  window.history.replaceState(null, '', '/?demo=1')
+  try {
+    load('c{color:red}', { id: 's_g', name: 'Some gist', kind: 'gist', gistId: 'abc' })
+    const { unmount } = render(<Shell />)
+    expect(await screen.findByRole('region', { name: 'Custom CSS' })).toHaveTextContent('custom CSS from Some gist')
+    expect(currentCustomCss()).toBeNull()
+    unmount()
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
+})
+
+test('without constructable stylesheets the CSS is inert and the app stays up', async () => {
+  let seen: string[] = []
+  function Probe() {
+    seen = useCustomCssProblems()
+    return null
+  }
+  const desc = Object.getOwnPropertyDescriptor(Document.prototype, 'adoptedStyleSheets')!
+  delete (Document.prototype as { adoptedStyleSheets?: unknown }).adoptedStyleSheets
+  try {
+    load('a{color:red}', own)
+    const { unmount } = render(<><Shell /><Probe /></>)
+    await waitFor(() => expect(seen).toEqual(['Custom CSS needs a newer browser']))
+    expect(currentCustomCss()).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Library' })).toBeInTheDocument()
+    unmount()
+  } finally {
+    Object.defineProperty(Document.prototype, 'adoptedStyleSheets', desc)
+  }
+})
+
+test('a sheet with any top-level rule besides @scope / @keyframes is rejected', () => {
+  expect(containedSheet('@keyframes s{to{opacity:0}}\n@scope ([data-lr-root]){a{color:red}}')).toBeInstanceOf(CSSStyleSheet)
+  expect(containedSheet('@scope ([data-lr-root]){a{color:red}} html{color:red}')).toBeNull()
+  expect(containedSheet('@media all{a{color:red}}')).toBeNull()
 })
 
 test('consent list keeps the newest 50 hashes', async () => {

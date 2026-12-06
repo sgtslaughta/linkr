@@ -80,19 +80,73 @@ function skipStatement(toks: Tok[], i: number): number {
   return i
 }
 
+const flatParens = (s: string) => {
+  let out = s
+  while (/\([^()]*\)/.test(out)) out = out.replace(/\([^()]*\)/g, '')
+  return out
+}
+
+/**
+ * Drop rules whose selector could reach outside the scope: '&' (e.g. ':not(&)', 'body:has(&)'), a leading
+ * combinator ('~ *', 'a, + b'), and nested @scope rules.
+ */
+function dropUnsafeRules(toks: Tok[], problems: Set<string>): Tok[] {
+  const out: Tok[] = []
+  let start = 0 // where the current prelude starts in out
+  for (let i = 0; i < toks.length; i++) {
+    const tok = toks[i]
+    if (tok.t === '{') {
+      const pre = out.slice(start).filter((p) => p.t !== 'com')
+      const at = pre.find((p) => p.t === 'at')
+      const sel = pre.map((p) => (p.t === 'str' ? '""' : p.s)).join('')
+      const bad = at ? /^@scope$/i.test(at.s) : sel.includes('&') || /(^|,)\s*[>~+]/.test(flatParens(sel))
+      if (bad) {
+        problems.add('Removed unsafe selector')
+        out.length = start
+        i = skipStatement(toks, i) - 1
+        continue
+      }
+    }
+    out.push(tok)
+    if (tok.t === '{' || tok.t === '}' || tok.t === ';') start = out.length
+  }
+  return out
+}
+
 function pass(css: string, problems: Set<string>): string {
   let out = css
   while (out.search(UNSAFE) >= 0) {
     out = out.replace(UNSAFE, '')
     problems.add('Removed unsafe value')
   }
-  const { toks, esc } = lex(out)
+  const { toks: raw, esc } = lex(out)
   if (esc) problems.add('Removed unsafe value')
+  const toks = dropUnsafeRules(raw, problems)
   const res: string[] = []
+  let img = 0 // paren depth inside image-set( / -webkit-image-set(: its strings are URLs
+  const text = (x: string) => {
+    for (let k = 0; k < x.length; k++) {
+      if (img === 0 && /^image-set\(/i.test(x.slice(k, k + 10))) {
+        img = 1
+        k += 9
+      } else if (img > 0 && x[k] === '(') img++
+      else if (img > 0 && x[k] === ')') img--
+    }
+    res.push(x)
+  }
   for (let i = 0; i < toks.length; ) {
     const { t, s } = toks[i]
     const name = s.toLowerCase()
-    if (t === 'at' && /^@(import|charset|namespace)$/.test(name)) {
+    if (t === '{' || t === '}' || t === ';') img = 0
+    if (t === 'x') {
+      if (s.includes('&')) problems.add('Removed unsafe selector')
+      text(s.replaceAll('&', ''))
+      i++
+    } else if (t === 'str' && img > 0 && !SAFE_URL.test(s.slice(1, -1))) {
+      problems.add('Removed url(...)')
+      res.push('none')
+      i++
+    } else if (t === 'at'&& /^@(import|charset|namespace)$/.test(name)) {
       problems.add('Removed @import')
       i = skipStatement(toks, i)
     } else if (t === 'at' && name === '@font-face') {
@@ -120,7 +174,7 @@ function pass(css: string, problems: Set<string>): string {
       let j = i + 1
       while (j < toks.length && !(toks[j].t === 'x' && toks[j].s.includes(')')) && !'{};'.includes(toks[j].t)) j++
       if (toks[j]?.t === 'x') {
-        res.push(toks[j].s.slice(toks[j].s.indexOf(')') + 1))
+        text(toks[j].s.slice(toks[j].s.indexOf(')') + 1))
         j++
       }
       i = j
@@ -135,7 +189,8 @@ function pass(css: string, problems: Set<string>): string {
 export function sanitizeCss(input: string): { css: string; problems: string[] } {
   if (input.length > MAX) return { css: '', problems: [`Custom CSS is limited to ${MAX} characters`] }
   const problems = new Set<string>()
-  let css = input
+  // CSS preprocessing: \r, \r\n and \f are newlines (so they end a string); NUL is U+FFFD.
+  let css = input.replace(/\r\n?|\f/g, '\n').replaceAll('\0', '�')
   if (css.includes('<')) {
     css = css.replaceAll('<', '')
     problems.add('Removed "<"')
@@ -145,7 +200,7 @@ export function sanitizeCss(input: string): { css: string; problems: string[] } 
     const next = pass(css, problems)
     if (next === css) break
     css = next
-    if (n > 8) return { css: '', problems: [...problems, 'Unbalanced braces'] }
+    if (n > 8) return { css: '', problems: [...problems, 'Removed unsafe value'] }
   }
   const { toks, bad } = lex(css)
   let depth = 0
@@ -157,7 +212,7 @@ export function sanitizeCss(input: string): { css: string; problems: string[] } 
   return { css, problems: [...problems] }
 }
 
-/** Sanitized CSS → '@keyframes…' hoisted (they don't nest) + '[data-lr-root]{…rest}' (CSS nesting). */
+/** Sanitized CSS → '@keyframes…' hoisted + '@scope ([data-lr-root]) {…rest}': rule subjects stay inside the root. */
 export function scopeCss(css: string): string {
   const { toks } = lex(css)
   const hoisted: string[] = []
@@ -170,12 +225,13 @@ export function scopeCss(css: string): string {
     } else rest.push(toks[i++].s)
   }
   const body = rest.join('').trim()
-  return [...hoisted, body && `[data-lr-root]{${body}}`].filter(Boolean).join('\n')
+  return [...hoisted, body && `@scope ([data-lr-root]) {${body}}`].filter(Boolean).join('\n')
 }
 
-const OWN = new Set<SourceConfig['kind']>(['idb', 'file', 'gist', 'github-file', 'gitlab-snippet', 'gitlab-file'])
+/** Kept on this device. Every remote kind needs consent: a gist id, say, may be anyone's. */
+const OWN = new Set<SourceConfig['kind']>(['idb', 'file'])
 
-/** null = no source (the bundled sample / demo). Third-party ('url') CSS needs this device's consent. */
+/** null = no source (the bundled sample / demo). CSS from a remote source needs this device's consent. */
 export function cssAllowed(kind: SourceConfig['kind'] | null, hash: string, allowed: string[]): boolean {
   return kind === null || OWN.has(kind) || allowed.includes(hash)
 }

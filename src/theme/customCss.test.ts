@@ -67,11 +67,45 @@ describe('sanitizeCss', () => {
       'a{content:"abc',
       'a{} /* swallow the scope',
       'a{} \\} html{display:none}',
+      'a{content:"x\r}} html{background:red} b{"}', // \r, \r\n and \f end a string too
+      'a{content:"x\r\n}} html{background:red} b{"}',
+      'a{content:"x\f}} html{background:red} b{"}',
     ]) {
       const r = sanitizeCss(css)
       expect(r.css, css).toBe('')
       expect(r.problems, css).toContain('Unbalanced braces')
     }
+  })
+
+  it('hides nothing behind \\r or \\f in a string', () => {
+    const r = sanitizeCss('a{content:"x\r} b{background:url(http://x.test/a.png)}')
+    expect(r.css).not.toContain('http:')
+  })
+
+  it('drops rules that reach outside the scope: &, leading combinators, @scope', () => {
+    for (const css of [
+      ':not(&){outline:1px solid red}',
+      'body:has(&){background:red}',
+      '~ *{outline:1px solid red}',
+      'a, + b{color:red}',
+      '> a{color:red}',
+      'a{color:blue; ~ b{color:red}}',
+      '@scope (html){body{color:red}}',
+    ]) {
+      const r = sanitizeCss(css)
+      expect(r.css, css).not.toMatch(/[&~+>]|red|@scope/)
+      expect(r.problems, css).toEqual(['Removed unsafe selector'])
+    }
+    expect(sanitizeCss('a:has(> b), c{width:calc(1px + 2px)} d{content:"&~"}').problems).toEqual([])
+    expect(sanitizeCss('a{color:red} ~ b{color:blue} c{color:green}').css).toBe('a{color:red} c{color:green}')
+  })
+
+  it('image-set strings pass the url allowlist', () => {
+    const r = sanitizeCss(
+      'a{background:image-set("http://x.test/a.png" 1x, "https://x.test/b.png" 2x)} b{background:-webkit-image-set("x.png" 1x)} c{content:"http://ok"}',
+    )
+    expect(r.css).toBe('a{background:image-set(none 1x, "https://x.test/b.png" 2x)} b{background:-webkit-image-set(none 1x)} c{content:"http://ok"}')
+    expect(r.problems).toEqual(['Removed url(...)'])
   })
 
   it('removes "<" and limits length', () => {
@@ -83,20 +117,23 @@ describe('sanitizeCss', () => {
 })
 
 describe('scopeCss', () => {
-  it('wraps rules in [data-lr-root]', () => {
-    expect(flat(scopeCss('a{color:red}'))).toBe('[data-lr-root]{a{color:red}}')
+  it('wraps rules in @scope ([data-lr-root])', () => {
+    expect(flat(scopeCss('a{color:red}'))).toBe('@scope([data-lr-root]){a{color:red}}')
   })
 
   it('hoists @keyframes', () => {
     const s = scopeCss('@keyframes s{to{opacity:0}} a{animation:s 1s}')
     expect(s.startsWith('@keyframes s')).toBe(true)
-    expect(flat(s.slice(s.indexOf('[data-lr-root]')))).toBe('[data-lr-root]{a{animation:s1s}}')
+    expect(flat(s.slice(s.indexOf('@scope')))).toBe('@scope([data-lr-root]){a{animation:s1s}}')
   })
 })
 
 describe('cssAllowed / cssHash', () => {
-  it('own sources yes; url only once allowed', () => {
-    expect(cssAllowed('gist', 'h', [])).toBe(true)
+  it('device sources yes; remote ones only once allowed', () => {
+    expect(cssAllowed('idb', 'h', [])).toBe(true)
+    expect(cssAllowed('file', 'h', [])).toBe(true)
+    for (const k of ['gist', 'github-file', 'gitlab-snippet', 'gitlab-file'] as const) expect(cssAllowed(k, 'h', [])).toBe(false)
+    expect(cssAllowed('gist', 'h', ['h'])).toBe(true)
     expect(cssAllowed(null, 'h', [])).toBe(true)
     expect(cssAllowed('url', 'h', [])).toBe(false)
     expect(cssAllowed('url', 'h', ['h'])).toBe(true)
