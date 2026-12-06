@@ -69,6 +69,15 @@ test('no match shows the empty state with a next step', async () => {
   await user.type(box(), 'zzzzqq')
   expect(await screen.findByText('No links match')).toBeInTheDocument()
   expect(screen.getByText(/Try fewer filters or check the spelling/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Search operators' })).toHaveAttribute('href', '#/help/search-operators')
+})
+
+test('Open all counts only links with a safe URL', async () => {
+  act(() => useLibrary.getState().edit((d) => void d.groups[0].links.push({ id: 'l_unsafe01', url: 'javascript:alert(1)', title: 'Bad', tags: ['work'], added: '2026-01-01T00:00:00Z', updated: '2026-01-01T00:00:00Z' })))
+  const user = setup()
+  await user.type(box(), 'tag:work')
+  await waitFor(() => expect(titles()).toContain('Bad'))
+  expect(screen.getByRole('button', { name: `Open all ${titles().length - 1} in tabs` })).toBeInTheDocument()
 })
 
 async function saveDevLinks(user: ReturnType<typeof userEvent.setup>) {

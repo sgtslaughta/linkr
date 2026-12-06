@@ -172,6 +172,9 @@ export function NoMatch({ onClear }: { onClear(): void }) {
       <button className="btn" onClick={onClear} title="Clear the search and show the group again">
         Clear search
       </button>
+      <a className="btn" href="#/help/search-operators" title="How tag:, type:, added: and the other operators work">
+        Search operators
+      </a>
     </EmptyState>
   )
 }

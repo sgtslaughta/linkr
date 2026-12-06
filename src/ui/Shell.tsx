@@ -102,7 +102,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // A search opens every match, even past the rendered rows: gathered at click time.
   const { everyLink } = sv
   const groupUrls = useMemo(() => (group ? collectLinks(group, true) : links).map((l) => l.url).filter(isSafeUrl), [group, links])
-  const openCount = searching ? sv.total : groupUrls.length
+  const openCount = searching ? sv.openable : groupUrls.length
   const [openAll, guide] = useOpenTabs(
     useMemo(() => (searching ? () => everyLink().map((l) => l.url) : groupUrls), [searching, everyLink, groupUrls]),
     collection.settings.openTabsConfirmAbove,
