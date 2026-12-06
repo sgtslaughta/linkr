@@ -8,7 +8,7 @@ import { EmptyState } from './kit/EmptyState'
 import { Confirm } from './kit/Confirm'
 import { READ_ONLY } from './TopBar'
 import { useTrashActions } from './useTrashActions'
-import { fromLabel, linkCount, nameOf, parentName, plural, trashLinkCount } from './trashFormat'
+import { allItems, fromLabel, linkCount, nameOf, parentName, plural } from './trashFormat'
 
 const DAY = 86_400_000
 const ageDays = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / DAY))
@@ -19,12 +19,6 @@ const fullDate = (iso: string) => new Date(iso).toLocaleString(undefined, { date
 function restoreTarget(c: Collection, e: TrashEntry) {
   if (fromLabel(c, e.from) !== 'Deleted group') return parentName(c, e.from)
   return isGroup(e.item) ? 'Top level' : 'a “Restored” group'
-}
-
-/** "2 items" or, when groups hold more, "2 items (14 links)". */
-function allItems(t: TrashEntry[]) {
-  const m = trashLinkCount(t)
-  return m === t.length ? plural(t.length, 'item') : `${plural(t.length, 'item')} (${plural(m, 'link')})`
 }
 
 type Ask = { kind: 'one'; e: TrashEntry; i: number } | { kind: 'all' } | null

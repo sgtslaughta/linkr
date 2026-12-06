@@ -8,6 +8,8 @@ import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
 import { Field } from './Sheet'
 import { NavSection } from './NavSection'
+import { queryUrls, smartMenu } from './navMenu'
+import { useNavMenu } from './useNavMenu'
 
 type Smart = Collection['settings']['smart'][number]
 
@@ -71,13 +73,22 @@ export function NameDialog({ title, initial, confirm, confirmTitle, helper, onSa
 interface Props {
   activeId: string | null
   onRun(s: { id: string; query: string }): void
+  /** Open all (asks first above the bulk-open limit) */
+  onOpenUrls(urls: string[]): void
 }
 
 /** Nav section: saved searches. Each runs its query; options rename or delete (with Undo). */
-export function SmartList({ activeId, onRun }: Props) {
+export function SmartList({ activeId, onRun, onOpenUrls }: Props) {
   const smart = useLibrary((s) => s.collection.settings.smart)
   const readOnly = useLibrary((s) => s.readOnly)
   const [renaming, setRenaming] = useState<Smart | null>(null)
+  const remove = (s: Smart) => editSmart(`Deleted smart collection “${s.name}”`, (list, d) => void (d.settings.smart = list.filter((x) => x.id !== s.id)))
+  const menu = useNavMenu((el) => {
+    const s = smart.find((x) => x.id === el.dataset.smartId)
+    if (!s) return null
+    const edits = readOnly ? {} : { rename: () => setRenaming(s), remove: () => remove(s) }
+    return { label: s.name, items: smartMenu({ urls: queryUrls(useLibrary.getState().collection, s.query), run: () => onRun(s), openUrls: onOpenUrls, ...edits }) }
+  })
   return (
     <NavSection id="nav-smart" title="Smart collections" count={smart.length}>
       {smart.length === 0 ? (
@@ -85,11 +96,11 @@ export function SmartList({ activeId, onRun }: Props) {
           <EmptyState level={3} title="No smart collections" helper="Search, then choose Save search to keep it here." />
         </div>
       ) : (
-        <ul aria-labelledby="nav-smart-label">
+        <ul aria-labelledby="nav-smart-label" {...menu.handlers}>
           {smart.map((s) => (
             <li key={s.id}>
               <div className="nav-row">
-                <button className="nav-item" aria-pressed={s.id === activeId} aria-label={`${s.name}, smart collection`} title={`Search ${s.query}`} onClick={() => onRun(s)}>
+                <button className="nav-item" data-smart-id={s.id} aria-pressed={s.id === activeId} aria-label={`${s.name}, smart collection`} title={`Search ${s.query}`} onClick={() => onRun(s)}>
                   <ListFilter size={16} strokeWidth={1.5} aria-hidden />
                   <span className="name">{s.name}</span>
                 </button>
@@ -104,7 +115,7 @@ export function SmartList({ activeId, onRun }: Props) {
                         {
                           label: 'Delete',
                           title: 'Remove it from the nav; your links stay as they are. Undo brings it back',
-                          onSelect: () => editSmart(`Deleted smart collection “${s.name}”`, (list, d) => void (d.settings.smart = list.filter((x) => x.id !== s.id))),
+                          onSelect: () => remove(s),
                         },
                       ]}
                     />
@@ -115,6 +126,7 @@ export function SmartList({ activeId, onRun }: Props) {
           ))}
         </ul>
       )}
+      {menu.el}
       {renaming && (
         <NameDialog
           title="Rename smart collection"

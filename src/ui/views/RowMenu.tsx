@@ -4,8 +4,7 @@ import { ContextMenu } from '../kit/ContextMenu'
 import type { MenuItem } from '../kit/Menu'
 import { toast } from '../kit/toast'
 import { openLink } from '../openLink'
-import { formatCombo, isMac, resolveShortcuts, type Action } from '../../keys/keymap'
-import { useLibrary } from '../../store/library'
+import { useKeyHint } from '../useNavMenu'
 
 /** What a row menu can change; undefined when read-only. */
 export interface RowActions {
@@ -31,9 +30,7 @@ const copy = (url: string) =>
 export function RowMenu({ link: l, x, y, actions, onMove, onClose }: Props) {
   const safe = isSafeUrl(l.url)
   const blocked = safe ? undefined : 'This URL scheme never opens'
-  // the keymap's current keys (rebindable), as the platform writes them; '' when unbound
-  const map = resolveShortcuts(useLibrary((s) => s.collection.settings.shortcuts) ?? {})
-  const key = (a: Action) => (map[a].trim() ? formatCombo(map[a], isMac()) : undefined)
+  const key = useKeyHint()
   const items: MenuItem[] = [
     { label: 'Open', title: blocked ?? 'Open in a new tab', shortcut: key('open'), disabled: !safe, onSelect: () => openLink(l.url) },
     { label: 'Open in new window', title: blocked ?? 'Open in a new browser window', disabled: !safe, onSelect: () => openLink(l.url, 'window') },

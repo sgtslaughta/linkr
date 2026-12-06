@@ -9,6 +9,8 @@ import { filterGroups, groupIndex, shownTree } from './groupFilter'
 import { GroupItem } from './GroupItem'
 import { NavFind } from './NavFind'
 import { NavSection } from './NavSection'
+import { groupMenu, type GroupActions } from './navMenu'
+import { useKeyHint, useNavMenu } from './useNavMenu'
 import { windowRange } from './views/windowRange'
 
 /** above this many groups (all depths) the list gets a find box */
@@ -22,6 +24,8 @@ interface Props {
   onGroup(id: Id): void
   /** open Move to for a group; undefined when read-only */
   onMove?: (id: Id) => void
+  /** the row context menu's actions */
+  menuActions: GroupActions
   /** run the find text as a link search */
   onSearch(q: string): void
 }
@@ -41,7 +45,7 @@ function slices(count: number, keep: number[], rowH: number) {
  * The nav's Groups section: expand / collapse all, a find box (over FIND_FROM groups), and a collapsible
  * tree (ARIA tree over a flat list) in a capped scroller, windowed when long.
  */
-export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props) {
+export function GroupList({ groups, groupId, onGroup, onMove, menuActions, onSearch }: Props) {
   const index = useMemo(() => groupIndex(groups), [groups])
   const [q, setQ] = useState('')
   const filtering = q.trim() !== ''
@@ -137,6 +141,12 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
     e.preventDefault()
   }
 
+  const key = useKeyHint()
+  const menu = useNavMenu((el) => {
+    const r = rows[pos.get(el.dataset.groupId ?? '') ?? -1]
+    return r ? { label: r.g.name, items: groupMenu(r.g, { open: filtering ? undefined : r.open, setOpen: (o) => setOpen(r.id, o), key }, menuActions) } : null
+  })
+
   const branches = index.some((r) => r.kids)
   const actions = branches && (
     <span className="nav-acts">
@@ -159,7 +169,7 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
           {!matches && <button type="button" className="nav-link" onClick={() => onSearch(q.trim())}>Search links instead</button>}
         </div>
       )}
-      <div className="nav-scroll nav-groups" ref={box} onScroll={measure}>
+      <div className="nav-scroll nav-groups" ref={box} onScroll={measure} {...menu.handlers}>
         <ul id="nav-groups-list" role="tree" aria-label="Groups" onKeyDown={onListKey}>
           <SortableContext items={out.map(({ i }) => GROUP + rows[i].id)} strategy={verticalListSortingStrategy}>
             {out.flatMap(({ i, gap }) => {
@@ -183,6 +193,7 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
           {tail > 0 && <li role="none" className="nav-gap" style={{ height: tail }} aria-hidden />}
         </ul>
       </div>
+      {menu.el}
     </NavSection>
   )
 }

@@ -75,7 +75,7 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
 }
 
 /**
- * Returns openAll plus the dialog element (the confirm question, the pop-up guide after a block, or null).
+ * Returns openAll, the dialog element (the confirm question, the pop-up guide after a block, or null) and openList.
  * `urls` may be a function, to gather a large set only when the user asks.
  */
 export function useOpenTabs(urls: string[] | (() => string[]), confirmAbove: number) {
@@ -86,11 +86,13 @@ export function useOpenTabs(urls: string[] | (() => string[]), confirmAbove: num
     const r = openTabs(list)
     if (r.blocked) setBlocked(r)
   }, [])
-  const openAll = useCallback(() => {
-    const list = (typeof urls === 'function' ? urls() : urls).filter(isSafeUrl)
+  /** Open these urls (asking first above `confirmAbove`): a nav row's Open all. */
+  const openList = useCallback((all: string[]) => {
+    const list = all.filter(isSafeUrl)
     if (list.length > confirmAbove && askBeforeOpen()) setAsk(list)
     else run(list)
-  }, [urls, confirmAbove, run])
+  }, [confirmAbove, run])
+  const openAll = useCallback(() => openList(typeof urls === 'function' ? urls() : urls), [urls, openList])
   const el = ask ? (
     <ConfirmOpen
       n={ask.length}
@@ -104,5 +106,5 @@ export function useOpenTabs(urls: string[] | (() => string[]), confirmAbove: num
   ) : blocked ? (
     <PopupGuide {...blocked} onClose={() => setBlocked(null)} />
   ) : null
-  return [openAll, el] as const
+  return [openAll, el, openList] as const
 }

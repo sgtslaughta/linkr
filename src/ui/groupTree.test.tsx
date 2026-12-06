@@ -158,7 +158,7 @@ test('mounted with no group shown, the first pick still reveals (null is not a l
   const view = (groupId: string | null) => (
     <DndShell>
       <nav aria-label="Library">
-        <GroupList groups={groups()} groupId={groupId} onGroup={() => {}} onSearch={() => {}} />
+        <GroupList groups={groups()} groupId={groupId} onGroup={() => {}} menuActions={{ openUrls: () => {} }} onSearch={() => {}} />
       </nav>
     </DndShell>
   )

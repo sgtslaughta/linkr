@@ -88,6 +88,7 @@ settings:
 - Click a link's title, or its Open button, to open it in a new tab. Middle-click or Ctrl-click (⌘-click on Mac) the title to open it in the background. Double-click a row, or press Enter on the selected one, to open it too.
 - Click anywhere else on a row or card to select it without opening it, or move to it with \`j\`/\`k\` or the arrow keys. The detail panel shows the selected link.
 - Right-click a link (or press the Menu key or Shift+F10 on the selected one) for Open in new window, Copy URL, Edit, Move to, Pin and Delete. On touch screens, long-press it.
+- The sidebar rows have menus too: right-click a group, tag, smart collection or Trash (or press the Menu key or Shift+F10 on it; long-press on touch) for Open all in tabs, Add link here, New subgroup, Edit, Move, Expand or Collapse, and the like.
 
 ## Add and edit
 
@@ -99,7 +100,7 @@ settings:
 ## Move things
 
 - Drag links and groups to reorder them, or drop them on a group in the sidebar.
-- Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press a group to get Move to…, or a link for its menu.
+- Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press a group or a link for its menu, then choose Move group… or Move to….
 - Drop a URL or a bookmarks HTML, YAML or JSON file from outside onto a group, or onto the link list, to add it there.
 - Without a mouse, copy a URL and press Ctrl+V (⌘V on Mac) outside a text field: it goes into the group you are viewing.
 

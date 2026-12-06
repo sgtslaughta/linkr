@@ -39,8 +39,9 @@ import { useViewMode } from './views/useViewMode'
 import { useLensCursor } from './views/useLensCursor'
 import { ViewSwitcher } from './views/ViewSwitcher'
 import { LensSelect } from './views/LensSelect'
+import type { GroupActions } from './navMenu'
 
-type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
+type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id; parentId?: Id } | null
 
 /** Archived links in a group and its subgroups. */
 const archivedIn = (g: Group): number => g.links.filter((l) => l.archived).length + g.groups.reduce((n, s) => n + archivedIn(s), 0)
@@ -128,7 +129,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const { everyLink } = sv
   const groupUrls = useMemo(() => (group ? collectLinks(group, true) : links).map((l) => l.url).filter(isSafeUrl), [group, links])
   const openCount = searching ? sv.openable : groupUrls.length
-  const [openAll, guide] = useOpenTabs(
+  const [openAll, guide, openList] = useOpenTabs(
     useMemo(() => (searching ? () => everyLink().map((l) => l.url) : groupUrls), [searching, everyLink, groupUrls]),
     collection.settings.openTabsConfirmAbove,
   )
@@ -213,6 +214,16 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     dialog: setDialog,
     help: openHelp,
   })
+  const navActions: GroupActions = readOnly
+    ? { openUrls: openList }
+    : {
+        openUrls: openList,
+        addLink: (id) => setForm({ kind: 'link', groupId: id }),
+        newSubgroup: (id) => setForm({ kind: 'group', parentId: id }),
+        edit: (id) => setForm({ kind: 'group', groupId: id }),
+        move: setMoveId,
+        trash: askTrash,
+      }
   const canDrag = !readOnly && !flat && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
@@ -253,6 +264,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onSearch={runQuery}
             smartId={view === 'trash' ? null : (smart?.id ?? null)}
             onSmart={(s) => runQuery(s.query)}
+            actions={navActions}
             trashCount={collection.trash.length}
             trashActive={view === 'trash'}
             onTrash={showTrash}
@@ -330,7 +342,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
           onClose={() => setAskGroup(null)}
         />
       )}
-      {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
+      {form?.kind === 'group' && <GroupForm groupId={form.groupId} parentId={form.parentId} onClose={() => setForm(null)} />}
       <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />

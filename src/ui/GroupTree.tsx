@@ -1,4 +1,11 @@
+import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
+import { useLibrary } from '../store/library'
+import { Confirm } from './kit/Confirm'
+import { trashMenu, type GroupActions } from './navMenu'
+import { allItems } from './trashFormat'
+import { useNavMenu } from './useNavMenu'
+import { useTrashActions } from './useTrashActions'
 import type { Group, Id, Settings } from '../model/types'
 import { GroupList } from './GroupList'
 import { NavSection } from './NavSection'
@@ -26,19 +33,28 @@ interface Props {
   /** the smart collection being shown, if any */
   smartId: string | null
   onSmart(s: { id: string; query: string }): void
+  /** the nav rows' context menu actions (the group edits undefined when read-only) */
+  actions: GroupActions
 }
 
-export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hidden, onGroup, onTag, onMove, onSearch, trashCount, trashActive, onTrash, smartId, onSmart }: Props) {
+export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hidden, onGroup, onTag, onMove, onSearch, trashCount, trashActive, onTrash, smartId, onSmart, actions }: Props) {
+  const readOnly = useLibrary((s) => s.readOnly)
+  const [askEmpty, setAskEmpty] = useState(false)
+  const act = useTrashActions()
+  const menu = useNavMenu(() => {
+    const items = trashMenu({ count: trashCount, empty: readOnly ? undefined : () => setAskEmpty(true) })
+    return items.length ? { label: 'Trash', items } : null
+  })
   return (
     <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
-      <GroupList groups={groups} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} onSearch={onSearch} />
+      <GroupList groups={groups} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} menuActions={actions} onSearch={onSearch} />
       {tagCounts.length > 0 && (
         <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>
-          <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} labelId="nav-tags-label" />
+          <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} onOpenUrls={actions.openUrls} labelId="nav-tags-label" />
         </NavSection>
       )}
-      <SmartList activeId={smartId} onRun={onSmart} />
-      <ul className="nav-end">
+      <SmartList activeId={smartId} onRun={onSmart} onOpenUrls={actions.openUrls} />
+      <ul className="nav-end" {...menu.handlers}>
         <li>
           <button
             className="nav-item"
@@ -53,6 +69,18 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
           </button>
         </li>
       </ul>
+      {menu.el}
+      {askEmpty && (
+        <Confirm
+          title="Empty Trash"
+          message={`Delete all ${allItems(useLibrary.getState().collection.trash)} forever? This can't be undone.`}
+          confirm="Empty Trash"
+          confirmTitle="Remove every item in Trash for good"
+          danger
+          onConfirm={act.empty}
+          onClose={() => setAskEmpty(false)}
+        />
+      )}
     </nav>
   )
 }

@@ -10,6 +10,12 @@ export const linksIn = (x: Link | Group): Link[] => (isGroup(x) ? [...x.links, .
 export const linkCount = (g: Group) => linksIn(g).length
 export const trashLinkCount = (t: TrashEntry[]) => t.reduce((n, e) => n + linksIn(e.item).length, 0)
 
+/** "2 items" or, when groups hold more, "2 items (14 links)". */
+export function allItems(t: TrashEntry[]) {
+  const m = trashLinkCount(t)
+  return m === t.length ? plural(t.length, 'item') : `${plural(t.length, 'item')} (${plural(m, 'link')})`
+}
+
 /** "Dev / Rust" for a live group id; null when the group is gone. */
 export function groupPath(groups: Group[], id: Id): string | null {
   for (const g of groups) {

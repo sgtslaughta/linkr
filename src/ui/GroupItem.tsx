@@ -7,7 +7,6 @@ import { useLibrary } from '../store/library'
 import { useResolvedTheme } from '../theme/useTheme'
 import { GROUP } from './Dnd'
 import type { TreeRow } from './groupFilter'
-import { useLongPress } from './longPress'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 
 const live = (g: Group) => g.links.filter((l) => !l.archived).length
@@ -46,7 +45,6 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
   const { attributes, listeners, setNodeRef, isDragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
   const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
   const drop = isOver && !isDragging && active !== null
-  const press = useLongPress(onMove && (() => onMove(g.id)))
   const ext = useExternalDrop(g.id, openDroppedFile)
   // shut: the count covers the whole branch
   const n = r.open === false ? r.deep : live(g)
@@ -58,7 +56,6 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
           ref={setNodeRef}
           {...(readOnly ? {} : attributes)}
           {...listeners}
-          {...press}
           {...ext.handlers}
           role="treeitem"
           aria-roledescription={undefined}
