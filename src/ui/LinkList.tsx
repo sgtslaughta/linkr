@@ -10,6 +10,7 @@ import { ShortName } from './slots/ShortName'
 import { TagDisplay } from './slots/TagDisplay'
 import { useLongPress } from './longPress'
 import { EmptyState } from './kit/EmptyState'
+import { useShortcutHint } from '../keys/useShortcutHint'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 
 export function openLink(url: string) {
@@ -105,6 +106,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
 export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const gridCell = useSlots().gridCell
+  const openKey = useShortcutHint('openGroup')
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
@@ -118,7 +120,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         <h1 id="list-title">{title}</h1>
         <span className="n" role="status">{count}</span>
         {openCount > 0 && (
-          <button className="btn pri" onClick={onOpenAll} title={openTitle ?? 'Open every link in this group and its subgroups in new tabs (o)'}>
+          <button className="btn pri" onClick={onOpenAll} title={`${openTitle ?? 'Open every link in this group and its subgroups in new tabs'} (${openKey})`}>
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
             Open all {openCount} in tabs
           </button>

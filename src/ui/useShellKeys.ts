@@ -1,0 +1,92 @@
+import { useEffect } from 'react'
+import type { Id, Link } from '../model/types'
+import { useLibrary } from '../store/library'
+import { useShortcuts } from '../keys/useShortcuts'
+import { grantFileAccess, needsFileAccess, saveNow } from '../storage/sync'
+import { isDragging } from './Dnd'
+import { isTextTarget, listOrBody, navGroup } from './dom'
+import { openLink } from './LinkList'
+
+interface ShellKeys {
+  /** The links the list shows, in order. */
+  links: Link[]
+  /** The selected link, when the list shows it. */
+  found?: Link
+  readOnly: boolean
+  /** Trash is shown: the list keys have no list to act on. */
+  trashView: boolean
+  /** Links open-in-tabs would open; 0 turns the key off. */
+  openCount: number
+  openHelp(): void
+  /** Edit a focused nav group, else the selected link, else the open group. False when there is nothing. */
+  editSelected(groupId: Id | null): void | boolean
+  openGroupInTabs(): void
+  askTrash(id: Id): void
+  onMove(id: Id): void
+  onEscape(): void
+}
+
+/** Save now, or ask for file access first. Call straight from a click or keydown: the prompt needs the user gesture. */
+export function saveFromGesture() {
+  // The YAML editor applies its pending text on blur: flush it so the save includes it.
+  const el = document.activeElement
+  const inYaml = el instanceof HTMLElement && !!el.closest('.yaml')
+  if (inYaml) el.blur()
+  void (needsFileAccess() ? grantFileAccess() : saveNow())
+  if (inYaml) el.focus() // keep typing where you were
+}
+
+/** Every rebindable action (through useShortcuts) plus the fixed keys: Esc, arrows in the list, m. */
+export function useShellKeys(a: ShellKeys): void {
+  const list = !a.trashView
+  const step = (by: 1 | -1) => {
+    const { selection, select } = useLibrary.getState()
+    const i = a.links.findIndex((l) => l.id === selection.linkId)
+    const next = by > 0 ? Math.min(i + 1, a.links.length - 1) : i < 0 ? 0 : Math.max(i - 1, 0)
+    if (a.links[next]) select({ linkId: a.links[next].id })
+  }
+  // Delete acts on a focused nav group, or the selected link when the list (or nothing) has focus.
+  const trash = (e: KeyboardEvent) => {
+    if (a.readOnly || !list) return false
+    const id = navGroup(e.target) ?? (a.found && listOrBody(e.target) ? a.found.id : null)
+    if (!id) return false
+    a.askTrash(id)
+  }
+
+  useShortcuts({
+    next: () => list && step(1),
+    prev: () => list && step(-1),
+    open: () => (list && a.found ? openLink(a.found.url) : false),
+    openGroup: () => (list && a.openCount ? a.openGroupInTabs() : false),
+    search: () => list && void document.getElementById('search')?.focus(),
+    edit: (e) => !a.readOnly && list && a.editSelected(navGroup(e.target)),
+    trash,
+    help: a.openHelp,
+    undo: () => useLibrary.getState().undo(),
+    redo: () => useLibrary.getState().redo(),
+    save: saveFromGesture,
+  })
+
+  const { links, found, readOnly, trashView, onMove, onEscape } = a
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return // a shortcut took it
+      if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
+      if (e.key === 'Escape') onEscape()
+      if (isTextTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey || trashView) return
+      const inList = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'listbox'
+      const { selection, select } = useLibrary.getState()
+      const i = links.findIndex((l) => l.id === selection.linkId)
+      let next = -1
+      // Arrows in the list are fixed aliases of next/prev; m opens Move to.
+      if (inList && e.key === 'ArrowDown') next = Math.min(i + 1, links.length - 1)
+      else if (inList && e.key === 'ArrowUp') next = i < 0 ? 0 : Math.max(i - 1, 0)
+      else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) onMove(navGroup(e.target) ?? found!.id)
+      else return
+      e.preventDefault()
+      if (next >= 0 && links[next]) select({ linkId: links[next].id })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [links, found, readOnly, trashView, onMove, onEscape])
+}

@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { navigate } from '../app/route'
 import { useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
+import { saveFromGesture } from './useShellKeys'
 import { buildCommands, type Command } from './commands'
 import { useImportBlocked, READ_ONLY_NEWER } from './readOnly'
 import type { LibraryDialog } from './LibraryDialogs'
@@ -13,6 +14,7 @@ interface Actions {
   trash(): void
   toggleYaml(): void
   dialog(d: LibraryDialog): void
+  help(): void
 }
 
 /** Requests to open the palette from outside the Shell, numbered so each opens it once. */
@@ -47,9 +49,11 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       duplicates: () => a.dialog('duplicates'),
       trash: a.trash,
       toggleYaml: a.toggleYaml,
+      help: a.help,
       setup: () => navigate('#/setup'),
       undo,
       redo,
+      save: saveFromGesture,
     },
     {
       readOnly: readOnly ? (newer ? READ_ONLY_NEWER : 'Read-only library: editing is off.') : null,
