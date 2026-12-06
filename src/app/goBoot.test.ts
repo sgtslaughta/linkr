@@ -19,6 +19,8 @@ const lib = (): Collection => ({
       links: [
         { id: 'l_aaaaaaa1', url: 'https://github.com', title: 'GitHub', short: 'gh', added: T, updated: T },
         { id: 'l_aaaaaaa2', url: 'javascript:alert(1)', title: 'Bad', short: 'js', added: T, updated: T },
+        { id: 'l_aaaaaaa3', url: 'mailto:me@example.com', title: 'Mail', short: 'mail', added: T, updated: T },
+        { id: 'l_aaaaaaa4', url: 'file:///home/me/x.txt', title: 'File', short: 'file', added: T, updated: T },
       ],
     },
   ],
@@ -43,6 +45,15 @@ test('unknown or unsafe short → false, no redirect', async () => {
   const go = vi.fn()
   expect(await tryFastGo(route('zz'), go)).toBe(false)
   expect(await tryFastGo(route('js'), go)).toBe(false)
+  expect(go).not.toHaveBeenCalled()
+})
+
+test('mailto: and file: shortnames are left to the app, which stays on screen', async () => {
+  await setActive('s1')
+  await writeCache('s1', serializeCollection(lib()), 'v1')
+  const go = vi.fn()
+  expect(await tryFastGo(route('mail'), go)).toBe(false)
+  expect(await tryFastGo(route('file'), go)).toBe(false)
   expect(go).not.toHaveBeenCalled()
 })
 

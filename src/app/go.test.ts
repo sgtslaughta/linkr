@@ -15,8 +15,8 @@ c.trash = [{ item: L('t', 'https://old.example', 'old'), from: 'g1', deleted: ''
 
 describe('resolveGo', () => {
   it('redirects on exact short', () => {
-    expect(resolveGo(c, 'gh')).toEqual({ kind: 'redirect', url: 'https://github.com' })
-    expect(resolveGo(c, ' GH ')).toEqual({ kind: 'redirect', url: 'https://github.com' })
+    expect(resolveGo(c, 'gh')).toEqual({ kind: 'redirect', url: 'https://github.com', id: 'a' })
+    expect(resolveGo(c, ' GH ')).toEqual({ kind: 'redirect', url: 'https://github.com', id: 'a' })
   })
   it('falls through for archived, trash, extra args, empty, unsafe', () => {
     expect(resolveGo(c, 'rs')).toEqual({ kind: 'palette', q: 'rs' })

@@ -10,8 +10,15 @@ declare const process: { env: Record<string, string | undefined> }
 const opensearch = (): Plugin => ({
   name: 'linkr-opensearch',
   generateBundle() {
-    const site = process.env.LINKR_SITE_URL ?? 'https://sgtslaughta.github.io/linkr/'
+    const site = process.env.LINKR_SITE_URL || 'https://sgtslaughta.github.io/linkr/'
     this.emitFile({ type: 'asset', fileName: 'opensearch.xml', source: opensearchXml(site) })
+  },
+  // Dev: point at the dev server itself, so go-links can be tried locally.
+  configureServer(server) {
+    server.middlewares.use('/opensearch.xml', (_req, res) => {
+      res.setHeader('Content-Type', 'application/opensearchdescription+xml')
+      res.end(opensearchXml(`http://localhost:${server.config.server.port ?? 5173}/`))
+    })
   },
 })
 

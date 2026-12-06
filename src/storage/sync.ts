@@ -209,7 +209,10 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     } catch (e) {
       const fresh = e instanceof StorageError && e.code === 'not-found' && cfg.kind === 'idb'
       if (!fresh) throw e
-      if (me === session && !me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null, null)
+      if (me !== session) return
+      if (!me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null, null)
+      // A new browser library is open: say so (waiters such as go-links key on a settled status).
+      if (lib().status === 'idle') lib().setStatus(dirty(me) ? 'unsaved' : 'saved')
       return
     }
     // a save landed meanwhile → this remote copy is older than what we hold
