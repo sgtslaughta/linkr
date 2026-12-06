@@ -1,7 +1,7 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLibrary } from '../store/library'
 import {
-  ACTION_LABELS, DEFAULT_SHORTCUTS, browserReserved, comboFromEvent, findConflicts, formatCombo, isMac, resolveShortcuts,
+  ACTION_LABELS, DEFAULT_SHORTCUTS, IN_FIELD, browserReserved, isCommandCombo, comboFromEvent, findConflicts, formatCombo, isMac, resolveShortcuts,
   type Action,
 } from '../keys/keymap'
 import { Dialog } from './kit/Dialog'
@@ -12,7 +12,8 @@ const GROUPS: [string, Action[]][] = [
   ['Anywhere', ['palette', 'help']],
 ]
 /** Keys the app uses outside the keymap. */
-const FIXED: Record<string, string> = { m: 'Move to', escape: 'Close' }
+const FIXED: Record<string, string> = { m: 'Move to', escape: 'Close', arrowup: 'Previous link', arrowdown: 'Next link' }
+export const NEED_COMMAND = 'Use a shortcut with Ctrl, ⌘ or Alt for this action.'
 
 type Note = { action: Action; text: string; alert: boolean }
 
@@ -35,21 +36,32 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
       else d.settings.shortcuts[a] = combo
     })
 
-  const capture = (a: Action) => (e: KeyboardEvent) => {
+  const capture = (a: Action, e: KeyboardEvent) => {
     if (e.key === 'Tab') return // focus moves on; blur cancels
     e.preventDefault()
     e.stopPropagation() // Esc cancels the recording, not the dialog
     if (e.key === 'Escape') return setRecording(null)
-    const combo = comboFromEvent(e.nativeEvent, mac)
+    const combo = comboFromEvent(e, mac)
     if (!combo) return // a modifier on its own: keep listening
     setRecording(null)
     const pair = findConflicts({ ...map, [a]: combo }, mac).find((p) => p.includes(a))
     const other = pair ? ACTION_LABELS[pair[0] === a ? pair[1] : pair[0]] : FIXED[combo]
     if (other) return setNote({ action: a, text: `Already used by ${other}`, alert: true })
+    // These fire inside text fields too: a bare key there would be untypable.
+    if (IN_FIELD.includes(a) && !isCommandCombo(combo)) return setNote({ action: a, text: NEED_COMMAND, alert: true })
     save(a, combo)
     const reserved = browserReserved(combo, mac)
     setNote(reserved ? { action: a, text: `Your browser may use ${formatCombo(combo, mac)} first.`, alert: false } : null)
   }
+  // Listen on window, capture phase: Safari and Firefox on Mac do not focus a clicked button.
+  const latest = useRef(capture)
+  useEffect(() => void (latest.current = capture))
+  useEffect(() => {
+    if (!recording) return
+    const on = (e: KeyboardEvent) => latest.current(recording, e)
+    window.addEventListener('keydown', on, true)
+    return () => window.removeEventListener('keydown', on, true)
+  }, [recording])
 
   const close = () => (setRecording(null), setNote(null), onClose())
   const footer = (
@@ -69,6 +81,8 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
 
   return (
     <Dialog open={open} title="Keyboard shortcuts" onClose={close} footer={footer} className="kh">
+      <div className="sr-only" role="alert">{note?.alert ? note.text : ''}</div>
+      <div className="sr-only" role="status" aria-label="Shortcut notes">{note && !note.alert ? note.text : ''}</div>
       {GROUPS.map(([name, actions]) => (
         <table key={name} className="kh-t">
           <caption>{name}</caption>
@@ -92,7 +106,7 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
                       ))
                     )}
                     {mine && (
-                      <p role={mine.alert ? 'alert' : 'status'} className={mine.alert ? 'form-err' : 'note warn'}>
+                      <p aria-hidden className={`kh-note ${mine.alert ? 'form-err' : 'note warn'}`}>
                         {mine.text}
                       </p>
                     )}
@@ -102,11 +116,10 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
                       type="button"
                       className={`btn${rec ? ' pri' : ''}`}
                       disabled={readOnly}
-                      aria-label={rec ? `Recording a shortcut for ${label}. Press keys, or Esc to cancel` : 'Change'}
+                      aria-label={rec ? `Recording a shortcut for ${label}. Press keys, or Esc to cancel` : `Change ${label}`}
                       title={readOnly ? 'Read-only library: shortcuts cannot change' : `Record a new shortcut for ${label}`}
                       aria-description={rec ? undefined : 'The next keys you press become the shortcut'}
                       onClick={() => (setNote(null), setRecording(rec ? null : a))}
-                      onKeyDown={rec ? capture(a) : undefined}
                       onBlur={() => rec && setRecording(null)}
                     >
                       {rec ? 'Press keys…' : 'Change'}
@@ -117,6 +130,8 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
                         className="btn"
                         disabled={readOnly}
                         onClick={() => (save(a, null), setNote(null))}
+                        aria-label={`Reset ${label}`}
+                        aria-description="Puts the default shortcut back"
                         title={`Back to ${comboLabels(DEFAULT_SHORTCUTS[a], mac).join(' or ')}`}
                       >
                         Reset

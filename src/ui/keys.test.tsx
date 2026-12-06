@@ -1,10 +1,12 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Shell } from './Shell'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { useToasts } from './kit/toast'
-import { browserReserved } from '../keys/keymap'
+import { browserReserved, isCommandCombo } from '../keys/keymap'
+import { saveFromGesture } from './useShellKeys'
+import { toast } from './kit/toast'
 
 const sync = vi.hoisted(() => ({ needs: false, grant: vi.fn(), save: vi.fn() }))
 vi.mock('../storage/sync', async (orig) => ({
@@ -70,12 +72,12 @@ test('j selects, e edits, Delete trashes', async () => {
 test('a combo used by another action is refused; modifiers alone keep recording', async () => {
   const user = await openDev()
   const dlg = await openHelp(user)
-  await user.click(within(row(dlg, 'Next link')).getByRole('button', { name: 'Change' }))
+  await user.click(within(dlg).getByRole('button', { name: 'Change Next link' }))
   expect(row(dlg, 'Next link')).toHaveTextContent('Press keys… Esc to cancel')
   await user.keyboard('k')
   expect(within(dlg).getByRole('alert')).toHaveTextContent('Already used by Previous link')
   expect(shortcuts()).toEqual({})
-  await user.click(within(row(dlg, 'Next link')).getByRole('button', { name: 'Change' }))
+  await user.click(within(dlg).getByRole('button', { name: 'Change Next link' }))
   await user.keyboard('{Shift}')
   expect(row(dlg, 'Next link')).toHaveTextContent('Press keys…')
   expect(shortcuts()).toEqual({})
@@ -87,7 +89,7 @@ test('a combo used by another action is refused; modifiers alone keep recording'
 test('rebinding next to n moves the selection with n, not j; Reset all clears', async () => {
   const user = await openDev()
   let dlg = await openHelp(user)
-  await user.click(within(row(dlg, 'Next link')).getByRole('button', { name: 'Change' }))
+  await user.click(within(dlg).getByRole('button', { name: 'Change Next link' }))
   await user.keyboard('n')
   expect(shortcuts()).toEqual({ next: 'n' })
   await user.click(within(dlg).getByRole('button', { name: 'Close' }))
@@ -104,13 +106,14 @@ test('rebinding next to n moves the selection with n, not j; Reset all clears', 
 test('binding back to the default stores nothing; a browser combo warns but saves', async () => {
   const user = await openDev()
   const dlg = await openHelp(user)
-  await user.click(within(row(dlg, 'Open group in tabs')).getByRole('button', { name: 'Change' }))
+  await user.click(within(dlg).getByRole('button', { name: 'Change Open group in tabs' }))
   await user.keyboard('{Control>}t{/Control}')
   expect(shortcuts()).toEqual({ openGroup: 'mod+t' })
-  expect(within(dlg).getByText('Your browser may use Ctrl+T first.')).toBeInTheDocument()
-  await user.click(within(row(dlg, 'Open group in tabs')).getByRole('button', { name: 'Reset' }))
+  expect(within(dlg).getByRole('status', { name: 'Shortcut notes' })).toHaveTextContent('Your browser may use Ctrl+T first.')
+  expect(row(dlg, 'Open group in tabs')).toHaveTextContent('Your browser may use Ctrl+T first.')
+  await user.click(within(dlg).getByRole('button', { name: 'Reset Open group in tabs' }))
   expect(shortcuts()).toEqual({})
-  await user.click(within(row(dlg, 'Open group in tabs')).getByRole('button', { name: 'Change' }))
+  await user.click(within(dlg).getByRole('button', { name: 'Change Open group in tabs' }))
   await user.keyboard('o')
   expect(shortcuts()).toEqual({})
 })
@@ -125,7 +128,7 @@ test('typing e in the search box does not edit', async () => {
 test('rebound undo works and Ctrl+Z no longer does', async () => {
   const user = await openDev()
   const dlg = await openHelp(user)
-  await user.click(within(row(dlg, 'Undo')).getByRole('button', { name: 'Change' }))
+  await user.click(within(dlg).getByRole('button', { name: 'Change Undo' }))
   await user.keyboard('u')
   await user.click(within(dlg).getByRole('button', { name: 'Close' }))
   ;(document.activeElement as HTMLElement | null)?.blur()
@@ -157,4 +160,73 @@ test('browserReserved knows common browser combos', () => {
   expect(browserReserved('mod+w', false)).toBe(true)
   expect(browserReserved('ctrl+tab', true)).toBe(true)
   expect(browserReserved('j', false)).toBe(false)
+})
+
+test('capture listens on window: a keydown on body during recording is saved', async () => {
+  const user = await openDev()
+  const dlg = await openHelp(user)
+  await user.click(within(dlg).getByRole('button', { name: 'Change Next link' }))
+  ;(document.activeElement as HTMLElement | null)?.blur() // Safari/Firefox on Mac: the button never takes focus
+  fireEvent.keyDown(document.body, { key: 'n' })
+  expect(shortcuts()).toEqual({ next: 'n' })
+  expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument()
+})
+
+test('palette and save refuse a bare key; a bare-key save from YAML never eats typing', async () => {
+  const user = await openDev()
+  const dlg = await openHelp(user)
+  await user.click(within(dlg).getByRole('button', { name: 'Change Save now' }))
+  await user.keyboard('s')
+  expect(within(dlg).getByRole('alert')).toHaveTextContent('Use a shortcut with Ctrl, ⌘ or Alt for this action.')
+  expect(shortcuts()).toEqual({})
+  await user.click(within(dlg).getByRole('button', { name: 'Close' }))
+  act(() => useLibrary.setState((st) => ({ collection: { ...st.collection, settings: { ...st.collection.settings, shortcuts: { save: 's', palette: 'p' } } } })))
+  await user.type(screen.getByRole('searchbox'), 'sp')
+  expect(screen.getByRole('searchbox')).toHaveValue('sp')
+  expect(sync.save).not.toHaveBeenCalled()
+  expect(screen.queryByRole('combobox')).toBeNull()
+})
+
+test('Ctrl+S in a modal only blocks the browser dialog', async () => {
+  const user = await openDev()
+  await openHelp(user)
+  const e = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true })
+  act(() => void document.body.dispatchEvent(e))
+  expect(e.defaultPrevented).toBe(true)
+  expect(sync.save).not.toHaveBeenCalled()
+})
+
+test('saving flushes the focused YAML editor first', () => {
+  const order: string[] = []
+  sync.save.mockImplementation(() => order.push('save'))
+  render(<section className="yaml" onBlur={() => order.push('blur')}><textarea aria-label="src" /></section>)
+  screen.getByLabelText('src').focus()
+  saveFromGesture()
+  expect(order).toEqual(['blur', 'save'])
+})
+
+test('arrow keys are taken; the Library menu opens the shortcut list', async () => {
+  const user = await openDev()
+  let dlg = await openHelp(user)
+  await user.click(within(dlg).getByRole('button', { name: 'Change Previous link' }))
+  await user.keyboard('{ArrowDown}')
+  expect(within(dlg).getByRole('alert')).toHaveTextContent('Already used by Next link')
+  await user.click(within(dlg).getByRole('button', { name: 'Close' }))
+  await user.click(screen.getByRole('button', { name: /^Library/ }))
+  await user.click(screen.getByRole('menuitem', { name: /Keyboard shortcuts/ }))
+  dlg = screen.getByRole('dialog', { name: 'Keyboard shortcuts' })
+  expect(dlg).toBeInTheDocument()
+})
+
+test('a toast raised before a modal hides while it is open', async () => {
+  const user = await openDev()
+  act(() => toast('Earlier'))
+  await openHelp(user)
+  expect(document.querySelector('.toast')).not.toBeVisible()
+})
+
+test('isCommandCombo', () => {
+  expect(isCommandCombo('mod+s')).toBe(true)
+  expect(isCommandCombo('f2')).toBe(true)
+  expect(isCommandCombo('shift+s')).toBe(false)
 })

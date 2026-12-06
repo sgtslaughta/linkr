@@ -6,6 +6,7 @@ import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
+import { useShortcutHint } from '../keys/useShortcutHint'
 import { basePlan, calmError, forStrategy, MAX_IMPORT_BYTES, previewParts, readImportFile, TOO_BIG, type Plan } from './importPreview'
 import { useImportBlocked } from './readOnly'
 import { plural } from './trashFormat'
@@ -37,6 +38,7 @@ export function ImportDialog(p: Props) {
 
 function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props) {
   const collection = useLibrary((s) => s.collection)
+  const undoKey = useShortcutHint('undo')
   const blocked = useImportBlocked()
   const [file, setFile] = useState<Picked | null>(initialFile ?? null)
   const [readError, setReadError] = useState('')
@@ -103,7 +105,7 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
       className="btn pri"
       disabled={!plan || nothing || !!blocked}
       onClick={run}
-      title={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : 'Add these links. One Undo (Ctrl+Z) removes the whole import.')}
+      title={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : `Add these links. One Undo (${undoKey}) removes the whole import.`)}
     >
       Import
     </button>

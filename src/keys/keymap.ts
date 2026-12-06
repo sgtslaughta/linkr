@@ -130,3 +130,11 @@ export function browserReserved(combo: string, mac: boolean): boolean {
   const mine = alts(combo).map((c) => normalize(c, mac))
   return BROWSER_RESERVED.some((r) => mine.includes(normalize(r, mac)))
 }
+
+/** Has Ctrl, ⌘ or Alt, or is a function key: safe to fire while typing (a bare letter would be untypable). */
+export function isCommandCombo(combo: string): boolean {
+  return alts(combo).every((c) => /(^|\+)(mod|ctrl|meta|alt)\+/.test(c) || /^f\d{1,2}$/.test(c.split('+').pop() ?? ''))
+}
+
+/** Actions that also fire inside text fields, so they need a command combo. */
+export const IN_FIELD: Action[] = ['palette', 'save']

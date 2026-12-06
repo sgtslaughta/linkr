@@ -27,7 +27,12 @@ interface ShellKeys {
 }
 
 /** Save now, or ask for file access first. Call straight from a click or keydown: the prompt needs the user gesture. */
-export const saveFromGesture = () => void (needsFileAccess() ? grantFileAccess() : saveNow())
+export function saveFromGesture() {
+  // The YAML editor applies its pending text on blur: flush it so the save includes it.
+  const el = document.activeElement
+  if (el instanceof HTMLElement && el.closest('.yaml')) el.blur()
+  void (needsFileAccess() ? grantFileAccess() : saveNow())
+}
 
 /** Every rebindable action (through useShortcuts) plus the fixed keys: Esc, arrows in the list, m. */
 export function useShellKeys(a: ShellKeys): void {
@@ -63,6 +68,7 @@ export function useShellKeys(a: ShellKeys): void {
   const { links, found, readOnly, trashView, onMove, onEscape } = a
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return // a shortcut took it
       if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
       if (e.key === 'Escape') onEscape()
       if (isTextTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey || trashView) return

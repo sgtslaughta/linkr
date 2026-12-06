@@ -189,7 +189,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onToggleYaml={() => setYamlOpen((o) => !o)}
             onSources={onSources}
             onStatus={onStatus}
-            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash }}
+            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openHelp }}
           />
           {banner}
           <GroupTree

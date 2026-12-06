@@ -39,3 +39,4 @@
   .kh-keys { grid-column: 1; }
   .kh-act { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 }
+.kh .modal-b > table:first-of-type { margin-top: 0; }

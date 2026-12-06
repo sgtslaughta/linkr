@@ -8,6 +8,7 @@ import { useLibrary } from '../store/library'
 import { serializeCollection } from '../model/yaml'
 import type { Collection } from '../model/types'
 import { checkYaml } from './yamlCheck'
+import { useShortcutHint } from '../keys/useShortcutHint'
 
 const DEBOUNCE = 400
 
@@ -41,6 +42,7 @@ type Draft = { text: string; base: Collection; focused: boolean; error: string |
 export function YamlEditor({ onClose }: { onClose(): void }) {
   const collection = useLibrary((s) => s.collection)
   const readOnly = useLibrary((s) => s.readOnly)
+  const undoKey = useShortcutHint('undo')
   const serialized = useMemo(() => serializeCollection(collection), [collection])
   const [draft, setDraft] = useState<Draft | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -110,7 +112,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
         </ul>
       )}
       {!live?.error && !live?.warnings.length && (
-        <p className="yaml-help">{readOnly ? 'Read only: this file is from a newer version.' : 'Valid edits apply after a short pause. Ctrl+Z outside the editor undoes them.'}</p>
+        <p className="yaml-help">{readOnly ? 'Read only: this file is from a newer version.' : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
       )}
     </section>
   )
