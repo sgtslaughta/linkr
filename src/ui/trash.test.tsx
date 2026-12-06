@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Shell } from './Shell'
+import { groupMenu } from './groupMenuTest'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { useToasts } from './kit/toast'
@@ -152,12 +153,12 @@ test('trashing a group with links asks first; Cancel keeps it', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Games\b/ }))
-  await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
+  await groupMenu(user, 'Games', 'Move group to Trash')
   const dlg = screen.getByRole('dialog')
   expect(dlg).toHaveTextContent('Move “Games” and its 1 link to Trash?')
   await user.click(within(dlg).getByRole('button', { name: 'Cancel' }))
   expect(within(nav()).getByRole('treeitem', { name: /^Games\b/ })).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
+  await groupMenu(user, 'Games', 'Move group to Trash')
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Move to Trash' }))
   expect(within(nav()).queryByRole('treeitem', { name: /^Games\b/ })).toBeNull()
   expect(status()).toHaveTextContent('Moved “Games” to Trash')
@@ -191,10 +192,10 @@ test('Empty Trash names the link count when groups hold more links than entries'
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Games\b/ }))
-  await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
+  await groupMenu(user, 'Games', 'Move group to Trash')
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Move to Trash' }))
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
+  await groupMenu(user, 'Dev', 'Move group to Trash')
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Move to Trash' }))
   await user.click(within(nav()).getByRole('button', { name: 'Trash, 2 items' }))
   await user.click(screen.getByRole('button', { name: 'Empty Trash' }))

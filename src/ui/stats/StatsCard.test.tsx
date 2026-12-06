@@ -54,10 +54,10 @@ test('no chip when nothing was added this month', () => {
   expect(within(card()!).queryByText(/this month/)).toBeNull()
 })
 
-test('group actions come before the card', () => {
+test('no group actions in the empty pane', () => {
   render(<Shell />)
-  const edit = within(detail()).getByRole('button', { name: /Edit group/ })
-  expect(edit.compareDocumentPosition(card()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(within(detail()).queryByRole('button', { name: /group/i })).toBeNull()
+  expect(within(detail()).queryByRole('button', { name: /Move/ })).toBeNull()
 })
 
 test('hidden when the setting is off', () => {

@@ -157,12 +157,8 @@
   color: var(--fg-2);
   line-height: 2;
 }
-/* No link selected: the pane's label, under it the current group's actions as one row of small buttons. */
+/* No link selected: the pane's label, key hint and stats card (no actions). */
 .d-head { display: grid; justify-items: start; gap: 10px; }
-.g-acts { display: flex; gap: 6px; }
-.g-acts .btn { height: 28px; gap: 6px; padding: 0 10px; font-size: 12px; }
-.g-acts .btn:not(.danger-o) { border-color: var(--line-3); }
-.g-acts .btn.icon { width: 28px; padding: 0; }
 .d-keys { margin: 10px 0 0; color: var(--fg-3); font-size: 11px; }
 .d-keys kbd { font-size: 11px; }
 

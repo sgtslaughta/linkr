@@ -2,6 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorView } from '@uiw/react-codemirror'
 import { Shell } from './Shell'
+import { groupMenu } from './groupMenuTest'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 
@@ -84,7 +85,7 @@ test('editing a link updates its title', async () => {
 
 test('group form renames a group', async () => {
   const user = await openDev()
-  await user.click(screen.getByRole('button', { name: 'Edit group' }))
+  await groupMenu(user, 'Dev', /Edit group/)
   const name = within(screen.getByRole('dialog', { name: 'Edit group' })).getByLabelText('Name')
   await user.clear(name)
   await user.type(name, 'Code{Enter}')
@@ -124,7 +125,8 @@ test('read-only library disables editing with a reason', async () => {
   act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
   const user = await openDev()
   expect(screen.getByRole('button', { name: 'Add link' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Edit group' })).toHaveAttribute('title', 'Read-only library')
+  expect(screen.queryByRole('button', { name: 'Edit group' })).toBeNull()
+  expect(screen.queryByText(/Read-only library: editing is off/)).toBeNull()
   await user.keyboard('j')
   expect(screen.getByRole('button', { name: 'Edit link' })).toBeDisabled()
 })

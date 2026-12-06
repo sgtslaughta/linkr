@@ -330,10 +330,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onEditLink={() => linkId && setForm({ kind: 'link', linkId })}
             onMoveLink={() => linkId && move(linkId)}
             onTogglePin={() => linkId && togglePin(linkId)}
-            onEditGroup={plainGroup && (() => setForm({ kind: 'group', groupId: plainGroup.id }))}
-            onMoveGroup={plainGroup && (() => setMoveId(plainGroup.id))}
             onTrashLink={() => linkId && askTrash(linkId)}
-            onTrashGroup={plainGroup && (() => askTrash(plainGroup.id))}
           />
         )}
       </div>

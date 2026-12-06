@@ -6,6 +6,7 @@ import type { Group } from '../model/types'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { Shell } from './Shell'
+import { groupMenu } from './groupMenuTest'
 
 const DEV = 'g_00000002'
 const dev = () => findGroup(useLibrary.getState().collection, DEV) as Group
@@ -40,7 +41,7 @@ test('GroupAppearance: accent edit is one undo step, reset deletes group.theme, 
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(screen.getByRole('button', { name: 'Edit group' }))
+  await groupMenu(user, 'Dev', /Edit group/)
   const form = screen.getByRole('dialog', { name: 'Edit group' })
   await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
   expect(within(form).getByText('Saved with the collection.')).toBeInTheDocument()
@@ -66,7 +67,7 @@ test('a field Reset that disables itself keeps Esc closing the form', async () =
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(screen.getByRole('button', { name: 'Edit group' }))
+  await groupMenu(user, 'Dev', /Edit group/)
   const form = screen.getByRole('dialog', { name: 'Edit group' })
   await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
   await user.click(within(form).getByRole('button', { name: 'Reset Accent to theme default' }))
@@ -79,7 +80,7 @@ test('ColorField warns when the accent is under 3:1 on the background', async ()
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(screen.getByRole('button', { name: 'Edit group' }))
+  await groupMenu(user, 'Dev', /Edit group/)
   const form = screen.getByRole('dialog', { name: 'Edit group' })
   await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
   const accent = within(form).getByRole('textbox', { name: 'Accent' })
