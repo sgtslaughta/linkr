@@ -1,0 +1,102 @@
+import { newId, type Draft } from '../storage/connect'
+import { secureHost } from '../storage/gitlab'
+import type { SourceConfig } from '../storage/types'
+
+/** Kinds the add form offers. ('file' needs a kept file handle: later.) */
+export type AddKind = Exclude<SourceConfig['kind'], 'file'>
+
+export const emptyForm = {
+  kind: 'gist' as AddKind,
+  name: '',
+  token: '',
+  gistMode: 'new' as 'new' | 'existing',
+  gistId: '',
+  owner: '',
+  repo: '',
+  path: 'linkr.yaml',
+  branch: 'main',
+  host: 'https://gitlab.com',
+  snippetId: '',
+  projectId: '',
+  url: '',
+  encrypt: false,
+  pass: '',
+  pass2: '',
+}
+export type SourceForm = typeof emptyForm
+export type FormErrors = Partial<Record<keyof SourceForm, string>>
+
+export const MIN_PASS = 8
+export const GIST_WARNING =
+  'Secret Gists are unlisted, not private: anyone with the link can read them. Turn on encryption to keep links private.'
+export const TOKEN_HINT: Partial<Record<AddKind, string>> = {
+  gist: 'Needs the gist scope. Stored only on this device and sent only to api.github.com.',
+  'github-file': 'Needs read and write access to this repo’s contents. Stored only on this device.',
+  'gitlab-snippet': 'Needs the api scope. Stored only on this device and sent only to your GitLab host.',
+  'gitlab-file': 'Needs the api scope. Stored only on this device and sent only to your GitLab host.',
+}
+export const needsToken = (k: AddKind) => k in TOKEN_HINT
+export const canEncrypt = (k: AddKind) => k !== 'url'
+
+const req = (v: string, msg: string) => (v.trim() ? '' : msg)
+const HTTPS = 'Use an https:// address. Plain http is allowed only for localhost.'
+
+export function passErrors(f: Pick<SourceForm, 'pass' | 'pass2'>): FormErrors {
+  return {
+    pass: f.pass.length < MIN_PASS ? `Use at least ${MIN_PASS} characters.` : '',
+    pass2: f.pass2 !== f.pass ? 'The passphrases do not match. Type the same one twice.' : '',
+  }
+}
+
+export function validate(f: SourceForm): FormErrors {
+  const e: FormErrors = {}
+  if (needsToken(f.kind)) e.token = req(f.token, 'Paste a token. It stays on this device.')
+  if (f.kind === 'gist' && f.gistMode === 'existing') e.gistId = req(f.gistId, 'Paste the Gist ID or link, or choose to create a new Gist.')
+  if (f.kind === 'github-file') {
+    e.owner = req(f.owner, 'Enter the user or organization that owns the repo.')
+    e.repo = req(f.repo, 'Enter the repository name.')
+  }
+  if (f.kind === 'github-file' || f.kind === 'gitlab-file') {
+    e.path = req(f.path, 'Enter the file path, like linkr.yaml.')
+    e.branch = req(f.branch, 'Enter a branch, like main.')
+  }
+  if (f.kind.startsWith('gitlab')) e.host = secureHost(f.host.trim()) ? '' : HTTPS
+  if (f.kind === 'gitlab-file') e.projectId = req(f.projectId, 'Enter the project ID or path, like group/project.')
+  if (f.kind === 'url') e.url = !f.url.trim() ? 'Enter the address of a linkr.yaml file.' : secureHost(f.url.trim()) ? '' : HTTPS
+  if (f.encrypt && canEncrypt(f.kind)) Object.assign(e, passErrors(f))
+  return e
+}
+
+export const hasErrors = (e: FormErrors) => Object.values(e).some(Boolean)
+
+const DEFAULT_NAME: Record<AddKind, (f: SourceForm) => string> = {
+  idb: () => 'This browser',
+  url: (f) => (URL.canParse(f.url.trim()) ? new URL(f.url.trim()).host : 'URL'),
+  gist: () => 'GitHub Gist',
+  'github-file': (f) => `${f.owner.trim()}/${f.repo.trim()}`,
+  'gitlab-snippet': () => 'GitLab snippet',
+  'gitlab-file': (f) => `GitLab ${f.projectId.trim()}`,
+}
+
+/** A Gist ID from an ID or a pasted link (query and #file-… anchors dropped). */
+export const gistIdOf = (s: string) => s.trim().split(/[?#]/)[0].split('/').filter(Boolean).pop() ?? ''
+
+/** Build a Draft from a valid form. */
+export function toDraft(f: SourceForm): Draft {
+  const t = (s: string) => s.trim()
+  const base = { id: newId(), name: t(f.name) || DEFAULT_NAME[f.kind](f), encrypted: (f.encrypt && canEncrypt(f.kind)) || undefined }
+  const host = t(f.host).replace(/\/+$/, '')
+  const cfgs: Record<AddKind, () => SourceConfig> = {
+    idb: () => ({ ...base, kind: 'idb' }),
+    url: () => ({ ...base, kind: 'url', url: t(f.url) }),
+    gist: () => ({ ...base, kind: 'gist', gistId: f.gistMode === 'new' ? '' : gistIdOf(f.gistId) }),
+    'github-file': () => ({ ...base, kind: 'github-file', owner: t(f.owner), repo: t(f.repo), path: t(f.path), branch: t(f.branch) }),
+    'gitlab-snippet': () => ({ ...base, kind: 'gitlab-snippet', host, snippetId: t(f.snippetId) }),
+    'gitlab-file': () => ({ ...base, kind: 'gitlab-file', host, projectId: t(f.projectId), path: t(f.path), branch: t(f.branch) }),
+  }
+  return {
+    cfg: cfgs[f.kind](),
+    token: needsToken(f.kind) ? t(f.token) : undefined,
+    passphrase: base.encrypted ? f.pass : undefined,
+  }
+}

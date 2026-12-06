@@ -8,5 +8,6 @@
 @import './theme/dupes.css';
 @import './theme/trash.css';
 @import './tooltip/tooltip.css';
+@import './theme/flows.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

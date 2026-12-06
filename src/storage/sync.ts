@@ -43,6 +43,8 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let queue: Promise<void> = Promise.resolve()
 let onlineHooked = false
 let opens = 0
+/** The last error a save hit, so callers that must know (saveTo) can explain it precisely. */
+let lastError: unknown = null
 
 const lib = () => useLibrary.getState()
 const dirty = (me: Session) => lib().rev !== me.syncedRev
@@ -191,6 +193,7 @@ async function save(me: Session | null) {
       continue // edits made during the write are saved in the next round
     } catch (e) {
       if (me !== session) return
+      lastError = e
       if (!(e instanceof StorageError && e.code === 'conflict')) {
         if (e instanceof StorageError && e.code === 'network') retryWhenOnline()
         return fail(e)
@@ -203,6 +206,7 @@ async function save(me: Session | null) {
     try {
       if ((await integrate(me, await me.adapter.load())) === 'stop') return
     } catch (e) {
+      lastError = e
       if (me === session) fail(e)
       return
     }
@@ -219,6 +223,97 @@ export function saveNow(): Promise<void> {
       if (me === session) fail(e)
     })
   return queue
+}
+
+/** Finish any in-flight save and write pending edits now. Throws, naming the cause, when they stay unsaved. */
+export async function flush(): Promise<void> {
+  clearTimeout(timer)
+  const me = session
+  await saveNow()
+  if (!me || me !== session || !me.base || lib().readOnly || !me.adapter.canWrite) return
+  if (pending) throw new Error('Resolve the sync conflicts first, or your latest edits would be lost.')
+  if (dirty(me)) {
+    const why = lib().statusMessage || 'they could not be saved'
+    throw new Error(`Your latest edits are not saved to ${me.cfg.name} yet (${why}). Fix that first, or they would be lost.`)
+  }
+}
+
+/** Stop syncing: nothing is loaded or saved until the next openSource/saveTo. */
+export function closeSession(): void {
+  clearTimeout(timer)
+  ++opens
+  session = null
+  pending = null
+}
+
+/** The active session writes encrypted envelopes (configured, or an envelope was loaded). */
+export const sessionEncrypted = (): boolean => !!session?.encrypted
+
+/** Restore `prev` after a failed switch, re-arming its pending save. */
+function restore(prev: Session | null) {
+  session = prev
+  if (prev && dirty(prev)) scheduleSave()
+}
+
+const unsaved = () =>
+  lib().readOnly
+    ? new Error('This library is read-only.')
+    : lastError instanceof Error && lib().status !== 'conflict'
+      ? lastError
+      : new Error(lib().statusMessage || 'Could not save.')
+
+/**
+ * "Save to…": write the current library to `cfg`, replacing what it holds, and make it the session.
+ * Pending edits travel with the library, so a failing old source does not block this. An encrypted
+ * target is only written encrypted, with the passphrase that opens it. Throws, and keeps the
+ * previous session, when the write did not happen. Returns whether the target is now encrypted.
+ */
+export async function saveTo(cfg: SourceConfig, passphrase?: string): Promise<{ encrypted: boolean }> {
+  clearTimeout(timer)
+  await queue // no save of the old session may land after the switch
+  const adapter = createAdapter(cfg, await getToken(cfg.id, passphrase))
+  let version: string | null = null
+  let encrypted = !!cfg.encrypted
+  try {
+    const remote = await adapter.load()
+    version = remote.version
+    if (isEncrypted(remote.text)) {
+      if (!passphrase) throw new Error(`${cfg.name} is encrypted. Unlock it with its passphrase before saving to it.`)
+      await decrypt(remote.text, passphrase) // throws 'Wrong passphrase': never re-key someone else's file
+      encrypted = true
+    }
+  } catch (e) {
+    if (!(e instanceof StorageError && (e.code === 'not-found' || e.code === 'unsupported'))) throw e
+  }
+  if (encrypted && !passphrase) throw new Error(NEED_PASSPHRASE)
+  const prev = session
+  ++opens
+  pending = null
+  // syncedRev one behind → dirty, so saveNow writes now
+  const me: Session = { cfg, passphrase, adapter, encrypted, base: lib().collection, version, syncedRev: lib().rev - 1 }
+  session = me
+  lastError = null
+  await saveNow()
+  if (session === me && lib().status === 'saved' && !dirty(me)) return { encrypted }
+  const err = unsaved()
+  if (session === me) restore(prev)
+  throw err
+}
+
+/** Encrypt the active session from now on and write it now, merging remote changes on the way. */
+export async function encryptSession(passphrase: string): Promise<void> {
+  const me = session
+  if (!me || !me.base) throw new Error('Open the source before encrypting it.')
+  await queue
+  const was = { encrypted: me.encrypted, passphrase: me.passphrase }
+  Object.assign(me, { encrypted: true, passphrase })
+  lastError = null
+  me.syncedRev = lib().rev - 1 // force a write: the conflict path reloads and merges, never overwrites
+  await saveNow()
+  if (me === session && lib().status === 'saved' && !dirty(me)) return
+  const err = unsaved()
+  if (me === session && !pending) Object.assign(me, was)
+  throw err
 }
 
 export function scheduleSave(): void {
