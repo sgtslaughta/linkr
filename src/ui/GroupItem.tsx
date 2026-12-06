@@ -1,0 +1,100 @@
+import type { CSSProperties } from 'react'
+import { ChevronRight, Folder, FolderInput, Pin } from 'lucide-react'
+import { useSortable } from '@dnd-kit/sortable'
+import { Glyph } from '../icons/Glyph'
+import type { Group, Id } from '../model/types'
+import { useLibrary } from '../store/library'
+import { GROUP } from './Dnd'
+import type { TreeRow } from './groupFilter'
+import { useLongPress } from './longPress'
+import { openDroppedFile, useExternalDrop } from './useExternalDrop'
+
+const live = (g: Group) => g.links.filter((l) => !l.archived).length
+const DRAG_HINT = 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'
+/**
+ * A match further in than this starts the name at "…" plus a little context, so the highlight survives the
+ * row's truncation (the narrow rail fits ~15 characters; the full path is in the tooltip).
+ */
+const LEAD = 12
+
+function Name({ r }: { r: TreeRow }) {
+  if (!r.hit) return r.name
+  const [a, b] = r.hit
+  const head = a > LEAD ? `…${r.name.slice(a - 4, a)}` : r.name.slice(0, a)
+  return <>{head}<mark>{r.name.slice(a, b)}</mark>{r.name.slice(b)}</>
+}
+
+type Props = {
+  r: TreeRow
+  current: boolean
+  tabIndex: number
+  onFocus(): void
+  onGroup(id: Id): void
+  onMove?: (id: Id) => void
+  /** open or shut the branch (undefined while a filter holds it open) */
+  onOpen?: (open: boolean) => void
+}
+
+/** One group: an ARIA treeitem in a flat list (level / position / expanded), draggable, a drop target. */
+export function GroupItem({ r, current, tabIndex, onFocus, onGroup, onMove, onOpen }: Props) {
+  const { g, depth } = r
+  const readOnly = useLibrary((s) => s.readOnly)
+  const { attributes, listeners, setNodeRef, isDragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
+  const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
+  const drop = isOver && !isDragging && active !== null
+  const press = useLongPress(onMove && (() => onMove(g.id)))
+  const ext = useExternalDrop(g.id, openDroppedFile)
+  // shut: the count covers the whole branch
+  const n = r.open === false ? r.deep : live(g)
+  const subs = r.kids ? ` · ${r.kids} ${r.kids === 1 ? 'subgroup' : 'subgroups'}` : ''
+  return (
+    <li role="none">
+      <div className="nav-row">
+        <button
+          ref={setNodeRef}
+          {...(readOnly ? {} : attributes)}
+          {...listeners}
+          {...press}
+          {...ext.handlers}
+          role="treeitem"
+          aria-roledescription={undefined}
+          aria-level={depth + 1}
+          aria-setsize={r.setsize}
+          aria-posinset={r.posinset}
+          aria-expanded={r.open}
+          tabIndex={tabIndex}
+          onFocus={onFocus}
+          data-group-id={g.id}
+          className={`nav-item${r.match ? '' : ' ctx'}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
+          style={{ '--depth': depth } as CSSProperties}
+          aria-current={current}
+          aria-label={`${g.name}, ${n} links`}
+          title={`${r.path}${subs}${readOnly ? '' : `\n${DRAG_HINT}`}`}
+          onClick={() => onGroup(g.id)}
+        >
+          {r.kids > 0 && (
+            // pointer only (the arrows are the keyboard way), so not a nested control
+            <span
+              className="nav-chev"
+              aria-hidden
+              onClick={(e) => {
+                e.stopPropagation()
+                onOpen?.(!r.open)
+              }}
+            >
+              <ChevronRight size={14} strokeWidth={2} />
+            </span>
+          )}
+          <Glyph value={g.icon ?? ''} size={16} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
+          <span className="name"><Name r={r} /></span>
+          <span className="count">{n}</span>
+        </button>
+        {onMove && (
+          <button className="btn icon nav-move" tabIndex={-1} aria-label={`Move group ${g.name}…`} title="Move group (m)" onClick={() => onMove(g.id)}>
+            <FolderInput size={14} strokeWidth={1.5} aria-hidden />
+          </button>
+        )}
+      </div>
+    </li>
+  )
+}

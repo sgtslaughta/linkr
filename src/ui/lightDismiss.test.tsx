@@ -20,7 +20,7 @@ const firstOpen = () => within(list()).getAllByRole('button', { name: /^Open / }
 async function openDev() {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   return user
 }
 
@@ -50,7 +50,7 @@ test('an outside press keeps the draft for the next open; Cancel discards it', a
   const user = await openDev()
   await user.click(screen.getByRole('button', { name: 'Add link' }))
   await user.type(within(screen.getByRole('dialog')).getByLabelText('URL'), 'https://kept.example/')
-  await user.click(screen.getByRole('searchbox'))
+  await user.click(screen.getByRole('searchbox', { name: 'Search' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Add link' }))
   const form = screen.getByRole('dialog', { name: 'Add link' })

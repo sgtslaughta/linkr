@@ -17,7 +17,7 @@ beforeEach(() => {
 })
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const navRow = (name: string) => within(nav()).getByRole('button', { name: new RegExp(`^${name},`) })
+const navRow = (name: string) => within(nav()).getByRole('treeitem', { name: new RegExp(`^${name},`) })
 const groupNamed = (name: string) => useLibrary.getState().collection.groups.find((g) => g.name === name)!
 const uris = (list: string) => ({ types: ['text/uri-list'], getData: (t: string) => (t === 'text/uri-list' ? list : ''), files: [] })
 const toastText = () => useToasts.getState().items.map((t) => t.message).join('\n')

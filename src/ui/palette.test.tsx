@@ -67,7 +67,7 @@ test('a group runs on Enter', async () => {
   const groups = within(dialog()).getByRole('group', { name: 'Groups' })
   expect(within(groups).getByRole('option', { name: /^Dev$/ })).toBeInTheDocument()
   await user.keyboard('{Enter}')
-  expect(within(nav()).getByRole('button', { name: /^Dev\b/ })).toHaveAttribute('aria-current', 'true')
+  expect(within(nav()).getByRole('treeitem', { name: /^Dev\b/ })).toHaveAttribute('aria-current', 'true')
 })
 
 test('no match explains what search covers', async () => {

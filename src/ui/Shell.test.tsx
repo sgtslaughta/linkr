@@ -17,13 +17,13 @@ const list = () => screen.getByRole('listbox')
 async function openDev() {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   return user
 }
 
 test('nav shows Dev', () => {
   render(<Shell />)
-  expect(within(nav()).getByRole('button', { name: /^Dev\b/ })).toBeInTheDocument()
+  expect(within(nav()).getByRole('treeitem', { name: /^Dev\b/ })).toBeInTheDocument()
 })
 
 test('clicking Dev lists its links with catalog numbers', async () => {

@@ -176,7 +176,7 @@ test('MoveToMenu: the Trash button promises no Delete key', () => {
 test('Move to… from the detail panel, and focus returns on close', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
   const btn = screen.getByRole('button', { name: 'Move to…' })
   expect(btn).toHaveAttribute('title')
@@ -190,7 +190,7 @@ test('read-only libraries disable Move to and dragging', async () => {
   act(() => lib().load(structuredClone(SAMPLE), true))
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
   expect(screen.getByRole('button', { name: 'Move to…' })).toBeDisabled()
   expect(screen.queryByRole('button', { name: /^Drag / })).not.toBeInTheDocument()
@@ -200,7 +200,7 @@ test('read-only libraries disable Move to and dragging', async () => {
 async function shellAtDev() {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
   return user
 }
 
@@ -220,7 +220,7 @@ test('nav groups open Move to from their button and from m', async () => {
   await user.click(btn)
   expect(screen.getByRole('dialog', { name: /Move Games to/ })).toBeInTheDocument()
   await user.keyboard('{Escape}')
-  act(() => within(nav).getByRole('button', { name: /^Reading\b/ }).focus())
+  act(() => within(nav).getByRole('treeitem', { name: /^Reading\b/ }).focus())
   await user.keyboard('m')
   expect(screen.getByRole('dialog', { name: /Move Reading to/ })).toBeInTheDocument()
 })
@@ -251,7 +251,7 @@ test('an empty group explains how to fill it and offers + Link', async () => {
   act(() => lib().edit((d) => void (findGroup(d, g(6))!.links = [])))
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Games\b/ }))
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Games\b/ }))
   expect(screen.getByRole('heading', { name: 'No links here' })).toBeInTheDocument()
   expect(screen.getByText('Add a link with + Link, drop a URL here, or move links in with Move to.')).toBeInTheDocument()
   const add = within(screen.getByRole('main')).getByRole('button', { name: '+ Link' })
@@ -266,7 +266,7 @@ test('read-only empty group has no + Link action', async () => {
   act(() => lib().load(c, true))
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Games\b/ }))
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Games\b/ }))
   expect(screen.getByRole('heading', { name: 'No links here' })).toBeInTheDocument()
   expect(within(screen.getByRole('main')).queryByRole('button', { name: '+ Link' })).not.toBeInTheDocument()
 })

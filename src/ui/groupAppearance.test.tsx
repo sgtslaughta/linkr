@@ -25,13 +25,13 @@ beforeEach(() => {
 test('the selected group accent goes on .shell; another group removes it', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   expect(shell().style.getPropertyValue('--accent')).toBe('#00FF00')
   expect(shell().style.getPropertyValue('--sel')).toBe('#00FF00')
   expect(document.documentElement.style.getPropertyValue('--bg-layer')).toBe('#102030')
-  await user.click(within(nav()).getByRole('button', { name: /^Rust\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Rust\b/ }))
   expect(shell().style.getPropertyValue('--accent')).toBe('#00FF00') // inherited from Dev
-  await user.click(within(nav()).getByRole('button', { name: /^Games\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Games\b/ }))
   expect(shell().style.getPropertyValue('--accent')).toBe('')
   expect(document.documentElement.style.getPropertyValue('--bg-layer')).toBe('')
 })
@@ -39,7 +39,7 @@ test('the selected group accent goes on .shell; another group removes it', async
 test('GroupAppearance: accent edit is one undo step, reset deletes group.theme, Esc closes', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(screen.getByRole('button', { name: 'Edit group' }))
   const form = screen.getByRole('dialog', { name: 'Edit group' })
   await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
@@ -65,7 +65,7 @@ test('GroupAppearance: accent edit is one undo step, reset deletes group.theme, 
 test('a field Reset that disables itself keeps Esc closing the form', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(screen.getByRole('button', { name: 'Edit group' }))
   const form = screen.getByRole('dialog', { name: 'Edit group' })
   await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
@@ -78,7 +78,7 @@ test('a field Reset that disables itself keeps Esc closing the form', async () =
 test('ColorField warns when the accent is under 3:1 on the background', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(screen.getByRole('button', { name: 'Edit group' }))
   const form = screen.getByRole('dialog', { name: 'Edit group' })
   await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))

@@ -1,7 +1,10 @@
 import type { Group, Id } from '../model/types'
 
-/** One group in tree order. `key` is the folded name; `at[i]` is the name index of key[i] (plus a sentinel). */
-export type GroupRow = { g: Group; id: Id; name: string; depth: number; anc: Id[]; key: string; at: number[] }
+/**
+ * One group in tree order. `key` is the folded name; `at[i]` is the name index of key[i] (plus a sentinel).
+ * `kids`: direct subgroups; `deep`: live links in the whole subtree; `path`: "Area › Team › Name".
+ */
+export type GroupRow = { g: Group; id: Id; name: string; depth: number; anc: Id[]; key: string; at: number[]; kids: number; deep: number; path: string }
 /** A row on screen: `match` false for an ancestor kept as context; `hit` is the [start, end) to highlight. */
 export type ShownRow = GroupRow & { match: boolean; hit?: [number, number] }
 
@@ -12,7 +15,8 @@ export const fold = (s: string) => [...s].map(fold1).join('')
 /** Flatten the tree once per library change; filtering then only scans strings. */
 export function groupIndex(groups: Group[]): GroupRow[] {
   const rows: GroupRow[] = []
-  const walk = (gs: Group[], anc: Id[]) => {
+  const walk = (gs: Group[], anc: Id[], path: string): number => {
+    let sum = 0
     for (const g of gs) {
       let key = ''
       const at: number[] = []
@@ -24,11 +28,14 @@ export function groupIndex(groups: Group[]): GroupRow[] {
         i += c.length
       }
       at.push(g.name.length)
-      rows.push({ g, id: g.id, name: g.name, depth: anc.length, anc, key, at })
-      walk(g.groups, [...anc, g.id])
+      const row: GroupRow = { g, id: g.id, name: g.name, depth: anc.length, anc, key, at, kids: g.groups.length, deep: 0, path: path + g.name }
+      rows.push(row)
+      row.deep = g.links.filter((l) => !l.archived).length + walk(g.groups, [...anc, g.id], `${row.path} › `)
+      sum += row.deep
     }
+    return sum
   }
-  walk(groups, [])
+  walk(groups, [], '')
   return rows
 }
 
@@ -47,4 +54,20 @@ export function filterGroups(index: GroupRow[], query: string): { rows: ShownRow
   }
   const rows = index.filter((r) => keep.has(r.id)).map((r) => ({ ...r, match: hits.has(r.id), hit: hits.get(r.id) }))
   return { rows, matches: hits.size }
+}
+
+/** A row in the tree on screen: ARIA tree position, and `open` (its children are on screen) when it has any. */
+export type TreeRow = ShownRow & { setsize: number; posinset: number; open?: boolean }
+
+/** Rows on screen: without `collapsed` (filtering) all of them, else those under open branches; with tree positions. */
+export function shownTree(rows: ShownRow[], collapsed?: Set<Id>): TreeRow[] {
+  const vis = collapsed ? rows.filter((r) => !r.anc.some((a) => collapsed.has(a))) : rows
+  const size = new Map<Id | undefined, number>()
+  for (const r of vis) size.set(r.anc.at(-1), (size.get(r.anc.at(-1)) ?? 0) + 1)
+  const pos = new Map<Id | undefined, number>()
+  return vis.map((r, i) => {
+    const p = r.anc.at(-1)
+    pos.set(p, (pos.get(p) ?? 0) + 1)
+    return { ...r, setsize: size.get(p)!, posinset: pos.get(p)!, open: r.kids ? vis[i + 1]?.anc.at(-1) === r.id : undefined }
+  })
 }

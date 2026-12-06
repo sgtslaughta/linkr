@@ -37,7 +37,7 @@ const firstId = () => within(list()).getAllByRole('option')[0].id.replace('row-'
 async function openDev() {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   return user
 }
 

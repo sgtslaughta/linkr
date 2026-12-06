@@ -32,11 +32,13 @@ interface Props {
   id: string
   title: string
   count: number
+  /** small buttons at the end of the header (beside the toggle, not inside it) */
+  actions?: ReactNode
   children: ReactNode
 }
 
 /** A nav section behind a disclosure header: chevron, title, count. */
-export function NavSection({ id, title, count, children }: Props) {
+export function NavSection({ id, title, count, actions, children }: Props) {
   const [collapsed, toggle] = useCollapsed(id)
   return (
     <section className="nav-sec">
@@ -46,6 +48,7 @@ export function NavSection({ id, title, count, children }: Props) {
           <span id={`${id}-label`}>{title}</span>
           {count > 0 && <span className="count">{count.toLocaleString()}</span>}
         </button>
+        {actions}
       </h2>
       <div id={`${id}-body`} hidden={collapsed}>
         {children}

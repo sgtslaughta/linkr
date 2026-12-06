@@ -28,7 +28,7 @@ const RUST_STD = /Rust std docs/
 async function trashRustStd() {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(list()).getByRole('option', { name: RUST_STD }))
   await user.keyboard('{Delete}')
   return user
@@ -45,7 +45,7 @@ test('Delete moves the selected link to Trash with an Undo toast', async () => {
 test('Backspace also trashes, but not while typing', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(list()).getByRole('option', { name: RUST_STD }))
   await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'x{Backspace}')
   expect(within(list()).getByRole('option', { name: RUST_STD })).toBeInTheDocument()
@@ -87,7 +87,7 @@ test('after Restore, focus moves to the next row\'s Restore button', async () =>
 test('Delete only acts on the list, the page or a nav group, not on a focused button', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(list()).getByRole('option', { name: RUST_STD }))
   within(nav()).getByRole('button', { name: /^Tag dev\/rust/ }).focus()
   await user.keyboard('{Delete}')
@@ -151,15 +151,15 @@ test('every button in the Trash view has a tooltip', async () => {
 test('trashing a group with links asks first; Cancel keeps it', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Games\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Games\b/ }))
   await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
   const dlg = screen.getByRole('dialog')
   expect(dlg).toHaveTextContent('Move “Games” and its 1 link to Trash?')
   await user.click(within(dlg).getByRole('button', { name: 'Cancel' }))
-  expect(within(nav()).getByRole('button', { name: /^Games\b/ })).toBeInTheDocument()
+  expect(within(nav()).getByRole('treeitem', { name: /^Games\b/ })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Move to Trash' }))
-  expect(within(nav()).queryByRole('button', { name: /^Games\b/ })).toBeNull()
+  expect(within(nav()).queryByRole('treeitem', { name: /^Games\b/ })).toBeNull()
   expect(status()).toHaveTextContent('Moved “Games” to Trash')
 })
 
@@ -190,10 +190,10 @@ test('restore drops a short name that a live link took meanwhile, in one undo st
 test('Empty Trash names the link count when groups hold more links than entries', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Games\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Games\b/ }))
   await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Move to Trash' }))
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(screen.getByRole('button', { name: 'Move group to Trash' }))
   await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Move to Trash' }))
   await user.click(within(nav()).getByRole('button', { name: 'Trash, 2 items' }))

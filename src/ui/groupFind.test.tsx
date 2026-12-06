@@ -92,7 +92,7 @@ test('no match offers to search links instead', async () => {
   render(<Shell />)
   await user.type(find(), 'zzz')
   expect(rows()).toHaveLength(0)
-  expect(within(nav()).getByRole('status')).toHaveTextContent("No groups match 'zzz'")
+  expect(within(nav()).getByRole('status')).toHaveTextContent('No groups match “zzz”')
   await user.click(within(nav()).getByRole('button', { name: 'Search links instead' }))
   expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('zzz')
 })

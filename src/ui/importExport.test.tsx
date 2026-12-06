@@ -71,10 +71,10 @@ test('import previews, applies as one undo step', async () => {
   expect(within(dlg).getByRole('combobox', { name: 'Put into' })).toHaveDisplayValue('New group “Imported 2026-12-05”')
   await user.click(importBtn)
   expect(screen.queryByRole('dialog', { name: 'Import bookmarks' })).not.toBeInTheDocument()
-  expect(within(nav()).getByRole('button', { name: /^Imported 2026-12-05/ })).toBeInTheDocument()
+  expect(within(nav()).getByRole('treeitem', { name: /^Imported 2026-12-05/ })).toBeInTheDocument()
   expect(screen.getAllByText('Imported 2 links').length).toBeGreaterThan(0)
   await user.click(within(document.querySelector<HTMLElement>('.toasts')!).getByRole('button', { name: 'Undo' }))
-  expect(within(nav()).queryByRole('button', { name: /^Imported 2026-12-05/ })).not.toBeInTheDocument()
+  expect(within(nav()).queryByRole('treeitem', { name: /^Imported 2026-12-05/ })).not.toBeInTheDocument()
 })
 
 test('duplicate options recompute the preview', async () => {

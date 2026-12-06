@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { Folder, FolderInput, Pin } from 'lucide-react'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { Glyph } from '../icons/Glyph'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { ListChevronsDownUp, ListChevronsUpDown } from 'lucide-react'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Group, Id } from '../model/types'
-import { useLibrary } from '../store/library'
+import { useSources } from '../storage/connect'
 import { GROUP, isDragging } from './Dnd'
-import { filterGroups, groupIndex, type ShownRow } from './groupFilter'
-import { useLongPress } from './longPress'
+import { useGroupCollapse } from './groupCollapse'
+import { filterGroups, groupIndex, shownTree } from './groupFilter'
+import { GroupItem } from './GroupItem'
 import { NavFind } from './NavFind'
-import { openDroppedFile, useExternalDrop } from './useExternalDrop'
+import { NavSection } from './NavSection'
 import { windowRange } from './views/windowRange'
 
 /** above this many groups (all depths) the list gets a find box */
@@ -26,53 +26,6 @@ interface Props {
   onSearch(q: string): void
 }
 
-const live = (g: Group) => g.links.filter((l) => !l.archived).length
-const Name = ({ r }: { r: ShownRow }) =>
-  r.hit ? <>{r.name.slice(0, r.hit[0])}<mark>{r.name.slice(...r.hit)}</mark>{r.name.slice(r.hit[1])}</> : r.name
-
-type ItemProps = { r: ShownRow; current: boolean; tabIndex: number; onFocus(): void; onGroup(id: Id): void; onMove?: (id: Id) => void }
-
-function Item({ r, current, tabIndex, onFocus, onGroup, onMove }: ItemProps) {
-  const { g, depth } = r
-  const readOnly = useLibrary((s) => s.readOnly)
-  const { attributes, listeners, setNodeRef, isDragging: dragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
-  const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
-  const drop = isOver && !dragging && active !== null
-  const press = useLongPress(onMove && (() => onMove(g.id)))
-  const ext = useExternalDrop(g.id, openDroppedFile)
-  return (
-    <li>
-      <div className="nav-row">
-        <button
-          ref={setNodeRef}
-          {...(readOnly ? {} : attributes)}
-          {...listeners}
-          {...press}
-          {...ext.handlers}
-          tabIndex={tabIndex}
-          onFocus={onFocus}
-          data-group-id={g.id}
-          className={`nav-item${r.match ? '' : ' ctx'}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${dragging ? ' dragging' : ''}`}
-          style={{ '--depth': depth } as CSSProperties}
-          aria-current={current}
-          aria-label={`${g.name}, ${live(g)} links`}
-          title={readOnly ? undefined : 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'}
-          onClick={() => onGroup(g.id)}
-        >
-          <Glyph value={g.icon ?? ''} size={16} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
-          <span className="name"><Name r={r} /></span>
-          <span className="count">{live(g)}</span>
-        </button>
-        {onMove && (
-          <button className="btn icon nav-move" tabIndex={-1} aria-label={`Move group ${g.name}…`} title="Move group (m)" onClick={() => onMove(g.id)}>
-            <FolderInput size={14} strokeWidth={1.5} aria-hidden />
-          </button>
-        )}
-      </div>
-    </li>
-  )
-}
-
 /** Row indices to render, sorted, with the pixel gap before each (and after the last). */
 function slices(count: number, keep: number[], rowH: number) {
   const out: { i: number; gap: number }[] = []
@@ -84,13 +37,21 @@ function slices(count: number, keep: number[], rowH: number) {
   return { out, tail: (count - prev - 1) * rowH }
 }
 
-/** The nav's groups: a find box (over FIND_FROM groups), a flat tree in a capped scroller, windowed when long. */
+/**
+ * The nav's Groups section: expand / collapse all, a find box (over FIND_FROM groups), and a collapsible
+ * tree (ARIA tree over a flat list) in a capped scroller, windowed when long.
+ */
 export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props) {
   const index = useMemo(() => groupIndex(groups), [groups])
   const [q, setQ] = useState('')
-  const { rows, matches } = useMemo(() => filterGroups(index, q), [index, q])
-  const pos = useMemo(() => new Map(rows.map((r, i) => [r.id, i])), [rows])
   const filtering = q.trim() !== ''
+  const lib = useSources((s) => s.activeId) ?? 'sample'
+  const { collapsed, setOpen, expandAll, collapseAll } = useGroupCollapse(lib, index, groupId)
+  const filtered = useMemo(() => filterGroups(index, q), [index, q])
+  const matches = filtered.matches
+  // a filter holds its matching paths open; the stored collapse state applies again once it clears
+  const rows = useMemo(() => shownTree(filtered.rows, filtering ? undefined : collapsed), [filtered, filtering, collapsed])
+  const pos = useMemo(() => new Map(rows.map((r, i) => [r.id, i])), [rows])
   const field = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const pending = useRef<Id | null>(null)
@@ -153,7 +114,14 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
     if (isDragging()) return // the keyboard drag owns the arrows
     const i = pos.get((e.target as HTMLElement).dataset.groupId ?? '')
     if (i === undefined) return
+    const r = rows[i]
     if (e.key === 'ArrowUp' && i === 0 && field.current) field.current.focus()
+    // tree keys: Right opens, or steps into an open branch; Left shuts, or steps out to the parent
+    else if (e.key === 'ArrowRight' && r.open === false && !filtering) setOpen(r.id, true)
+    else if (e.key === 'ArrowRight' && r.open) focusRow(rows[i + 1]?.id)
+    else if (e.key === 'ArrowLeft' && r.open && !filtering) setOpen(r.id, false)
+    else if (e.key === 'ArrowLeft' && r.anc.length) focusRow(r.anc.at(-1))
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') return
     else if (e.key === 'Escape' && filtering) {
       setQ('')
       field.current?.focus()
@@ -166,29 +134,51 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
     e.preventDefault()
   }
 
+  const branches = index.some((r) => r.kids)
+  const actions = branches && (
+    <span className="nav-acts">
+      <button type="button" className="btn icon" aria-label="Expand all groups" title="Expand all groups" onClick={expandAll}>
+        <ListChevronsUpDown size={14} strokeWidth={1.5} aria-hidden />
+      </button>
+      <button type="button" className="btn icon" aria-label="Collapse all groups" title="Collapse all groups (keeps the shown group's path open)" onClick={collapseAll}>
+        <ListChevronsDownUp size={14} strokeWidth={1.5} aria-hidden />
+      </button>
+    </span>
+  )
   return (
-    <>
+    <NavSection id="nav-groups" title="Groups" count={index.length} actions={actions}>
       {index.length > FIND_FROM && (
         <NavFind inputRef={field} value={q} onValue={setQ} label="Find group" placeholder="Find group…" controls="nav-groups-list" onKeyDown={onFieldKey} />
       )}
       {filtering && (
         <div className="nav-none nav-status">
-          <p role="status" aria-live="polite">{matches ? `${matches.toLocaleString()} ${matches === 1 ? 'group' : 'groups'}` : `No groups match '${q.trim()}'`}</p>
+          <p role="status" aria-live="polite">{matches ? `${matches.toLocaleString()} ${matches === 1 ? 'group' : 'groups'}` : `No groups match “${q.trim()}”`}</p>
           {!matches && <button type="button" className="nav-link" onClick={() => onSearch(q.trim())}>Search links instead</button>}
         </div>
       )}
       <div className="nav-scroll nav-groups" ref={box} onScroll={measure}>
-        <ul id="nav-groups-list" aria-label="Groups" onKeyDown={onListKey}>
+        <ul id="nav-groups-list" role="tree" aria-label="Groups" onKeyDown={onListKey}>
           <SortableContext items={out.map(({ i }) => GROUP + rows[i].id)} strategy={verticalListSortingStrategy}>
             {out.flatMap(({ i, gap }) => {
               const r = rows[i]
-              const item = <Item key={r.id} r={r} current={r.id === groupId} tabIndex={r.id === stop ? 0 : -1} onFocus={() => setCur(r.id)} onGroup={onGroup} onMove={onMove} />
-              return gap ? [<li key={`gap-${i}`} className="nav-gap" style={{ height: gap }} aria-hidden />, item] : [item]
+              const item = (
+                <GroupItem
+                  key={r.id}
+                  r={r}
+                  current={r.id === groupId}
+                  tabIndex={r.id === stop ? 0 : -1}
+                  onFocus={() => setCur(r.id)}
+                  onGroup={onGroup}
+                  onMove={onMove}
+                  onOpen={filtering ? undefined : (open) => setOpen(r.id, open)}
+                />
+              )
+              return gap ? [<li key={`gap-${i}`} role="none" className="nav-gap" style={{ height: gap }} aria-hidden />, item] : [item]
             })}
           </SortableContext>
-          {tail > 0 && <li className="nav-gap" style={{ height: tail }} aria-hidden />}
+          {tail > 0 && <li role="none" className="nav-gap" style={{ height: tail }} aria-hidden />}
         </ul>
       </div>
-    </>
+    </NavSection>
   )
 }

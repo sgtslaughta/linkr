@@ -18,7 +18,7 @@ const list = () => screen.getByRole('listbox')
 async function openDev() {
   const user = userEvent.setup()
   render(<Shell />)
-  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   return user
 }
 
@@ -88,14 +88,14 @@ test('group form renames a group', async () => {
   const name = within(screen.getByRole('dialog', { name: 'Edit group' })).getByLabelText('Name')
   await user.clear(name)
   await user.type(name, 'Code{Enter}')
-  expect(within(nav()).getByRole('button', { name: /^Code\b/ })).toBeInTheDocument()
+  expect(within(nav()).getByRole('treeitem', { name: /^Code\b/ })).toBeInTheDocument()
 })
 
 test('editing YAML renames the nav item', async () => {
   const user = await openDev()
   await user.click(screen.getByRole('button', { name: 'YAML' }))
   setDoc((s) => s.replace('name: Dev', 'name: Code'))
-  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Code\b/ })).toBeInTheDocument())
+  await waitFor(() => expect(within(nav()).getByRole('treeitem', { name: /^Code\b/ })).toBeInTheDocument())
 })
 
 test('invalid YAML shows an error and leaves the nav unchanged', async () => {
@@ -103,21 +103,21 @@ test('invalid YAML shows an error and leaves the nav unchanged', async () => {
   await user.click(screen.getByRole('button', { name: 'YAML' }))
   setDoc((s) => s.replace('name: Dev', 'name: [Dev'))
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/line/))
-  expect(within(nav()).getByRole('button', { name: /^Dev\b/ })).toBeInTheDocument()
+  expect(within(nav()).getByRole('treeitem', { name: /^Dev\b/ })).toBeInTheDocument()
 })
 
 test('Ctrl+Z after a YAML rename restores Dev, Ctrl+Y redoes', async () => {
   const user = await openDev()
   await user.click(screen.getByRole('button', { name: 'YAML' }))
   setDoc((s) => s.replace('name: Dev', 'name: Code'))
-  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Code\b/ })).toBeInTheDocument())
+  await waitFor(() => expect(within(nav()).getByRole('treeitem', { name: /^Code\b/ })).toBeInTheDocument())
   list().focus()
   await user.keyboard('{Control>}z{/Control}')
-  expect(within(nav()).getByRole('button', { name: /^Dev\b/ })).toBeInTheDocument()
+  expect(within(nav()).getByRole('treeitem', { name: /^Dev\b/ })).toBeInTheDocument()
   // the editor doc follows the store in an effect, so it lags the nav by a tick
   await waitFor(() => expect(editor().state.doc.toString()).toContain('name: Dev'))
   await user.keyboard('{Control>}y{/Control}')
-  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Code\b/ })).toBeInTheDocument())
+  await waitFor(() => expect(within(nav()).getByRole('treeitem', { name: /^Code\b/ })).toBeInTheDocument())
 })
 
 test('read-only library disables editing with a reason', async () => {
@@ -161,8 +161,8 @@ test('load() after blur refreshes the editor and later edits keep the synced dat
   act(() => useLibrary.getState().load(other))
   expect(editor().state.doc.toString()).toContain('name: Synced')
   setDoc((s) => s.replace('name: Pinned', 'name: Top'))
-  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Top\b/ })).toBeInTheDocument())
-  expect(within(nav()).getByRole('button', { name: /^Synced\b/ })).toBeInTheDocument()
+  await waitFor(() => expect(within(nav()).getByRole('treeitem', { name: /^Top\b/ })).toBeInTheDocument())
+  expect(within(nav()).getByRole('treeitem', { name: /^Synced\b/ })).toBeInTheDocument()
 })
 
 async function refocusAfter(change: () => void, kept: RegExp) {
@@ -173,8 +173,8 @@ async function refocusAfter(change: () => void, kept: RegExp) {
   act(() => editor().focus())
   const text = editor().state.doc.toString()
   setDoc((s) => s.replace('name: Pinned', 'name: Top'))
-  await waitFor(() => expect(within(nav()).getByRole('button', { name: /^Top\b/ })).toBeInTheDocument())
-  expect(within(nav()).getByRole('button', { name: kept })).toBeInTheDocument()
+  await waitFor(() => expect(within(nav()).getByRole('treeitem', { name: /^Top\b/ })).toBeInTheDocument())
+  expect(within(nav()).getByRole('treeitem', { name: kept })).toBeInTheDocument()
   return text
 }
 

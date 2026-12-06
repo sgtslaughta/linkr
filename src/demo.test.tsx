@@ -19,7 +19,7 @@ const edit = () => act(() => useLibrary.getState().edit((d) => void (d.settings.
 test('?demo=1: editable sample, Sample banner, no Welcome, never saved; saves once a real source connects', async () => {
   render(<App />)
   const nav = screen.getByRole('navigation', { name: 'Library' })
-  expect(await within(nav).findByRole('button', { name: /^Dev\b/ })).toBeInTheDocument()
+  expect(await within(nav).findByRole('treeitem', { name: /^Dev\b/ })).toBeInTheDocument()
   expect(screen.getByRole('note')).toHaveTextContent('Sample library')
   expect(screen.queryByRole('dialog')).toBeNull()
   edit()
