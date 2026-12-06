@@ -26,8 +26,6 @@
 }
 .mh:not(.gh) .n { font: 400 13px var(--mono); color: var(--fg-3); }
 .mh:not(.gh) .btn { margin-left: auto; }
-/* short names truncate in their cell (ShortName carries the full name as a tooltip) */
-.short-row { display: inline-block; box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .fav {
   width: 22px;
   height: 22px;

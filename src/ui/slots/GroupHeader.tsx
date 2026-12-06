@@ -67,10 +67,13 @@ function SignTitle({ title }: { title: string }) {
   const cut = title.trimEnd().lastIndexOf(' ')
   return (
     <h1 id="list-title" className="gh-h1" title={title}>
-      {cut > 0 && title.slice(0, cut + 1)}
-      <span className="gh-last">
-        {title.slice(cut + 1)}
-        <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />
+      {/* one inline run: the clamp box (-webkit-box) would blockify separate children onto their own lines */}
+      <span className="gh-run">
+        {cut > 0 && title.slice(0, cut + 1)}
+        <span className="gh-last">
+          {title.slice(cut + 1)}
+          <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />
+        </span>
       </span>
     </h1>
   )

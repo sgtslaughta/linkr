@@ -50,5 +50,5 @@ test('opaque buttons over a selected card or nav item (siblings included) follow
     }
   // every opaque (--bg) control sitting inside a nav row or a card is listed above
   const opaque = rules.filter((r) => /background:\s*var\(--bg\)/.test(r.body) && /\.(nav-move|nav-opts|row-move|row-open)\b/.test(r.sel))
-  expect(opaque.length).toBeGreaterThanOrEqual(2)
+  expect(opaque.length).toBeGreaterThanOrEqual(4)
 })

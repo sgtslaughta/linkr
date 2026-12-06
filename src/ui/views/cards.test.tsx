@@ -6,7 +6,7 @@ import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import type { Layout, ThemeId } from '../../theme/types'
 import { Shell } from '../Shell'
-import { columnsOf, gridStep } from './gridStep'
+import { columnsOf, forgetColumns, gridStep } from './gridStep'
 import { notesSnippet } from './cardText'
 
 const DEV = 'g_00000002'
@@ -210,6 +210,20 @@ describe('columnsOf: measured once, then cached until the layout changes', () =>
     expect(spy).toHaveBeenCalledTimes(2)
     spy.mockRestore()
     ul.remove()
+  })
+  test('forgetColumns disconnects the observer and drops the cache', () => {
+    const disconnect = vi.fn()
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect = disconnect })
+    const ul = document.createElement('ul')
+    ul.style.gridTemplateColumns = '10px 10px'
+    document.body.append(ul)
+    expect(columnsOf(ul)).toBe(2)
+    forgetColumns(ul)
+    expect(disconnect).toHaveBeenCalledOnce()
+    ul.style.gridTemplateColumns = '10px'
+    expect(columnsOf(ul)).toBe(1)
+    ul.remove()
+    vi.unstubAllGlobals()
   })
 })
 

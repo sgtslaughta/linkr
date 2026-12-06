@@ -8,6 +8,12 @@ import { plural } from '../trashFormat'
 import type { Bucket } from '../../views/lens'
 import type { RowMenuAt } from './rowPointer'
 import { Card, optionId, type CardStyle } from './Card'
+import { forgetColumns } from './gridStep'
+
+/** React 19 ref cleanup: a grid that unmounts stops its column ResizeObserver. */
+const forgetOnUnmount = (ul: HTMLUListElement | null) => () => {
+  if (ul) forgetColumns(ul)
+}
 import { DENSITY_FIELDS } from './density'
 
 export { optionId, typeLabel } from './Card'
@@ -76,14 +82,14 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
       <div className="tiles-lens" role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
           <BucketGroup key={b.key} b={b} as="div">
-            <ul role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</ul>
+            <ul ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</ul>
           </BucketGroup>
         ))}
       </div>
     )
   }
   return (
-    <ul className={cls} data-density={density} role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active} style={cols}>
+    <ul ref={forgetOnUnmount} className={cls} data-density={density} role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active} style={cols}>
       <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
         {links.map((l) => card(l))}
       </SortableContext>

@@ -69,6 +69,10 @@ test('sign-band: the arrow is bound to the title\'s last word, so it follows a w
   const last = h1.querySelector('.gh-last')!
   expect(last).toHaveTextContent(/^archive$/)
   expect(last.querySelector('svg.gh-arrow')).not.toBeNull()
+  // the clamp box (-webkit-box) blockifies its children: one inline run keeps text and arrow on one line
+  expect(h1.children).toHaveLength(1)
+  expect(h1.firstElementChild).toHaveClass('gh-run')
+  expect(h1.firstElementChild).toContainElement(last as HTMLElement)
   expect(h1).toHaveAttribute('title', 'Projekt 7.4.3 Café quarterly planning archive')
 })
 

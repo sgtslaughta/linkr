@@ -35,6 +35,12 @@ export function gridStep(sizes: number[], cols: number[], i: number, dir: 1 | -1
 /** Column counts per grid, measured once and kept until the grid resizes or its layout inputs change. */
 const measured = new WeakMap<Element, { key: string; n: number; ro?: ResizeObserver }>()
 
+/** Stop watching a grid (on unmount); the next columnsOf measures it afresh. */
+export function forgetColumns(ul: Element) {
+  measured.get(ul)?.ro?.disconnect()
+  measured.delete(ul)
+}
+
 /** Inputs that change the columns without resizing the grid: density, inline columns, theme, tokens. */
 const layoutKey = (ul: HTMLElement) =>
   `${ul.dataset.density}|${ul.getAttribute('style') ?? ''}|${document.documentElement.dataset.theme}|${document.documentElement.getAttribute('style') ?? ''}`

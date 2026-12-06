@@ -63,7 +63,7 @@
 .gh-sign { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .gh-sq { width: 48px; height: 48px; border-radius: 4px; }
 .gh-last { white-space: nowrap; }
-.gh-arrow { margin-left: 14px; vertical-align: -0.1em; }
+.gh-arrow { display: inline-block; margin-left: 14px; vertical-align: -0.1em; }
 .gh-band .gh-h1 { margin: 0; font-size: clamp(28px, 8cqi, 40px); font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
 .gh-chs { display: flex; flex-wrap: wrap; align-self: stretch; margin-left: auto; }
 .gh-ch {
