@@ -26,12 +26,16 @@ export function presetToYaml(p: Preset): string {
 }
 
 export function applyPreset(draft: Collection, p: Preset): void {
-  const presets = draft.settings.theme.presets
+  const { presets, mode } = draft.settings.theme
   const next: Record<string, unknown> = { ...structuredClone(p.theme), base: p.id }
+  if (next.mode === undefined && mode !== undefined) next.mode = mode
   if (presets !== undefined) next.presets = presets
   draft.settings.theme = next
 }
 
+const has = (o: object, k: string): boolean => Object.hasOwn(o, k)
+// eslint-disable-next-line no-control-regex
+const stripCtl = (s: string): string => s.replace(/[\u0000-\u001f\u007f]/g, ' ')
 type Raw = Record<string, unknown>
 const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
 
@@ -69,7 +73,7 @@ function slots(v: unknown, issues: string[]): Partial<ThemeSlots> | undefined {
   if (!isObj(v)) { issues.push('slots: not a map, dropped'); return undefined }
   const out: Raw = {}
   for (const [k, val] of Object.entries(v)) {
-    if (SLOT_ENUMS[k]?.includes(val as string)) out[k] = val
+    if (has(SLOT_ENUMS, k) && SLOT_ENUMS[k].includes(val as string)) out[k] = val
     else if (k === 'gridCell' && isNum(val, 4, 200)) out[k] = val
     else if (k === 'shortPrefix' && typeof val === 'string' && val.length <= 8 && isSafeTokenValue(val)) out[k] = val
     else issues.push(`slots.${k}: invalid, dropped`)
@@ -81,7 +85,7 @@ function layout(v: unknown, issues: string[]): Partial<Layout> | undefined {
   if (!isObj(v)) { issues.push('layout: not a map, dropped'); return undefined }
   const out: Raw = {}
   for (const [k, val] of Object.entries(v)) {
-    if (LAYOUT_ENUMS[k]?.includes(val as string)) out[k] = val
+    if (has(LAYOUT_ENUMS, k) && LAYOUT_ENUMS[k].includes(val as string)) out[k] = val
     else if (k === 'columns' && (val === 'auto' || isNum(val, 1, 12))) out[k] = val
     else if (k === 'cardFields' && Array.isArray(val) && val.every((f) => CARD_FIELDS.includes(f as string))) out[k] = val
     else issues.push(`layout.${k}: invalid, dropped`)
@@ -95,6 +99,10 @@ function background(v: unknown, issues: string[]): Background | undefined {
     return undefined
   }
   const out: Raw = { kind: v.kind }
+  if (v.kind === 'image' && !(typeof v.value === 'string' && /^data:image\/(?!svg)/i.test(v.value.trim()))) {
+    issues.push('background: Remote background images are not imported, dropped')
+    return undefined
+  }
   for (const k of ['value', 'tint']) {
     if (v[k] === undefined) continue
     if (typeof v[k] === 'string' && isSafeTokenValue(v[k])) out[k] = v[k]
@@ -128,9 +136,10 @@ export function presetFromYaml(text: string, opts: { allowCss?: boolean } = {}):
   const issues: string[] = []
   const t = isObj(raw.theme) ? raw.theme : {}
   if (raw.theme !== undefined && !isObj(raw.theme)) issues.push('theme: not a map, ignored')
-  const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 80) : 'Imported preset'
+  const clean = typeof raw.name === 'string' ? stripCtl(raw.name).trim().slice(0, 80) : ''
+  const name = clean || 'Imported preset'
   const theme: Raw = {}
-  if (typeof t.base === 'string' && t.base in BUILTINS) theme.base = t.base
+  if (typeof t.base === 'string' && has(BUILTINS, t.base)) theme.base = t.base
   else {
     theme.base = DEFAULT_THEME_ID
     issues.push(`base: unknown theme, using ${DEFAULT_THEME_ID}`)

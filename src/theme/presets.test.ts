@@ -80,4 +80,44 @@ describe('presets', () => {
     s().undo()
     expect(s().collection.settings.theme).toEqual(before)
   })
+
+  it('survives prototype keys and alias bombs', () => {
+    const bad = ['__proto__', 'constructor', 'toString']
+    for (const k of bad) {
+      const y = [
+        'name: X', 'theme:', `  base: ${k}`,
+        `  slots: {"${k}": pill}`, `  layout: {"${k}": left}`,
+        `  tokens: {"${k}": "#fff", bg: 5, fg: [1], accent: {a: 1}}`,
+        `  light: {"${k}": "#fff"}`, `  dark: {"${k}": "#fff"}`,
+      ].join('\n')
+      const r = presetFromYaml(y)
+      if (!r.ok) throw new Error(r.error)
+      expect(r.preset.theme.base).toBe('catalog-number')
+      expect(r.preset.theme.slots).toEqual({})
+      expect(r.preset.theme.layout).toEqual({})
+      expect(r.preset.theme.tokens).toEqual({ bg: '5' })
+      expect(r.preset.theme.light).toEqual({})
+      expect(r.preset.theme.dark).toEqual({})
+    }
+    const bomb = 'a: &a [x,x,x,x,x,x,x,x,x]\n' + Array.from({ length: 30 }, (_, i) => `b${i}: *a`).join('\n')
+    expect(() => presetFromYaml(bomb)).not.toThrow()
+    expect(presetFromYaml(bomb).ok).toBe(false)
+  })
+
+  it('applyPreset keeps current mode when preset has none', () => {
+    s().edit((d) => void (d.settings.theme = { mode: 'dark', base: 'index-grid' }))
+    s().edit((d) => applyPreset(d, BUILTIN_PRESETS[0]))
+    expect(s().collection.settings.theme.mode).toBe('dark')
+  })
+
+  it('drops remote images, keeps data images, strips control chars from name', () => {
+    const r = presetFromYaml('name: "A\\x07B"\ntheme:\n  background: {kind: image, value: "https://x.test/a.png"}')
+    if (!r.ok) throw new Error(r.error)
+    expect(r.preset.theme.background).toBeUndefined()
+    expect(r.preset.name).toBe('A B')
+    expect(r.issues.join()).toContain('Remote background images are not imported')
+    const r2 = presetFromYaml('theme:\n  background: {kind: image, value: "data:image/png;base64,AAA"}')
+    if (!r2.ok) throw new Error(r2.error)
+    expect(r2.preset.theme.background?.kind).toBe('image')
+  })
 })
