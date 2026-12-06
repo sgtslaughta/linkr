@@ -1,25 +1,38 @@
-import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useLightDismiss, wrapTab } from './kit/lightDismiss'
 
 interface SheetProps {
   title: string
   helper: string
+  /** Cancel, Esc, the close button: discards. */
   onClose(): void
+  /** A press outside the sheet (light dismiss). Defaults to onClose; null: the sheet stays (it is the whole page). */
+  onDismiss?: (() => void) | null
   onSubmit(): void
   children: ReactNode
 }
 
-/** Side sheet form. The shell is `inert` while open; Esc closes; focus returns to the invoker. */
+/**
+ * Side sheet form, non-blocking: the app stays usable beside it and a press outside closes it (that click is
+ * swallowed). Esc closes; Tab stays inside; focus returns to the invoker unless the press put it somewhere.
+ */
 // Deliberately not kit/Dialog: a full-height side panel form, not a centred modal.
-export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps) {
+export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }: SheetProps) {
   const ref = useRef<HTMLFormElement>(null)
   const id = useId()
+  // The invoker, read once (a StrictMode effect re-run would see the sheet's own field).
+  const [back] = useState(() => document.activeElement as HTMLElement | null)
   useEffect(() => {
-    const back = document.activeElement as HTMLElement | null
     ref.current?.querySelector<HTMLElement>('input, textarea, select')?.focus()
-    // after the shell drops `inert`
-    return () => void setTimeout(() => back?.isConnected && back.focus())
-  }, [])
+    // Deferred: an outside press moves focus after this sheet is gone; keep it where the user put it.
+    return () =>
+      void setTimeout(() => {
+        const a = document.activeElement
+        if ((!a || a === document.body) && back?.isConnected) back.focus()
+      })
+  }, [back])
+  useLightDismiss(ref, () => (onDismiss ?? onClose)(), onDismiss !== null)
   const close = useRef(onClose)
   useEffect(() => void (close.current = onClose))
   useEffect(() => {
@@ -38,7 +51,8 @@ export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps
   }
   return (
     <>
-      <div className="sheet-scrim" onClick={onClose} aria-hidden />
+      {/* phones and narrow windows: dims the app; a press on it is an outside press */}
+      <div className="sheet-scrim" aria-hidden />
       <form
         ref={ref}
         className="sheet"
@@ -47,7 +61,7 @@ export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps
         aria-labelledby={id}
         noValidate
         onSubmit={submit}
-        onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}
+        onKeyDown={(e) => (e.key === 'Escape' ? (e.stopPropagation(), onClose()) : wrapTab(e, ref.current))}
       >
         <div className="sheet-h">
           <h2 id={id}>{title}</h2>
@@ -65,6 +79,22 @@ export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps
     </>
   )
 }
+
+const drafts = new Map<string, unknown>()
+
+/**
+ * Form state that survives a light dismiss: `keep()` stores it under `key` for the next open (only if edited),
+ * `drop()` forgets it (Save, Cancel). `restored`: this open started from a kept draft.
+ */
+export function useDraft<T>(key: string, init: () => T) {
+  const [kept] = useState(() => drafts.get(key) as T | undefined)
+  const [value, set] = useState<T>(() => kept ?? init())
+  const keep = () => void (JSON.stringify(value) === JSON.stringify(init()) ? drafts.delete(key) : drafts.set(key, value))
+  const drop = () => void drafts.delete(key)
+  return { value, set, restored: kept !== undefined, keep, drop }
+}
+
+export const RESTORED = ' Your unsaved edits are restored; Cancel discards them.'
 
 interface FieldProps {
   label: string

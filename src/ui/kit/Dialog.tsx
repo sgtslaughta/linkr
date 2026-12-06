@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { pushModal } from './modalStack'
+import { FOCUSABLE, useLightDismiss, wrapTab } from './lightDismiss'
 
 interface DialogProps {
   open: boolean
@@ -15,9 +16,9 @@ interface DialogProps {
   hideTitle?: boolean
   /** Where focus goes on close when the opener is gone or was never focused. Defaults to the list, then <main>. */
   fallbackFocus?: () => HTMLElement | null
+  /** A non-blocking side panel (dialog.show()): the app stays usable, a press outside closes it and is swallowed. */
+  lightDismiss?: boolean
 }
-
-const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])'
 const defaultFallback = () => document.querySelector<HTMLElement>('[role=listbox]') ?? document.querySelector<HTMLElement>('main')
 
 /**
@@ -28,21 +29,25 @@ export function Dialog({ open, ...rest }: DialogProps) {
   return open ? <ModalDialog {...rest} /> : null
 }
 
-function ModalDialog({ title, onClose, children, footer, wide, className, hideTitle, fallbackFocus = defaultFallback }: Omit<DialogProps, 'open'>) {
+function ModalDialog({ title, onClose, children, footer, wide, className, hideTitle, fallbackFocus = defaultFallback, lightDismiss }: Omit<DialogProps, 'open'>) {
   const ref = useRef<HTMLDialogElement>(null)
   const unmounting = useRef(false)
   const id = useId()
   // Latest props without re-running the mount effect.
-  const latest = useRef({ onClose, fallbackFocus })
-  useEffect(() => void (latest.current = { onClose, fallbackFocus }))
+  const latest = useRef({ onClose, fallbackFocus, lightDismiss })
+  useEffect(() => void (latest.current = { onClose, fallbackFocus, lightDismiss }))
 
   useEffect(() => {
     const dlg = ref.current
     if (!dlg) return
     unmounting.current = false
     const opener = document.activeElement as HTMLElement | null
-    if (!dlg.open) dlg.showModal()
-    const pop = pushModal(dlg)
+    const modal = !latest.current.lightDismiss
+    if (!dlg.open) {
+      if (modal) dlg.showModal()
+      else dlg.show()
+    }
+    const pop = modal ? pushModal(dlg) : () => {}
     const first =
       dlg.querySelector<HTMLElement>('[autofocus]') ??
       dlg.querySelector<HTMLElement>(`.modal-b :is(${FOCUSABLE}), .modal-f :is(${FOCUSABLE})`) ??
@@ -56,21 +61,24 @@ function ModalDialog({ title, onClose, children, footer, wide, className, hideTi
       back?.focus()
     }
   }, [])
+  useLightDismiss(ref, () => latest.current.onClose(), !!lightDismiss)
+  useEffect(() => {
+    if (!lightDismiss) return
+    // Non-modal: no native cancel, so Esc with focus dropped to <body> (a press on plain panel text) still closes.
+    const esc = (e: globalThis.KeyboardEvent) => {
+      const a = document.activeElement
+      if (e.key === 'Escape' && !e.defaultPrevented && (!a || a === document.body)) latest.current.onClose()
+    }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [lightDismiss])
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault() // also suppresses the native cancel, so onClose runs once
       e.stopPropagation()
       onClose()
-    } else if (e.key === 'Tab') {
-      // showModal() lets Tab leave for the browser chrome; keep it in the dialog instead.
-      const els = [...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
-      const edge = e.shiftKey ? els[0] : els[els.length - 1]
-      if (document.activeElement === edge) {
-        e.preventDefault()
-        ;(e.shiftKey ? els[els.length - 1] : els[0])?.focus()
-      }
-    }
+    } else wrapTab(e, ref.current) // showModal() lets Tab leave for the browser chrome; keep it in the dialog instead
   }
 
   return (

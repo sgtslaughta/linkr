@@ -1,12 +1,14 @@
-/* Appearance panel: a modal Dialog docked right with a clear backdrop, so the app behind is the live preview. */
+/* Appearance panel: a non-modal Dialog (show()) docked right, so the app beside it is the live preview. */
 .modal.theme-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 40;
   width: min(420px, 100vw);
   height: 100dvh;
   max-height: 100dvh;
   margin: 0 0 0 auto;
   border-width: 0 0 0 1px;
 }
-.modal.theme-panel::backdrop { background: transparent; }
 @media (max-width: 767px) {
   /* full-screen sheet */
   .modal.theme-panel { width: 100vw; max-width: 100vw; border: 0; }

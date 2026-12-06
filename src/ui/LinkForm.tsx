@@ -3,7 +3,7 @@ import { useLibrary } from '../store/library'
 import { addGroup, addLink, findLink, groupPaths, updateLink } from '../model/tree'
 import { hostOf, isSafeUrl } from '../model/url'
 import type { Collection, Group, Id, Link } from '../model/types'
-import { Check, Field, Sheet } from './Sheet'
+import { Check, Field, RESTORED, Sheet, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 
 export const UNSAFE_URL = 'Only http, https, ftp, mailto and file links are allowed'
@@ -23,12 +23,14 @@ interface Props {
   /** Called after a new link is saved, before onClose. */
   onSaved?(linkId: Id, groupId: Id): void
   onClose(): void
+  /** The sheet is the whole page (bookmarklet add): a press outside it does nothing. */
+  stay?: boolean
 }
 
 export const INBOX = 'Inbox'
 
 /** Add a link to `groupId`, or edit `linkId`. */
-export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSaved, onClose }: Props) {
+export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSaved, onClose, stay }: Props) {
   const collection = useLibrary((s) => s.collection)
   const { edit, select } = useLibrary.getState()
   const link = linkId ? findLink(collection, linkId)?.link : initial
@@ -36,7 +38,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   const paths = groupPicker ? groupPaths(collection.groups) : null
   // A remembered or chosen group may be gone (undo, another tab): fall back to the first; '' → Inbox on save.
   const pick = paths && !paths.has(gid) ? ([...paths.keys()][0] ?? '') : gid
-  const [f, setF] = useState(() => ({
+  const draft = useDraft(linkId ? `link:${linkId}` : `new:${groupId ?? ''}:${initial?.url ?? ''}`, () => ({
     url: link?.url ?? '',
     title: link?.title ?? '',
     short: link?.short ?? '',
@@ -48,6 +50,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
     pinned: !!link?.pinned,
     archived: !!link?.archived,
   }))
+  const [f, setF] = [draft.value, draft.set]
   const [tried, setTried] = useState(false)
   const set = (k: keyof typeof f) => (v: string | boolean) => setF((p) => ({ ...p, [k]: v }))
 
@@ -88,6 +91,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       if (to) id = addLink(d, to, data)
     })
     if (id) select(groupPicker ? { groupId: to, linkId: id } : { linkId: id })
+    draft.drop()
     onClose() // first: the form is gone before onSaved shows its toast
     if (id && to && !linkId) onSaved?.(id, to)
   }
@@ -95,8 +99,9 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   return (
     <Sheet
       title={linkId ? 'Edit link' : groupPicker ? 'Save link' : 'Add link'}
-      helper="Only the URL is required. Changes are one undo step (Ctrl+Z)."
-      onClose={onClose}
+      helper={'Only the URL is required. Changes are one undo step (Ctrl+Z).' + (draft.restored ? RESTORED : '')}
+      onClose={() => (draft.drop(), onClose())}
+      onDismiss={stay ? null : () => (draft.keep(), onClose())}
       onSubmit={save}
     >
       {notice}

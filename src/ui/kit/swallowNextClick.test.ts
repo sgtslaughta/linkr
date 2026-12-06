@@ -36,3 +36,21 @@ test('a key disarms it too (Enter on a button is a click)', async () => {
   btn.click()
   expect(onClick).toHaveBeenCalledTimes(1)
 })
+
+test('armed from inside the dismissing pointerdown (touch): that press does not disarm it', async () => {
+  document.addEventListener('pointerdown', () => void swallowNextClick(), { once: true })
+  press('pointerdown', 'touch')
+  press('pointerup', 'touch')
+  await tick()
+  btn.click()
+  expect(onClick).not.toHaveBeenCalled()
+  press('pointerdown', 'touch')
+  btn.click()
+  expect(onClick).toHaveBeenCalledTimes(1)
+})
+
+test('the returned function disarms', () => {
+  swallowNextClick()()
+  btn.click()
+  expect(onClick).toHaveBeenCalledTimes(1)
+})

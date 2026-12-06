@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useLibrary } from '../store/library'
 import { addGroup, findGroup, updateGroup } from '../model/tree'
 import type { Id } from '../model/types'
-import { Field, Sheet } from './Sheet'
+import { Field, RESTORED, Sheet, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { GroupAppearance } from './GroupAppearance'
 
@@ -12,7 +12,8 @@ const HEX = /^#[0-9a-f]{6}$/i
 export function GroupForm({ groupId, onClose }: { groupId?: Id; onClose(): void }) {
   const { edit, select, collection } = useLibrary.getState()
   const g = groupId ? findGroup(collection, groupId) : undefined
-  const [f, setF] = useState({ name: g?.name ?? '', icon: g?.icon ?? '', color: g?.color ?? '', desc: g?.desc ?? '' })
+  const draft = useDraft(`group:${groupId ?? ''}`, () => ({ name: g?.name ?? '', icon: g?.icon ?? '', color: g?.color ?? '', desc: g?.desc ?? '' }))
+  const [f, setF] = [draft.value, draft.set]
   const [tried, setTried] = useState(false)
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }))
 
@@ -33,14 +34,16 @@ export function GroupForm({ groupId, onClose }: { groupId?: Id; onClose(): void 
       updateGroup(d, id, data)
     })
     select({ groupId: id, linkId: null })
+    draft.drop()
     onClose()
   }
 
   return (
     <Sheet
       title={groupId ? 'Edit group' : 'Add group'}
-      helper={groupId ? 'Rename or restyle this group. Ctrl+Z undoes.' : 'New groups are added at the top level.'}
-      onClose={onClose}
+      helper={(groupId ? 'Rename or restyle this group. Ctrl+Z undoes.' : 'New groups are added at the top level.') + (draft.restored ? RESTORED : '')}
+      onClose={() => (draft.drop(), onClose())}
+      onDismiss={() => (draft.keep(), onClose())}
       onSubmit={save}
     >
       <Field label="Name" value={f.name} onChange={set('name')} error={tried ? errors.name : ''} />

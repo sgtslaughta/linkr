@@ -6,6 +6,9 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true
   }
+  HTMLDialogElement.prototype.show = function (this: HTMLDialogElement) {
+    this.open = true
+  }
   // Like browsers: the close event is queued, not fired synchronously.
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
     if (!this.open) return

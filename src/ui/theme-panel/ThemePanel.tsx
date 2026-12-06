@@ -12,10 +12,10 @@ import { CustomCssSection, PresetsSection, SlotsSection } from './sections-advan
 const typing = (t: EventTarget) =>
   t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['radio', 'checkbox', 'range', 'color', 'file'].includes(t.type))
 
-/** The Appearance panel: a wide Dialog docked right, so the app behind stays visible as a live preview. */
+/** The Appearance panel: a non-blocking Dialog docked right; the app beside it is the live preview, a press there closes it. */
 export function ThemePanel({ open, onClose }: { open: boolean; onClose(): void }) {
   return (
-    <Dialog open={open} title="Appearance" onClose={onClose} wide className="theme-panel">
+    <Dialog open={open} title="Appearance" onClose={onClose} wide lightDismiss className="theme-panel">
       <PanelBody />
     </Dialog>
   )

@@ -150,6 +150,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
       notice={notice}
       onSaved={onSaved}
       onClose={home}
+      stay
     />
   )
 }

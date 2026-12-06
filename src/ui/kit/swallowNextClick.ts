@@ -1,9 +1,9 @@
 /**
  * Light dismiss: swallow the click that ends the current press, like a native menu does. Call it from
  * the dismissing pointerdown. It disarms on the next press (pointerdown) or key, never on a timer: after
- * a touch, the click can arrive several ms after pointerup.
+ * a touch, the click can arrive several ms after pointerup. Returns a disarm function.
  */
-export function swallowNextClick() {
+export function swallowNextClick(): () => void {
   const swallow = (e: Event) => {
     e.stopPropagation()
     e.preventDefault()
@@ -20,4 +20,5 @@ export function swallowNextClick() {
     document.addEventListener('pointerdown', disarm, true)
     document.addEventListener('keydown', disarm, true)
   }, 0)
+  return disarm
 }
