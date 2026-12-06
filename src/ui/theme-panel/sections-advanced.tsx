@@ -141,11 +141,14 @@ const RUNTIME = /could not be contained|needs a newer browser/
 export function CustomCssSection() {
   const applied = useLibrary((s) => s.collection.settings.theme.customCss ?? '')
   const readOnly = useLibrary((s) => s.readOnly)
-  const runtime = useCustomCssProblems().filter((p) => RUNTIME.test(p))
+  const collection = useCustomCssProblems()
+  const runtime = collection.filter((p) => RUNTIME.test(p))
   const gate = useCssGate()
   // CSS from a remote source that this device hasn't allowed is never shown or reused: the editor starts empty,
   // so whatever Apply allows is CSS the user typed (or CSS already allowed here).
-  const base = gate.waiting ? '' : applied
+  // `pending`: text the user just applied (allowed by Apply) while its hash is still being computed.
+  const [pending, setPending] = useState<string | null>(null)
+  const base = gate.waiting && applied !== pending ? '' : applied
   const [draft, setDraft] = useState(base)
   const [from, setFrom] = useState(base)
   const [changed, setChanged] = useState(false)
@@ -158,9 +161,11 @@ export function CustomCssSection() {
   const id = useId()
   const { css, problems } = sanitizeCss(draft)
   const broken = draft.trim() !== '' && css.trim() === ''
-  const shown = draft === applied && !gate.waiting ? [...problems, ...runtime] : problems
+  // Waiting CSS that sanitizes to nothing: show why there is nothing to allow.
+  const shown = gate.waiting && gate.empty && !draft.trim() ? collection : draft === applied && !gate.waiting ? [...problems, ...runtime] : problems
   const apply = async () => {
     try {
+      setPending(draft)
       await allowOwnCss(draft) // first, so the banner never shows for the user's own CSS
     } catch {
       toast('Could not save that choice on this device. Try again.')
@@ -179,7 +184,7 @@ export function CustomCssSection() {
       {gate.waiting && (
         <div className="tp-inline">
           <p className="tp-hint">This collection's CSS is waiting for your OK.</p>
-          <button type="button" className="btn" disabled={!gate.hash} onClick={() => void allow()} title="Apply this collection's styles on this device; then you can edit them here">
+          <button type="button" className="btn" disabled={!gate.hash || gate.empty} onClick={() => void allow()} title="Apply this collection's styles on this device; then you can edit them here">
             Allow on this device
           </button>
         </div>

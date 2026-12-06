@@ -85,9 +85,10 @@ export async function allowCollectionCss(hash: string): Promise<void> {
 
 /**
  * The collection CSS's consent here: `waiting` while a remote source's CSS is not allowed on this device
- * (also while its hash is being computed, `hash` null). The panel must not show or reuse waiting CSS.
+ * (also while its hash is being computed, `hash` null; `empty` when nothing survives sanitizing, so there is
+ * nothing to allow). The panel must not show or reuse waiting CSS.
  */
-const useGate = create<{ waiting: boolean; hash: string | null }>(() => ({ waiting: false, hash: null }))
+const useGate = create<{ waiting: boolean; hash: string | null; empty: boolean }>(() => ({ waiting: false, hash: null, empty: false }))
 export const useCssGate = () => useGate()
 
 /** "Keep off" lasts for this session only: a refusal is never stored. */
@@ -126,8 +127,10 @@ export function CustomCssStyle() {
   const hash = hashed?.css === css ? hashed.hash : null
   const ok = cssAllowed(kind, hash ?? '', hash ? (allowed ?? []) : [])
   const on = !!sheet && ok
-  const waiting = !!css && !ok
-  useEffect(() => useGate.setState({ waiting, hash }), [waiting, hash])
+  // Gated on the raw text: CSS that sanitizes to nothing (unbalanced, too long) is still someone else's text.
+  const waiting = !!raw.trim() && !ok
+  const empty = !css
+  useEffect(() => useGate.setState({ waiting, hash, empty }), [waiting, hash, empty])
   useLayoutEffect(() => adopt(on && sheet ? { sheet, text: css } : null), [on, sheet, css])
   useEffect(() => () => adopt(null), [])
 

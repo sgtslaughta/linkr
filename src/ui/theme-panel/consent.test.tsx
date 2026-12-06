@@ -43,6 +43,40 @@ test('remote CSS waiting for consent: editor starts empty; Apply of typed CSS ne
   expect(await get('device:css-allowed')).toEqual([await hashOf('a{color:blue}')])
 })
 
+test('remote CSS that sanitizing empties is still gated: empty editor, Allow disabled, problems shown', async () => {
+  load({ customCss: 'b{color:red}}' }, true)
+  const { user, panel } = await openPanel()
+  const css = await section(user, panel, 'Custom CSS')
+  expect(within(css).getByRole('textbox', { name: 'Custom CSS' })).toHaveValue('')
+  expect(css).toHaveTextContent("This collection's CSS is waiting for your OK.")
+  await waitFor(() => expect(within(css).getByRole('button', { name: 'Allow on this device' })).toBeDisabled())
+  expect(within(css).getByText('Unbalanced braces')).toBeInTheDocument()
+})
+
+test('remote CSS over the length limit is gated: empty editor', async () => {
+  load({ customCss: 'a{}' + ' '.repeat(19998) }, true)
+  const { user, panel } = await openPanel()
+  const css = await section(user, panel, 'Custom CSS')
+  expect(within(css).getByRole('textbox', { name: 'Custom CSS' })).toHaveValue('')
+  expect(css).toHaveTextContent("This collection's CSS is waiting for your OK.")
+})
+
+test('Apply on a remote source: no "changed" notice while the new hash is computed', async () => {
+  load({}, true)
+  const { user, panel } = await openPanel()
+  const css = await section(user, panel, 'Custom CSS')
+  const box = within(css).getByRole('textbox', { name: 'Custom CSS' })
+  await user.click(box)
+  await user.paste('a{color:blue}')
+  await user.click(within(css).getByRole('button', { name: 'Apply custom CSS' }))
+  await waitFor(() => expect(theme().customCss).toBe('a{color:blue}'))
+  expect(css).not.toHaveTextContent("The collection's CSS changed")
+  expect(box).toHaveValue('a{color:blue}')
+  await act(async () => {})
+  expect(css).not.toHaveTextContent("The collection's CSS changed")
+  expect(css).not.toHaveTextContent('waiting for your OK')
+})
+
 test('Allow on this device allows the collection CSS, then the editor prefills', async () => {
   load({ customCss: 'b{color:red}' }, true)
   const { user, panel } = await openPanel()
