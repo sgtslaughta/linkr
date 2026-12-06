@@ -73,6 +73,8 @@ export function setGroupThemeFields(groupId: Id, entries: [path: string, value: 
     if (!g) return
     const theme = (typeof g.theme === 'object' && g.theme !== null && !Array.isArray(g.theme) ? g.theme : {}) as Map
     ops.forEach(({ keys, v }) => setPath(theme, keys, v))
+    // A Reset of the last nested field leaves no empty map behind (e.g. `layout: {}`).
+    for (const [k, v] of Object.entries(theme)) if (typeof v === 'object' && v !== null && !Array.isArray(v) && !Object.keys(v).length) delete theme[k]
     if (Object.keys(theme).length) g.theme = theme
     else delete g.theme
   })

@@ -3,14 +3,14 @@
 /* Accent rule. Decorative accent paints through --accent-use, never as text colour.
    Primary buttons keep --accent/--on-accent either way. */
 /* .shell too: a group accent (style on .shell, src/theme/groupOverride.ts) must reach --accent-use */
-:root, .shell { --accent-use: var(--accent); }
+:root, .shell { --accent-use: var(--accent-ring, var(--accent)); }
 [data-accent-rule='active-path-only'] * { --accent-use: var(--fg); }
 [data-accent-rule='active-path-only'] :is(
   nav a[aria-current], .nav-item[aria-current='true'], [role='option'][aria-selected='true'], .detail .short, .brand i
 ),
 [data-accent-rule='active-path-only'] :is(
   nav a[aria-current], .nav-item[aria-current='true'], [role='option'][aria-selected='true'], .brand i
-) * { --accent-use: var(--accent); }
+) * { --accent-use: var(--accent-ring, var(--accent)); }
 
 /* Density: tokens sit inline on <html>, so the override goes one level down. */
 [data-density='compact'] body { --row-h: 36px; }

@@ -5,7 +5,7 @@ import type { Collection, Group } from '../model/types'
 import { parseCollection, serializeCollection } from '../model/yaml'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
-import { contrast } from './contrast'
+import { contrast, mixOver } from './contrast'
 import { resetGroupTheme, setGroupThemeFields } from './edit'
 import { groupOverride, groupVars, normalizeGroupTheme } from './groupOverride'
 import { resolveTheme } from './resolve'
@@ -88,6 +88,38 @@ describe('groupVars', () => {
   })
 })
 
+describe('accent as text / ring', () => {
+  const THEMES = ['catalog-number', 'index-grid', 'construction-grid', 'terminal-yellow']
+  for (const base of THEMES)
+    for (const dark of [true, false])
+      for (const accent of ['#00A86B', '#000080', '#FFFF00'])
+        test(`${base} ${dark ? 'dark' : 'light'} ${accent}: text >= 4.5, rings >= 3`, () => {
+          const t = theme(base, dark)
+          const v = groupVars({ accent }, t)
+          const text = v['--accent-text'] ?? accent
+          expect(contrast(text, t.tokens.bg)).toBeGreaterThanOrEqual(4.5) // CG nav item, IG detail number
+          expect(contrast(v['--accent-ring'] ?? accent, t.tokens.bg)).toBeGreaterThanOrEqual(3) // --accent-use marks
+          expect(contrast(v['--accent-nav'] ?? accent, t.tokens.nav)).toBeGreaterThanOrEqual(3) // TY nav ring
+          // CG dark without --accent-text falls back to its 60% mix toward --fg
+          if (base === 'construction-grid' && dark && !v['--accent-text'])
+            expect(contrast(mixOver(accent, t.tokens.fg, 0.6)!, t.tokens.bg)).toBeGreaterThanOrEqual(4.5)
+        })
+  test('passing accents add no extra vars', () => {
+    expect(groupVars({ accent: '#00FF00' }, theme('catalog-number'))).toEqual({ '--accent': '#00FF00' })
+  })
+  test('css: accent text and rings read the adjusted vars', async () => {
+    const fsMod = 'node:fs'
+    const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, e: 'utf8'): string }
+    const dir = (globalThis as unknown as { process: { cwd(): string } }).process.cwd() + '/src/ui/theme/'
+    const read = (f: string) => fs.readFileSync(dir + f, 'utf8')
+    expect(read('themes/construction-grid.css')).toMatch(/--cg-active:\s*var\(--accent-text,/)
+    expect(read('themes/construction-grid.css')).toMatch(/color:\s*var\(--cg-active, var\(--accent-text, var\(--accent\)\)\)/)
+    expect(read('themes/index-grid.css')).toMatch(/\.short-detail \{[^}]*color:\s*var\(--accent-text, var\(--accent\)\)/)
+    expect(read('themes/terminal-yellow.css')).toMatch(/inset 0 0 0 1\.5px var\(--accent-nav, var\(--accent\)\)/)
+    expect(read('slots.css')).toMatch(/--accent-use:\s*var\(--accent-ring, var\(--accent\)\)/)
+  })
+})
+
 describe('store edits', () => {
   beforeEach(() => act(() => useLibrary.getState().load(structuredClone(SAMPLE))))
   test('one group appearance edit is one undo step; reset deletes group.theme', () => {
@@ -100,6 +132,11 @@ describe('store edits', () => {
     expect('theme' in g(useLibrary.getState().collection, DEV)).toBe(false)
     act(() => useLibrary.getState().undo())
     expect(g(useLibrary.getState().collection, DEV).theme).toEqual({ accent: '#00A86B' })
+  })
+  test('resetting the last nested field prunes empty maps (no layout: {})', () => {
+    act(() => setGroupThemeFields(DEV, [['layout.cardStyle', 'tile']]))
+    act(() => setGroupThemeFields(DEV, [['layout.cardStyle', undefined]]))
+    expect('theme' in g(useLibrary.getState().collection, DEV)).toBe(false)
   })
   test('unsafe paths are ignored', () => {
     const before = useLibrary.getState().collection

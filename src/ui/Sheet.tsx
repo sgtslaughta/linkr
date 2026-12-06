@@ -28,7 +28,7 @@ export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps
       const a = document.activeElement
       return !a || a === document.body || (a as HTMLButtonElement).disabled === true
     }
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && lost() && close.current()
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && lost() && close.current()
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)
   }, [])

@@ -11,7 +11,8 @@
   --code-sel: rgba(0, 163, 224, 0.22);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn[aria-disabled='true'] {
   color: var(--fg-3);
   border-color: var(--line-3);
   background: none;

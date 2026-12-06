@@ -25,6 +25,28 @@ it('sets vars and data-bg on <html> through CSSOM, and clears them on unmount', 
   expect(root.dataset.bg).toBeUndefined()
 })
 
+it('keeps the global local url alive under a group background: back again, same live url, no reload', async () => {
+  let n = 0
+  URL.createObjectURL = vi.fn(() => `blob:http://localhost/k${++n}`)
+  URL.revokeObjectURL = vi.fn()
+  const id = await saveLocalBackground(new File([new Uint8Array([1])], 'a.png', { type: 'image/png' }))
+  const base = { kind: 'local' as const, value: id }
+  const { rerender } = render(<BackgroundLayer bg={base} base={base} />)
+  await waitFor(() => expect(root.style.getPropertyValue('--bg-layer')).toBe('url("blob:http://localhost/k1")'))
+  const seen: string[] = []
+  const watch = new MutationObserver(() => seen.push(root.style.getPropertyValue('--bg-layer')))
+  watch.observe(root, { attributes: true, attributeFilter: ['style'] })
+  await act(async () => rerender(<BackgroundLayer bg={{ kind: 'image', value: 'https://x.test/a.png' }} base={base} />))
+  expect(root.style.getPropertyValue('--bg-layer')).toBe('url("https://x.test/a.png")')
+  await act(async () => rerender(<BackgroundLayer bg={base} base={base} />))
+  expect(root.style.getPropertyValue('--bg-layer')).toBe('url("blob:http://localhost/k1")')
+  await act(async () => {})
+  watch.disconnect()
+  expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+  expect(URL.createObjectURL).toHaveBeenCalledTimes(1) // no idb reload (a reload mints a new url)
+  expect(seen.every((v) => v === '' || v === 'url("https://x.test/a.png")' || v === 'url("blob:http://localhost/k1")')).toBe(true)
+})
+
 it('loads a local image, revokes its url on change, and falls back silently when missing', async () => {
   let n = 0
   URL.createObjectURL = vi.fn(() => `blob:http://localhost/${++n}`)

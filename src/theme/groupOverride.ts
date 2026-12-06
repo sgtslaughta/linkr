@@ -1,6 +1,6 @@
 import type { Collection, Group, Id } from '../model/types'
 import { checkBackground } from './background'
-import { contrast, isOpaqueColor } from './contrast'
+import { contrast, isOpaqueColor, mixOver } from './contrast'
 import { normalizeThemeSettings, stripCtl } from './normalize'
 import { isSafeTokenValue } from './tokens'
 import type { Background, Layout, ResolvedTheme } from './types'
@@ -77,8 +77,22 @@ function textOn(accent: string, current: string, t: ResolvedTheme): string | und
 }
 
 /**
- * Custom properties for `.shell`: --accent (+ --sel where the theme paints selection in its accent), and
- * --on-accent / --on-sel only when the theme's own text fails 4.5:1 on the group accent.
+ * The accent drawn on `ground`, reaching `min`: undefined if the accent already does, else the accent mixed
+ * toward `toward` in 10% steps, else the better of black/white.
+ */
+function readable(accent: string, ground: string, toward: string, min: number): string | undefined {
+  if (contrast(accent, ground) >= min) return undefined
+  for (let i = 1; i <= 10; i++) {
+    const c = mixOver(toward, accent, i / 10)
+    if (c && contrast(c, ground) >= min) return c
+  }
+  return contrast('#000000', ground) > contrast('#FFFFFF', ground) ? '#000000' : '#FFFFFF'
+}
+
+/**
+ * Custom properties for `.shell`: --accent (+ --sel where the theme paints selection in its accent), and only
+ * where the group accent fails: --on-accent / --on-sel (4.5:1 on it), --accent-text (4.5:1 on --bg),
+ * --accent-ring (3:1 on --bg: marks, boundaries) and --accent-nav (3:1 on --nav: Terminal Yellow's ring).
  */
 export function groupVars(o: GroupThemeOverride, theme: ResolvedTheme): Record<string, string> {
   const a = o.accent
@@ -92,5 +106,11 @@ export function groupVars(o: GroupThemeOverride, theme: ResolvedTheme): Record<s
     const onSel = textOn(a, t.onSel, theme)
     if (onSel) vars['--on-sel'] = onSel
   }
+  const extra = {
+    '--accent-text': readable(a, t.bg, t.fg, 4.5),
+    '--accent-ring': readable(a, t.bg, t.fg, 3),
+    '--accent-nav': readable(a, t.nav, t.onNav, 3),
+  }
+  for (const [k, v] of Object.entries(extra)) if (v) vars[k] = v
   return vars
 }

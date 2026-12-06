@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw } from 'lucide-react'
-import { contrast } from '../../theme/contrast'
+import { contrast, isOpaqueColor } from '../../theme/contrast'
 import { setThemeField, setThemeFields } from '../../theme/edit'
 import { isSafeTokenValue, tokenVar, type TokenKey } from '../../theme/tokens'
 import { BUILTINS, DEFAULT_THEME_ID } from '../../theme/builtins'
@@ -178,7 +178,7 @@ export function ColorField({ label, path, against, min = 4.5 }: { label: string;
   return (
     <Row label={label} path={target} id={id} hint={hint}>
       <input ref={pick} type="color" className="tp-swatch" defaultValue={toHex(value)} aria-label={`${label} picker`} title={`Pick ${label.toLowerCase()}`} />
-      <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} valid={isColor} onCommit={(v) => set(target, v)} />
+      <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} valid={panel.write ? (v) => isColor(v) && isOpaqueColor(v) : isColor} onCommit={(v) => set(target, v)} />
     </Row>
   )
 }

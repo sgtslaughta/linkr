@@ -20,6 +20,7 @@ function useLocalUrl(id: string | undefined): string | undefined {
     return () => {
       live = false
       if (url) revokeLocalBackground(url)
+      setLoaded(null) // a revoked url is never rendered
     }
   }, [id])
   return loaded && loaded.id === id ? (loaded.url ?? undefined) : undefined
@@ -29,9 +30,12 @@ function useLocalUrl(id: string | undefined): string | undefined {
  * The page background: fixed behind the shell, never interactive. Its values reach CSS only as custom
  * properties set through CSSOM on <html> (strict-CSP safe); data-bg turns panel grounds translucent.
  */
-export function BackgroundLayer({ bg }: { bg: Background }) {
-  const localUrl = useLocalUrl(bg.kind === 'local' ? bg.value : undefined)
-  const vars = useMemo(() => backgroundVars(bg, localUrl), [bg, localUrl])
+export function BackgroundLayer({ bg, base = bg }: { bg: Background; base?: Background }) {
+  // `base` (the global background) owns the device image: its url lives while a group background is shown,
+  // so switching back needs no reload (and never shows a revoked url).
+  const localUrl = useLocalUrl(base.kind === 'local' ? base.value : undefined)
+  const shown = bg.kind === 'local' && base.kind === 'local' && bg.value === base.value ? localUrl : undefined
+  const vars = useMemo(() => backgroundVars(bg, shown), [bg, shown])
   const active = vars['--bg-layer'] !== 'none'
   useLayoutEffect(() => {
     if (!active) return

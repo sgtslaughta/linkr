@@ -178,8 +178,8 @@ describe('construction-grid', () => {
   })
   test('selected tile is --sel; active nav item is accent text with an 8px marker', () => {
     expect(css()).toMatch(/\.tile\[aria-selected='true'\]\s*\{[^}]*background:\s*var\(--sel\)/)
-    expect(css()).toMatch(/\.nav-item\[aria-current='true'\][^{]*\{[^}]*color:\s*var\(--cg-active, var\(--accent\)\)/)
-    expect(css()).toMatch(/\[data-mode='dark'\] \.nav\s*\{\s*--cg-active:\s*color-mix\(in srgb, var\(--accent\) 60%, var\(--fg\)\)/)
+    expect(css()).toMatch(/\.nav-item\[aria-current='true'\][^{]*\{[^}]*color:\s*var\(--cg-active, var\(--accent-text, var\(--accent\)\)\)/)
+    expect(css()).toMatch(/\[data-mode='dark'\] \.nav\s*\{\s*--cg-active:\s*var\(--accent-text, color-mix\(in srgb, var\(--accent\) 60%, var\(--fg\)\)\)/)
     expect(css()).toMatch(/::before\s*\{[^}]*width:\s*8px;[^}]*height:\s*8px;[^}]*background:\s*var\(--marker\)/)
   })
   test('buttons on the active nav row stay plain (--bg / --fg): the item has no --sel fill', () => {

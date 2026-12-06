@@ -51,7 +51,7 @@
 [data-theme='index-grid'] .short-detail {
   font: 700 44px/1 var(--mono);
   letter-spacing: -0.02em;
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   text-decoration: none;
 }
 /* orange on paper is 2.9:1: light keeps the number in --fg with the accent underline (slots.css) */

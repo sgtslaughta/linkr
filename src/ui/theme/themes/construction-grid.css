@@ -31,10 +31,10 @@
 [data-theme='construction-grid'] .nav-item[aria-pressed='true'] {
   position: relative;
   background: none;
-  color: var(--cg-active, var(--accent));
+  color: var(--cg-active, var(--accent-text, var(--accent)));
   font-weight: 800;
 }
-[data-theme='construction-grid'][data-mode='dark'] .nav { --cg-active: color-mix(in srgb, var(--accent) 60%, var(--fg)); }
+[data-theme='construction-grid'][data-mode='dark'] .nav { --cg-active: var(--accent-text, color-mix(in srgb, var(--accent) 60%, var(--fg))); }
 [data-theme='construction-grid'] .nav-item:is([aria-current='true'], [aria-pressed='true'])::before {
   content: '';
   position: absolute;

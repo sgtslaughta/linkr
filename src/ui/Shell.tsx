@@ -192,7 +192,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   return (
     // data-lr-root: custom CSS is scoped to it (display: contents, so the layout is unchanged)
     <div className="lr-root" data-lr-root>
-      <BackgroundLayer bg={over.background ?? theme.background} />
+      <BackgroundLayer bg={over.background ?? theme.background} base={theme.background} />
       <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId} style={shellVars as CSSProperties}>
         <GroupLayoutCtx.Provider value={over.layout}>
         <DndShell>
