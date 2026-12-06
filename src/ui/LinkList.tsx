@@ -118,7 +118,6 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       onContextMenu={keyMenu}
     >
       {filters}
-      <div className="lh">
       <GroupHeader
         group={group}
         title={title}
@@ -134,7 +133,6 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         tools={tools}
       />
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
-      </div>
       <SelectionStatus />
       {links.length === 0 ? (
         (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">

@@ -23,17 +23,19 @@
 .dt:focus-visible .dt-row[data-cur],
 :is(.tiles, .tiles-lens):focus-visible .tile[data-cur] { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-/* The bulk bar: over the list header (no layout shift), while anything is selected */
-.lh { position: relative; }
+/* The bulk bar: in flow below the list header (never over its controls), above the list, while anything is selected */
 .bulk {
-  position: absolute;
-  inset: auto calc(-1 * var(--main-x)) 0; /* on the header's bottom edge (its action row), as tall as its content */
-  z-index: 3;
+  position: relative;
+  z-index: 2; /* its More menu opens over the list */
+  flex: none;
+  margin-inline: calc(-1 * var(--main-x));
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px var(--main-x);
-  border-bottom: 1px solid var(--fg);
+  min-height: 48px;
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--line);
   background: var(--bg);
   color: var(--fg);
   container-type: inline-size;

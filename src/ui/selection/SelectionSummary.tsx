@@ -6,6 +6,7 @@ import { TagDisplay } from '../slots/TagDisplay'
 import { plural } from '../trashFormat'
 import { BulkActions } from './BulkActions'
 import { useSelection } from './store'
+import { useMarkSummary } from './pane'
 
 interface Props {
   settings: Settings
@@ -21,6 +22,7 @@ export function SelectionDetail({ settings, openList, children }: Props) {
 }
 
 function Summary({ settings, openList }: Omit<Props, 'children'>) {
+  useMarkSummary()
   const ids = useSelection((s) => s.ids)
   const c = useLibrary((s) => s.collection)
   const { n, shared, groups } = useMemo(() => {

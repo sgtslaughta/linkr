@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import type { Id } from '../../model/types'
 import { selection, useSelection } from './store'
+import { usePaneActions } from './pane'
 
 const count = (ids: ReadonlySet<Id>, of: Id[]) => of.reduce((n, id) => n + (ids.has(id) ? 1 : 0), 0)
 
@@ -29,17 +30,21 @@ export function SelectionStatus() {
   )
 }
 
-/** Over the list header while anything is selected: the count, Clear, and the bulk actions. */
+/**
+ * Below the list header while anything is selected (never over it): the count and Clear, plus the bulk
+ * actions unless the detail pane's Selection summary already shows them (then one slim row).
+ */
 export function BulkBar({ visible, inView, elsewhere, children }: { visible: Id[]; inView?: Id[]; elsewhere?: string; children?: ReactNode }) {
   const ids = useSelection((s) => s.ids)
+  const slim = usePaneActions()
   if (!ids.size) return null
   return (
-    <div className="bulk" role="toolbar" aria-label="Bulk actions">
+    <div className={`bulk${slim ? ' bulk-slim' : ''}`} role="toolbar" aria-label="Bulk actions">
       <span className="bulk-n">{selectedText(ids, visible, inView, elsewhere)}</span>
       <button type="button" className="btn icon bulk-clear" aria-label="Clear selection" title="Clear the selection (Esc)" onClick={selection.clear}>
         <X size={16} strokeWidth={1.5} aria-hidden />
       </button>
-      {children}
+      {!slim && children}
     </div>
   )
 }

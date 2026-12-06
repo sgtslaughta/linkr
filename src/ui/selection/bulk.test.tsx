@@ -30,7 +30,10 @@ function shell(pick: string[], readOnly = false) {
   return userEvent.setup()
 }
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  delete (window as { matchMedia?: unknown }).matchMedia
+})
 beforeEach(() => {
   act(() => selection.clear())
   useToasts.setState({ items: [] })
@@ -166,4 +169,37 @@ test('the bar tells links in other groups from links hidden by filters; Open cou
   expect(bar()).toHaveTextContent('2 selected · 1 in other groups')
   act(() => lib().edit((d) => void (findLink(d, GH)!.link.url = 'javascript:alert(1)')))
   expect(within(bar()).getByRole('button', { name: 'Open 1' })).toBeInTheDocument()
+})
+
+/** jsdom has no matchMedia: `wide` reports the detail pane's breakpoint as met. */
+function media(wide: boolean) {
+  window.matchMedia = ((q: string) => ({ matches: wide && /min-width/.test(q), media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList) as typeof window.matchMedia
+}
+
+test('the bar sits below the header: header controls stay reachable with a selection', async () => {
+  const user = shell([GH, RS])
+  const header = document.querySelector('.mh')!
+  expect(header.contains(bar())).toBe(false)
+  expect(header.compareDocumentPosition(bar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  await user.click(screen.getByRole('radio', { name: 'Table' }))
+  expect(screen.getByRole('grid')).toBeInTheDocument()
+  expect(bar()).toHaveTextContent('2 selected')
+  expect(useSelection.getState().ids.size).toBe(2)
+})
+
+test('wide with the Selection pane: a slim bar (count + clear); one selected keeps the actions', () => {
+  media(true)
+  shell([GH, RS])
+  expect(screen.getByRole('complementary', { name: 'Selection' })).toBeInTheDocument()
+  expect(within(bar()).queryByRole('button', { name: 'Add tag…' })).toBeNull()
+  expect(within(bar()).getByRole('button', { name: 'Clear selection' })).toBeInTheDocument()
+  expect(bar()).toHaveTextContent('2 selected')
+  act(() => selection.removeAll([RS])) // one selected: the pane shows the link, so the bar keeps the actions
+  expect(within(bar()).getByRole('button', { name: 'Add tag…' })).toBeInTheDocument()
+})
+
+test('narrow (no detail pane): the bar has the full action set', () => {
+  media(false)
+  shell([GH, RS])
+  expect(within(bar()).getByRole('button', { name: 'Add tag…' })).toBeInTheDocument()
 })
