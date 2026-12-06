@@ -1,8 +1,9 @@
-/* Catalog Number theme. Reference: docs/design/themes/catalog-number.html */
+/* Catalog Number fallback: first paint before any theme is cached. Resolved themes override these
+   inline on <html> (src/theme/apply.ts). Reference: docs/design/themes/catalog-number.html */
 :root,
 [data-mode='dark'] {
   color-scheme: dark;
-  --bg: #0e0e0e;
+  --bg: #000000;
   --fg: #f2f2f2;
   --fg-2: rgba(242, 242, 242, 0.8);
   --fg-3: rgba(242, 242, 242, 0.64);
@@ -20,6 +21,30 @@
   --scrim: rgba(0, 0, 0, 0.55); /* behind modals, both modes */
   --sans: 'Manrope', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --surface: #000000;
+  --on-sel: #f2f2f2;
+  --accent: #f2f2f2;
+  --on-accent: #0e0e0e;
+  --marker: #e4002b;
+  --nav: #000000;
+  --on-nav: #f2f2f2;
+  --grid-line: rgba(242, 242, 242, 0.2);
+  --tag-1: #e4002b;
+  --tag-2: #00a3e0;
+  --tag-3: #ffc72c;
+  --tag-4: #00b140;
+  --display: 'Manrope', system-ui, sans-serif;
+  --font-size: 13px;
+  --tracking: 0;
+  --radius: 2px;
+  --row-h: 48px;
+  --space: 8px;
+  --icon-size: 16px;
+  --card-w: 168px;
+  --border-w: 1px;
+  --shadow: none;
+  --surface-alpha: 1;
+  --surface-blur: 0px;
 }
 [data-mode='light'] {
   color-scheme: light;
@@ -33,6 +58,14 @@
   --hover: rgba(17, 17, 17, 0.04);
   --sel: rgba(17, 17, 17, 0.07);
   --chip: rgba(17, 17, 17, 0.08);
+  --surface: #f7f7f5;
+  --on-sel: #111111;
+  --accent: #111111;
+  --on-accent: #f7f7f5;
+  --marker: #c8001f;
+  --nav: #f7f7f5;
+  --on-nav: #111111;
+  --grid-line: rgba(17, 17, 17, 0.2);
 }
 
 html,

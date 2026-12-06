@@ -8,6 +8,8 @@ import { PassphraseDialog } from './ui/PassphraseDialog'
 import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
 import { Welcome } from './ui/Welcome'
+import { SAMPLE } from './sample'
+import { parseUrlParams } from './urlParams'
 
 type Open = 'welcome' | 'sources' | 'conflict' | 'locked' | 'import' | null
 
@@ -44,10 +46,15 @@ export default function App() {
   const message = useLibrary((s) => s.statusMessage)
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
+  // ?demo=1 (screenshots, "Try the sample"): the sample, editable, no sources, no Welcome, never saved.
+  const [demo] = useState(() => parseUrlParams(window.location.search).demo)
 
-  useEffect(() => void boot(), [])
+  useEffect(() => {
+    if (demo) useLibrary.getState().load(structuredClone(SAMPLE))
+    else void boot()
+  }, [demo])
   // Every edit (and undo/redo) bumps rev: debounce a save.
-  useEffect(() => useLibrary.subscribe((s, p) => s.rev !== p.rev && scheduleSave()), [])
+  useEffect(() => (demo ? undefined : useLibrary.subscribe((s, p) => s.rev !== p.rev && scheduleSave())), [demo])
 
   // Surface what needs the user: first run, a conflict, a locked source. Not over another open dialog.
   const need: Open = !ready ? null : !hasSource ? 'welcome' : status === 'conflict' ? 'conflict' : status === 'locked' ? 'locked' : null
