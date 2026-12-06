@@ -13,6 +13,8 @@ function randomChars(length: number): string {
   return out
 }
 
-export function newId(kind: 'link' | 'group'): Id {
-  return `${kind === 'link' ? 'l' : 'g'}_${randomChars(8)}`
+const PREFIX = { link: 'l', group: 'g', preset: 'p' } as const
+
+export function newId(kind: keyof typeof PREFIX): Id {
+  return `${PREFIX[kind]}_${randomChars(8)}`
 }

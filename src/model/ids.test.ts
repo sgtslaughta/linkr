@@ -10,6 +10,10 @@ describe('newId', () => {
     expect(newId('group')).toMatch(/^g_[0-9a-z]{8}$/)
   })
 
+  it('prefixes preset ids with p_ and 8 base36 chars', () => {
+    expect(newId('preset')).toMatch(/^p_[0-9a-z]{8}$/)
+  })
+
   it('produces 1000 unique values', () => {
     const ids = new Set<string>()
     for (let i = 0; i < 1000; i++) ids.add(newId('link'))
