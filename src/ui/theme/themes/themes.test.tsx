@@ -76,6 +76,11 @@ describe('construction-grid', () => {
   /** color-mix(in srgb, a w, b) */
   const mix = (a: string, b: string, w: number) =>
     '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * w + parseInt(b.slice(i, i + 2), 16) * (1 - w)).toString(16).padStart(2, '0')).join('')
+  /** rgba(r,g,b,a) composited over a hex ground */
+  const over = (rgba: string, bg: string) => {
+    const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number)
+    return mix('#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join(''), bg, a)
+  }
 
   test('visible grid, tile cards, header plane counts the group in cells', () => {
     renderShell('construction-grid', 'light')
@@ -97,6 +102,12 @@ describe('construction-grid', () => {
     expect(css()).toMatch(/\[data-mode='dark'\] \.nav\s*\{\s*--cg-active:\s*color-mix\(in srgb, var\(--accent\) 60%, var\(--fg\)\)/)
     expect(css()).toMatch(/::before\s*\{[^}]*width:\s*8px;[^}]*height:\s*8px;[^}]*background:\s*var\(--marker\)/)
   })
+  test('buttons on the active nav row stay plain (--bg / --fg): the item has no --sel fill', () => {
+    const m = css().match(/([^{}]*\.nav-move[^{}]*)\{([^}]*)\}/)!
+    expect(m[1]).toMatch(/\.nav-row:has\(> \.nav-item:is\(\[aria-current='true'\], \[aria-pressed='true'\]\)\)/)
+    expect(m[1]).toContain('.nav-opts .btn')
+    for (const d of [/background:\s*var\(--bg\)/, /border-color:\s*var\(--line-3\)/, /--fg:\s*inherit/, /color:\s*var\(--fg\)/]) expect(m[2]).toMatch(d)
+  })
   test('detail rows are 48px with hairlines', () => {
     expect(css()).toMatch(/\.detail :is\(dt, dd\)\s*\{[^}]*min-height:\s*48px[^}]*border-bottom:\s*1px solid var\(--line\)/)
   })
@@ -108,6 +119,7 @@ describe('construction-grid', () => {
       const t = BUILTINS['construction-grid'][mode]
       const active = mode === 'dark' ? mix(t.accent, t.fg, 0.6) : t.accent
       expect(contrast(active, t.bg)).toBeGreaterThanOrEqual(4.5) // active nav item
+      expect(contrast(active, over(t.hover, t.bg))).toBeGreaterThanOrEqual(4.5) // …hovered
       expect(contrast(t.onSel, t.sel)).toBeGreaterThanOrEqual(4.5) // selected tile
       expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5) // plane, primary button
       for (const c of [t.fg2, t.fg3]) expect(contrast(c, t.bg)).toBeGreaterThanOrEqual(4.5)

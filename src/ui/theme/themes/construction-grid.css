@@ -49,6 +49,18 @@
 [data-theme='construction-grid'] .nav .nav-row > .nav-item.nav-item:is([aria-current='true'], [aria-pressed='true']):focus-visible {
   outline-color: var(--focus);
 }
+/* …nor do the row's buttons: plain --bg / --fg (tokens.css paints them --sel); hover still goes --sel. */
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):not(:hover) {
+  --fg: inherit;
+  --fg-2: inherit;
+  --fg-3: inherit;
+  border-color: var(--line-3);
+  background: var(--bg);
+  color: var(--fg);
+}
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):not(:hover):focus-visible {
+  outline-color: var(--focus);
+}
 
 /* Controls: primary in accent; shortnames and tags as 1px boxes. */
 [data-theme='construction-grid'] .btn.pri { background: var(--accent); color: var(--on-accent); }
