@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, ExternalLink, Pencil } from 'lucide-react'
+import { Copy, ExternalLink, FolderInput, Pencil } from 'lucide-react'
 import type { Link, Settings } from '../model/types'
 import { TagChip, catalogNo, openLink } from './LinkList'
 import { useLibrary } from '../store/library'
@@ -12,11 +12,13 @@ interface Props {
   group?: string
   settings: Settings
   onEditLink(): void
+  onMoveLink(): void
   /** undefined when the list is not a group (search, tag) */
   onEditGroup?: () => void
+  onMoveGroup?: () => void
 }
 
-export function DetailPanel({ link, group, settings, onEditLink, onEditGroup }: Props) {
+export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onEditGroup, onMoveGroup }: Props) {
   const [copied, setCopied] = useState(false)
   const readOnly = useLibrary((s) => s.readOnly)
   const noGroups = useLibrary((s) => s.collection.groups.length === 0)
@@ -33,6 +35,12 @@ export function DetailPanel({ link, group, settings, onEditLink, onEditGroup }: 
           <button className="btn" onClick={onEditGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Rename or restyle the current group'}>
             <Pencil size={16} strokeWidth={1.5} aria-hidden />
             Edit group
+          </button>
+        )}
+        {onMoveGroup && (
+          <button className="btn" onClick={onMoveGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Move the current group into another group or to the top level'}>
+            <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+            Move group…
           </button>
         )}
       </aside>
@@ -56,6 +64,9 @@ export function DetailPanel({ link, group, settings, onEditLink, onEditGroup }: 
         </button>
         <button className="btn icon" onClick={onEditLink} disabled={readOnly} aria-label="Edit link" title={readOnly ? READ_ONLY : 'Edit link'}>
           <Pencil size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+        <button className="btn icon" onClick={onMoveLink} disabled={readOnly} aria-label="Move to…" title={readOnly ? READ_ONLY : 'Move to another group (m)'}>
+          <FolderInput size={16} strokeWidth={1.5} aria-hidden />
         </button>
       </div>
       <dl>

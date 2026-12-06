@@ -11,6 +11,8 @@ import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 import { YamlEditor } from './YamlEditor'
 import { useOpenTabs } from './PopupGuide'
+import { DndShell, isDragging } from './Dnd'
+import { MoveToMenu } from './MoveToMenu'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -31,6 +33,9 @@ function matches(l: Link, q: string) {
   return [l.title, l.url, l.short, l.desc, ...(l.tags ?? [])].some((s) => s?.toLowerCase().includes(q))
 }
 
+/** The group id of a focused nav item, if any. */
+const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
+
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
@@ -39,9 +44,11 @@ export function Shell() {
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
   const select = useLibrary((s) => s.select)
+  const readOnly = useLibrary((s) => s.readOnly)
   const { undo, redo } = useLibrary.getState()
   const [form, setForm] = useState<Form>(null)
   const [yamlOpen, setYamlOpen] = useState(false)
+  const [moveId, setMoveId] = useState<Id | null>(null)
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const [navOpen, setNavOpen] = useState(false)
@@ -85,7 +92,7 @@ export function Shell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector('[aria-modal="true"]')) return // a modal owns the keyboard
+      if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
       if (e.key === 'Escape') setNavOpen(false)
       if (typing(e.target)) return
       const k = e.key.toLowerCase()
@@ -104,13 +111,14 @@ export function Shell() {
       else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
       else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
+      else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) setMoveId(navGroup(e.target) ?? linkId)
       else return
       e.preventDefault()
       if (next >= 0 && links[next]) select({ linkId: links[next].id })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, select, undo, redo, openSet, openAll])
+  }, [links, linkId, found, readOnly, select, undo, redo, openSet, openAll])
 
   const pickGroup = (id: Id) => {
     setTag(null)
@@ -119,6 +127,13 @@ export function Shell() {
     focusList.current = true
     select({ groupId: id, linkId: null })
   }
+  const move = (id: Id) => {
+    if (readOnly) return
+    select({ linkId: id })
+    setMoveId(id)
+  }
+  const plainGroup = group && !q && !tag ? group : undefined
+  const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => {
     setTag(t === tag ? null : t)
     setQuery('')
@@ -129,38 +144,43 @@ export function Shell() {
 
   return (
     <>
-      <div className={`shell${yamlOpen ? ' with-yaml' : ''}`} inert={!!form}>
-        <TopBar
-          query={query}
-          onQuery={setQuery}
-          navOpen={navOpen}
-          onToggleNav={() => setNavOpen((o) => !o)}
-          onAddLink={group ? () => setForm({ kind: 'link', groupId: group.id }) : undefined}
-          onAddGroup={() => setForm({ kind: 'group' })}
-          yamlOpen={yamlOpen}
-          onToggleYaml={() => setYamlOpen((o) => !o)}
-        />
-        <GroupTree
-          groups={collection.groups}
-          settings={collection.settings}
-          tagCounts={tagCounts}
-          groupId={group?.id ?? null}
-          tag={tag}
-          open={navOpen}
-          onGroup={pickGroup}
-          onTag={pickTag}
-        />
-        <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
-        <LinkList
-          title={title}
-          links={links}
-          hidden={hidden}
-          settings={collection.settings}
-          selectedId={linkId}
-          openCount={openSet.length}
-          onOpenAll={openAll}
-          onSelect={(id) => select({ linkId: id })}
-        />
+      <div className={`shell${yamlOpen ? ' with-yaml' : ''}`} inert={!!form || !!moveId}>
+        <DndShell>
+          <TopBar
+            query={query}
+            onQuery={setQuery}
+            navOpen={navOpen}
+            onToggleNav={() => setNavOpen((o) => !o)}
+            onAddLink={group ? () => setForm({ kind: 'link', groupId: group.id }) : undefined}
+            onAddGroup={() => setForm({ kind: 'group' })}
+            yamlOpen={yamlOpen}
+            onToggleYaml={() => setYamlOpen((o) => !o)}
+          />
+          <GroupTree
+            groups={collection.groups}
+            settings={collection.settings}
+            tagCounts={tagCounts}
+            groupId={group?.id ?? null}
+            tag={tag}
+            open={navOpen}
+            onGroup={pickGroup}
+            onTag={pickTag}
+            onMove={readOnly ? undefined : setMoveId}
+          />
+          <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
+          <LinkList
+            title={title}
+            links={links}
+            hidden={hidden}
+            settings={collection.settings}
+            selectedId={linkId}
+            openCount={openSet.length}
+            canDrag={canDrag}
+            onOpenAll={openAll}
+            onSelect={(id) => select({ linkId: id })}
+            onMove={readOnly ? undefined : move}
+          />
+        </DndShell>
         {yamlOpen ? (
           <YamlEditor onClose={() => setYamlOpen(false)} />
         ) : (
@@ -169,12 +189,15 @@ export function Shell() {
             group={found?.group.name}
             settings={collection.settings}
             onEditLink={() => linkId && setForm({ kind: 'link', linkId })}
-            onEditGroup={group && !q && !tag ? () => setForm({ kind: 'group', groupId: group.id }) : undefined}
+            onMoveLink={() => linkId && move(linkId)}
+            onEditGroup={plainGroup && (() => setForm({ kind: 'group', groupId: plainGroup.id }))}
+            onMoveGroup={plainGroup && (() => setMoveId(plainGroup.id))}
           />
         )}
       </div>
       {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} onClose={() => setForm(null)} />}
       {guide}
+      {moveId && <MoveToMenu itemId={moveId} onClose={() => setMoveId(null)} />}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
     </>
   )
