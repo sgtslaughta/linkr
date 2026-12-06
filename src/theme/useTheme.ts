@@ -5,6 +5,7 @@ import { parseUrlParams } from '../urlParams'
 import { applyTheme } from './apply'
 import { readThemeCache, replayTheme, systemDark, writeThemeCache } from './cache'
 import { DEVICE_THEME_EVENT, getDeviceTheme } from './device'
+import { loadThemeFonts } from './fonts'
 import { resolveTheme } from './resolve'
 import type { ResolvedTheme, ThemeSettings, ThemeSlots } from './types'
 
@@ -14,7 +15,9 @@ const useThemeState = create<{ resolved: ResolvedTheme }>(() => ({
 
 /** main.tsx, before first render: apply the cached theme and seed the selectors with it (no flash). */
 export function bootTheme(): void {
-  useThemeState.setState({ resolved: replayTheme() })
+  const resolved = replayTheme()
+  useThemeState.setState({ resolved })
+  void loadThemeFonts(resolved.id) // fire-and-forget: a cached non-default theme shouldn't flash the fallback font
 }
 
 /** Read-only selectors for components. */
@@ -72,6 +75,8 @@ export function useThemeController(): ResolvedTheme {
     applyTheme(resolved)
     useThemeState.setState({ resolved })
   }, [resolved])
+  // Effective id, also while the library is pending (cached layers).
+  useEffect(() => void loadThemeFonts(resolved.id), [resolved.id])
   useEffect(() => {
     // ?demo=1 shows the sample: it must not become this device's cached theme.
     if (!pending && live !== undefined && !demo) writeThemeCache({ settings: lib, device: live })
