@@ -8,6 +8,8 @@ export interface StorageAdapter {
   canWrite: boolean
   load(): Promise<Loaded>
   save(text: string, baseVersion: string | null): Promise<{ version: string | null }>
+  /** Ask for write access; call only from a user gesture (click, Ctrl+S). */
+  requestAccess?(): Promise<boolean>
 }
 
 export type StorageErrorCode =
@@ -17,6 +19,8 @@ export type StorageErrorCode =
   | 'conflict'
   | 'readonly'
   | 'unsupported'
+  /** the browser needs the user's OK (a click) before reading or writing a local file */
+  | 'permission'
 
 export class StorageError extends Error {
   constructor(

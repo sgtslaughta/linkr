@@ -7,6 +7,7 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { createGist } from './github'
 import { createSnippet, secureHost } from './gitlab'
+import { FILE_LABEL, setFileHandle, type FileHandle } from './file'
 import { idbAdapter } from './local'
 import { createAdapter } from './registry'
 import { getActive, getToken, listSources, removeSource, saveSource, setActive, setToken } from './sources'
@@ -22,7 +23,7 @@ export const useSources = create<{ ready: boolean; sources: SourceConfig[]; acti
 
 export const KIND_LABEL: Record<SourceConfig['kind'], string> = {
   idb: 'Browser storage',
-  file: 'Downloaded file',
+  file: FILE_LABEL(),
   url: 'URL, read-only',
   gist: 'GitHub Gist',
   'github-file': 'GitHub repo file',
@@ -212,13 +213,23 @@ export async function startFresh(): Promise<void> {
   await activate(cfg)
 }
 
-/** A picked file becomes a browser copy: phase 1 keeps no file handle to write back to. */
-export async function openFileCopy(name: string, text: string): Promise<void> {
+/**
+ * Open a picked file. With a handle (File System Access, Chromium) it becomes a `file` source that saves
+ * back to the same file; without one (input type=file) it becomes a browser copy.
+ */
+export async function openFileCopy(name: string, text: string, handle?: FileHandle): Promise<void> {
   if (!isEncrypted(text)) {
     const r = parseCollection(text)
     if (!r.ok) throw new Error(`${name} is not a valid linkr.yaml: ${r.error}`)
   }
-  const cfg: SourceConfig = { id: newId(), name, kind: 'idb', encrypted: isEncrypted(text) || undefined }
+  const encrypted = isEncrypted(text) || undefined
+  if (handle) {
+    const cfg: SourceConfig = { id: newId(), name, kind: 'file', encrypted }
+    await setFileHandle(cfg.id, handle)
+    await remember(cfg)
+    return activate(cfg)
+  }
+  const cfg: SourceConfig = { id: newId(), name, kind: 'idb', encrypted }
   await idbAdapter(cfg.id).save(text, null)
   await remember(cfg)
   await activate(cfg)

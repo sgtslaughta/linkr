@@ -46,30 +46,3 @@ export function urlAdapter(url: string): StorageAdapter {
     },
   }
 }
-
-export function fileAdapter(handle: FileSystemFileHandle | null): StorageAdapter {
-  return {
-    label: handle?.name ?? 'Local file',
-    canWrite: true,
-    async load() {
-      if (!handle) throw new StorageError('unsupported', 'Use the file picker')
-      const file = await handle.getFile()
-      return { text: await file.text(), version: null }
-    },
-    async save(text) {
-      if (handle) {
-        const w = await handle.createWritable()
-        await w.write(text)
-        await w.close()
-      } else {
-        const href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
-        const a = document.createElement('a')
-        a.href = href
-        a.download = 'linkr.yaml'
-        a.click()
-        URL.revokeObjectURL(href)
-      }
-      return { version: null }
-    },
-  }
-}

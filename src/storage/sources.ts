@@ -16,7 +16,7 @@ export async function saveSource(s: SourceConfig): Promise<void> {
 
 export async function removeSource(id: string): Promise<void> {
   await set('sources', (await listSources()).filter((s) => s.id !== id))
-  await Promise.all([del(`token:${id}`), del(`cache:${id}`)])
+  await Promise.all([del(`token:${id}`), del(`cache:${id}`), del(`fh:${id}`)])
   if ((await getActive()) === id) await del('activeSource')
 }
 
@@ -38,9 +38,21 @@ export async function setToken(id: string, token: string, passphrase?: string): 
   await set(`token:${id}`, passphrase ? await encrypt(token, passphrase) : token)
 }
 
-export async function readCache(id: string): Promise<{ text: string; version: string | null } | null> {
-  return (await get<{ text: string; version: string | null }>(`cache:${id}`)) ?? null
+/**
+ * Device copy of a source. Clean: `text` is what the source holds at `version`.
+ * Dirty (unsaved edits): `text` is the edited library and `base` what the source held at `version`.
+ * Both are stored exactly as the source stores them: encrypted sources stay encrypted.
+ */
+export interface CacheEntry {
+  text: string
+  version: string | null
+  dirty?: true
+  base?: string
 }
 
-export const writeCache = (id: string, text: string, version: string | null): Promise<void> =>
-  set(`cache:${id}`, { text, version })
+export async function readCache(id: string): Promise<CacheEntry | null> {
+  return (await get<CacheEntry>(`cache:${id}`)) ?? null
+}
+
+export const writeCache = (id: string, text: string, version: string | null, base?: string): Promise<void> =>
+  set(`cache:${id}`, base === undefined ? { text, version } : { text, version, dirty: true, base })

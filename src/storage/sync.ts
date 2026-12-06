@@ -8,6 +8,8 @@ import { NEED_PASSPHRASE, getToken, readCache, writeCache } from './sources'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
 const DEBOUNCE_MS = 2000
+/** Unsaved edits reach the device cache this soon, so closing the tab never loses them. */
+const DRAFT_MS = 1000
 const MAX_CONFLICT_RETRIES = 3
 const WRONG = 'Wrong passphrase'
 
@@ -19,6 +21,8 @@ interface Session {
   encrypted: boolean
   /** Last-synced collection = merge base. null → nothing trustworthy loaded yet; never save. */
   base: Collection | null
+  /** `base` exactly as the source stores it (maybe encrypted); null → serialize `base`. */
+  raw: string | null
   version: string | null
   syncedRev: number
 }
@@ -27,6 +31,7 @@ interface Pending {
   conflicts: Conflict[]
   base: Collection
   theirs: Collection
+  theirsRaw: string
   version: string | null
   rev: number
   chosen: Record<string, 'mine' | 'theirs'>
@@ -43,6 +48,9 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let queue: Promise<void> = Promise.resolve()
 let onlineHooked = false
 let opens = 0
+let draftTimer: ReturnType<typeof setTimeout> | undefined
+let cacheChain: Promise<void> = Promise.resolve()
+let needsAccess = false
 
 const lib = () => useLibrary.getState()
 const dirty = (me: Session) => lib().rev !== me.syncedRev
@@ -73,6 +81,10 @@ function fail(e: unknown) {
   const msg = e instanceof Error ? e.message : String(e)
   if (isLock(e)) return lib().setStatus('locked', msg)
   if (e instanceof StorageError && e.code === 'network') return lib().setStatus('offline', msg)
+  if (e instanceof StorageError && e.code === 'permission') {
+    needsAccess = true
+    return lib().setStatus('error', msg)
+  }
   if (e instanceof StorageError && e.code === 'auth') {
     return lib().setStatus('error', 'Token rejected — check it in Sources')
   }
@@ -82,27 +94,78 @@ function fail(e: unknown) {
 const conflictStatus = (n: number) => lib().setStatus('conflict', `${n} conflict${n > 1 ? 's' : ''} to resolve`)
 
 /** Replace the store with a synced copy and make it the merge base. */
-function show(me: Session, d: Decoded, version: string | null) {
+function show(me: Session, d: Decoded, version: string | null, raw: string | null) {
   lib().load(d.collection, d.readOnly || !me.adapter.canWrite)
   me.encrypted ||= d.encrypted
   me.base = d.collection
+  me.raw = raw
   me.version = version
   me.syncedRev = lib().rev
 }
+
+/**
+ * Mirror the session into the device cache: a clean copy, or a dirty draft (edits + base) when unsaved.
+ * State is captured now; writes run in call order. Encrypted sources are written encrypted, or not at all.
+ */
+function persist(me: Session, edits = dirty(me) && !lib().readOnly ? lib().collection : null): Promise<void> {
+  const base = me.base
+  if (!base) return cacheChain
+  const { id } = me.cfg
+  const { raw, version, encrypted, passphrase } = me
+  const seal = async (plain: string) => {
+    if (!encrypted || isEncrypted(plain)) return plain
+    return passphrase ? encrypt(plain, passphrase) : null
+  }
+  cacheChain = cacheChain
+    .then(async () => {
+      const baseText = await seal(raw ?? serializeCollection(base))
+      if (baseText === null) return
+      if (!edits) return writeCache(id, baseText, version)
+      const text = await seal(serializeCollection(edits))
+      if (text !== null) await writeCache(id, text, version, baseText)
+    })
+    .catch(() => {}) // cache is best effort; the in-memory copy and the source stay authoritative
+  return cacheChain
+}
+
+/** Before switching sessions: land the outgoing session's unsaved edits in its cache. */
+function leave() {
+  clearTimeout(draftTimer)
+  needsAccess = false
+  flushDraft()
+}
+
+/**
+ * The session's library as of its latest edit. Captured at edit time because by the time a draft is
+ * written the store may hold something else (another source, the sample after "forget").
+ */
+let lastEdit: { me: Session; collection: Collection } | null = null
+function flushDraft() {
+  const e = lastEdit
+  lastEdit = null
+  if (e && e.me === session && e.me.base && dirty(e.me)) void persist(e.me, e.collection)
+}
+
+useLibrary.subscribe((s, prev) => {
+  if (s.rev === prev.rev || !session || s.readOnly) return
+  lastEdit = { me: session, collection: s.collection }
+  clearTimeout(draftTimer)
+  draftTimer = setTimeout(flushDraft, DRAFT_MS)
+})
 
 /** Bring a remote copy in: load it if we have no local edits, else 3-way merge into the store. */
 async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'> {
   const theirs = await decode(remote.text, me.passphrase)
   if (me !== session) return 'stop'
   if (!me.base || !dirty(me)) {
-    show(me, theirs, remote.version)
+    show(me, theirs, remote.version, remote.text)
     return 'clean'
   }
   me.encrypted ||= theirs.encrypted
   const { merged, conflicts } = merge3(me.base, lib().collection, theirs.collection)
   if (conflicts.length) {
     pending = {
-      merged, conflicts, base: me.base, theirs: theirs.collection, version: remote.version, rev: lib().rev, chosen: {},
+      merged, conflicts, base: me.base, theirs: theirs.collection, theirsRaw: remote.text, version: remote.version, rev: lib().rev, chosen: {},
     }
     conflictStatus(conflicts.length)
     return 'stop'
@@ -110,6 +173,7 @@ async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'>
   // syncedRev untouched → still dirty, so the merged result gets saved
   lib().load(merged, lib().readOnly)
   me.base = theirs.collection
+  me.raw = remote.text
   me.version = remote.version
   return 'clean'
 }
@@ -117,6 +181,7 @@ async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'>
 export async function openSource(cfg: SourceConfig, passphrase?: string): Promise<void> {
   clearTimeout(timer)
   const gen = ++opens
+  leave()
   pending = null
   session = null
   lib().setStatus('idle')
@@ -125,13 +190,21 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     if (gen !== opens) return
     const adapter = createAdapter(cfg, token)
     const me: Session = {
-      cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: null, version: null, syncedRev: lib().rev,
+      cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: null, raw: null, version: null, syncedRev: lib().rev,
     }
     session = me
+    await cacheChain // a draft of the previous session may still be landing
     const cached = await readCache(cfg.id)
-    const parsed = cached && (await decodeCache(cached.text, passphrase))
+    const cachedRaw = cached?.base ?? cached?.text
+    const parsed = cached && (await decodeCache(cachedRaw!, passphrase))
+    // unsaved edits from a closed tab: shown on top of their base and kept dirty so the next sync merges them
+    const draft = cached?.dirty && parsed ? await decodeCache(cached.text, passphrase) : null
     if (me !== session) return
-    if (cached && parsed) show(me, parsed, cached.version)
+    if (cached && parsed) show(me, parsed, cached.version, cachedRaw!)
+    if (draft) {
+      lib().load(draft.collection, lib().readOnly)
+      me.syncedRev = -1
+    }
     const startVersion = me.version
     let remote: Loaded
     try {
@@ -139,20 +212,22 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     } catch (e) {
       const fresh = e instanceof StorageError && e.code === 'not-found' && cfg.kind === 'idb'
       if (!fresh) throw e
-      if (me === session && !me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null)
+      if (me === session && !me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null, null)
       return
     }
     // a save landed meanwhile → this remote copy is older than what we hold
     if (me !== session || me.version !== startVersion) return
-    if (!parsed || remote.text !== cached.text || remote.version !== cached.version) {
+    if (!parsed || remote.text !== cachedRaw || remote.version !== cached.version) {
       if ((await integrate(me, remote)) === 'stop') return
-      await writeCache(cfg.id, remote.text, remote.version)
+      await persist(me)
     }
     if (me !== session) return
     if (dirty(me)) scheduleSave()
     else lib().setStatus('saved')
   } catch (e) {
-    if (gen === opens) fail(e)
+    if (gen !== opens) return
+    fail(e)
+    if (e instanceof StorageError && e.code === 'network' && session?.base && dirty(session)) retryWhenOnline()
   }
 }
 
@@ -184,10 +259,12 @@ async function save(me: Session | null) {
       const { version } = await me.adapter.save(text, me.version)
       if (me !== session) return
       me.base = collection
+      me.raw = text
       me.version = version
       me.syncedRev = rev
       saved = true
-      await writeCache(me.cfg.id, text, version)
+      needsAccess = false
+      await persist(me) // clean entry, or a fresh draft if edits landed during the write
       continue // edits made during the write are saved in the next round
     } catch (e) {
       if (me !== session) return
@@ -235,9 +312,10 @@ export async function saveTo(cfg: SourceConfig, passphrase?: string): Promise<vo
   } catch (e) {
     if (!(e instanceof StorageError && (e.code === 'not-found' || e.code === 'unsupported'))) throw e
   }
+  leave()
   pending = null
   // syncedRev one behind → dirty, so saveNow writes now
-  session = { cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: lib().collection, version, syncedRev: lib().rev - 1 }
+  session = { cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: lib().collection, raw: null, version, syncedRev: lib().rev - 1 }
   await saveNow()
 }
 
@@ -262,8 +340,26 @@ export async function resolveConflicts(choices: Record<string, 'mine' | 'theirs'
   }
   pending = null
   me.base = p.theirs
+  me.raw = p.theirsRaw
   me.version = p.version
   await saveNow()
+}
+
+/** True after a save or load was refused until the user allows access to the local file. */
+export const needsFileAccess = (): boolean => needsAccess
+
+/**
+ * User-initiated save (button, Ctrl+S): call straight from the gesture. Asks for file access first when
+ * needed, then saves (or reloads when nothing is unsaved). Without a pending request it is just saveNow().
+ */
+export async function grantFileAccess(): Promise<void> {
+  const me = session
+  if (!needsAccess || !me?.adapter.requestAccess) return saveNow()
+  if (!(await me.adapter.requestAccess())) return
+  if (me !== session) return
+  needsAccess = false
+  if (me.base && dirty(me)) return saveNow()
+  return openSource(me.cfg, me.passphrase)
 }
 
 export const getPendingConflicts = (): Conflict[] => pending?.conflicts ?? []

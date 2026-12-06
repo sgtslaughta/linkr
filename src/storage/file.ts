@@ -1,0 +1,88 @@
+import { get, set } from 'idb-keyval'
+import { StorageError, type StorageAdapter } from './types'
+
+type Mode = { mode: 'read' | 'readwrite' }
+/** FileSystemFileHandle plus the permission methods TS's DOM lib doesn't declare yet. */
+export interface FileHandle {
+  name: string
+  getFile(): Promise<File>
+  createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }>
+  queryPermission?(d: Mode): Promise<PermissionState>
+  requestPermission?(d: Mode): Promise<PermissionState>
+}
+
+/** Chromium's File System Access API; elsewhere a file source downloads on save. */
+export const supportsFileAccess = () => typeof window !== 'undefined' && 'showOpenFilePicker' in window
+export const FILE_LABEL = () => (supportsFileAccess() ? 'Local file' : 'Download on save')
+
+// Handles are structured-cloneable, so idb keeps them across reloads (permission is asked again).
+export const setFileHandle = (sourceId: string, h: FileHandle) => set(`fh:${sourceId}`, h)
+export const getFileHandle = (sourceId: string) => get<FileHandle>(`fh:${sourceId}`)
+
+const versionOf = (f: File) => `${f.lastModified}:${f.size}`
+const allowed = async (h: FileHandle, mode: Mode['mode']) => !h.queryPermission || (await h.queryPermission({ mode })) === 'granted'
+
+/** Browser errors from the handle → StorageError codes sync understands. */
+async function guard<T>(h: FileHandle, verb: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run()
+  } catch (e) {
+    if (e instanceof StorageError) throw e
+    const name = e instanceof DOMException ? e.name : ''
+    if (name === 'NotAllowedError' || name === 'SecurityError') throw new StorageError('permission', `Allow Linkr to ${verb} ${h.name}`)
+    if (name === 'NotFoundError') throw new StorageError('not-found', `${h.name} was moved or deleted. Open it again.`)
+    throw e
+  }
+}
+
+function download(text: string) {
+  const href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = 'linkr.yaml'
+  a.click()
+  URL.revokeObjectURL(href)
+}
+
+export function fileAdapter(sourceId: string): StorageAdapter {
+  // kept in memory so requestPermission runs inside the user's gesture
+  let cached: FileHandle | undefined
+  const handle = async () => (cached ??= await getFileHandle(sourceId))
+  return {
+    label: FILE_LABEL(),
+    canWrite: true,
+    async load() {
+      const h = await handle()
+      if (!h) throw new StorageError('unsupported', 'Use the file picker')
+      return guard(h, 'open', async () => {
+        if (!(await allowed(h, 'read'))) throw new StorageError('permission', `Allow Linkr to open ${h.name}`)
+        const file = await h.getFile()
+        return { text: await file.text(), version: versionOf(file) }
+      })
+    },
+    async save(text, baseVersion) {
+      const h = await handle()
+      if (!h) {
+        download(text)
+        return { version: null }
+      }
+      return guard(h, 'save to', async () => {
+        if (!(await allowed(h, 'readwrite'))) throw new StorageError('permission', `Allow Linkr to save to ${h.name}`)
+        const now = await h.getFile()
+        // changed on disk since we loaded it → let sync reload and 3-way merge
+        if (baseVersion === null ? now.size > 0 : versionOf(now) !== baseVersion) {
+          throw new StorageError('conflict', `${h.name} changed on disk`)
+        }
+        const w = await h.createWritable()
+        await w.write(text)
+        await w.close()
+        return { version: versionOf(await h.getFile()) }
+      })
+    },
+    async requestAccess() {
+      const h = await handle()
+      if (!h) return false
+      return !h.requestPermission || (await h.requestPermission({ mode: 'readwrite' })) === 'granted'
+    },
+  }
+}
