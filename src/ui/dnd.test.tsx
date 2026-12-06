@@ -1,6 +1,6 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { onDragEnd } from './Dnd'
+import { isDragging, onDragEnd } from './Dnd'
 import { MoveToMenu } from './MoveToMenu'
 import { Shell } from './Shell'
 import { SAMPLE } from '../sample'
@@ -158,4 +158,14 @@ test('shortcuts pause during a keyboard drag', async () => {
   await user.keyboard('m')
   expect(screen.getByRole('dialog', { name: /Move GitHub to/ })).toBeInTheDocument()
   open.mockRestore()
+})
+
+test('unmounting mid-drag resets the drag flag', async () => {
+  const user = await shellAtDev()
+  await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
+  act(() => screen.getByRole('button', { name: 'Drag GitHub' }).focus())
+  await user.keyboard(' ')
+  expect(isDragging()).toBe(true)
+  cleanup()
+  expect(isDragging()).toBe(false)
 })
