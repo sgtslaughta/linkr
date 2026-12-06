@@ -82,12 +82,12 @@ describe('fix round 1', () => {
     expect(ok(L('preview: "https://x.com/a.png"')).collection.groups[0].links[0].preview).toBe('https://x.com/a.png')
   })
   it('validates icon', () => {
-    for (const i of ['javascript:alert(1)', 'data:image/svg+xml;base64,AA', 'ftp://x.com/i.png', 'waytoolongtext']) {
+    for (const i of ['javascript:alert(1)', 'data:image/svg+xml;base64,AA', 'ftp://x.com/i.png', 'waytoolongtext', 'logos:<svg>', 'fun:a b']) {
       const r = ok(L(`icon: "${i}"`))
       expect(r.collection.groups[0].links[0].icon).toBeUndefined()
       expect(msgs(r)).toContain('Unsafe icon removed')
     }
-    for (const i of ['lucide:book', 'simple:github', 'https://a.com/i.png', 'data:image/png;base64,AA', '📚']) {
+    for (const i of ['lucide:book', 'simple:github', 'mono:github', 'logos:github-icon', 'fun:fire', 'https://a.com/i.png', 'data:image/png;base64,AA', '📚']) {
       expect(ok(L(`icon: "${i}"`)).collection.groups[0].links[0].icon).toBe(i)
     }
   })

@@ -2,6 +2,7 @@ import { parse, stringify } from 'yaml'
 import { DEFAULT_SETTINGS, FORMAT_VERSION, type Collection, type Group, type Link, type Settings, type TrashEntry } from './types'
 import { newId } from './ids'
 import { isRemoteIcon, isSafeIcon } from './iconUrl'
+import { isGlyphId } from './glyphId'
 import { isSafeUrl } from './url'
 
 export interface Issue {
@@ -18,7 +19,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'n
 const isHttp = (u: string) => isSafeUrl(u) && /^https?:/i.test(u.trim())
 /** linkUrl: the link's URL; groups and types have none, so they may not use a remote icon URL. */
 function iconOk(i: string, linkUrl?: string): boolean {
-  if (/^(lucide|simple):/.test(i)) return true
+  if (/^(lucide|simple|mono|logos|fun):/i.test(i)) return isGlyphId(i)
   // Stored icons keep any size; isSafeIcon is the same check the add route and renderer use.
   if (/^[a-z][a-z0-9+.-]*:/i.test(i)) return isSafeIcon(i, linkUrl, Infinity)
   return i.length <= 8

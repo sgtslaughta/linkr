@@ -84,12 +84,19 @@
 .fav {
   width: 22px;
   height: 22px;
-  background: #f2f2f2; /* brand marks are drawn for light grounds */
-  box-shadow: inset 0 0 0 1px var(--line-2);
+  /* no plate: marks are inked against the theme ground (icons/ink.ts), so they follow light and dark */
   display: grid;
   place-items: center;
   flex: none;
   overflow: hidden;
+}
+.fav > img { max-width: 100%; max-height: 100%; }
+/* Raster favicons have unknown colours: in dark mode a faint plate keeps dark-on-dark ones visible (never inverted). */
+[data-mode='dark'] :is(.fav, .pal-fav):has(> img) {
+  box-sizing: border-box;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--fg) 24%, transparent);
 }
 .ty { font: 400 12px var(--mono); }
 .ft {

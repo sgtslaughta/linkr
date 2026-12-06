@@ -4,6 +4,7 @@ import { Glyph } from '../icons/Glyph'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Group, Id, Settings } from '../model/types'
 import { useLibrary } from '../store/library'
+import { useResolvedTheme } from '../theme/useTheme'
 import { GROUP } from './Dnd'
 import { useLongPress } from './longPress'
 import { NavSection } from './NavSection'
@@ -38,6 +39,7 @@ type BranchProps = { groups: Group[]; depth: number; groupId: Id | null; onGroup
 
 function Item({ g, depth, groupId, onGroup, onMove }: Omit<BranchProps, 'groups'> & { g: Group }) {
   const readOnly = useLibrary((s) => s.readOnly)
+  const navGround = useResolvedTheme().tokens.nav
   const { attributes, listeners, setNodeRef, isDragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
   const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
   const drop = isOver && !isDragging && active !== null
@@ -60,7 +62,7 @@ function Item({ g, depth, groupId, onGroup, onMove }: Omit<BranchProps, 'groups'
           title={readOnly ? undefined : 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'}
           onClick={() => onGroup(g.id)}
         >
-          <Glyph value={g.icon ?? ''} size={16} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
+          <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
           <span className="name">{g.name}</span>
           <span className="count">{live(g)}</span>
         </button>

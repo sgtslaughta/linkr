@@ -2,7 +2,8 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import { Glyph } from '../icons/Glyph'
-import { glyphSections, loadGlyphBrands, searchGlyphs, type GlyphSection } from '../icons/glyphs'
+import { glyphSections, loadAllGlyphs, pendingSets, searchGlyphs, type GlyphSection } from '../icons/glyphs'
+import { useIconSets } from '../icons/sets'
 import { Dialog } from './kit/Dialog'
 import { CELL, COLS, GAP, HEAD_ROW, PITCH, SEC_GAP, gridLayout, navigate, optionTop, sectionOf, visibleCells } from './glyphGrid'
 
@@ -12,11 +13,10 @@ const custom = (s: string) => !!s.trim() && !/^[\w\s:-]+$/.test(s.trim()) && !/[
 /** Rows assumed visible before the list is measured (jsdom has no layout). */
 const VIEW = 360
 
-/** Brands land in a lazy chunk: re-render once they do (a failed load just leaves them out). */
-function useBrands(): number {
-  const [loaded, setLoaded] = useState(0)
-  useEffect(() => void loadGlyphBrands().then(() => setLoaded(1), () => {}), [])
-  return loaded
+/** Brands, logos and emoji are lazy chunks, loaded on first open: re-render as each lands (a failed one is left out). */
+function useGlyphSets(): number {
+  useEffect(() => void loadAllGlyphs(), [])
+  return useIconSets()
 }
 
 interface FieldProps { label: string; value: string; onChange(v: string): void; hint?: string }
@@ -24,8 +24,8 @@ interface FieldProps { label: string; value: string; onChange(v: string): void; 
 /** Form field: shows the chosen glyph and opens the searchable picker. */
 export function IconField({ label, value, onChange, hint }: FieldProps) {
   const [open, setOpen] = useState(false)
-  useBrands()
   const id = useId()
+  const brand = /^(simple|mono):(.+)$/.exec(value)
   return (
     <div className="field">
       <label id={`${id}-l`} htmlFor={id}>{label}</label>
@@ -36,6 +36,12 @@ export function IconField({ label, value, onChange, hint }: FieldProps) {
         <span id={`${id}-v`} className={value ? 'gp-val' : 'gp-val auto'}>{value || AUTO}</span>
         <ChevronDown size={16} strokeWidth={1.5} aria-hidden />
       </button>
+      {brand && (
+        <label className="gp-mono">
+          <input type="checkbox" checked={brand[1] === 'mono'} onChange={(e) => onChange(`${e.target.checked ? 'mono' : 'simple'}:${brand[2]}`)} />
+          Mono: draw the brand in the text colour
+        </label>
+      )}
       {hint && <small id={`${id}-n`}>{hint}</small>}
       {open && createPortal(<GlyphPicker value={value} onPick={(v) => (onChange(v), setOpen(false))} onClose={() => setOpen(false)} />, document.body)}
     </div>
@@ -47,7 +53,7 @@ interface Option { value: string; name: string; text?: string; title?: string }
 /** Searchable, windowed grid of every bundled glyph: type to filter, arrows move, Enter picks, Esc closes. */
 export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(v: string): void; onClose(): void }) {
   const [q, setQ] = useState('')
-  const brands = useBrands()
+  const sets = useGlyphSets()
   const id = useId()
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -60,7 +66,7 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
   // empty search: every glyph by source; a search: one flat ranked list
   const sections = useMemo<GlyphSection[]>(
     () => (q ? [{ id: 'q', label: '', glyphs: searchGlyphs(q) }] : glyphSections()),
-    [q, brands], // eslint-disable-line react-hooks/exhaustive-deps -- brands: the lazy set landed
+    [q, sets], // eslint-disable-line react-hooks/exhaustive-deps -- sets: a lazy set landed
   )
   const shape = JSON.stringify(sections.map((s) => ({ label: s.label, size: s.glyphs.length })))
   const L = useMemo(() => gridLayout(h, JSON.parse(shape)), [h, shape])
@@ -135,6 +141,7 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
   const cells = visibleCells(L, view.top, view.height, at)
   const curSec = sectionOf(L, at)
   const labeled = L.sections.filter((s) => s.label).length > 0
+  const pending = pendingSets()
 
   return (
     <Dialog open title="Choose icon" onClose={onClose} className="gp">
@@ -147,7 +154,7 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
         aria-activedescendant={n ? optId(at) : undefined}
-        placeholder="Search icons and brands"
+        placeholder="Search icons, brands, logos and emoji"
         autoComplete="off"
         spellCheck={false}
         value={q}
@@ -171,6 +178,7 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
           ))}
         </div>
       )}
+      {pending.length > 0 && <p className="gp-hint gp-load" role="status">Loading {pending.join(' and ')}…</p>}
       <div
         ref={list}
         id={`${id}-list`}

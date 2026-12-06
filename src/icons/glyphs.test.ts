@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { icons } from 'lucide-react'
 import { lucideIcon } from './LinkIcon'
-import { LUCIDE, glyphSections, loadGlyphBrands, searchGlyphs } from './glyphs'
+import { LUCIDE, glyphSections, loadAllGlyphs, loadGlyphBrands, pendingSets, searchGlyphs } from './glyphs'
 
 beforeAll(loadGlyphBrands)
 
@@ -29,6 +29,17 @@ describe('glyph index', () => {
     expect(searchGlyphs('')).toHaveLength(l.glyphs.length + b.glyphs.length)
     // search is not capped: every substring match is reachable
     expect(searchGlyphs('arrow').length).toBeGreaterThan(120)
+  })
+  it('appends Logos and Fun sections once their chunks land; search spans every set', async () => {
+    await loadAllGlyphs()
+    expect(pendingSets()).toEqual([])
+    expect(glyphSections().map((s) => s.label)).toEqual(['Glyphs (Lucide)', 'Brands (Simple Icons)', 'Logos (full colour)', 'Fun (Fluent Emoji)'])
+    expect(searchGlyphs('fire')[0].value).toBe('fun:fire')
+    expect(searchGlyphs('skull').map((g) => g.value)).toContain('fun:skull')
+    expect(searchGlyphs('fun:skull')[0].value).toBe('fun:skull')
+    expect(searchGlyphs('fun:skull').every((g) => g.value.startsWith('fun:'))).toBe(true)
+    for (const q of ['clown', 'moai', 'rocket', 'party', 'cat']) expect(searchGlyphs(q).some((g) => g.value.startsWith('fun:')), q).toBe(true)
+    expect(searchGlyphs('github').map((g) => g.value)).toEqual(expect.arrayContaining(['simple:github', 'logos:github-icon', 'logos:github']))
   })
   it('caps the result count', () => {
     expect(searchGlyphs('', 50)).toHaveLength(50)

@@ -1,6 +1,6 @@
 import type { SchemaField } from './types'
 
-const ICON = 'Emoji, `lucide:name`, `simple:name`, an http or https image URL on the link\'s own site (same scheme, host and port; other sites are ignored), or a base64 `data:image/…` URI (PNG, JPEG, GIF, WebP or AVIF; never SVG). Group and type icons cannot be http(s) URLs.'
+const ICON = 'Emoji, a bundled icon (`lucide:name`; `simple:name` brand in its colour or `mono:name` in the text colour; `logos:name` full-colour logo; `fun:name` Fluent emoji; brand logos are trademarks of their owners), an http or https image URL on the link\'s own site (same scheme, host and port; other sites are ignored), or a base64 `data:image/…` URI (PNG, JPEG, GIF, WebP or AVIF; never SVG). Group and type icons cannot be http(s) URLs.'
 const DATE = 'ISO 8601 date-time'
 
 /** Every key of linkr.yaml. Source for the yaml-schema help topic. */

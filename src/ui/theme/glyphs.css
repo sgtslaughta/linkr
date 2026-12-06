@@ -107,3 +107,7 @@
   color: var(--fg-2);
   font: 400 12px/1.4 var(--mono);
 }
+
+/* Brand icons: Mono draws the mark in the text colour. */
+.field label.gp-mono { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--fg-2); cursor: pointer; }
+.field .gp-mono input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; padding: 0; flex: none; }

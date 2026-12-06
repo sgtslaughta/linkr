@@ -1,7 +1,8 @@
 import { icons } from 'lucide-react'
 import { allBrands, loadBrands } from './resolve'
+import { loadSet, setNames, setStatus, type SetId } from './sets'
 
-/** Bundled glyphs only (lucide + the local simple-icons chunk): Linkr runs airgapped, nothing is fetched. */
+/** Bundled glyphs only (lucide, plus local lazy chunks for brands, logos and emoji): Linkr runs airgapped. */
 export interface Glyph { value: string; label: string }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -22,11 +23,25 @@ function brandGlyphs(): Glyph[] {
   return brandCache.list
 }
 
-/** Browsable glyph sets, in display order. A new set (logos, emoji) only appends a source here. */
-export interface GlyphSource { id: string; label: string; glyphs(): Glyph[] }
+const setCache: Partial<Record<SetId, Glyph[]>> = {}
+const setGlyphs = (id: SetId) => (): Glyph[] => {
+  const names = setNames(id)
+  if (setCache[id]?.length !== names.length) setCache[id] = names.map((n) => ({ value: `${id}:${n}`, label: n }))
+  return setCache[id]!
+}
+
+/** Load every lazy set the picker browses (brands, logos, emoji); each is its own chunk. */
+export const loadAllGlyphs = (): Promise<unknown> => Promise.all([loadBrands().catch(() => {}), loadSet('logos'), loadSet('fun')])
+/** Lazy sets still on their way, by label (the picker shows "Loading…" for them). */
+export const pendingSets = (): string[] => SOURCES.filter((s) => s.set && setStatus(s.set) !== 'done').map((s) => s.label)
+
+/** Browsable glyph sets, in display order. A new set only appends a source here. */
+export interface GlyphSource { id: string; label: string; glyphs(): Glyph[]; set?: SetId }
 export const SOURCES: GlyphSource[] = [
   { id: 'lucide', label: 'Glyphs (Lucide)', glyphs: () => lucide },
   { id: 'simple', label: 'Brands (Simple Icons)', glyphs: brandGlyphs },
+  { id: 'logos', label: 'Logos (full colour)', glyphs: setGlyphs('logos'), set: 'logos' },
+  { id: 'fun', label: 'Fun (Fluent Emoji)', glyphs: setGlyphs('fun'), set: 'fun' },
 ]
 
 export interface GlyphSection { id: string; label: string; glyphs: Glyph[] }
@@ -44,10 +59,11 @@ function entries(): Entry[] {
   return index.all
 }
 
-/** Bundled glyphs matching `q` (names, brand slugs and titles): exact, then prefix, then substring. */
+/** Bundled glyphs matching `q` (names, brand slugs and titles): exact, then prefix, then substring. `fun:x` searches one set. */
 export function searchGlyphs(q: string, limit = Infinity): Glyph[] {
-  const all = entries()
-  const k = norm(q.replace(new RegExp(`^\\s*(${SOURCES.map((s) => s.id).join('|')}):`, 'i'), ''))
+  const set = new RegExp(`^\\s*(${SOURCES.map((s) => s.id).join('|')}):`, 'i').exec(q)
+  const all = set ? entries().filter((e) => e.g.value.startsWith(`${set[1].toLowerCase()}:`)) : entries()
+  const k = norm(set ? q.slice(set[0].length) : q)
   if (!k) return q.trim() ? [] : all.slice(0, limit).map((e) => e.g)
   const score = ({ names }: Entry) =>
     names.some((n) => n === k) ? 0 : names.some((n) => n.startsWith(k)) ? 1 : names.some((n) => n.includes(k)) ? 2 : 3
