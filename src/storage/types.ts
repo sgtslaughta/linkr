@@ -48,3 +48,5 @@ export type SourceConfig =
   | (Base & { kind: 'github-file'; owner: string; repo: string; path: string; branch: string })
   | (Base & { kind: 'gitlab-snippet'; host: string; snippetId: string })
   | (Base & { kind: 'gitlab-file'; host: string; projectId: string; path: string; branch: string })
+  /** S3-compatible object storage (AWS, MinIO, Ceph RGW). Keys live in the token slot, never here. */
+  | (Base & { kind: 's3'; endpoint: string; bucket: string; key: string; region: string; pathStyle: boolean })

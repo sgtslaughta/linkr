@@ -10,9 +10,9 @@ import { EncryptFields, KindFields, PassForm, useSourceForm } from './SourceFiel
 import { Field } from './Sheet'
 import { emptyForm, toDraft, type AddKind } from './sourceForm'
 
-const ADD_KINDS: AddKind[] = ['gist', 'github-file', 'gitlab-snippet', 'gitlab-file', 'idb', 'url']
+const ADD_KINDS: AddKind[] = ['gist', 'github-file', 'gitlab-snippet', 'gitlab-file', 's3', 'idb', 'url']
 const where = (s: SourceConfig) =>
-  'url' in s ? s.url : 'gistId' in s ? `gist ${s.gistId}` : 'repo' in s ? `${s.owner}/${s.repo}/${s.path}` : 'snippetId' in s ? `${s.host} snippet ${s.snippetId}` : 'projectId' in s ? `${s.host} ${s.projectId}/${s.path}` : 'this device only'
+  'url' in s ? s.url : 'gistId' in s ? `gist ${s.gistId}` : 'repo' in s ? `${s.owner}/${s.repo}/${s.path}` : 'snippetId' in s ? `${s.host} snippet ${s.snippetId}` : 'projectId' in s ? `${s.host} ${s.projectId}/${s.path}` : 'bucket' in s ? `${s.endpoint} ${s.bucket}/${s.key}` : 'this device only'
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** List, switch, remove, encrypt and add sources; "Save library here" writes the current library to one. */

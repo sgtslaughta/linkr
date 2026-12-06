@@ -8,7 +8,7 @@ const IDS = [
   'getting-started', 'tour', 'keyboard-shortcuts', 'groups-and-links', 'views', 'search-operators',
   'smart-collections', 'go-links', 'bookmarklet', 'import-export', 'trash-and-archive', 'auto-group',
   'themes', 'custom-css', 'yaml-editor', 'yaml-schema', 'storage-overview', 'storage-device', 'storage-file',
-  'storage-url', 'storage-github', 'storage-gitlab', 'encryption', 'sync-and-conflicts', 'offline',
+  'storage-url', 'storage-github', 'storage-gitlab', 'storage-s3', 'encryption', 'sync-and-conflicts', 'offline',
   'privacy-security', 'troubleshooting',
 ]
 const byId = (id: string) => HELP_TOPICS.find((t) => t.id === id)!

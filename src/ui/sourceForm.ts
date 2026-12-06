@@ -1,5 +1,6 @@
 import { newId, type Draft } from '../storage/connect'
 import { secureHost } from '../storage/gitlab'
+import { packS3Creds, S3_DEFAULTS } from '../storage/s3'
 import type { SourceConfig } from '../storage/types'
 
 /** Kinds the add form offers. ('file' needs a kept file handle: later.) */
@@ -19,6 +20,12 @@ export const emptyForm = {
   snippetId: '',
   projectId: '',
   url: '',
+  endpoint: '',
+  bucket: '',
+  s3Key: S3_DEFAULTS.key,
+  region: S3_DEFAULTS.region,
+  pathStyle: S3_DEFAULTS.pathStyle,
+  accessKeyId: '',
   encrypt: false,
   pass: '',
   pass2: '',
@@ -34,6 +41,7 @@ export const TOKEN_HINT: Partial<Record<AddKind, string>> = {
   'github-file': 'Needs read and write access to this repo’s contents. Stored only on this device.',
   'gitlab-snippet': 'Needs the api scope. Stored only on this device and sent only to your GitLab host.',
   'gitlab-file': 'Needs the api scope. Stored only on this device and sent only to your GitLab host.',
+  s3: 'Stored only on this device. Used to sign requests; never sent itself.',
 }
 export const needsToken = (k: AddKind) => k in TOKEN_HINT
 export const canEncrypt = (k: AddKind) => k !== 'url'
@@ -62,6 +70,12 @@ export function validate(f: SourceForm): FormErrors {
   }
   if (f.kind.startsWith('gitlab')) e.host = secureHost(f.host.trim()) ? '' : HTTPS
   if (f.kind === 'gitlab-file') e.projectId = req(f.projectId, 'Enter the project ID or path, like group/project.')
+  if (f.kind === 's3') {
+    e.endpoint = !f.endpoint.trim() ? 'Enter the S3 endpoint, like https://minio.example.com.' : secureHost(f.endpoint.trim()) ? '' : HTTPS
+    e.bucket = req(f.bucket, 'Enter the bucket name.')
+    e.s3Key = req(f.s3Key, 'Enter the object key, like linkr.yaml.')
+    e.accessKeyId = req(f.accessKeyId, 'Paste the access key ID. It stays on this device.')
+  }
   if (f.kind === 'url') e.url = !f.url.trim() ? 'Enter the address of a linkr.yaml file.' : secureHost(f.url.trim()) ? '' : HTTPS
   if (f.encrypt && canEncrypt(f.kind)) Object.assign(e, passErrors(f))
   return e
@@ -76,6 +90,7 @@ const DEFAULT_NAME: Record<AddKind, (f: SourceForm) => string> = {
   'github-file': (f) => `${f.owner.trim()}/${f.repo.trim()}`,
   'gitlab-snippet': () => 'GitLab snippet',
   'gitlab-file': (f) => `GitLab ${f.projectId.trim()}`,
+  s3: (f) => `S3 ${f.bucket.trim()}`,
 }
 
 /** A Gist ID from an ID or a pasted link (query and #file-… anchors dropped). */
@@ -93,10 +108,19 @@ export function toDraft(f: SourceForm): Draft {
     'github-file': () => ({ ...base, kind: 'github-file', owner: t(f.owner), repo: t(f.repo), path: t(f.path), branch: t(f.branch) }),
     'gitlab-snippet': () => ({ ...base, kind: 'gitlab-snippet', host, snippetId: t(f.snippetId) }),
     'gitlab-file': () => ({ ...base, kind: 'gitlab-file', host, projectId: t(f.projectId), path: t(f.path), branch: t(f.branch) }),
+    s3: () => ({
+      ...base,
+      kind: 's3',
+      endpoint: t(f.endpoint).replace(/\/+$/, ''),
+      bucket: t(f.bucket),
+      key: t(f.s3Key).replace(/^\/+/, ''),
+      region: t(f.region) || S3_DEFAULTS.region,
+      pathStyle: f.pathStyle,
+    }),
   }
   return {
     cfg: cfgs[f.kind](),
-    token: needsToken(f.kind) ? t(f.token) : undefined,
+    token: f.kind === 's3' ? packS3Creds(t(f.accessKeyId), t(f.token)) : needsToken(f.kind) ? t(f.token) : undefined,
     passphrase: base.encrypted ? f.pass : undefined,
   }
 }

@@ -2,6 +2,7 @@ import { gistAdapter, githubFileAdapter } from './github'
 import { gitlabFileAdapter, gitlabSnippetAdapter } from './gitlab'
 import { fileAdapter } from './file'
 import { idbAdapter, urlAdapter } from './local'
+import { s3Adapter } from './s3'
 import type { SourceConfig, StorageAdapter } from './types'
 
 export function createAdapter(cfg: SourceConfig, token: string | null): StorageAdapter {
@@ -21,5 +22,7 @@ export function createAdapter(cfg: SourceConfig, token: string | null): StorageA
       return gitlabSnippetAdapter(cfg.host, cfg.snippetId, t)
     case 'gitlab-file':
       return gitlabFileAdapter(cfg, t)
+    case 's3':
+      return s3Adapter(cfg, t)
   }
 }

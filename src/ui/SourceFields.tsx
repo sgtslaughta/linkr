@@ -33,7 +33,7 @@ interface Props {
   errors: FormErrors
 }
 
-const TOKEN_LABEL = (k: AddKind) => (k.startsWith('gitlab') ? 'GitLab token' : 'GitHub token')
+const TOKEN_LABEL = (k: AddKind) => (k === 's3' ? 'Secret access key' : k.startsWith('gitlab') ? 'GitLab token' : 'GitHub token')
 
 /** "Encrypt this source": a checkbox that reveals the passphrase, typed twice. */
 export function EncryptFields({ f, set, errors }: Props) {
@@ -109,6 +109,19 @@ export function KindFields({ f, set, errors }: Props) {
   const host = k.startsWith('gitlab') && (
     <Field label="GitLab address" type="url" value={f.host} onChange={set('host')} error={errors.host} hint="https://gitlab.com, or your own GitLab over https." mono />
   )
+  const s3 = k === 's3' && (
+    <>
+      <Field label="Endpoint" type="url" value={f.endpoint} onChange={set('endpoint')} error={errors.endpoint} hint="Your S3 or MinIO address over https, like https://minio.example.com or https://s3.eu-west-1.amazonaws.com." mono />
+      <div className="field-row">
+        <Field label="Bucket" value={f.bucket} onChange={set('bucket')} error={errors.bucket} mono />
+        <Field label="Object key" value={f.s3Key} onChange={set('s3Key')} error={errors.s3Key} hint="Created on first save if missing." mono />
+      </div>
+      <Field label="Region" value={f.region} onChange={set('region')} hint="us-east-1 works for most MinIO and Ceph setups." mono />
+      <Check label="Path-style URLs" hint="On: host/bucket/key (MinIO, Ceph). Off: bucket.host/key (AWS virtual-hosted)." checked={f.pathStyle} onChange={set('pathStyle')} />
+      <Field label="Access key ID" value={f.accessKeyId} onChange={set('accessKeyId')} error={errors.accessKeyId} hint="Use a key limited to this one object. Stored only on this device." mono />
+      <p className="note">The bucket must allow this site in its CORS rules and expose the ETag header. See Help, S3 storage.</p>
+    </>
+  )
   const fileAt = (k === 'github-file' || k === 'gitlab-file') && (
     <div className="field-row">
       <Field label="File path" value={f.path} onChange={set('path')} error={errors.path} hint="Created on first save if missing." mono />
@@ -118,6 +131,7 @@ export function KindFields({ f, set, errors }: Props) {
   return (
     <>
       {host}
+      {s3}
       {token}
       {k === 'gist' && (
         <>

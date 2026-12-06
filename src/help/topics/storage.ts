@@ -5,7 +5,7 @@ export const STORAGE: HelpTopic[] = [
     id: 'storage-overview',
     title: 'Where your links are stored',
     keywords: ['storage', 'source', 'sources', 'sync', 'save', 'devices', 'switch'],
-    related: ['storage-device', 'storage-file', 'storage-url', 'storage-github', 'storage-gitlab', 'encryption'],
+    related: ['storage-device', 'storage-file', 'storage-url', 'storage-github', 'storage-gitlab', 'storage-s3', 'encryption'],
     body: `Linkr has no server and no account. Your links are one file, \`linkr.yaml\`, stored in a source you choose.
 
 ## Sources
@@ -15,6 +15,7 @@ export const STORAGE: HelpTopic[] = [
 - [URL](#/help/storage-url): any web address. Read-only.
 - [GitHub](#/help/storage-github): a secret Gist or a file in a repository. Syncs across devices.
 - [GitLab](#/help/storage-gitlab): a private snippet or a file in a project, on gitlab.com or your own instance. Syncs across devices.
+- [S3](#/help/storage-s3): an object in an S3-compatible bucket (AWS, MinIO, Ceph). Syncs across devices.
 
 ## Working with sources
 
@@ -142,10 +143,70 @@ Tokens stay on this device. They are encrypted when encryption is on, and sent o
 Open Access tokens in GitLab and select Revoke next to it. Then remove the source from Linkr on each device.`,
   },
   {
+    id: 'storage-s3',
+    title: 'S3 or S3-compatible storage',
+    keywords: ['s3', 'minio', 'ceph', 'aws', 'bucket', 'object', 'access key', 'cors', 'etag', 'self-hosted', 'airgapped'],
+    related: ['storage-overview', 'encryption', 'privacy-security', 'troubleshooting'],
+    body: `Linkr can keep your file as one object in a bucket on AWS S3, MinIO, Ceph RGW or any S3-compatible store. Linkr signs each request in your browser (AWS Signature V4) and talks to the endpoint directly.
+
+## Connect
+
+- Endpoint: the store's address, such as \`https://minio.example.com\` or \`https://s3.eu-west-1.amazonaws.com\`. It must use https; plain http is allowed only for localhost.
+- Bucket and object key: the key defaults to \`linkr.yaml\`. It is created on first save.
+- Region: \`us-east-1\` unless your store says otherwise.
+- Path-style URLs: on for MinIO and Ceph (\`host/bucket/key\`); off for AWS virtual-hosted buckets (\`bucket.host/key\`).
+- Access key ID and secret access key: use a key made just for Linkr.
+
+Linkr reads the object once to test the connection before it saves the source.
+
+## CORS
+
+The browser only lets Linkr talk to the bucket if the bucket's CORS rules allow this site's origin. Allow GET, PUT and HEAD, allow the request headers, and expose the ETag header (Linkr uses it to detect changes from other devices). Replace the origin with the address you open Linkr at:
+
+\`\`\`json
+[
+  {
+    "AllowedOrigins": ["https://linkr.example.com"],
+    "AllowedMethods": ["GET", "PUT", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+\`\`\`
+
+For the AWS CLI, wrap the list as \`{"CORSRules": [...]}\` and run \`aws s3api put-bucket-cors --bucket links --cors-configuration file://cors.json\`. MinIO and Ceph accept the same rules through their S3 API.
+
+## Least-privilege policy
+
+Give the key access to the one object only:
+
+\`\`\`json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::links/linkr.yaml"
+    }
+  ]
+}
+\`\`\`
+
+## Sync
+
+Each save sends the ETag Linkr last saw (If-Match), so a change from another device is merged, never overwritten. See [Sync and conflicts](#/help/sync-and-conflicts).
+
+## Where the keys go
+
+Both keys stay on this device. They are encrypted when encryption is on. The secret is never sent: it only signs requests to the endpoint you entered. To revoke access, delete the key in your store, then remove the source from Linkr on each device.`,
+  },
+  {
     id: 'encryption',
     title: 'Encryption',
     keywords: ['encryption', 'encrypt', 'passphrase', 'password', 'private', 'lock', 'secure'],
-    related: ['privacy-security', 'storage-github', 'storage-gitlab'],
+    related: ['privacy-security', 'storage-github', 'storage-gitlab', 'storage-s3'],
     body: `Turn on encryption to make your file unreadable to anyone without your passphrase, including whoever hosts it.
 
 - Your file is encrypted in the browser before it is saved, with AES-256-GCM and a key derived from your passphrase (PBKDF2-SHA256, 600,000 iterations).

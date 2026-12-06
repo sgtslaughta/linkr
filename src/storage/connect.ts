@@ -10,6 +10,7 @@ import { createSnippet, secureHost } from './gitlab'
 import { FILE_LABEL, setFileHandle, type FileHandle } from './file'
 import { idbAdapter } from './local'
 import { createAdapter } from './registry'
+import { CORS_HINT } from './s3'
 import { getActive, getToken, listSources, NEED_PASSPHRASE, removeSource, saveSource, setActive, setToken } from './sources'
 import { closeSession, encryptSession, flush, openSource, saveTo, sessionEncrypted } from './sync'
 import { StorageError, type SourceConfig } from './types'
@@ -31,6 +32,7 @@ export const KIND_LABEL: Record<SourceConfig['kind'], string> = {
   'github-file': 'GitHub repo file',
   'gitlab-snippet': 'GitLab snippet',
   'gitlab-file': 'GitLab repo file',
+  s3: 'S3 / S3-compatible',
 }
 
 /** Passphrases for this session only. Persisted solely when the user ticks "Remember on this device". */
@@ -135,7 +137,7 @@ const encode = async (c: Collection, passphrase?: string) => {
 }
 
 const where = (cfg: SourceConfig) =>
-  cfg.kind.startsWith('gitlab') ? 'GitLab' : cfg.kind === 'gist' || cfg.kind === 'github-file' ? 'GitHub' : 'the server'
+  cfg.kind === 's3' ? 'the S3 endpoint' : cfg.kind.startsWith('gitlab') ? 'GitLab' : cfg.kind === 'gist' || cfg.kind === 'github-file' ? 'GitHub' : 'the server'
 
 /** A specific, token-free message that says what to do next. */
 export function explain(e: unknown, cfg: SourceConfig): string {
@@ -146,6 +148,8 @@ export function explain(e: unknown, cfg: SourceConfig): string {
   if (!(e instanceof StorageError)) return msg
   if (e.code === 'auth') {
     if (cfg.kind === 'url') return 'The server refused access to this URL. Use a link that is publicly readable.'
+    if (cfg.kind === 's3')
+      return 'The S3 endpoint rejected these keys. Check the access key, secret and region, and that the policy allows GetObject and PutObject on this key.'
     const scope =
       cfg.kind === 'gist' ? 'has the gist scope' : cfg.kind === 'github-file' ? 'can read and write this repo' : 'has the api scope'
     return `${where(cfg)} rejected this token. Check that it is correct, not expired, and ${scope}.`
@@ -158,6 +162,7 @@ export function explain(e: unknown, cfg: SourceConfig): string {
   }
   if (e.code === 'network') {
     if (/rate limit/i.test(msg)) return 'GitHub rate limit reached. Wait a few minutes and try again.'
+    if (cfg.kind === 's3') return /ETag/.test(msg) ? msg : `Could not reach the S3 endpoint. ${CORS_HINT}`
     if (cfg.kind === 'url') return 'Could not load that URL. It may be offline, or the site may not allow other sites to read it (CORS).'
     return `Could not reach ${where(cfg)}. Check your connection and try again.`
   }
