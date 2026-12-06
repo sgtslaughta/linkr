@@ -5,6 +5,7 @@ import { createElement } from 'react'
 import type { Link } from '../../model/types'
 import { effectiveType } from '../../model/detect'
 import { LinkIcon, lucideIcon } from '../../icons/LinkIcon'
+import { Glyph } from '../../icons/Glyph'
 import { useLibrary } from '../../store/library'
 import { useSlots } from '../../theme/useTheme'
 
@@ -30,9 +31,12 @@ export function LinkGlyph({ link, size = 20 }: { link: Link; size?: number }) {
   const own = settings.types.find((t) => t.id === type)?.icon
   const Icon = (own?.startsWith('lucide:') && lucideIcon(own.slice(7))) || (Object.hasOwn(PICTOGRAMS, type) ? PICTOGRAMS[type] : LinkMark)
   const label = tip ?? 'Link'
+  const px = Math.round(size * 0.7)
+  const typeMark = createElement(Icon, { size: px, strokeWidth: 2, 'aria-hidden': true })
   return (
     <span className="fav picto" data-pictogram={type || 'link'} role="img" aria-label={label} title={label}>
-      {createElement(Icon, { size: Math.round(size * 0.7), strokeWidth: 2, 'aria-hidden': true })}
+      {/* the link's own icon (picked in the form) wins over its type pictogram */}
+      {link.icon ? <Glyph value={link.icon} size={px} strokeWidth={2} fallback={typeMark} /> : typeMark}
     </span>
   )
 }

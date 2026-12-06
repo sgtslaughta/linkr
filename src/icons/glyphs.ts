@@ -1,4 +1,5 @@
 import { icons } from 'lucide-react'
+import { allBrands, loadBrands } from './resolve'
 
 /** Bundled glyphs only (lucide + the local simple-icons chunk): Linkr runs airgapped, nothing is fetched. */
 export interface Glyph { value: string; label: string }
@@ -11,36 +12,42 @@ export const LUCIDE = Object.keys(icons).map((k) =>
 )
 const lucide: Glyph[] = LUCIDE.map((n) => ({ value: `lucide:${n}`, label: n }))
 
-/** Brand paths by normalised slug, the same key resolveIcon uses for `simple:` values. */
-const brands = new Map<string, { title: string; path: string }>()
-let loaded: Promise<void> | undefined
+/** Load the bundled simple-icons chunk (the same one resolveIcon uses, so no extra download). */
+export const loadGlyphBrands = loadBrands
 
-/** Load the bundled simple-icons chunk (shared with resolve.ts's import, so no extra download). */
-export function loadGlyphBrands(): Promise<void> {
-  loaded ??= import('simple-icons').then((mod) => {
-    for (const i of Object.values(mod) as { slug?: string; title?: string; path?: string }[])
-      if (i && i.slug && i.path) brands.set(norm(i.slug), { title: i.title ?? i.slug, path: i.path })
-  })
-  return loaded
+let brandCache: { size: number; list: Glyph[] } | undefined
+function brandGlyphs(): Glyph[] {
+  const m = allBrands()
+  if (brandCache?.size !== m.size) brandCache = { size: m.size, list: [...m].map(([slug, b]) => ({ value: `simple:${slug}`, label: b.title })) }
+  return brandCache.list
 }
 
-export const brandPath = (slug: string) => brands.get(slug)?.path
+/** Browsable glyph sets, in display order. A new set (logos, emoji) only appends a source here. */
+export interface GlyphSource { id: string; label: string; glyphs(): Glyph[] }
+export const SOURCES: GlyphSource[] = [
+  { id: 'lucide', label: 'Glyphs (Lucide)', glyphs: () => lucide },
+  { id: 'simple', label: 'Brands (Simple Icons)', glyphs: brandGlyphs },
+]
 
-/** Bundled glyphs matching `q` (lucide names, brand slugs and titles): exact, then prefix, then substring. */
+export interface GlyphSection { id: string; label: string; glyphs: Glyph[] }
+/** Every bundled glyph, grouped by source; sets not loaded yet are left out. */
+export const glyphSections = (): GlyphSection[] =>
+  SOURCES.map((s) => ({ id: s.id, label: s.label, glyphs: s.glyphs() })).filter((s) => s.glyphs.length)
+
+/** Glyphs with their normalised names, rebuilt only when a lazy set lands. */
 type Entry = { g: Glyph; names: string[] }
-let index: { size: number; all: Entry[] } | undefined
-/** Glyphs with their normalised names, rebuilt only when the brand chunk lands. */
+let index: { key: string; all: Entry[] } | undefined
 function entries(): Entry[] {
-  if (index?.size !== brands.size) {
-    const all = [...lucide, ...[...brands].map(([slug, b]) => ({ value: `simple:${slug}`, label: b.title }))]
-    index = { size: brands.size, all: all.map((g) => ({ g, names: [norm(g.label), norm(g.value.slice(g.value.indexOf(':') + 1))] })) }
-  }
+  const all = SOURCES.flatMap((s) => s.glyphs())
+  const key = String(all.length)
+  if (index?.key !== key) index = { key, all: all.map((g) => ({ g, names: [norm(g.label), norm(g.value.slice(g.value.indexOf(':') + 1))] })) }
   return index.all
 }
 
-export function searchGlyphs(q: string, limit = 120): Glyph[] {
+/** Bundled glyphs matching `q` (names, brand slugs and titles): exact, then prefix, then substring. */
+export function searchGlyphs(q: string, limit = Infinity): Glyph[] {
   const all = entries()
-  const k = norm(q.replace(/^\s*(lucide|simple):/i, ''))
+  const k = norm(q.replace(new RegExp(`^\\s*(${SOURCES.map((s) => s.id).join('|')}):`, 'i'), ''))
   if (!k) return q.trim() ? [] : all.slice(0, limit).map((e) => e.g)
   const score = ({ names }: Entry) =>
     names.some((n) => n === k) ? 0 : names.some((n) => n.startsWith(k)) ? 1 : names.some((n) => n.includes(k)) ? 2 : 3

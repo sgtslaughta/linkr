@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Folder, FolderInput, Pin, Trash2 } from 'lucide-react'
+import { Glyph } from '../icons/Glyph'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Group, Id, Settings } from '../model/types'
 import { useLibrary } from '../store/library'
@@ -57,7 +58,7 @@ function Item({ g, depth, groupId, onGroup, onMove }: Omit<BranchProps, 'groups'
           title={readOnly ? undefined : 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'}
           onClick={() => onGroup(g.id)}
         >
-          <Icon size={16} strokeWidth={1.5} aria-hidden />
+          <Glyph value={g.icon ?? ''} size={16} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
           <span className="name">{g.name}</span>
           <span className="count">{live(g)}</span>
         </button>

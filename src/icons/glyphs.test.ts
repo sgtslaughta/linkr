@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { icons } from 'lucide-react'
 import { lucideIcon } from './LinkIcon'
-import { LUCIDE, loadGlyphBrands, searchGlyphs } from './glyphs'
+import { LUCIDE, glyphSections, loadGlyphBrands, searchGlyphs } from './glyphs'
 
 beforeAll(loadGlyphBrands)
 
@@ -18,6 +18,17 @@ describe('glyph index', () => {
   })
   it('matches brand titles and ignores case and punctuation', () => {
     expect(searchGlyphs('Stack Overflow').map((g) => g.value)).toContain('simple:stackoverflow')
+  })
+  it('browses every lucide glyph and brand, grouped by source', () => {
+    const [l, b] = glyphSections()
+    expect(l).toMatchObject({ id: 'lucide', label: 'Glyphs (Lucide)' })
+    expect(l.glyphs).toHaveLength(LUCIDE.length)
+    expect(LUCIDE.length).toBeGreaterThan(1500)
+    expect(b).toMatchObject({ id: 'simple', label: 'Brands (Simple Icons)' })
+    expect(b.glyphs.length).toBeGreaterThan(3000)
+    expect(searchGlyphs('')).toHaveLength(l.glyphs.length + b.glyphs.length)
+    // search is not capped: every substring match is reachable
+    expect(searchGlyphs('arrow').length).toBeGreaterThan(120)
   })
   it('caps the result count', () => {
     expect(searchGlyphs('', 50)).toHaveLength(50)

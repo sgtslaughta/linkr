@@ -25,6 +25,11 @@ export function loadBrands(): Promise<void> {
   return loaded
 }
 
+/** Bundled brand for a `simple:` slug (any case or punctuation), once loadBrands() has run. */
+export const brandBySlug = (slug: string): Brand | undefined => brands.get(norm(slug))
+/** Every loaded brand, keyed by normalised slug. */
+export const allBrands = (): ReadonlyMap<string, Brand> => brands
+
 function brandByHost(host: string): Brand | undefined {
   const labels = host.split('.')
   const names = labels.length > 1 ? [labels[labels.length - 2], ...labels.slice(0, -1)] : labels

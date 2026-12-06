@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { ArrowRight, ExternalLink, Folder, Plus, Search, Shapes } from 'lucide-react'
+import { Glyph } from '../../icons/Glyph'
 import { collectLinks, groupPaths } from '../../model/tree'
 import type { Group, Id, Link } from '../../model/types'
 import { isSafeUrl } from '../../model/url'
@@ -117,7 +118,7 @@ export function GroupHeader({ group, title, links, total = links.length, openCou
       <div className="mh gh">
         <div className="gh-band sign-band">
           <div className="gh-sign">
-            <span className="fav picto gh-sq" aria-hidden><Icon size={26} strokeWidth={2} /></span>
+            <span className="fav picto gh-sq" aria-hidden><Glyph value={group?.icon ?? ''} size={26} strokeWidth={2} fallback={<Icon size={26} strokeWidth={2} />} /></span>
             {h1}
             {subs.length > 0 && <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />}
             {subs.length > 0 && (

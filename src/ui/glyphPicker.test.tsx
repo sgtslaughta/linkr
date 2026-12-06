@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { findGroup, findLink } from '../model/tree'
-import { loadGlyphBrands } from '../icons/glyphs'
+import { LUCIDE, glyphSections, loadGlyphBrands } from '../icons/glyphs'
 import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 
@@ -43,7 +43,7 @@ test('type to filter, arrows + Enter choose, saved as one edit', async () => {
 test('shows the current glyph selected; None clears it; Esc closes only the picker', async () => {
   act(() => useLibrary.getState().edit((d) => void (findLink(d, LINK)!.link.icon = 'lucide:star')))
   const user = await openPicker()
-  const cur = within(picker()).getByRole('option', { name: /lucide:star/ })
+  const cur = within(picker()).getByRole('option', { name: 'lucide:star (current)' })
   expect(cur).toHaveAttribute('aria-selected', 'true')
   expect(cur).toHaveAccessibleName('lucide:star (current)')
   await user.keyboard('{Escape}')
@@ -95,4 +95,37 @@ test('with a free-text query the Use row is active', async () => {
   await user.keyboard('{Enter}')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(icon()).toBe('🎮')
+})
+
+test('empty search browses every glyph by source, windowed, with a jump bar', async () => {
+  const user = await openPicker()
+  const p = within(picker())
+  const lucide = LUCIDE.length
+  const brands = glyphSections()[1].glyphs.length
+  expect(p.getByRole('group', { name: 'Glyphs (Lucide)' })).toBeInTheDocument()
+  expect(p.getByRole('group', { name: 'Brands (Simple Icons)' })).toBeInTheDocument()
+  // headings are not options
+  expect(p.queryByRole('option', { name: /Lucide/ })).toBeNull()
+  expect(p.getByRole('button', { name: `Glyphs (Lucide), ${lucide}` })).toBeInTheDocument()
+  const jumpB = p.getByRole('button', { name: `Brands (Simple Icons), ${brands}` })
+  // windowed: far fewer nodes than glyphs
+  expect(p.getAllByRole('option').length).toBeLessThan(400)
+  const box = p.getByRole('combobox')
+  const active = () => document.getElementById(box.getAttribute('aria-activedescendant')!)!
+  await user.click(jumpB)
+  expect(box).toHaveFocus()
+  expect(active()).toHaveAccessibleName(/^simple:/)
+  expect(within(p.getByRole('group', { name: 'Brands (Simple Icons)' })).getAllByRole('option')[0]).toBe(active())
+  await user.keyboard('{Control>}{ArrowUp}{/Control}')
+  expect(active()).toHaveAccessibleName(`lucide:${LUCIDE[0]}`)
+  await user.keyboard('{Control>}{ArrowDown}{/Control}{Enter}')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(icon()).toMatch(/^simple:/)
+})
+
+test('a search keeps the flat ranked list', async () => {
+  const user = await openPicker()
+  await user.type(within(picker()).getByRole('combobox'), 'rocket')
+  expect(within(picker()).queryByRole('group')).toBeNull()
+  expect(within(picker()).getAllByRole('option')[1]).toHaveAccessibleName('lucide:rocket')
 })

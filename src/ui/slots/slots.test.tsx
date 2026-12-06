@@ -6,6 +6,7 @@ import { BUILTINS } from '../../theme/builtins'
 import { writeThemeCache } from '../../theme/cache'
 import type { ThemeSlots } from '../../theme/types'
 import { bootTheme } from '../../theme/useTheme'
+import { loadGlyphBrands } from '../../icons/glyphs'
 import { LinkGlyph } from './LinkGlyph'
 import { ShortName, shortLabel } from './ShortName'
 import { TagDisplay } from './TagDisplay'
@@ -74,6 +75,19 @@ test('LinkGlyph: pictogram slot', () => {
   // detected from the host when link.type is unset
   rerender(<LinkGlyph link={link({ url: 'https://github.com/a/b' })} />)
   expect(container.querySelector('[data-pictogram="repo"]')).toBeInTheDocument()
+})
+
+test('LinkGlyph: a picked icon wins over the type pictogram', async () => {
+  await loadGlyphBrands()
+  boot({ icons: 'pictogram' })
+  const { container, rerender } = render(<LinkGlyph link={link({ type: 'docs', icon: 'lucide:rocket' })} />)
+  expect(container.querySelector('[data-pictogram] svg.lucide-rocket')).toBeInTheDocument()
+  rerender(<LinkGlyph link={link({ type: 'docs', icon: 'simple:github' })} />)
+  expect(container.querySelector('[data-pictogram] svg path')).toBeInTheDocument()
+  expect(container.querySelector('[data-pictogram] svg.lucide')).toBeNull()
+  // unknown names keep the type pictogram
+  rerender(<LinkGlyph link={link({ type: 'docs', icon: 'lucide:no-such-glyph' })} />)
+  expect(container.querySelector('[data-pictogram="docs"] svg.lucide-book-open')).toBeInTheDocument()
 })
 
 test('LinkGlyph: prototype-named types fall back to the link pictogram', () => {
