@@ -147,7 +147,7 @@ test('Open all in search mode opens every match, not just the rendered rows', as
   const user = setup()
   await user.type(box(), 'tag:bulk')
   const btn = await screen.findByRole('button', { name: 'Open all 350 in tabs' })
-  expect(btn).toHaveAttribute('title', 'Open all 350 matching links in new tabs (o)')
+  expect(btn).toHaveAttribute('title', 'Open all 350 matching links in new tabs (O)')
   expect(screen.getByText(/Showing the first 300 of 350 links\. Refine the search to see more\./)).toBeInTheDocument()
   await user.click(btn)
   expect(open).toHaveBeenCalledTimes(350)

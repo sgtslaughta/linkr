@@ -5,3 +5,7 @@ export const isTextTarget = (t: EventTarget | null): boolean =>
 
 /** The group id of a focused nav item, if any. */
 export const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
+
+/** The list (or nothing) has focus: Enter and Delete act on the selected link, not a focused control. */
+export const listOrBody = (t: EventTarget | null): boolean =>
+  t === document.body || (t instanceof HTMLElement && t.getAttribute('role') === 'listbox')

@@ -1,8 +1,8 @@
 export type Action =
-  | 'palette' | 'search' | 'next' | 'prev' | 'open' | 'openGroup' | 'edit' | 'trash' | 'help' | 'undo' | 'redo'
+  | 'palette' | 'search' | 'next' | 'prev' | 'open' | 'openGroup' | 'edit' | 'trash' | 'help' | 'undo' | 'redo' | 'save'
 
 export const ACTIONS: Action[] = [
-  'palette', 'search', 'next', 'prev', 'open', 'openGroup', 'edit', 'trash', 'help', 'undo', 'redo',
+  'palette', 'search', 'next', 'prev', 'open', 'openGroup', 'edit', 'trash', 'help', 'undo', 'redo', 'save',
 ]
 
 export const DEFAULT_SHORTCUTS: Record<Action, string> = {
@@ -17,6 +17,7 @@ export const DEFAULT_SHORTCUTS: Record<Action, string> = {
   help: '?',
   undo: 'mod+z',
   redo: 'mod+shift+z ctrl+y',
+  save: 'mod+s',
 }
 
 export const ACTION_LABELS: Record<Action, string> = {
@@ -31,6 +32,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   help: 'Keyboard shortcuts',
   undo: 'Undo',
   redo: 'Redo',
+  save: 'Save now',
 }
 
 export type KeyLike = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>
@@ -115,4 +117,16 @@ export function findConflicts(map: Record<Action, string>, mac = isMac()): [Acti
     for (const b of ACTIONS.slice(i + 1)) if (norm(b).some((c) => mine.includes(c))) out.push([a, b])
   })
   return out
+}
+
+// Combos most browsers handle before the page sees them (or at all).
+const BROWSER_RESERVED = [
+  'mod+t', 'mod+w', 'mod+n', 'mod+l', 'mod+r', 'mod+q', 'mod+tab', 'mod+shift+t', 'mod+shift+n', 'mod+shift+w',
+  'ctrl+tab', 'ctrl+shift+tab', 'mod+f', 'mod+p', 'mod+d', 'mod+h', 'mod+j', 'mod+plus', 'mod+-', 'mod+0', 'f5', 'f11', 'f12',
+]
+
+/** True when the browser may act on this combo before the app sees it. */
+export function browserReserved(combo: string, mac: boolean): boolean {
+  const mine = alts(combo).map((c) => normalize(c, mac))
+  return BROWSER_RESERVED.some((r) => mine.includes(normalize(r, mac)))
 }

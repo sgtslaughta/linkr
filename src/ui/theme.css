@@ -13,5 +13,6 @@
 @import './theme/importExport.css';
 @import './theme/palette.css';
 @import './theme/capture.css';
+@import './theme/keys.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

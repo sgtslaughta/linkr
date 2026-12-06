@@ -39,7 +39,8 @@ test('Ctrl+K opens the palette with the combobox focused', async () => {
 
 test('empty query lists the commands with their shortcuts', async () => {
   await openPalette()
-  expect(within(dialog()).queryByRole('option', { name: /Keyboard shortcuts/ })).toBeNull()
+  expect(within(dialog()).getByRole('option', { name: /Keyboard shortcuts/ })).toHaveTextContent('?')
+  expect(within(dialog()).getByRole('option', { name: /^Save now/ })).toHaveTextContent('Ctrl+S')
   expect(within(dialog()).getByRole('option', { name: /^Undo/ })).toHaveTextContent('Ctrl+Z')
 })
 
