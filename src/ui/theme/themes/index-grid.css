@@ -20,7 +20,7 @@
 [data-theme='index-grid'] .row[aria-selected='true'] .swatch,
 [data-theme='index-grid'] .dt-row[aria-selected='true'] .swatch { background: var(--on-sel) !important; }
 
-/* Brand: Archivo Black with an accent square. Below 768px forms.css hides the brand (the menu stands in). */
+/* Brand: Archivo Black beside the LogoMark. Below 768px forms.css hides the brand (the menu stands in). */
 @media (min-width: 768px) {
   [data-theme='index-grid'] .brand {
     display: flex;
@@ -29,13 +29,6 @@
     font: 400 20px var(--display);
     letter-spacing: -0.02em;
   }
-}
-[data-theme='index-grid'] .brand::before {
-  content: '';
-  flex: none;
-  width: 20px;
-  height: 20px;
-  background: var(--accent);
 }
 
 /* Nav: items inset from the rail, the active one a solid accent block (layout.css --sel / --on-sel) */

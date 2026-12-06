@@ -1,5 +1,6 @@
 import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Rows3, Search, Undo2 } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
+import { LogoMark } from './LogoMark'
 import { SaveStatus } from './SaveStatus'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { LibraryMenu, type LibraryMenuProps } from './LibraryMenu'
@@ -44,7 +45,10 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
       <button className="btn icon menu" aria-label="Show groups" title="Show or hide the groups · Esc closes" aria-expanded={navOpen} aria-controls="nav" onClick={onToggleNav}>
         <Menu size={16} strokeWidth={1.5} aria-hidden />
       </button>
-      <div className="brand">Linkr</div>
+      <div className="brand">
+        <LogoMark />
+        <span>Linkr</span>
+      </div>
       <label className="search">
         <Search size={16} strokeWidth={1.5} aria-hidden />
         <span className="sr-only">Search</span>

@@ -16,6 +16,9 @@
   border-bottom: 1px solid var(--line);
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 192px;
   font-weight: 700;
   font-size: 15px;

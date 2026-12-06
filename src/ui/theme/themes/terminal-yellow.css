@@ -70,21 +70,14 @@
     font-weight: 800;
     letter-spacing: -0.01em;
   }
-  [data-theme='terminal-yellow'] .shell > .top .brand::before {
-    content: 'L' / '';
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 4px;
-    background: var(--on-nav);
-    color: var(--nav);
-    font-size: 15px;
-  }
+  /* The mark inverts on the nav strip (its accent can sit too close to --nav) */
+  [data-theme='terminal-yellow'] .brand .logo rect { fill: var(--on-nav); }
+  [data-theme='terminal-yellow'] .brand .logo path { fill: var(--nav); }
   /* layout.sidebar: the brand strip follows the nav to the right; with no nav column it sits in the bar */
   :root[data-sidebar='right'][data-theme='terminal-yellow'] .shell > .top .brand { left: auto; right: 0; }
   :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .top .brand { position: static; width: auto; padding: 0; background: none; color: inherit; }
-  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .top .brand::before { background: var(--fg); color: var(--bg); }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .brand .logo rect { fill: var(--fg); }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .brand .logo path { fill: var(--bg); }
   :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .nav { padding-top: 20px; }
 }
 

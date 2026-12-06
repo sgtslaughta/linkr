@@ -220,12 +220,11 @@ describe('index-grid', () => {
     expect(current.map((e) => e.querySelector('.name')?.textContent)).toEqual(['Dev'])
     expect(detail.querySelector('.short-detail')?.textContent).toBe('LR-RS')
   })
-  test('css: rows veil the dots, 44px mono detail number, accent brand square', () => {
+  test('css: rows veil the dots, 44px mono detail number', () => {
     const css = themeCss('index-grid')
     expect(css).toMatch(/--row-veil:\s*color-mix\(in srgb, var\(--bg\) 86%, transparent\)/)
     expect(css).toMatch(/\.row\s*\{[^}]*background-color:\s*var\(--row-veil\)/)
     expect(css).toMatch(/\.short-detail\s*\{[^}]*font:\s*700 44px\/1 var\(--mono\)/)
-    expect(css).toMatch(/\.brand::before\s*\{[^}]*background:\s*var\(--accent\)/)
     // orange fails 3:1 on light paper (2.9:1): the light detail number is --fg, accent stays its underline
     expect(css).toMatch(/\[data-mode='light'\]\s*\.short-detail\s*\{[^}]*color:\s*var\(--fg\)/)
   })
