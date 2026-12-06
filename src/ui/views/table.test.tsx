@@ -44,7 +44,7 @@ test('150 links render every row; grid semantics', () => {
   const sel = document.getElementById('row-l_3')!
   expect(sel).toHaveAttribute('aria-selected', 'true')
   expect(sel).toHaveAttribute('aria-rowindex', '5')
-  expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]), tbody button, tbody a')).toHaveLength(0)
+  expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]), tbody a')).toHaveLength(0)
   expect(within(grid).getByRole('columnheader', { name: /Added/ })).toBeInTheDocument()
   expect(sel.textContent).toContain('2026-01-02')
 })
@@ -149,4 +149,71 @@ test('in the Shell: j follows the column sort', async () => {
   grid.focus()
   await user.keyboard('jj')
   expect(grid).toHaveAttribute('aria-activedescendant', rows[1].id)
+})
+
+// Round 1: scrolling, the active row outside the window, reveal after measuring, touch Open
+const wrapOf = () => document.querySelector<HTMLElement>('.dt-wrap')!
+
+test('two scroll events in one act do not crash (currentTarget read before the update)', () => {
+  render(<TableView links={mk(10000)} settings={s} selectedId={null} onSelect={() => {}} />)
+  const w = wrapOf()
+  expect(() =>
+    act(() => {
+      w.scrollTop = 3200
+      fireEvent.scroll(w)
+      w.scrollTop = 6400
+      fireEvent.scroll(w)
+    }),
+  ).not.toThrow()
+  expect(screen.getByRole('grid')).toBeInTheDocument()
+})
+
+test('the active row stays rendered after scrolling far away', () => {
+  render(<TableView links={mk(10000)} settings={s} selectedId="l_5" onSelect={() => {}} />)
+  const w = wrapOf()
+  act(() => {
+    w.scrollTop = 300000
+    fireEvent.scroll(w)
+  })
+  const ad = screen.getByRole('grid').getAttribute('aria-activedescendant')!
+  expect(document.getElementById(ad)).toHaveAttribute('aria-selected', 'true')
+  expect(document.querySelectorAll('tbody tr').length).toBeLessThan(100)
+})
+
+test('the selected row is revealed once the viewport height is known', () => {
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.classList.contains('dt-wrap') ? 320 : 0
+  })
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.tagName === 'THEAD' ? 32 : 0
+  })
+  render(<TableView links={mk(10000)} settings={s} selectedId="l_5000" onSelect={() => {}} />)
+  const top = wrapOf().scrollTop
+  const rowTop = 32 + 5000 * 32 // under the 32px sticky header
+  expect(top + 32).toBeLessThanOrEqual(rowTop)
+  expect(rowTop + 32).toBeLessThanOrEqual(top + 320)
+})
+
+test('only the selected row has an Open button, and it is not a tab stop', () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const onSelect = vi.fn()
+  render(<TableView links={mk(3)} settings={s} selectedId="l_1" onSelect={onSelect} />)
+  const btns = within(screen.getByRole('grid').querySelector('tbody')!).getAllByRole('button')
+  expect(btns).toHaveLength(1)
+  expect(btns[0]).toHaveAccessibleName('Open Link 1')
+  expect(btns[0]).toHaveAttribute('tabindex', '-1')
+  fireEvent.click(btns[0])
+  expect(open).toHaveBeenCalledWith('https://site1.example/p/1', '_blank', 'noopener,noreferrer')
+  expect(onSelect).not.toHaveBeenCalled()
+})
+
+test('Home and End in the grid select the first and last rows', async () => {
+  const user = openShell()
+  const grid = screen.getByRole('grid')
+  const rows = bodyRows()
+  grid.focus()
+  await user.keyboard('{End}')
+  expect(grid).toHaveAttribute('aria-activedescendant', rows[rows.length - 1].id)
+  await user.keyboard('{Home}')
+  expect(grid).toHaveAttribute('aria-activedescendant', rows[0].id)
 })

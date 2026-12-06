@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink } from 'lucide-react'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
 import { useLayout } from '../../theme/useTheme'
@@ -23,7 +23,7 @@ interface Props {
   lens?: Lens
   buckets?: Bucket[] | null
   /** the rows in table order, for j/k and arrows (Shell walks them) */
-  onOrder?: (rows: Link[]) => void
+  onOrder?: (rows: Link[] | null) => void
 }
 
 type Col = { key: ColKey | 'lens'; label: string }
@@ -51,11 +51,26 @@ function reveal(top: number, i: number, rowH: number, headH: number, vh: number)
   return bottom > top + vh ? bottom - vh : top
 }
 
-function Cell({ col, l, settings, lensLabel }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string }) {
+/** Touch has no detail panel below 1100px: the selected row offers Open (never a Tab stop; Enter opens too). */
+const OpenBtn = ({ l }: { l: Link }) => (
+  <button
+    type="button"
+    className="btn icon dt-open"
+    tabIndex={-1}
+    aria-label={`Open ${l.title}`}
+    title={`Open ${l.title} in a new tab`}
+    onClick={(e) => (e.stopPropagation(), openLink(l.url))}
+    onDoubleClick={(e) => e.stopPropagation()}
+  >
+    <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+  </button>
+)
+
+function Cell({ col, l, settings, lensLabel, selected }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; selected: boolean }) {
   switch (col) {
     case 'lens': return <td className="dt-lens">{lensLabel}</td>
     case 'short': return <td className="dt-short"><ShortName link={l} /></td>
-    case 'title': return <td className="dt-name"><span className="dt-t"><LinkGlyph link={l} size={18} /><span className="dt-title">{l.title}</span></span></td>
+    case 'title': return <td className="dt-name"><span className="dt-t"><LinkGlyph link={l} size={18} /><span className="dt-title">{l.title}</span>{selected && <OpenBtn l={l} />}</span></td>
     case 'domain': return <td className="dt-domain">{hostOf(l.url)}</td>
     case 'type': return <td className="dt-type">{typeLabel(l, settings)}</td>
     case 'tags': return <td className="dt-tags"><span className="tags">{l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span></td>
@@ -79,19 +94,22 @@ export function TableView({ links, settings, selectedId, onSelect, label = 'Link
     [links, sort, settings, lensOn, bucketOf],
   )
   useEffect(() => onOrder?.(rows), [rows, onOrder])
+  useEffect(() => () => onOrder?.(null), [onOrder]) // unmounted (e.g. an empty list): no stale rows for j/k
   const cols: Col[] = lensOn
     ? [{ key: 'lens', label: LENSES.find((x) => x.id === lens)!.label }, ...COLS.filter((c) => c.key !== lens)]
     : COLS
 
   const wrap = useRef<HTMLDivElement>(null)
   const [vp, setVp] = useState({ top: 0, vh: 0, headH: rowH })
-  // Bring the selected row into view while rendering, so the activedescendant target always exists.
+  // Scroll the selected row into view while rendering, once the viewport is measured (a 0 height
+  // would park it just out of view); the active row renders even outside the window (below).
   const at = selectedId ? rows.findIndex((l) => l.id === selectedId) : -1
-  const [shown, setShown] = useState<{ at: number; rows: Link[] } | null>(null)
+  const ready = vp.vh > 0
+  const [shown, setShown] = useState<{ at: number; rows: Link[]; ready: boolean } | null>(null)
   const [jump, setJump] = useState<{ top: number } | null>(null)
-  if (shown?.at !== at || shown.rows !== rows) {
-    setShown({ at, rows })
-    const top = at < 0 ? vp.top : reveal(vp.top, at, rowH, vp.headH, vp.vh)
+  if (shown?.at !== at || shown.rows !== rows || shown.ready !== ready) {
+    setShown({ at, rows, ready })
+    const top = at < 0 || !ready ? vp.top : reveal(vp.top, at, rowH, vp.headH, vp.vh)
     if (top !== vp.top) {
       setVp((v) => ({ ...v, top }))
       setJump({ top })
@@ -113,11 +131,32 @@ export function TableView({ links, settings, selectedId, onSelect, label = 'Link
 
   const windowed = rows.length > WINDOW_ABOVE
   const w = windowed ? windowRange(rows.length, rowH, vp.top, Math.max(0, vp.vh - vp.headH)) : { start: 0, end: rows.length, padTop: 0, padBottom: 0 }
-  const pad = (h: number) => h > 0 && <tr className="dt-pad" aria-hidden style={{ height: h }}><td colSpan={cols.length} /></tr>
+  const pad = (key: string, h: number) => h > 0 && <tr key={key} className="dt-pad" aria-hidden style={{ height: h }}><td colSpan={cols.length} /></tr>
+  const row = (i: number) => {
+    const l = rows[i]
+    const sel = l.id === selectedId
+    const lensLabel = lensOn ? buckets![bucketOf.get(l.id) ?? 0]?.label : undefined
+    return (
+      <tr key={l.id} id={optionId(l.id)} role="row" aria-rowindex={i + 2} aria-selected={sel} className="dt-row" onClick={() => onSelect(l.id)} onDoubleClick={() => openLink(l.url)}>
+        {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} selected={sel} />)}
+      </tr>
+    )
+  }
+  const range = (a: number, b: number) => Array.from({ length: b - a }, (_, j) => row(a + j))
+  // the active row outside the window still renders, between split spacers: aria-activedescendant never dangles
+  const body =
+    at >= 0 && at < w.start
+      ? [pad('p0', at * rowH), row(at), pad('p1', (w.start - at - 1) * rowH), ...range(w.start, w.end), pad('p2', w.padBottom)]
+      : at >= w.end
+        ? [pad('p0', w.padTop), ...range(w.start, w.end), pad('p1', (at - w.end) * rowH), row(at), pad('p2', (rows.length - at - 1) * rowH)]
+        : [pad('p0', w.padTop), ...range(w.start, w.end), pad('p2', w.padBottom)]
   const active = at >= 0 ? optionId(rows[at].id) : undefined
 
   return (
-    <div className="dt-wrap" ref={wrap} onScroll={(e) => setVp((v) => ({ ...v, top: e.currentTarget.scrollTop }))}>
+    <div className="dt-wrap" ref={wrap} onScroll={(e) => {
+      const top = e.currentTarget.scrollTop // read now: React nulls currentTarget before a deferred updater runs
+      setVp((v) => ({ ...v, top }))
+    }}>
       <table
         className={`dt${lensOn ? ' dt-lensed' : ''}`}
         role="grid"
@@ -146,28 +185,7 @@ export function TableView({ links, settings, selectedId, onSelect, label = 'Link
             })}
           </tr>
         </thead>
-        <tbody>
-          {pad(w.padTop)}
-          {rows.slice(w.start, w.end).map((l, j) => {
-            const i = w.start + j
-            const lensLabel = lensOn ? buckets![bucketOf.get(l.id) ?? 0]?.label : undefined
-            return (
-              <tr
-                key={l.id}
-                id={optionId(l.id)}
-                role="row"
-                aria-rowindex={i + 2}
-                aria-selected={l.id === selectedId}
-                className="dt-row"
-                onClick={() => onSelect(l.id)}
-                onDoubleClick={() => openLink(l.url)}
-              >
-                {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} />)}
-              </tr>
-            )
-          })}
-          {pad(w.padBottom)}
-        </tbody>
+        <tbody>{body}</tbody>
       </table>
     </div>
   )

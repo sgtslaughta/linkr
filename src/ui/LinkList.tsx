@@ -64,7 +64,7 @@ interface Props {
   /** the session lens, for the table's key column */
   lens?: Lens
   /** the table's rows in table order (its column sort), for j/k */
-  onOrder?: (rows: Link[]) => void
+  onOrder?: (rows: Link[] | null) => void
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean; bucket?: number } & Pick<Props, 'onSelect' | 'onMove'>
@@ -140,8 +140,9 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const below = group ? collectLinks(group, true).length - links.length : 0
   const active = activeOption(links, buckets, selectedId, activeBucket)
   useEffect(() => {
-    if (active) document.getElementById(active)?.scrollIntoView?.({ block: 'nearest' })
-  }, [active])
+    // the table reveals its own rows (under its sticky header)
+    if (active && view !== 'table') document.getElementById(active)?.scrollIntoView?.({ block: 'nearest' })
+  }, [active, view])
   const row = (l: Link, bucket?: number) => (
     <Row key={l.id} l={l} settings={settings} selected={l.id === selectedId} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMove={onMove} bucket={bucket} />
   )

@@ -88,6 +88,8 @@ export function useShellKeys(a: ShellKeys): void {
       const tiles = inList && (e.target as HTMLElement).matches('.tiles, .tiles-lens')
       if (inList && (e.key === 'ArrowDown' || (tiles && e.key === 'ArrowRight'))) next = Math.min(i + 1, links.length - 1)
       else if (inList && (e.key === 'ArrowUp' || (tiles && e.key === 'ArrowLeft'))) next = i < 0 ? 0 : Math.max(i - 1, 0)
+      // the table grid: Home / End pick the first / last row (they would only scroll it)
+      else if (inList && (e.target as HTMLElement).getAttribute('role') === 'grid' && (e.key === 'Home' || e.key === 'End')) next = e.key === 'Home' ? 0 : links.length - 1
       else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) onMove(navGroup(e.target) ?? found!.id)
       else return
       e.preventDefault()
