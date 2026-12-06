@@ -4,7 +4,7 @@ export const indexGrid: ThemeSource = {
   id: 'index-grid',
   name: 'Index Grid',
   native: 'dark',
-  slots: { header: 'monumental-count', shortname: 'catalog-number', shortPrefix: 'LR-', grid: 'faint', gridCell: 24, tags: 'colour-strip', icons: 'favicon', accentRule: 'active-path-only', detailPlot: 'none' },
+  slots: { header: 'monumental-count', shortname: 'catalog-number', shortPrefix: 'LR-', grid: 'faint', gridCell: 24, tags: 'colour-strip', icons: 'favicon', accentRule: 'active-path-only', detailPlot: 'none', texture: 'none' },
   cardStyle: 'list',
   common: {
     sans: "'Archivo', system-ui, sans-serif",

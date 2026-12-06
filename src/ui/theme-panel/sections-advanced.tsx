@@ -23,6 +23,7 @@ export function SlotsSection() {
       <ChoiceField label="Icons" path="slots.icons" options={opts('favicon', 'pictogram')} />
       <ChoiceField label="Accent" path="slots.accentRule" options={[{ value: 'everywhere', label: 'Everywhere' }, { value: 'active-path-only', label: 'Active path only' }]} />
       <ChoiceField label="Detail plot" path="slots.detailPlot" options={opts('none', 'pulse')} />
+      <ChoiceField label="Texture" path="slots.texture" options={[{ value: 'none', label: 'None' }, { value: 'topo', label: 'Contour lines' }]} />
     </Section>
   )
 }

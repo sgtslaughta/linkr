@@ -13,6 +13,8 @@ export interface ThemeSlots {
   icons: 'favicon' | 'pictogram'
   accentRule: 'everywhere' | 'active-path-only'
   detailPlot: 'none' | 'pulse'
+  /** A texture under the list (main panel only). */
+  texture: 'none' | 'topo'
 }
 
 export type CardField = 'short' | 'icon' | 'domain' | 'type' | 'tags' | 'desc' | 'added' | 'updated'

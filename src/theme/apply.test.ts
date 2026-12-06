@@ -21,6 +21,7 @@ describe('applyTheme', () => {
     expect(root().dataset.header).toBe('plain')
     expect(root().dataset.theme).toBe('catalog-number')
     expect(root().dataset.accentRule).toBe('everywhere')
+    expect(root().dataset.texture).toBe('none')
     expect(root().style.colorScheme).toBe('dark')
     expect(document.querySelectorAll('meta[name="theme-color"]')).toHaveLength(1)
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#000000')

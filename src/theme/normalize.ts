@@ -20,6 +20,7 @@ const SLOT_ENUMS: Record<string, readonly string[]> = {
   icons: ['favicon', 'pictogram'],
   accentRule: ['everywhere', 'active-path-only'],
   detailPlot: ['none', 'pulse'],
+  texture: ['none', 'topo'],
 }
 const LAYOUT_ENUMS: Record<string, readonly string[]> = {
   sidebar: ['left', 'right', 'floating', 'hidden'],

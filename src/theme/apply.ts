@@ -16,7 +16,7 @@ function attrsOf(t: ResolvedTheme): Record<string, string> {
   const { slots: s, layout: l } = t
   return {
     theme: t.id, mode: t.mode, header: s.header, shortname: s.shortname, grid: s.grid, tags: s.tags, icons: s.icons,
-    accentRule: s.accentRule, sidebar: l.sidebar, cardStyle: l.cardStyle, density: l.density,
+    accentRule: s.accentRule, texture: s.texture, sidebar: l.sidebar, cardStyle: l.cardStyle, density: l.density,
   }
 }
 

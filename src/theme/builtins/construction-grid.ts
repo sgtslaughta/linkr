@@ -6,7 +6,7 @@ export const constructionGrid: ThemeSource = {
   id: 'construction-grid',
   name: 'Construction Grid',
   native: 'light',
-  slots: { header: 'header-plane', shortname: 'pill', shortPrefix: '', grid: 'visible', gridCell: 24, tags: 'chip', icons: 'favicon', accentRule: 'everywhere', detailPlot: 'none' },
+  slots: { header: 'header-plane', shortname: 'pill', shortPrefix: '', grid: 'visible', gridCell: 24, tags: 'chip', icons: 'favicon', accentRule: 'everywhere', detailPlot: 'none', texture: 'none' },
   cardStyle: 'tile',
   cardFields: ['short', 'icon', 'domain', 'type'], // 7×4 cells hold no tag row (mockup)
   common: { sans: rethink, display: rethink, mono: rethink, radius: '0', rowH: '48px' },
