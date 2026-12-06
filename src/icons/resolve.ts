@@ -1,5 +1,15 @@
 import type { Link, Settings } from '../model/types'
 import { hostOf } from '../model/url'
+import { isSafeImageUrl } from '../theme/background'
+
+/** Longest data: icon accepted from capture or import (~8 KB of image). */
+export const ICON_DATA_MAX = 11_000
+
+/** An image a link may show: https, or raster data: within ICON_DATA_MAX. Never http, SVG, blob or script. */
+export function isSafeIcon(u: string): boolean {
+  if (!isSafeImageUrl(u) || u.startsWith('blob:')) return false
+  return !u.startsWith('data:') || u.length < ICON_DATA_MAX
+}
 
 export type IconSpec =
   | { kind: 'emoji'; value: string }
@@ -51,9 +61,10 @@ function letterIcon(host: string, link: Link): IconSpec {
   return { kind: 'letter', letter: (src.match(/[a-z0-9]/i)?.[0] ?? '?').toUpperCase(), color: HUES[hueIndex(host)] }
 }
 
+/** Third-party icon services: opt-in only (settings.iconService). The only external hosts Linkr knows. */
 function serviceUrl(service: Settings['iconService'], host: string): string | undefined {
-  if (service === 'duckduckgo') return `https://icons.duckduckgo.com/ip3/${host}.ico`
-  if (service === 'google') return `https://www.google.com/s2/favicons?domain=${host}&sz=64`
+  if (service === 'duckduckgo') return `https://icons.duckduckgo.com/ip3/${host}.ico` // offline-ok: opt-in iconService
+  if (service === 'google') return `https://www.google.com/s2/favicons?domain=${host}&sz=64` // offline-ok: opt-in iconService
 }
 
 export function resolveIcon(link: Link, iconService: Settings['iconService'], online: boolean): IconSpec {
@@ -62,7 +73,7 @@ export function resolveIcon(link: Link, iconService: Settings['iconService'], on
     const brand = brandByHost(host)
     if (brand) return brand
     const letter = letterIcon(host, link)
-    if (!online || !host) return letter
+    if (!online || !host || iconService === 'none') return letter
     const svc = serviceUrl(iconService, host)
     const fallback: IconSpec = svc ? { kind: 'img', src: svc, fallback: letter } : letter
     return { kind: 'img', src: `https://${host}/favicon.ico`, fallback }
@@ -71,6 +82,6 @@ export function resolveIcon(link: Link, iconService: Settings['iconService'], on
   if (!icon) return auto()
   if (icon.startsWith('lucide:')) return { kind: 'lucide', name: icon.slice(7) }
   if (icon.startsWith('simple:')) return brands.get(norm(icon.slice(7))) ?? auto()
-  if (/^(https?:|data:)/i.test(icon)) return { kind: 'img', src: icon, fallback: auto() }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(icon)) return isSafeImageUrl(icon) && !icon.startsWith('blob:') ? { kind: 'img', src: icon, fallback: auto() } : auto()
   return { kind: 'emoji', value: icon }
 }

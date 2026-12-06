@@ -109,8 +109,12 @@ describe('fix round 1', () => {
   })
   it('validates iconService', () => {
     const r = ok('settings: {iconService: evil}\n')
-    expect(r.collection.settings.iconService).toBe('duckduckgo')
-    expect(r.issues).toHaveLength(1)
+    expect(r.collection.settings.iconService).toBe('direct')
+    expect(r.issues).toEqual([{ path: 'settings.iconService', message: 'Invalid iconService, using direct' }])
+  })
+  it('iconService defaults to direct; an explicit choice is kept', () => {
+    expect(ok('groups: []\n').collection.settings.iconService).toBe('direct')
+    for (const v of ['direct', 'duckduckgo', 'google', 'none']) expect(ok(`settings: {iconService: ${v}}\n`).collection.settings.iconService).toBe(v)
   })
 })
 

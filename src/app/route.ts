@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
+import { isSafeIcon } from '../icons/resolve'
 import { isSafeUrl, trimTrail } from '../model/url'
 
 export interface AddDraft {
@@ -33,6 +34,12 @@ const imgUrl = (s: string | null) => {
   return HTTP.test(v) && isSafeUrl(v) ? v : ''
 }
 
+/** https or a small raster data: icon (captured by the bookmarklet, which is untrusted too). */
+const iconUrl = (s: string | null) => {
+  const v = (s ?? '').trim()
+  return isSafeIcon(v) ? v : ''
+}
+
 /** Route params are untrusted: every URL is validated, never navigated to. */
 export function sanitizeDraft(p: URLSearchParams): AddDraft {
   let raw = (p.get('url') ?? '').trim()
@@ -47,7 +54,7 @@ export function sanitizeDraft(p: URLSearchParams): AddDraft {
     title: clean(p.get('title'), 300),
     desc: clean(p.get('desc'), 1000),
     preview: imgUrl(p.get('preview')),
-    icon: imgUrl(p.get('icon')),
+    icon: iconUrl(p.get('icon')),
     rejected: raw !== '' && !ok,
   }
 }

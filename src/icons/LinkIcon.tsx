@@ -47,7 +47,7 @@ function Letter({ letter, color, size }: { letter: string; color: string; size: 
 
 interface Props { link: Link; size?: number; iconService?: Settings['iconService'] }
 
-export function LinkIcon({ link, size = 20, iconService = 'duckduckgo' }: Props) {
+export function LinkIcon({ link, size = 20, iconService = 'direct' }: Props) {
   const [failed, setFailed] = useState(0)
   let spec = resolveIcon(link, iconService, navigator.onLine)
   for (let i = 0; i < failed && spec.kind === 'img'; i++) spec = spec.fallback

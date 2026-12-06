@@ -9,7 +9,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check:offline": "node scripts/check-offline.mjs",
+    "check": "npm run check:offline && npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
     "@codemirror/lang-yaml": "^6.1.3",

@@ -53,7 +53,8 @@ export interface TypeDef {
 export interface Settings {
   openTabsConfirmAbove: number
   autosave: boolean
-  iconService: 'duckduckgo' | 'google' | 'none'
+  /** direct: the site's own /favicon.ico (default, airgap-safe). duckduckgo/google: opt-in third-party fallback. none: no icon requests. */
+  iconService: 'direct' | 'duckduckgo' | 'google' | 'none'
   types: TypeDef[]
   tags: Record<string, { color?: string }>
   shortcuts: Record<string, string>
@@ -81,7 +82,7 @@ export interface Collection {
 export const DEFAULT_SETTINGS: Settings = {
   openTabsConfirmAbove: 3,
   autosave: true,
-  iconService: 'duckduckgo',
+  iconService: 'direct',
   types: [],
   tags: {},
   shortcuts: {},

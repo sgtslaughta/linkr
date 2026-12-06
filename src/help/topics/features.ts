@@ -81,6 +81,8 @@ Go-links read the copy of your file cached on this device, so they are fast and 
 2. On any page, click it. Linkr opens with the title, description, preview image and icon filled in.
 3. Pick a group, adjust anything you like, and save.
 
+The bookmarklet copies the page's icon into the link as a small image, so Linkr never has to fetch it. If the browser does not allow that (for example, the icon is on another site), Linkr stores the icon's address instead.
+
 Linkr only receives what the bookmarklet reads from the page you chose. Unsafe URLs, such as \`javascript:\` links, are refused.`,
   },
   {
@@ -92,7 +94,7 @@ Linkr only receives what the bookmarklet reads from the page you chose. Unsafe U
 
 Linkr imports:
 
-- A bookmarks HTML file exported from any browser (Chrome, Edge, Firefox, Safari).
+- A bookmarks HTML file exported from any browser (Chrome, Edge, Firefox, Safari). Icons saved inside the file are kept; icons that would need a download are not.
 - A Linkr \`.yaml\` or \`.json\` file.
 
 You choose the group to import into. Before anything changes, Linkr looks for duplicates. URLs are compared after removing tracking parameters (\`utm_*\`, \`fbclid\`, \`gclid\`), a trailing slash, \`www.\` and letter case in the host. For each duplicate, choose skip, merge or keep both. The whole import can be undone in one step.

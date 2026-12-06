@@ -10,7 +10,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'settings.view', type: 'string', default: 'cards', desc: 'Default view for every group: `cards` (sidebar tree and card grid) or `table` (dense table with detail panel).' },
   { path: 'settings.openTabsConfirmAbove', type: 'number', default: '3', desc: 'Ask before opening more than this many tabs at once.', example: 'openTabsConfirmAbove: 25' },
   { path: 'settings.autosave', type: 'boolean', default: 'true', desc: 'Save to the source 2 seconds after each change.' },
-  { path: 'settings.iconService', type: 'duckduckgo | google | none', default: 'duckduckgo', desc: 'Where missing favicons come from. `none` never contacts an icon service. Any other value falls back to `duckduckgo`.' },
+  { path: 'settings.iconService', type: 'direct | duckduckgo | google | none', default: 'direct', desc: 'Where link icons come from when a link has none. `direct` loads the site\'s own `/favicon.ico` and works on an offline or airgapped network. `duckduckgo` and `google` also ask that third-party service, so the site\'s address leaves your network. `none` makes no icon requests. Any other value falls back to `direct`.' },
   { path: 'settings.types[]', type: 'list', default: '[]', desc: 'Your own link types, added to the built-in ones.' },
   { path: 'settings.types[].id', type: 'string', desc: 'Type id, used in `type:` on links and in searches.', example: 'id: games' },
   { path: 'settings.types[].name', type: 'string', desc: 'Display name.' },

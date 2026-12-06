@@ -125,9 +125,9 @@ export function parseCollection(text: string): ParseResult {
     }
     return [{ ...s, id: typeof s.id === 'string' && s.id ? s.id : newId('smart'), name: s.name as string, query: s.query as string }]
   })
-  if (!['duckduckgo', 'google', 'none'].includes(settings.iconService)) {
-    ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using duckduckgo' })
-    settings.iconService = 'duckduckgo'
+  if (!['direct', 'duckduckgo', 'google', 'none'].includes(settings.iconService)) {
+    ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using direct' })
+    settings.iconService = 'direct'
   }
   const groups = normGroups(arr(raw.groups), 'groups', ctx)
   const trash = arr(raw.trash).flatMap((t, i) => normTrash(t, i, ctx))

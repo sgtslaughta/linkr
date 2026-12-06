@@ -5,7 +5,7 @@ const EXAMPLE = `\`\`\`
 version: 1
 settings:
   openTabsConfirmAbove: 3
-  iconService: duckduckgo
+  iconService: direct
   tags:
     dev/rust: { color: "#f74c00" }
   smart:
@@ -72,7 +72,7 @@ ${schemaMarkdown()}`,
 ## Requests Linkr makes
 
 - To your source, to load and save the file.
-- For icons: the site's own favicon, then the icon service in \`settings.iconService\` (DuckDuckGo by default). Set it to \`none\` to stop icon-service requests.
+- For icons: only the site's own favicon, by default (\`settings.iconService: direct\`). A third-party icon service (\`duckduckgo\` or \`google\`) is used only if you choose it. Set it to \`none\` to make no icon requests.
 
 ## Built-in protections
 

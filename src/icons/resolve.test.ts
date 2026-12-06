@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Link } from '../model/types'
-import { loadBrands, resolveIcon } from './resolve'
+import { ICON_DATA_MAX, isSafeIcon, loadBrands, resolveIcon } from './resolve'
 
 const mk = (url: string, icon?: string): Link => ({
   id: 'l_00000000', url, title: 't', icon, added: '', updated: '',
@@ -33,10 +33,24 @@ describe('resolveIcon', () => {
     if (s.kind !== 'img') throw new Error()
     expect(s.fallback).toMatchObject({ kind: 'img', src: 'https://icons.duckduckgo.com/ip3/zzqq-unknown.test.ico' })
   })
-  it('service none: favicon falls back to letter', () => {
-    const s = resolveIcon(mk('https://zzqq-unknown.test'), 'none', true)
+  it('service direct: site favicon, then letter, no third party', () => {
+    const s = resolveIcon(mk('https://zzqq-unknown.test'), 'direct', true)
+    expect(s).toMatchObject({ kind: 'img', src: 'https://zzqq-unknown.test/favicon.ico' })
     if (s.kind !== 'img') throw new Error()
     expect(s.fallback.kind).toBe('letter')
+  })
+  it('service none: no requests at all', () => {
+    expect(resolveIcon(mk('https://zzqq-unknown.test'), 'none', true).kind).toBe('letter')
+  })
+  it('google stays opt-in second source', () => {
+    const s = resolveIcon(mk('https://zzqq-unknown.test'), 'google', true)
+    if (s.kind !== 'img') throw new Error()
+    expect(s.fallback).toMatchObject({ kind: 'img', src: expect.stringContaining('google.com/s2') })
+  })
+  it('only https or raster data: icons render as images', () => {
+    expect(resolveIcon(mk('https://x.test', 'https://x.test/i.png'), 'direct', false)).toMatchObject({ kind: 'img', src: 'https://x.test/i.png' })
+    expect(resolveIcon(mk('https://zzqq-unknown.test', 'http://x.test/i.png'), 'direct', false).kind).toBe('letter')
+    expect(resolveIcon(mk('https://zzqq-unknown.test', 'data:image/svg+xml,<svg/>'), 'direct', false).kind).toBe('letter')
   })
   it('offline unknown host is letter', () => {
     expect(resolveIcon(mk('https://zzqq-unknown.test'), 'duckduckgo', false)).toMatchObject({ kind: 'letter', letter: 'Z' })
@@ -45,5 +59,17 @@ describe('resolveIcon', () => {
     const a = resolveIcon(mk('https://zzqq-unknown.test/a'), 'duckduckgo', false)
     const b = resolveIcon(mk('https://zzqq-unknown.test/b'), 'duckduckgo', false)
     expect(a).toEqual(b)
+  })
+})
+
+describe('isSafeIcon', () => {
+  const png = (n: number) => 'data:image/png;base64,' + 'A'.repeat(n)
+  it('accepts https and small raster data:', () => {
+    expect(isSafeIcon('https://x.test/f.ico')).toBe(true)
+    expect(isSafeIcon(png(100))).toBe(true)
+  })
+  it('rejects http, svg, script, oversize data:', () => {
+    for (const v of ['http://x.test/f.ico', 'data:image/svg+xml;base64,AAAA', 'javascript:alert(1)', 'data:text/html;base64,AAAA', png(ICON_DATA_MAX), ''])
+      expect(isSafeIcon(v), v.slice(0, 30)).toBe(false)
   })
 })
