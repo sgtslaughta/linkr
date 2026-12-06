@@ -44,6 +44,8 @@ import { useTable } from './views/tableState'
 import { ViewSwitcher } from './views/ViewSwitcher'
 import { LensSelect } from './views/LensSelect'
 import type { GroupActions } from './navMenu'
+import { shown as shownOrder } from './selection/store'
+import { useSelectionKeys } from './selection/useSelectionKeys'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id; parentId?: Id } | null
 
@@ -128,6 +130,10 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // the table walks its own rows (its column sort, each link once); lists walk every lens copy
   const keyRows = table && tableRows ? tableRows : null
   const tableFilters = useTable().filters
+  // what the multi-selection ranges over: each visible link once, in the order shown
+  const order = useMemo(() => (keyRows ?? links).map((l) => l.id), [keyRows, links])
+  useEffect(() => void (shownOrder.order = order), [order])
+  useSelectionKeys(lc.onSelect)
 
   // A plain group view opens the group and its subgroups; a search opens what it lists.
   // A search opens every match, even past the rendered rows: gathered at click time.
@@ -292,6 +298,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             view={views.shown}
             lens={lens}
             onOrder={setTableRows}
+            order={order}
             tools={<div className="mh-tools">{views.shown === 'table' && <FilterToggle />}<LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}

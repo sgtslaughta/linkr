@@ -79,7 +79,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   const cls = `tiles tiles-${style}`
   if (buckets) {
     return (
-      <div className="tiles-lens" role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active}>
+      <div className="tiles-lens" role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
           <BucketGroup key={b.key} b={b} as="div">
             <ul ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</ul>
@@ -89,7 +89,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
     )
   }
   return (
-    <ul ref={forgetOnUnmount} className={cls} data-density={density} role="listbox" aria-label={label} tabIndex={0} aria-activedescendant={active} style={cols}>
+    <ul ref={forgetOnUnmount} className={cls} data-density={density} role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active} style={cols}>
       <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
         {links.map((l) => card(l))}
       </SortableContext>

@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useRef, type CSSProperties, type ReactNode, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { ArrowDown, ArrowUp, Filter, X } from 'lucide-react'
 import { clampW, MAX_W, MIN_W, SIZED_COLS, type ColKey, type SizedCol, type TableSettings } from '../../model/tableSettings'
 import { activeFilters } from './tableFilter'
@@ -117,15 +117,18 @@ interface HeadProps {
   options: { type: string[]; tags: string[] }
   /** the column a lens replaced, filtered from the lens column */
   lensCol?: { key: ColKey; label: string }
+  /** the leading select-all checkbox */
+  select?: ReactNode
 }
 
 /** Header row (sort buttons, resize handles) and the optional filter row. */
-export function TableHead({ cols, state, options, lensCol }: HeadProps) {
+export function TableHead({ cols, state, options, lensCol, select }: HeadProps) {
   const open = useTableUi((s) => s.open)
   const sort = state.sort
   return (
     <thead>
       <tr role="row" aria-rowindex={1}>
+        {select && <th scope="col" className="dt-c-sel">{select}</th>}
         {cols.map((c) => {
           if (c.key === 'lens') return <th key={c.key} scope="col" className="dt-c-lens">{c.label}</th>
           const key = c.key
@@ -145,6 +148,7 @@ export function TableHead({ cols, state, options, lensCol }: HeadProps) {
       </tr>
       {open && (
         <tr role="row" aria-rowindex={2} className="dt-filters">
+          {select && <td className="dt-c-sel" />}
           {cols.map((c) => {
             // the lens column stands in for the column it replaced (domain, type): its filter lives here
             const f = c.key === 'lens' ? lensCol : { key: c.key, label: c.label }

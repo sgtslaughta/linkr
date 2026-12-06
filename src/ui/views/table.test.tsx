@@ -43,7 +43,7 @@ test('150 links render every row; grid semantics', () => {
   render(<TableView links={mk(150)} settings={s} selectedId="l_3" onSelect={() => {}} />)
   const grid = screen.getByRole('grid')
   expect(grid).toHaveAttribute('aria-rowcount', '151')
-  expect(grid).toHaveAttribute('aria-multiselectable', 'false')
+  expect(grid).toHaveAttribute('aria-multiselectable', 'true')
   expect(grid).toHaveAttribute('tabindex', '0')
   expect(grid).toHaveAttribute('aria-activedescendant', 'row-l_3')
   expect(bodyRows()).toHaveLength(150)
@@ -117,7 +117,7 @@ test('a bucket lens adds its key as the first column and sorts by it', () => {
   ]
   render(<TableView links={[links[1], links[3], links[0], links[2]]} settings={s} selectedId={null} onSelect={() => {}} lens="tag" buckets={buckets} />)
   const heads = screen.getAllByRole('columnheader')
-  expect(heads[0]).toHaveTextContent('Tag')
+  expect(heads[1]).toHaveTextContent('Tag') // after the select-all column
   fireEvent.click(screen.getByRole('button', { name: /Title/ }))
   // bucket order first, then the column sort inside each bucket
   expect(bodyRows().map((r) => r.querySelector('.dt-title')!.textContent)).toEqual(['a', 'c', 'b', 'd'])

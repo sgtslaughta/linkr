@@ -12,6 +12,7 @@ import type { RowMenuAt } from './views/rowPointer'
 import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
+import { BulkBar, SelectionStatus } from './selection/BulkBar'
 
 export { openLink }
 
@@ -63,9 +64,13 @@ interface Props {
   shown?: number
   /** the table's rows in table order (its column sort), for j/k */
   onOrder?: (rows: Link[] | null) => void
+  /** the visible links' ids in order (after lens, sort and column filters): the bulk bar counts hidden selections against it */
+  order?: Id[]
+  /** the bulk actions, in the bar shown while links are selected */
+  bulk?: ReactNode
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder, shown }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder, shown, order = [], bulk }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -111,6 +116,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       onKeyDown={(e) => (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && keyMenu(e)}
       onContextMenu={keyMenu}
     >
+      <div className="lh">
       {filters}
       <GroupHeader
         group={group}
@@ -126,6 +132,9 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onSelectGroup={onSelectGroup}
         tools={tools}
       />
+      <BulkBar visible={order}>{bulk}</BulkBar>
+      </div>
+      <SelectionStatus />
       {links.length === 0 ? (
         (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
           {onAddLink && (

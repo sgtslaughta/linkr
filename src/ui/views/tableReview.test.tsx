@@ -106,5 +106,5 @@ test('filter cells are cells, not column headers, and keep their labels', () => 
   const box = screen.getByRole('searchbox', { name: 'Filter Title' })
   expect(box.closest('td')).not.toBeNull()
   expect(document.querySelectorAll('.dt-filters th')).toHaveLength(0)
-  expect(screen.getAllByRole('columnheader')).toHaveLength(7)
+  expect(screen.getAllByRole('columnheader')).toHaveLength(8) // 7 + select all
 })

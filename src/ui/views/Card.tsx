@@ -14,6 +14,7 @@ import { notesSnippet } from './cardText'
 import type { Density } from './density'
 import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
 import { TitleLink } from './TitleLink'
+import { SelectBox, useSelected } from '../selection/SelectBox'
 
 export type CardStyle = Layout['cardStyle']
 
@@ -74,7 +75,8 @@ export interface CardProps {
 
 /**
  * One link as a card. A click on the body selects it; the title (a real link), Open, a double click or
- * Enter open it; right click, long-press or Shift+F10 show its menu. Themes skin the same anatomy:
+ * Enter open it; Ctrl/Cmd+click, Shift+click, its checkbox or a touch long-press multi-select it;
+ * right click or Shift+F10 show its menu. Themes skin the same anatomy:
  * header (icon, short name, pin, type) · title · domain · description · notes · dates · footer (tags, actions).
  */
 export function Card({ l, settings, selected, style, density, has, canDrag, bucket, onSelect, onMenu, onMove }: CardProps) {
@@ -83,6 +85,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag })
   const select = () => onSelect(l.id, bucket)
   const rp = useRowPointer(l, select, onMenu)
+  const sel = useSelected(l.id)
   const icon = style === 'icon'
   const ty = !icon && has('type') ? typeLabel(l, settings) : ''
   const media = !icon && (style === 'preview' || has('preview'))
@@ -97,9 +100,11 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
       {...rp.row}
       id={id}
       role="option"
-      aria-selected={selected}
+      aria-selected={sel.any ? sel.on : selected}
+      data-cur={sel.any && selected ? '' : undefined}
       className={`tile${isDragging ? ' dragging' : ''}`}
     >
+      <SelectBox l={l} on={sel.on} onCursor={select} className="sel-box tile-sel" />
       {media && <Media l={l} iconSize={100} />}
       <div className="tile-h">
         {(icon || has('icon')) && <LinkGlyph link={l} size={icon ? 32 : density === 'compact' ? 20 : 24} />}

@@ -2,6 +2,8 @@ import { useRef, type FocusEvent, type MouseEvent, type PointerEvent } from 'rea
 import type { Link } from '../../model/types'
 import { useLongPress } from '../longPress'
 import { openLink } from '../openLink'
+import { useLibrary } from '../../store/library'
+import { selection, useSelection } from '../selection/store'
 
 /** Open the row menu for `l` at a viewport point. */
 export type RowMenuAt = (l: Link, x: number, y: number) => void
@@ -17,8 +19,10 @@ const onControl = (e: MouseEvent) => !!(e.target as Element).closest('a, button'
 
 /**
  * Pointer handlers shared by list rows, tiles and table rows.
- * - `row`: a click selects the row (the detail pane shows it) and never opens; a double click opens.
- *   A right click or a touch long-press selects it and opens its menu.
+ * - `row`: a click selects the row (the detail pane shows it, the multi-selection clears) and never opens;
+ *   a double click opens. Ctrl/Cmd+click toggles it in the multi-selection, Shift+click selects the range.
+ *   A right click opens its menu; a touch long-press starts the multi-selection (taps then toggle), and
+ *   once selecting, opens the menu.
  * - `title`: for the TitleLink. A click selects and opens the link in a new tab (never after a long-press
  *   or after dragging out text in this press). Ctrl/Cmd/Shift and middle clicks are left to the browser,
  *   which opens the safe href in a background tab or a window.
@@ -26,16 +30,37 @@ const onControl = (e: MouseEvent) => !!(e.target as Element).closest('a, button'
 export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt) {
   const pressed = useRef(false) // a long-press opened the menu: swallow the click that may end it
   const before = useRef('') // the selection when this press began: a leftover (double click) never blocks
+  const touch = useRef(false)
   const showMenu = menu && ((x: number, y: number) => (select(), menu(l, x, y)))
-  const press = useLongPress(showMenu && ((x, y) => ((pressed.current = true), showMenu(x, y))))
+  /** `seed`: an empty multi-selection first takes the shown link (a Ctrl+click adds to it; a long-press starts fresh). */
+  const multi = (mode: 'toggle' | 'range', seed = true) => {
+    if (mode === 'toggle') selection.toggle(l.id, seed ? useLibrary.getState().selection.linkId : null)
+    else selection.range(l.id)
+    select()
+  }
+  const press = useLongPress((x, y) => {
+    pressed.current = true
+    if (showMenu && useSelection.getState().ids.size) showMenu(x, y)
+    else multi('toggle', false)
+  })
   const row = {
     ...press,
     onPointerDown: (e: PointerEvent) => {
       pressed.current = false
+      touch.current = e.pointerType === 'touch'
       before.current = selected()
       press.onPointerDown?.(e)
     },
-    onClick: () => void (pressed.current || select()),
+    // Shift+click would drag out text
+    onMouseDown: (e: MouseEvent) => void (e.shiftKey && !onControl(e) && e.preventDefault()),
+    onClick: (e: MouseEvent) => {
+      if (pressed.current) return
+      if (e.ctrlKey || e.metaKey) return multi('toggle')
+      if (e.shiftKey) return multi('range')
+      if (touch.current && useSelection.getState().ids.size) return multi('toggle')
+      selection.clear()
+      select()
+    },
     onDoubleClick: (e: MouseEvent) => void (onControl(e) || openLink(l.url)),
     onContextMenu: (e: MouseEvent) => {
       if (!showMenu) return

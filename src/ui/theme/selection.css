@@ -1,0 +1,39 @@
+/* Multi-select (src/ui/selection): checkboxes, the cursor inside a selection, the bulk bar.
+   Selected state never rests on colour alone: every selected row or card shows a ticked checkbox. */
+.sel-box { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; cursor: pointer; } /* 24px target */
+.sel-box input { width: 16px; height: 16px; margin: 0; accent-color: var(--fg); cursor: inherit; }
+.sel-box input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Table: a leading checkbox column */
+.dt .dt-c-sel { width: 36px; padding: 0; text-align: center; }
+
+/* Cards: top left, shown on hover, focus, the cursor card, and on every card once any is ticked */
+.tile-sel { position: absolute; top: 4px; left: 4px; z-index: 1; border-radius: var(--radius, 0); background: var(--surface); opacity: 0; }
+.tile:is(:hover, :focus-within, [aria-selected='true'], [data-cur]) .tile-sel,
+:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-sel { opacity: 1; }
+
+/* The cursor (j/k, the detail pane's link) inside a selection: the focus ring stays on it alone; unticked, a dashed ring */
+.dt-row[data-cur]:not([aria-selected='true']),
+.tile[data-cur]:not([aria-selected='true']) { outline: 2px dashed var(--line-3); outline-offset: -2px; }
+.dt:focus-visible:has(.sel-box input:checked) .dt-row[aria-selected='true']:not([data-cur]),
+:is(.tiles, .tiles-lens):focus-visible:has(.sel-box input:checked) .tile[aria-selected='true']:not([data-cur]) { outline: none; box-shadow: none; }
+.dt:focus-visible .dt-row[data-cur],
+:is(.tiles, .tiles-lens):focus-visible .tile[data-cur] { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* The bulk bar: over the list header (no layout shift), while anything is selected */
+.lh { position: relative; }
+.bulk {
+  position: absolute;
+  inset: 0 calc(-1 * var(--main-x));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--main-x);
+  border-bottom: 1px solid var(--fg);
+  background: var(--bg);
+  color: var(--fg);
+  container-type: inline-size;
+}
+:root[data-bg] .bulk { background: var(--surface); }
+.bulk-n { font: 600 14px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

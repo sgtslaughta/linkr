@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ExternalLink } from 'lucide-react'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
@@ -19,6 +19,7 @@ import { EmptyState } from '../kit/EmptyState'
 import { clearFilters, TableHead, type Col } from './TableHead'
 import { filterRows, tagOptions, typeOptions } from './tableFilter'
 import { commitTable, useTable, useTableUi } from './tableState'
+import { HeaderCheck, SelectBox, useSelected } from '../selection/SelectBox'
 
 interface Props {
   links: Link[]
@@ -81,14 +82,18 @@ function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l
 
 type RowProps = { l: Link; index: number; hdr: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; desc: boolean; onSelect(id: Id): void; onMenu?: RowMenuAt }
 
-function Row({ l, index, hdr, selected, cols, settings, lensLabel, desc, onSelect, onMenu }: RowProps) {
-  const rp = useRowPointer(l, () => onSelect(l.id), onMenu)
+/** `selected`: the cursor (the detail pane's link); with a multi-selection, aria-selected follows that instead. */
+const Row = memo(function Row({ l, index, hdr, selected, cols, settings, lensLabel, desc, onSelect, onMenu }: RowProps) {
+  const pick = () => onSelect(l.id)
+  const rp = useRowPointer(l, pick, onMenu)
+  const sel = useSelected(l.id)
   return (
-    <tr id={optionId(l.id)} role="row" aria-rowindex={index + hdr + 1} aria-selected={selected} className="dt-row" {...rp.row}>
+    <tr id={optionId(l.id)} role="row" aria-rowindex={index + hdr + 1} aria-selected={sel.any ? sel.on : selected} data-cur={sel.any && selected ? '' : undefined} className="dt-row" {...rp.row}>
+      <td className="dt-c-sel"><SelectBox l={l} on={sel.on} onCursor={pick} /></td>
       {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} desc={desc} />)}
     </tr>
   )
-}
+})
 
 /** View D: a dense, sortable table with row selection (grid, aria-activedescendant) and windowing. */
 export function TableView({ links, settings, selectedId, onSelect, onMenu, label = 'Links', lens = 'tree', buckets, onOrder }: Props) {
@@ -150,7 +155,7 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
   const windowed = rows.length > WINDOW_ABOVE
   const w = windowed ? windowRange(rows.length, rowH, vp.top, Math.max(0, vp.vh - vp.headH)) : { start: 0, end: rows.length, padTop: 0, padBottom: 0 }
   // one cell per column, not a colSpan: a folded (display: none) column would leave an extra empty column
-  const pad = (key: string, h: number) => h > 0 && <tr key={key} className="dt-pad" aria-hidden style={{ height: h }}>{cols.map((c) => <td key={c.key} className={`dt-c-${c.key}`} />)}</tr>
+  const pad = (key: string, h: number) => h > 0 && <tr key={key} className="dt-pad" aria-hidden style={{ height: h }}><td className="dt-c-sel" />{cols.map((c) => <td key={c.key} className={`dt-c-${c.key}`} />)}</tr>
   const row = (i: number) => {
     const l = rows[i]
     const lensLabel = lensOn ? buckets![bucketOf.get(l.id) ?? 0]?.label : undefined
@@ -176,12 +181,12 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
         role="grid"
         aria-label={label}
         aria-rowcount={rows.length + hdr}
-        aria-multiselectable="false"
+        aria-multiselectable="true"
         tabIndex={0}
         aria-activedescendant={active}
         style={{ '--dt-h': `${rowH}px` } as CSSProperties}
       >
-        <TableHead cols={cols} state={state} options={options} lensCol={lensOn ? COLS.find((c) => c.key === lens) as { key: ColKey; label: string } | undefined : undefined} />
+        <TableHead select={<HeaderCheck rows={rows} />} cols={cols} state={state} options={options} lensCol={lensOn ? COLS.find((c) => c.key === lens) as { key: ColKey; label: string } | undefined : undefined} />
         <tbody>{body}</tbody>
       </table>
       {rows.length === 0 && (

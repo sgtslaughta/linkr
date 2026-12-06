@@ -24,6 +24,7 @@
 @import './theme/views.css';
 @import './theme/table.css';
 @import './theme/stats.css';
+@import './theme/selection.css';
 @import './theme/themes/catalog-number.css';
 @import './theme/themes/terminal-yellow.css';
 @import './theme/themes/construction-grid.css';

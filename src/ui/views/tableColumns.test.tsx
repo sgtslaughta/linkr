@@ -143,5 +143,5 @@ test('a filtered 10k table still windows', () => {
   expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', String(5000 + 1))
   expect(document.querySelectorAll('tbody tr').length).toBeLessThan(100)
   // spacers have a cell per column: a folded column never leaves a phantom one
-  document.querySelectorAll('tr.dt-pad').forEach((tr) => expect(tr.children).toHaveLength(7))
+  document.querySelectorAll('tr.dt-pad').forEach((tr) => expect(tr.children).toHaveLength(8)) // 7 + the checkbox column
 })
