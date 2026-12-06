@@ -1,4 +1,5 @@
 import { get, set } from 'idb-keyval'
+import { DATA_IMAGE, DATA_IMAGE_MAX } from '../model/iconUrl'
 import { isSafeTokenValue } from './tokens'
 import type { Background } from './types'
 
@@ -9,7 +10,6 @@ export type BgVars = Record<(typeof BG_VARS)[number], string>
 const MAX_LOCAL = 8 * 1024 * 1024
 const LOCAL_ID = /^bg_[a-z0-9]{8}$/
 const RASTER = /^image\/(png|jpeg|gif|webp|avif)$/
-const DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=]+$/i
 /** Anything that could close or extend url("…"). */
 const BREAKS_URL = /["'\\()\s]/
 const GRADIENT = /^(linear|radial|conic)-gradient\(/
@@ -19,7 +19,7 @@ const minted = new Set<string>()
 
 /** https:, inline raster data:, or a blob: from loadLocalBackground. Never http:, SVG or script. */
 export function isSafeImageUrl(u: string): boolean {
-  if (typeof u !== 'string' || u.length > 3_000_000) return false
+  if (typeof u !== 'string' || u.length > DATA_IMAGE_MAX) return false
   if (DATA_IMAGE.test(u)) return true
   if (u.startsWith('blob:')) return minted.has(u)
   if (BREAKS_URL.test(u)) return false

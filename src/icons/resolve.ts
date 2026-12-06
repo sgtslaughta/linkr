@@ -1,35 +1,6 @@
+import { isSafeIcon, originOf } from '../model/iconUrl'
 import type { Link, Settings } from '../model/types'
 import { hostOf } from '../model/url'
-import { isSafeImageUrl } from '../theme/background'
-
-/** Longest data: icon accepted from the bookmarklet (~8 KB of image). */
-export const ICON_DATA_MAX = 11_000
-const URL_BREAK = /["'\\\s<>]/
-
-/**
- * The one icon-image check (add route, YAML, renderer): an http(s) URL, or a base64 raster data: URL
- * shorter than maxData. Never SVG, blob:, javascript: or any other scheme.
- */
-export function isSafeIcon(u: string, maxData = ICON_DATA_MAX): boolean {
-  if (typeof u !== 'string') return false
-  if (/^data:/i.test(u)) return u.length < maxData && isSafeImageUrl(u)
-  if (!/^https?:\/\//i.test(u) || URL_BREAK.test(u)) return false
-  try {
-    return /^https?:$/.test(new URL(u).protocol)
-  } catch {
-    return false
-  }
-}
-
-/** The link's own http(s) origin (scheme, host and port kept), or '' for other schemes. */
-function originOf(url: string): string {
-  try {
-    const u = new URL(url)
-    return /^https?:$/.test(u.protocol) ? u.origin : ''
-  } catch {
-    return ''
-  }
-}
 
 export type IconSpec =
   | { kind: 'emoji'; value: string }
@@ -94,7 +65,7 @@ export function resolveIcon(link: Link, iconService: Settings['iconService'], on
     if (brand) return brand
     const letter = letterIcon(host, link)
     const origin = originOf(link.url)
-    if (!online || !origin) return letter
+    if (!online || !origin || iconService === 'none') return letter
     const svc = serviceUrl(iconService, host)
     const fallback: IconSpec = svc ? { kind: 'img', src: svc, fallback: letter } : letter
     return { kind: 'img', src: `${origin}/favicon.ico`, fallback }
@@ -103,7 +74,10 @@ export function resolveIcon(link: Link, iconService: Settings['iconService'], on
   if (!icon) return auto()
   if (icon.startsWith('lucide:')) return { kind: 'lucide', name: icon.slice(7) }
   if (icon.startsWith('simple:')) return brands.get(norm(icon.slice(7))) ?? auto()
-  // Stored icons may exceed a fresh capture; isSafeImageUrl still caps data: at 3 MB.
-  if (/^[a-z][a-z0-9+.-]*:/i.test(icon)) return isSafeIcon(icon, Infinity) ? { kind: 'img', src: icon, fallback: auto() } : auto()
+  if (/^[a-z][a-z0-9+.-]*:/i.test(icon)) {
+    // Stored icons may exceed a fresh capture (isSafeImageUrl still caps data: at 3 MB). `none`: no requests.
+    const ok = isSafeIcon(icon, link.url, Infinity) && (iconService !== 'none' || icon.startsWith('data:'))
+    return ok ? { kind: 'img', src: icon, fallback: auto() } : auto()
+  }
   return { kind: 'emoji', value: icon }
 }

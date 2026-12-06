@@ -1,8 +1,8 @@
 import { parse, stringify } from 'yaml'
 import { DEFAULT_SETTINGS, FORMAT_VERSION, type Collection, type Group, type Link, type Settings, type TrashEntry } from './types'
 import { newId } from './ids'
+import { isSafeIcon } from './iconUrl'
 import { isSafeUrl } from './url'
-import { isSafeIcon } from '../icons/resolve'
 
 export interface Issue {
   path: string
@@ -16,14 +16,15 @@ type Raw = Record<string, unknown>
 const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '')
 const isHttp = (u: string) => isSafeUrl(u) && /^https?:/i.test(u.trim())
-function iconOk(i: string): boolean {
+/** linkUrl: the link's URL; groups and types have none, so they may not use a remote icon URL. */
+function iconOk(i: string, linkUrl?: string): boolean {
   if (/^(lucide|simple):/.test(i)) return true
   // Stored icons keep any size; isSafeIcon is the same check the add route and renderer use.
-  if (/^[a-z][a-z0-9+.-]*:/i.test(i)) return isSafeIcon(i, Infinity)
+  if (/^[a-z][a-z0-9+.-]*:/i.test(i)) return isSafeIcon(i, linkUrl, Infinity)
   return i.length <= 8
 }
-function checkIcon(o: Raw, path: string, ctx: Ctx): void {
-  if (typeof o.icon === 'string' && o.icon && !iconOk(o.icon.trim())) {
+function checkIcon(o: Raw, path: string, ctx: Ctx, linkUrl?: string): void {
+  if (typeof o.icon === 'string' && o.icon && !iconOk(o.icon.trim(), linkUrl)) {
     ctx.issues.push({ path, message: 'Unsafe icon removed' })
     delete o.icon
   }
@@ -63,7 +64,7 @@ function normLink(raw: Raw, path: string, ctx: Ctx): Link | null {
     ctx.issues.push({ path, message: 'Unsafe preview removed' })
     delete link.preview
   }
-  checkIcon(link, path, ctx)
+  checkIcon(link, path, ctx, link.url)
   if (typeof link.short === 'string' && link.short) {
     if (ctx.shorts.has(link.short)) ctx.issues.push({ path, message: `Duplicate shortname "${link.short}"` })
     ctx.shorts.add(link.short)
@@ -112,7 +113,7 @@ export function parseCollection(text: string): ParseResult {
   const raw: Raw = isObj(doc) ? doc : {}
   const ctx: Ctx = { issues: [], ids: new Set(), shorts: new Set(), now: new Date().toISOString() }
   const settings = { ...structuredClone(DEFAULT_SETTINGS), ...(isObj(raw.settings) ? raw.settings : {}) } as Settings
-  const version = typeof raw.version === 'number' ? raw.version : 1
+  const version = typeof raw.version === 'number' && Number.isFinite(raw.version) ? raw.version : 1
   settings.types = arr(settings.types).flatMap((t, i) => {
     if (!isObj(t)) return []
     const c = { ...t }
@@ -128,7 +129,10 @@ export function parseCollection(text: string): ParseResult {
     return [{ ...s, id: typeof s.id === 'string' && s.id ? s.id : newId('smart'), name: s.name as string, query: s.query as string }]
   })
   // v1 files wrote every default, so their duckduckgo was never a choice (see FORMAT_VERSION).
-  if (version < 2 && settings.iconService === 'duckduckgo') settings.iconService = 'direct'
+  if (version < 2 && settings.iconService === 'duckduckgo') {
+    settings.iconService = 'direct'
+    ctx.issues.push({ path: 'settings.iconService', message: 'iconService duckduckgo changed to direct, the new airgap-safe default. Set it again to keep it.' })
+  }
   if (!['direct', 'duckduckgo', 'google', 'none'].includes(settings.iconService)) {
     ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using direct' })
     settings.iconService = 'direct'

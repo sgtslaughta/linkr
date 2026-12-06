@@ -72,7 +72,7 @@ ${schemaMarkdown()}`,
 ## Requests Linkr makes
 
 - To your source, to load and save the file.
-- For icons: each link's own site, for its favicon (\`settings.iconService: direct\`, the default). A third-party icon service (\`duckduckgo\` or \`google\`) is used only if you choose it.
+- For icons: each link's own site, for its favicon (\`settings.iconService: direct\`, the default). A third-party icon service (\`duckduckgo\` or \`google\`) is used only if you choose it. Set it to \`none\` for no icon requests. An icon URL stored on a link is loaded only from that link's own site.
 
 ## Built-in protections
 

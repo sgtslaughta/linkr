@@ -1,3 +1,4 @@
+import { DATA_IMAGE } from '../model/iconUrl'
 import { isSafeImageUrl } from './background'
 import { BUILTINS, DEFAULT_THEME_ID } from './builtins'
 import { TOKEN_KEYS, isSafeTokenValue } from './tokens'
@@ -30,7 +31,6 @@ const MODES = ['light', 'dark', 'system']
 const FIELDS = ['base', 'mode', 'tokens', 'light', 'dark', 'slots', 'layout', 'background', 'customCss', 'presets']
 /** Background image data URIs above this are dropped (the file syncs everywhere). */
 export const MAX_DATA_IMAGE = 2 * 1024 * 1024
-const DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=]+$/i
 const WEIGHT = /^[4-7]00$/
 const NOT_MAP = (where: string) => `${where}: not a map, dropped`
 

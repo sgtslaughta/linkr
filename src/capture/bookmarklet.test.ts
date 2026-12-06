@@ -128,6 +128,21 @@ test('with no http(s) icon there is no wait', () => {
   expect(params(win.location.href).get('icon')).toBe('')
 })
 
+test.each([
+  ['blocked', null],
+  ['closed by the user', { closed: true, opener: {}, location: { href: '' } }],
+])('if the blank tab was %s, the page itself navigates to Linkr', (_, w) => {
+  const page = { href: 'https://site.test/p' }
+  vi.stubGlobal('location', page)
+  vi.stubGlobal('open', vi.fn(() => w))
+  stubImage('never')
+  vi.useFakeTimers()
+  new Function(code(bookmarkletSource(APP)))()
+  vi.advanceTimersByTime(1100)
+  expect(params(page.href).get('url')).toBe('https://site.test/p')
+  if (w) expect(w.location.href).toBe('')
+})
+
 test('drops non-http images and caps title and description', async () => {
   document.head.innerHTML = `<meta name="description" content="${'d'.repeat(1500)}"><meta property="og:image" content="data:image/png;base64,AAAA"><link rel="icon" href="javascript:alert(1)">`
   document.title = 't'.repeat(400)

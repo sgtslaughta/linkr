@@ -18,12 +18,15 @@ const LOADS = [
   new RegExp(`<(?:script|link|img|iframe|source|video|audio)\\b[^>]*?\\b(?:src|href|srcset)\\s*=\\s*\\\\?["']?${EXT}`, 'i'),
   new RegExp(`\\bimport\\(\\s*["'\`]${EXT}`, 'i'),
   new RegExp(`importScripts\\(\\s*["'\`]${EXT}`, 'i'),
+  new RegExp(`\\b(?:fetch|sendBeacon|Worker|SharedWorker|EventSource|WebSocket)\\(\\s*["'\`](?:https?:|wss?:)?//`, 'i'),
+  new RegExp(`\\.(?:src|href)\\s*=\\s*["'\`]${EXT}`, 'i'),
 ]
 
 const args = process.argv.slice(2)
 const dist = args.includes('--dist')
 const root = args.find((a) => !a.startsWith('--')) ?? '.'
 
+/** @param {string} dir @param {RegExp} ext @returns {Generator<string>} */
 function* walk(dir, ext) {
   if (!existsSync(dir)) return
   for (const name of readdirSync(dir)) {

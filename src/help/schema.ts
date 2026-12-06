@@ -1,6 +1,6 @@
 import type { SchemaField } from './types'
 
-const ICON = 'Emoji, `lucide:name`, `simple:name`, an http or https image URL, or a base64 `data:image/…` URI (PNG, JPEG, GIF, WebP or AVIF; never SVG)'
+const ICON = 'Emoji, `lucide:name`, `simple:name`, an http or https image URL on the link\'s own site (same scheme, host and port; other sites are ignored), or a base64 `data:image/…` URI (PNG, JPEG, GIF, WebP or AVIF; never SVG). Group and type icons cannot be http(s) URLs.'
 const DATE = 'ISO 8601 date-time'
 
 /** Every key of linkr.yaml. Source for the yaml-schema help topic. */
@@ -10,7 +10,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'settings.view', type: 'string', default: 'cards', desc: 'Default view for every group: `cards` (sidebar tree and card grid) or `table` (dense table with detail panel).' },
   { path: 'settings.openTabsConfirmAbove', type: 'number', default: '3', desc: 'Ask before opening more than this many tabs at once.', example: 'openTabsConfirmAbove: 25' },
   { path: 'settings.autosave', type: 'boolean', default: 'true', desc: 'Save to the source 2 seconds after each change.' },
-  { path: 'settings.iconService', type: 'direct | duckduckgo | google | none', default: 'direct', desc: 'Where link icons come from when a link has none. `direct` loads `/favicon.ico` from the link\'s own site (same scheme and port), so it works on an offline or airgapped network. `none` does the same and never uses a third-party service. `duckduckgo` and `google` also ask that service, so the site\'s address leaves your network. Only settings you change are saved, and files from before version 2 that said `duckduckgo` are moved to `direct`. Any other value falls back to `direct`.' },
+  { path: 'settings.iconService', type: 'direct | duckduckgo | google | none', default: 'direct', desc: 'Where link icons come from when a link has none. `direct` loads each site\'s own `/favicon.ico` (same scheme and port), so it works on an offline or airgapped network. `none` makes no icon requests: links show a letter, a bundled brand icon or an icon stored in the file. `duckduckgo` and `google` also ask that service, so the site\'s address leaves your network. Only settings you change are saved, and files from before version 2 that said `duckduckgo` are moved to `direct`. Any other value falls back to `direct`.' },
   { path: 'settings.types[]', type: 'list', default: '[]', desc: 'Your own link types, added to the built-in ones.' },
   { path: 'settings.types[].id', type: 'string', desc: 'Type id, used in `type:` on links and in searches.', example: 'id: games' },
   { path: 'settings.types[].name', type: 'string', desc: 'Display name.' },

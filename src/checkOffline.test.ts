@@ -1,4 +1,3 @@
-/// <reference types="node" />
 // @vitest-environment node
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -57,6 +56,12 @@ describe('check:offline --dist', () => {
     ['a CSS url() to another origin', 'dist/a.css', '.a{background:url(https://x.test/a.png)}'],
     ['a dynamic import from a URL', 'dist/a.js', 'await import("https://esm.sh/x")'],
     ['an img tag built in JS', 'dist/a.js', 'el.innerHTML="<img src=\\"https://x.test/a.png\\">"'],
+    ['a fetch to another origin', 'dist/a.js', 'fetch("https://x.test/api")'],
+    ['a sendBeacon', 'dist/a.js', 'navigator.sendBeacon(`https://x.test/b`,d)'],
+    ['a Worker from a URL', 'dist/a.js', 'new Worker("//x.test/w.js")'],
+    ['a WebSocket', 'dist/a.js', 'new WebSocket("wss://x.test/s")'],
+    ['a .src assignment', 'dist/a.js', 'e.src=`//cdn.x.test/a.js`'],
+    ['a .href assignment', 'dist/a.js', 'l.href="https://x.test/a.css"'],
   ])('fails on %s', (_, path, text) => {
     expect(scan({ [path]: text }, '--dist')).toBe(1)
   })

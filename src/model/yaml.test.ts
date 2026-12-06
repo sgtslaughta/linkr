@@ -82,12 +82,12 @@ describe('fix round 1', () => {
     expect(ok(L('preview: "https://x.com/a.png"')).collection.groups[0].links[0].preview).toBe('https://x.com/a.png')
   })
   it('validates icon', () => {
-    for (const i of ['javascript:alert(1)', 'data:image/svg+xml;base64,AA', 'ftp://x.com/i.png', 'waytoolongtext']) {
+    for (const i of ['javascript:alert(1)', 'data:image/svg+xml;base64,AA', 'ftp://x.com/i.png', 'waytoolongtext', 'https://x.com/i.png', 'http://a.com/i.png']) {
       const r = ok(L(`icon: "${i}"`))
       expect(r.collection.groups[0].links[0].icon).toBeUndefined()
       expect(msgs(r)).toContain('Unsafe icon removed')
     }
-    for (const i of ['lucide:book', 'simple:github', 'https://x.com/i.png', 'data:image/png;base64,AA', '📚']) {
+    for (const i of ['lucide:book', 'simple:github', 'https://a.com/i.png', 'data:image/png;base64,AA', '📚']) {
       expect(ok(L(`icon: "${i}"`)).collection.groups[0].links[0].icon).toBe(i)
     }
   })
@@ -124,17 +124,31 @@ describe('fix round 1', () => {
       expect(r.collection.settings.iconService).toBe('direct')
       expect(r.collection.version).toBe(FORMAT_VERSION)
       expect(r.readOnly).toBe(false)
+      expect(r.issues).toEqual([{ path: 'settings.iconService', message: 'iconService duckduckgo changed to direct, the new airgap-safe default. Set it again to keep it.' }])
     }
     expect(ok('version: 1\nsettings: {iconService: google}\n').collection.settings.iconService).toBe('google')
+  })
+  it('a non-finite version counts as 1', () => {
+    for (const v of ['.nan', '.inf', '"2"']) {
+      const r = ok(`version: ${v}\nsettings: {iconService: duckduckgo}\n`)
+      expect(r.collection.version).toBe(FORMAT_VERSION)
+      expect(r.readOnly).toBe(false)
+      expect(r.collection.settings.iconService).toBe('direct')
+    }
   })
   it('files newer than FORMAT_VERSION stay read-only and unmigrated', () => {
     const r = ok(`version: ${FORMAT_VERSION + 1}\nsettings: {iconService: duckduckgo}\n`)
     expect(r.readOnly).toBe(true)
     expect(r.collection.version).toBe(FORMAT_VERSION + 1)
   })
-  it('icons: http(s) and raster data: kept, svg and script removed', () => {
-    const r = ok('groups:\n- name: G\n  links:\n  - {url: "https://a.com", icon: "http://a.com:8080/f.ico"}\n  - {url: "https://b.com", icon: "data:image/svg+xml;base64,PHN2Zz4="}\n  - {url: "https://c.com", icon: "javascript:x"}\n')
-    expect(r.collection.groups[0].links.map((l) => l.icon)).toEqual(['http://a.com:8080/f.ico', undefined, undefined])
+  it('icons: same-origin http(s) and raster data: kept; cross-origin, svg and script removed', () => {
+    const r = ok('groups:\n- name: G\n  links:\n  - {url: "http://a.com:8080/x", icon: "http://a.com:8080/f.ico"}\n  - {url: "https://b.com", icon: "data:image/svg+xml;base64,PHN2Zz4="}\n  - {url: "https://c.com", icon: "javascript:x"}\n  - {url: "http://d.corp/", icon: "https://cdn.x.test/d.ico"}\n  - {url: "https://e.com", icon: "data:image/png;base64,AA"}\n')
+    expect(r.collection.groups[0].links.map((l) => l.icon)).toEqual(['http://a.com:8080/f.ico', undefined, undefined, undefined, 'data:image/png;base64,AA'])
+  })
+  it('group and type icons cannot be remote URLs (no link origin to match)', () => {
+    const g = ok('groups:\n- {name: G, icon: "https://a.com/i.png"}\n')
+    expect(g.collection.groups[0].icon).toBeUndefined()
+    expect(ok('groups:\n- {name: G, icon: "data:image/png;base64,AA"}\n').collection.groups[0].icon).toBe('data:image/png;base64,AA')
   })
 })
 
