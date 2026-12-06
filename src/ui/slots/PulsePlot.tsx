@@ -13,7 +13,8 @@ export function PulsePlot({ links, title }: { links: Link[]; title: string }) {
   const label = (i: number) => monthLabel(now, MONTHS - 1 - i)
   const summary = bins.map((n, i) => `${label(i)} ${n}`).join(', ')
   const step = (H - 4) / MONTHS
-  const d = bins.map((n, i) => (n ? `M0 ${(2 + i * step).toFixed(1)}h${((n / max) * W).toFixed(1)}` : '')).join('')
+  // crisp 1px hairlines: half-pixel y; a non-empty month is at least 1px long
+  const d = bins.map((n, i) => (n ? `M0 ${Math.round(2 + i * step) + 0.5}h${Math.max(1, Math.round((n / max) * W))}` : '')).join('')
   const total = bins.reduce((a, b) => a + b, 0)
   return (
     <div className="plot">
@@ -31,7 +32,7 @@ export function PulsePlot({ links, title }: { links: Link[]; title: string }) {
         <path d={`M0 ${H - 0.5}h${W}`} />
       </svg>
       <p>
-        {label(0)} to {label(MONTHS - 1)} · {total} {total === 1 ? 'link' : 'links'}
+        {label(0)} to {label(MONTHS - 1)} · {total} added
       </p>
     </div>
   )

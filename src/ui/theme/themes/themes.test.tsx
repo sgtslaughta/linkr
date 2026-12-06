@@ -45,6 +45,21 @@ describe('catalog-number', () => {
   test('rows dim to --fg-3 except the selected one', () => {
     expect(themeCss('catalog-number')).toMatch(/\.row:not\(\[aria-selected='true'\]\)\s*\{[^}]*color:\s*var\(--fg-3\)/)
   })
+  test('YAML and Trash shells keep their own columns', () => {
+    // every catalog-number rule that sets the shell's columns must skip the YAML and Trash states
+    const sels = [...themeCss('catalog-number').matchAll(/([^{}]+)\{([^{}]*grid-template-columns[^{}]*)\}/g)]
+      .flatMap(([, s]) => s.split(','))
+      .map((s) => s.trim())
+      .filter((s) => /\.shell\b/.test(s))
+    expect(sels.length).toBeGreaterThan(0)
+    document.documentElement.dataset.theme = 'catalog-number'
+    const shell = document.body.appendChild(document.createElement('div'))
+    for (const cls of ['shell', 'shell with-yaml', 'shell no-detail']) {
+      shell.className = cls
+      for (const s of sels) expect(shell.matches(s), `${s} vs .${cls}`).toBe(cls === 'shell')
+    }
+    shell.remove()
+  })
   for (const mode of ['light', 'dark'] as const) {
     test(`${mode}: dimmed row text keeps 4.5:1, focus ring 3:1`, () => {
       const t = BUILTINS['catalog-number'][mode]
