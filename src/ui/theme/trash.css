@@ -1,0 +1,64 @@
+/* Trash: destructive buttons, nav entry, Trash view table */
+.btn.danger {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--on-bad);
+  font-weight: 700;
+}
+.btn.danger:hover { background: color-mix(in srgb, var(--bad) 85%, var(--fg)); }
+/* Outline variant: --bad text fails 4.5:1 on the dark ground, so only the border is red */
+.btn.danger-o { border-color: var(--bad); }
+.btn.danger-o:not(:disabled):hover { background: var(--bad); color: var(--on-bad); }
+.btn.danger-o:disabled { border-color: var(--line-3); }
+.main.trash .empty-state { flex: 1; }
+
+.nav .nav-end {
+  margin-top: 28px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-2);
+}
+.move-f { padding-top: 12px; border-top: 1px solid var(--line-2); }
+.move-f .btn { width: 100%; justify-content: center; }
+
+/* No detail column in the Trash view */
+.shell.no-detail { grid-template-columns: 240px minmax(0, 1fr); }
+@media (max-width: 767px) {
+  .shell.no-detail { grid-template-columns: minmax(0, 1fr); }
+}
+
+.trash-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px; }
+.trash-t { width: 100%; border-collapse: collapse; }
+.trash-t th,
+.trash-t td { padding: 0 16px 0 0; text-align: left; vertical-align: middle; font-weight: inherit; }
+.trash-t thead th { height: 44px; position: sticky; top: 0; z-index: 1; background: var(--bg); }
+.trash-t tbody tr { border-top: 1px solid var(--line-2); color: var(--fg-2); }
+.trash-t tbody tr:hover { background: var(--hover); }
+.tr-item { display: flex; align-items: center; gap: 12px; min-height: 56px; color: var(--fg); }
+.tr-item svg { flex: none; color: var(--fg-3); }
+.tr-name { display: flex; flex-direction: column; min-width: 0; }
+.tr-name .title { font-weight: 600; overflow-wrap: anywhere; }
+.tr-name small { font-size: 12px; color: var(--fg-3); overflow-wrap: anywhere; }
+.tr-from { font-family: var(--mono); font-size: 12px; }
+.trash-t time { text-decoration: underline dotted var(--line-3); text-underline-offset: 3px; cursor: help; }
+.tr-soon { color: var(--fg); font-weight: 700; }
+.trash-t .tr-acts { white-space: nowrap; text-align: right; padding-right: 0; }
+.tr-acts .btn { height: 28px; padding: 0 10px; vertical-align: middle; }
+.tr-acts .btn + .btn { margin-left: 8px; }
+
+/* Narrow: each entry becomes a stacked card */
+@container (max-width: 640px) {
+  .trash-t thead { display: none; }
+  .trash-t,
+  .trash-t tbody,
+  .trash-t tr { display: block; }
+  .trash-t tbody tr { padding: 12px 0; }
+  .trash-t tbody th,
+  .trash-t tbody td { display: block; padding: 0; }
+  .trash-t tbody tr:first-child { border-top: 0; }
+  .trash-t tbody th.tr-item { display: flex; min-height: 0; margin-bottom: 6px; }
+  .trash-t td[data-cap] { display: inline; font-size: 12px; }
+  .trash-t td[data-cap] + td[data-cap]::before { content: ' · '; color: var(--fg-3); }
+  .trash-t .tr-acts { display: flex; gap: 8px; margin-top: 10px; text-align: left; }
+  .tr-acts .btn { height: 32px; }
+  .tr-acts .btn + .btn { margin-left: 0; }
+}

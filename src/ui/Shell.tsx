@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
 import type { Collection, Id, Link } from '../model/types'
@@ -14,6 +14,9 @@ import { useOpenTabs } from './PopupGuide'
 import { DndShell, isDragging } from './Dnd'
 import { MoveToMenu } from './MoveToMenu'
 import { Toaster } from './kit/toast'
+import { Confirm } from './kit/Confirm'
+import { TrashView } from './TrashView'
+import { linkCount, plural, useTrashActions } from './useTrashActions'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -53,6 +56,9 @@ export function Shell() {
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState<string | null>(null)
   const [navOpen, setNavOpen] = useState(false)
+  const [view, setView] = useState<'library' | 'trash'>('library')
+  const [askGroup, setAskGroup] = useState<Id | null>(null)
+  const { trash } = useTrashActions()
   const focusList = useRef(false)
 
   // After choosing a group or tag, hand focus to the list so j/k/Enter act on it.
@@ -86,6 +92,18 @@ export function Shell() {
 
   const found = linkId ? findLink(collection, linkId) : undefined
 
+  /** Trash a link or group; a group with links asks first. A trashed link hands the selection to its neighbour. */
+  const askTrash = useCallback((id: Id) => {
+    if (readOnly) return
+    const g = findGroup(collection, id)
+    if (g) return linkCount(g) ? setAskGroup(id) : trash(id)
+    const i = links.findIndex((l) => l.id === id)
+    const next = links[i + 1] ?? links[i - 1]
+    trash(id)
+    if (id === linkId && next) select({ linkId: next.id })
+  }, [readOnly, collection, links, linkId, trash, select])
+  const askedGroup = askGroup ? findGroup(collection, askGroup) : undefined
+
   // Never keep a selection the list doesn't show: Enter must not open an invisible link.
   useEffect(() => {
     if (linkId && !links.some((l) => l.id === linkId)) select({ linkId: null })
@@ -104,6 +122,7 @@ export function Shell() {
         return
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (view === 'trash') return // the list keys act on a list that isn't shown
       const inList = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'listbox'
       const i = links.findIndex((l) => l.id === linkId)
       let next = -1
@@ -113,15 +132,17 @@ export function Shell() {
       else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
       else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) setMoveId(navGroup(e.target) ?? linkId)
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && !readOnly && (navGroup(e.target) || found)) askTrash(navGroup(e.target) ?? linkId!)
       else return
       e.preventDefault()
       if (next >= 0 && links[next]) select({ linkId: links[next].id })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, readOnly, select, undo, redo, openSet, openAll])
+  }, [links, linkId, found, readOnly, select, undo, redo, openSet, openAll, view, askTrash])
 
   const pickGroup = (id: Id) => {
+    setView('library')
     setTag(null)
     setQuery('')
     setNavOpen(false)
@@ -136,6 +157,7 @@ export function Shell() {
   const plainGroup = group && !q && !tag ? group : undefined
   const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => {
+    setView('library')
     setTag(t === tag ? null : t)
     setQuery('')
     setNavOpen(false)
@@ -145,11 +167,11 @@ export function Shell() {
 
   return (
     <>
-      <div className={`shell${yamlOpen ? ' with-yaml' : ''}`} inert={!!form || !!moveId}>
+      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId}>
         <DndShell>
           <TopBar
             query={query}
-            onQuery={setQuery}
+            onQuery={(v) => (setQuery(v), setView('library'))}
             navOpen={navOpen}
             onToggleNav={() => setNavOpen((o) => !o)}
             onAddLink={group ? () => setForm({ kind: 'link', groupId: group.id }) : undefined}
@@ -161,15 +183,18 @@ export function Shell() {
             groups={collection.groups}
             settings={collection.settings}
             tagCounts={tagCounts}
-            groupId={group?.id ?? null}
-            tag={tag}
+            groupId={view === 'trash' ? null : (group?.id ?? null)}
+            tag={view === 'trash' ? null : tag}
             open={navOpen}
             onGroup={pickGroup}
             onTag={pickTag}
             onMove={readOnly ? undefined : setMoveId}
+            trashCount={collection.trash.length}
+            trashActive={view === 'trash'}
+            onTrash={() => (setView('trash'), setNavOpen(false), (focusList.current = true))}
           />
           <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
-          <LinkList
+          {view === 'trash' ? <TrashView /> : <LinkList
             title={title}
             links={links}
             hidden={hidden}
@@ -181,11 +206,11 @@ export function Shell() {
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
-          />
+          />}
         </DndShell>
         {yamlOpen ? (
           <YamlEditor onClose={() => setYamlOpen(false)} />
-        ) : (
+        ) : view === 'trash' ? null : (
           <DetailPanel
             link={found?.link}
             group={found?.group.name}
@@ -194,12 +219,24 @@ export function Shell() {
             onMoveLink={() => linkId && move(linkId)}
             onEditGroup={plainGroup && (() => setForm({ kind: 'group', groupId: plainGroup.id }))}
             onMoveGroup={plainGroup && (() => setMoveId(plainGroup.id))}
+            onTrashLink={() => linkId && askTrash(linkId)}
+            onTrashGroup={plainGroup && (() => askTrash(plainGroup.id))}
           />
         )}
       </div>
       {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} onClose={() => setForm(null)} />}
       {guide}
-      {moveId && <MoveToMenu itemId={moveId} onClose={() => setMoveId(null)} />}
+      {moveId && <MoveToMenu itemId={moveId} onClose={() => setMoveId(null)} onTrash={() => (setMoveId(null), askTrash(moveId))} />}
+      {askedGroup && (
+        <Confirm
+          title="Move to Trash"
+          message={`Move “${askedGroup.name}” and its ${plural(linkCount(askedGroup), 'link')} to Trash?`}
+          confirm="Move to Trash"
+          confirmTitle="Kept in Trash for 30 days; Undo or Restore brings it back"
+          onConfirm={() => trash(askedGroup.id)}
+          onClose={() => setAskGroup(null)}
+        />
+      )}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
       <Toaster />
     </>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, ExternalLink, FolderInput, Pencil } from 'lucide-react'
+import { Copy, ExternalLink, FolderInput, Pencil, Trash2 } from 'lucide-react'
 import type { Link, Settings } from '../model/types'
 import { TagChip, catalogNo, openLink } from './LinkList'
 import { useLibrary } from '../store/library'
@@ -16,9 +16,11 @@ interface Props {
   /** undefined when the list is not a group (search, tag) */
   onEditGroup?: () => void
   onMoveGroup?: () => void
+  onTrashLink(): void
+  onTrashGroup?: () => void
 }
 
-export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onEditGroup, onMoveGroup }: Props) {
+export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onEditGroup, onMoveGroup, onTrashLink, onTrashGroup }: Props) {
   const [copied, setCopied] = useState(false)
   const readOnly = useLibrary((s) => s.readOnly)
   const noGroups = useLibrary((s) => s.collection.groups.length === 0)
@@ -41,6 +43,12 @@ export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onE
           <button className="btn" onClick={onMoveGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Move the current group into another group or to the top level'}>
             <FolderInput size={16} strokeWidth={1.5} aria-hidden />
             Move group…
+          </button>
+        )}
+        {onTrashGroup && (
+          <button className="btn" onClick={onTrashGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Move this group and its links to Trash for 30 days'}>
+            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+            Move group to Trash
           </button>
         )}
       </aside>
@@ -67,6 +75,9 @@ export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onE
         </button>
         <button className="btn icon" onClick={onMoveLink} disabled={readOnly} aria-label="Move to…" title={readOnly ? READ_ONLY : 'Move to another group (m)'}>
           <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+        <button className="btn icon" onClick={onTrashLink} disabled={readOnly} aria-label="Move to Trash" title={readOnly ? READ_ONLY : 'Move to Trash for 30 days (Delete)'}>
+          <Trash2 size={16} strokeWidth={1.5} aria-hidden />
         </button>
       </div>
       <dl>

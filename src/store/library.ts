@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { applyPatches, enablePatches, produceWithPatches, type Patch } from 'immer'
 import { emptyCollection, type Collection, type Id } from '../model/types'
+import { purgeExpired } from '../model/trash'
 
 enablePatches()
 
@@ -46,7 +47,8 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   load(c, readOnly = false) {
     past = []
     future = []
-    set({ collection: c, readOnly, ...flags() })
+    // expired Trash entries go on load; not an undo step, saved with the next save
+    set({ collection: purgeExpired(c, new Date()), readOnly, ...flags() })
   },
   edit(recipe) {
     const { readOnly, collection, rev } = get()
