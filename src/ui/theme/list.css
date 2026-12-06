@@ -95,7 +95,6 @@
   color: var(--fg-3);
   border-top: 1px solid var(--line-2);
 }
-.empty { padding: 48px 0; color: var(--fg-3); }
 @container (max-width: 720px) {
   .row,
   .cols {

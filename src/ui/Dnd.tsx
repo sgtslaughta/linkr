@@ -7,7 +7,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useLibrary } from '../store/library'
 import { findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tree'
 import type { Id } from '../model/types'
-import { notify } from './notify'
+import { toast } from './kit/toast'
 
 let dragActive = false
 /** True while a drag is in progress: global shortcuts stay quiet. */
@@ -27,7 +27,7 @@ export function moveItem(id: Id, to: Id | null, index?: number) {
       else if (dest) moveLink(d, id, dest.id, index ?? dest.links.length)
     })
   } catch (e) {
-    notify(e instanceof Error ? e.message : String(e))
+    toast(e instanceof Error ? e.message : String(e))
   }
 }
 

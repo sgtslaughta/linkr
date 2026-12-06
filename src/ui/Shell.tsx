@@ -180,6 +180,7 @@ export function Shell() {
             onOpenAll={openAll}
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}
+            onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
           />
         </DndShell>
         {yamlOpen ? (

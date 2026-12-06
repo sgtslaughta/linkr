@@ -2,6 +2,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { isDragging, onDragEnd } from './Dnd'
 import { MoveToMenu } from './MoveToMenu'
+import { Toaster } from './kit/toast'
 import { Shell } from './Shell'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
@@ -42,8 +43,9 @@ test('dropping a group on a sibling reorders; nothing happens without a target',
 })
 
 test('moving a group into its own child shows an error toast', async () => {
+  render(<Toaster />)
   act(() => onDragEnd({ active: { id: `group:${g(2)}` }, over: { id: `group:${g(3)}` } }))
-  expect(await screen.findByText('Cannot move a group into itself')).toBeInTheDocument()
+  expect(screen.getByRole('status', { name: 'Notifications' })).toHaveTextContent('Cannot move a group into itself')
   expect(findGroup(lib().collection, g(3))).toBeDefined()
   expect(lib().collection.groups[1].name).toBe('Dev')
 })
@@ -158,6 +160,30 @@ test('shortcuts pause during a keyboard drag', async () => {
   await user.keyboard('m')
   expect(screen.getByRole('dialog', { name: /Move GitHub to/ })).toBeInTheDocument()
   open.mockRestore()
+})
+
+test('an empty group explains how to fill it and offers + Link', async () => {
+  act(() => lib().edit((d) => void (findGroup(d, g(6))!.links = [])))
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Games\b/ }))
+  expect(screen.getByRole('heading', { name: 'No links here' })).toBeInTheDocument()
+  expect(screen.getByText('Add a link with + Link, drop a URL here, or move links in with Move to.')).toBeInTheDocument()
+  const add = within(screen.getByRole('main')).getByRole('button', { name: '+ Link' })
+  expect(add).toHaveAttribute('title')
+  await user.click(add)
+  expect(screen.getByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
+})
+
+test('read-only empty group has no + Link action', async () => {
+  const c = structuredClone(SAMPLE)
+  c.groups[2].links = [] // Games
+  act(() => lib().load(c, true))
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Games\b/ }))
+  expect(screen.getByRole('heading', { name: 'No links here' })).toBeInTheDocument()
+  expect(within(screen.getByRole('main')).queryByRole('button', { name: '+ Link' })).not.toBeInTheDocument()
 })
 
 test('unmounting mid-drag resets the drag flag', async () => {

@@ -6,6 +6,7 @@ import type { Id, Link, Settings } from '../model/types'
 import { hostOf, isSafeUrl } from '../model/url'
 import { LinkIcon } from '../icons/LinkIcon'
 import { useLongPress } from './longPress'
+import { EmptyState } from './kit/EmptyState'
 
 export const catalogNo = (l: Link) => (l.short ? `LR-${l.short.toUpperCase()}` : '')
 
@@ -36,6 +37,8 @@ interface Props {
   onSelect(id: Id): void
   /** open Move to for a link; undefined when read-only */
   onMove?: (id: Id) => void
+  /** offered by the empty state; undefined when links can't be added here */
+  onAddLink?: () => void
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
@@ -99,7 +102,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove, onAddLink }: Props) {
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
@@ -124,7 +127,13 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         <span className="cap col-tags">Tags</span>
       </div>
       {links.length === 0 ? (
-        <p className="empty">No links here.</p>
+        <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
+          {onAddLink && (
+            <button className="btn" onClick={onAddLink} title="Add a link to this group">
+              + Link
+            </button>
+          )}
+        </EmptyState>
       ) : (
         <ul className={`rows${canDrag ? ' sortable' : ''}`} role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
           <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>
