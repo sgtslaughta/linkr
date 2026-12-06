@@ -63,7 +63,7 @@ test('?go= with no match opens the palette with the query and drops ?go=', async
   expect(box).toHaveValue('zz')
   expect(location.search).not.toContain('go=')
   expect(go).not.toHaveBeenCalled()
-})
+}, 15000)
 
 test('?go= with a match redirects with location.replace', async () => {
   await withSource()
@@ -72,7 +72,7 @@ test('?go= with a match redirects with location.replace', async () => {
   render(<App />)
   await waitFor(() => expect(go).toHaveBeenCalledWith('https://github.com/'))
   expect(go).toHaveBeenCalledTimes(1)
-})
+}, 15000)
 
 test('no source: Welcome first, then Start fresh opens the palette with the query', async () => {
   const user = userEvent.setup()

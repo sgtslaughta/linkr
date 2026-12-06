@@ -71,6 +71,7 @@ test('10k links compute well under budget', () => {
   libraryStats(c, NOW) // warm up
   const t = performance.now()
   const s = libraryStats(c, NOW)
-  expect(performance.now() - t).toBeLessThan(150) // target < 30 ms; loose for loaded CI
+  const ms = performance.now() - t
+  if (process.env.PERF) expect(ms).toBeLessThan(150) // target < 30 ms; run via npm run test:perf
   expect(s.links).toBe(10_000)
 })
