@@ -41,7 +41,7 @@ export const REFERENCE: HelpTopic[] = [
 - Comments are kept on a best-effort basis. Edits in the visual editor may drop them.
 - Shortnames must be unique across the whole file.
 - Tags are hierarchical by \`/\`: \`dev/rust\` is found by \`tag:dev\`.
-- Icons can be an emoji (\`🦀\`), a Lucide glyph (\`lucide:code\`), a brand icon (\`simple:rust\`), an http or https image URL, or a \`data:image/…\` URI. SVG data URIs are removed for safety.
+- Icons can be an emoji (\`🦀\`), a Lucide glyph (\`lucide:code\`), a brand icon (\`simple:rust\`), an http or https image URL on the link's own site, or a \`data:image/…\` URI. SVG data URIs are removed for safety. An image URL on another site, or on a group or type, stays in the file but is not shown.
 - Links whose URL isn't http, https, ftp, mailto or file are removed on load.
 - A file with a newer \`version\` than this app knows opens read-only.
 

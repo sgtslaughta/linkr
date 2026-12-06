@@ -1,7 +1,7 @@
 import { parse, stringify } from 'yaml'
 import { DEFAULT_SETTINGS, FORMAT_VERSION, type Collection, type Group, type Link, type Settings, type TrashEntry } from './types'
 import { newId } from './ids'
-import { isSafeIcon } from './iconUrl'
+import { isRemoteIcon, isSafeIcon } from './iconUrl'
 import { isSafeUrl } from './url'
 
 export interface Issue {
@@ -23,11 +23,20 @@ function iconOk(i: string, linkUrl?: string): boolean {
   if (/^[a-z][a-z0-9+.-]*:/i.test(i)) return isSafeIcon(i, linkUrl, Infinity)
   return i.length <= 8
 }
+/**
+ * Unsafe icons (script, SVG, unknown schemes) are removed. A well-formed image URL that may not load here
+ * (another site than the link, or on a group or type) is kept in the file, ignored at render, and reported.
+ */
 function checkIcon(o: Raw, path: string, ctx: Ctx, linkUrl?: string): void {
-  if (typeof o.icon === 'string' && o.icon && !iconOk(o.icon.trim(), linkUrl)) {
-    ctx.issues.push({ path, message: 'Unsafe icon removed' })
-    delete o.icon
+  if (typeof o.icon !== 'string' || !o.icon) return
+  const icon = o.icon.trim()
+  if (iconOk(icon, linkUrl)) return
+  if (isRemoteIcon(icon)) {
+    ctx.issues.push({ path, message: linkUrl ? 'Icon ignored: different site than the link' : 'Icon ignored: groups and types cannot load image URLs' })
+    return
   }
+  ctx.issues.push({ path, message: 'Unsafe icon removed' })
+  delete o.icon
 }
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 

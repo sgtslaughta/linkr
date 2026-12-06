@@ -6,5 +6,5 @@
     "allowJs": true,
     "checkJs": true
   },
-  "include": ["vite.config.ts", "scripts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts", "src/storage/testkit.ts", "src/import/fixtures.ts"]
+  "include": ["vite.config.ts", "scripts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts", "src/**/testkit.ts", "src/**/testkit.tsx", "src/**/fixtures.ts"]
 }

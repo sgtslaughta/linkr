@@ -117,7 +117,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       <datalist id="link-types">
         {collection.settings.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
       </datalist>
-      <IconField label="Icon" value={f.icon} onChange={set('icon')} />
+      <IconField label="Icon" value={f.icon} onChange={set('icon')} hint="Pick a glyph or brand, or leave automatic for the site's own favicon. Image URLs (YAML) load only from the link's own site." />
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
       <Field label="Notes" value={f.notes} onChange={set('notes')} multiline />
       <div className="checks">

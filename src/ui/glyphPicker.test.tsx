@@ -129,3 +129,9 @@ test('a search keeps the flat ranked list', async () => {
   expect(within(picker()).queryByRole('group')).toBeNull()
   expect(within(picker()).getAllByRole('option')[1]).toHaveAccessibleName('lucide:rocket')
 })
+
+test('the link icon field explains the picker and same-site image URLs', () => {
+  render(<LinkForm linkId={LINK} onClose={() => {}} />)
+  const field = screen.getByRole('button', { name: /^Icon\b/ })
+  expect(field).toHaveAccessibleDescription(/glyph or brand.*favicon.*own site/i)
+})

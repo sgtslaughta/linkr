@@ -82,7 +82,7 @@ describe('fix round 1', () => {
     expect(ok(L('preview: "https://x.com/a.png"')).collection.groups[0].links[0].preview).toBe('https://x.com/a.png')
   })
   it('validates icon', () => {
-    for (const i of ['javascript:alert(1)', 'data:image/svg+xml;base64,AA', 'ftp://x.com/i.png', 'waytoolongtext', 'https://x.com/i.png', 'http://a.com/i.png']) {
+    for (const i of ['javascript:alert(1)', 'data:image/svg+xml;base64,AA', 'ftp://x.com/i.png', 'waytoolongtext']) {
       const r = ok(L(`icon: "${i}"`))
       expect(r.collection.groups[0].links[0].icon).toBeUndefined()
       expect(msgs(r)).toContain('Unsafe icon removed')
@@ -141,13 +141,25 @@ describe('fix round 1', () => {
     expect(r.readOnly).toBe(true)
     expect(r.collection.version).toBe(FORMAT_VERSION + 1)
   })
-  it('icons: same-origin http(s) and raster data: kept; cross-origin, svg and script removed', () => {
-    const r = ok('groups:\n- name: G\n  links:\n  - {url: "http://a.com:8080/x", icon: "http://a.com:8080/f.ico"}\n  - {url: "https://b.com", icon: "data:image/svg+xml;base64,PHN2Zz4="}\n  - {url: "https://c.com", icon: "javascript:x"}\n  - {url: "http://d.corp/", icon: "https://cdn.x.test/d.ico"}\n  - {url: "https://e.com", icon: "data:image/png;base64,AA"}\n')
-    expect(r.collection.groups[0].links.map((l) => l.icon)).toEqual(['http://a.com:8080/f.ico', undefined, undefined, undefined, 'data:image/png;base64,AA'])
+  it('icons: same-origin http(s) and raster data: kept quietly; svg and script removed', () => {
+    const r = ok('groups:\n- name: G\n  links:\n  - {url: "http://a.com:8080/x", icon: "http://a.com:8080/f.ico"}\n  - {url: "https://b.com", icon: "data:image/svg+xml;base64,PHN2Zz4="}\n  - {url: "https://c.com", icon: "javascript:x"}\n  - {url: "https://e.com", icon: "data:image/png;base64,AA"}\n')
+    expect(r.collection.groups[0].links.map((l) => l.icon)).toEqual(['http://a.com:8080/f.ico', undefined, undefined, 'data:image/png;base64,AA'])
+    expect(msgs(r).filter((m) => m.startsWith('Icon ignored'))).toEqual([])
   })
-  it('group and type icons cannot be remote URLs (no link origin to match)', () => {
-    const g = ok('groups:\n- {name: G, icon: "https://a.com/i.png"}\n')
-    expect(g.collection.groups[0].icon).toBeUndefined()
+  it('a cross-origin link icon is kept in the file with an info issue (D1), and survives a save', () => {
+    for (const icon of ['https://cdn.x.test/d.ico', 'http://a.com/i.png', 'https://x.com/i.png']) {
+      const r = ok(L(`icon: "${icon}"`))
+      expect(r.collection.groups[0].links[0].icon).toBe(icon)
+      expect(r.issues).toContainEqual({ path: 'groups[0].links[0]', message: 'Icon ignored: different site than the link' })
+      expect(ok(serializeCollection(r.collection)).collection.groups[0].links[0].icon).toBe(icon)
+    }
+  })
+  it('remote group and type icons are kept with an info issue; the renderer never loads them', () => {
+    const g = ok('groups:\n- {name: G, icon: "https://a.com/i.png"}\nsettings:\n  types:\n  - {id: a, name: A, icon: "https://a.com/t.png"}\n')
+    expect(g.collection.groups[0].icon).toBe('https://a.com/i.png')
+    expect(g.collection.settings.types[0].icon).toBe('https://a.com/t.png')
+    expect(msgs(g).filter((m) => m.startsWith('Icon ignored'))).toHaveLength(2)
+    expect(msgs(g)).not.toContain('Unsafe icon removed')
     expect(ok('groups:\n- {name: G, icon: "data:image/png;base64,AA"}\n').collection.groups[0].icon).toBe('data:image/png;base64,AA')
   })
 })

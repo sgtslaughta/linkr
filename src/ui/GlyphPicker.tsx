@@ -19,23 +19,24 @@ function useBrands(): number {
   return loaded
 }
 
-interface FieldProps { label: string; value: string; onChange(v: string): void }
+interface FieldProps { label: string; value: string; onChange(v: string): void; hint?: string }
 
 /** Form field: shows the chosen glyph and opens the searchable picker. */
-export function IconField({ label, value, onChange }: FieldProps) {
+export function IconField({ label, value, onChange, hint }: FieldProps) {
   const [open, setOpen] = useState(false)
   useBrands()
   const id = useId()
   return (
     <div className="field">
       <label id={`${id}-l`} htmlFor={id}>{label}</label>
-      <button id={id} type="button" className="gp-field" aria-labelledby={`${id}-l ${id}-v`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button id={id} type="button" className="gp-field" aria-labelledby={`${id}-l ${id}-v`} aria-haspopup="dialog" aria-describedby={hint ? `${id}-n` : undefined} onClick={() => setOpen(true)}>
         <span className="gp-prev" aria-hidden>
           {custom(value) ? value : <Glyph value={value} />}
         </span>
         <span id={`${id}-v`} className={value ? 'gp-val' : 'gp-val auto'}>{value || AUTO}</span>
         <ChevronDown size={16} strokeWidth={1.5} aria-hidden />
       </button>
+      {hint && <small id={`${id}-n`}>{hint}</small>}
       {open && createPortal(<GlyphPicker value={value} onPick={(v) => (onChange(v), setOpen(false))} onClose={() => setOpen(false)} />, document.body)}
     </div>
   )
