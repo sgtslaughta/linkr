@@ -1,20 +1,23 @@
-import { useCallback, useState } from 'react'
-import { openTabs } from './openTabs'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { isSafeUrl } from '../model/url'
+import { openTabs, type OpenCount } from './openTabs'
 import { Dialog } from './kit/Dialog'
 
-export const POPUP_GUIDE_KEY = 'linkr:popup-guide-shown'
+/** Device pref (not synced): skip the "Open N links?" question on this device. */
+export const NO_CONFIRM_KEY = 'linkr:open-tabs-no-confirm'
 
 const BROWSERS: [string, string][] = [
-  ['Chrome / Edge', 'Click the pop-up blocked icon in the address bar, choose "Always allow", then Done.'],
-  ['Firefox', 'Click Options in the "prevented this site from opening a pop-up" bar, then Allow pop-ups.'],
-  ['Safari', 'Settings > Websites > Pop-up Windows, set this site to Allow.'],
+  ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then Done.'],
+  ['Firefox', 'In the “prevented this site from opening pop-ups” bar, click Options, then Allow pop-ups.'],
+  ['Safari', 'Open Settings › Websites › Pop-up Windows and set this site to Allow.'],
 ]
 
 // Safari/Firefox on mac don't focus clicked buttons: fall back to the Open-all button.
 const openAllButton = () => document.querySelector<HTMLElement>('.mh .btn.pri') ?? document.querySelector<HTMLElement>('main')
+const plural = (n: number) => `${n} tab${n === 1 ? '' : 's'}`
 
 /** Modal explaining how to allow pop-ups. Esc or Done dismisses; focus returns to the opener. */
-export function PopupGuide({ onClose }: { onClose(): void }) {
+export function PopupGuide({ opened, blocked, onClose }: OpenCount & { onClose(): void }) {
   return (
     <Dialog
       open
@@ -22,12 +25,14 @@ export function PopupGuide({ onClose }: { onClose(): void }) {
       onClose={onClose}
       fallbackFocus={openAllButton}
       footer={
-        <button className="btn pri" onClick={onClose} title="Close this message (Esc)">
+        <button type="button" className="btn pri" onClick={onClose} title="Close this message (Esc)">
           Done
         </button>
       }
     >
-      <p>Your browser blocked some tabs. Allow pop-ups for this site, then try again.</p>
+      <p>
+        Opened {opened} of {plural(opened + blocked)}. Your browser blocked {blocked}. Allow pop-ups for this site, then try again.
+      </p>
       <dl className="guide">
         {BROWSERS.map(([name, tip]) => (
           <div key={name}>
@@ -40,16 +45,67 @@ export function PopupGuide({ onClose }: { onClose(): void }) {
   )
 }
 
-/** Returns openAll plus the guide element (null unless a first block just happened). */
-/** `urls` may be a function, to gather a large set only when the user asks. */
+/** Asks before a bulk open. "Open" runs the open loop inside its own click, so the browser sees a gesture. */
+function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolean): void; onClose(): void }) {
+  const [dontAsk, setDontAsk] = useState(false)
+  const go = useRef<HTMLButtonElement>(null)
+  // Runs after the Dialog's own first-focus (child effects run first): Enter opens.
+  useEffect(() => go.current?.focus(), [])
+  return (
+    <Dialog
+      open
+      title={`Open ${n} links in new tabs?`}
+      onClose={onClose}
+      fallbackFocus={openAllButton}
+      footer={
+        <>
+          <button type="button" className="btn" onClick={onClose} title="Open nothing (Esc)">
+            Cancel
+          </button>
+          <button type="button" className="btn pri" onClick={() => onOpen(dontAsk)} title={`Open ${plural(n)} (Enter)`} ref={go}>
+            Open {plural(n)}
+          </button>
+        </>
+      }
+    >
+      <p>Your browser may block all but the first tab until you allow pop-ups for this site.</p>
+      <label className="check" title="Open without asking on this device. Other devices still ask.">
+        <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} />
+        Don't ask again
+      </label>
+    </Dialog>
+  )
+}
+
+/**
+ * Returns openAll plus the dialog element (the confirm question, the pop-up guide after a block, or null).
+ * `urls` may be a function, to gather a large set only when the user asks.
+ */
 export function useOpenTabs(urls: string[] | (() => string[]), confirmAbove: number) {
-  const [show, setShow] = useState(false)
+  const [ask, setAsk] = useState<string[] | null>(null)
+  const [blocked, setBlocked] = useState<OpenCount | null>(null)
+  // Synchronous from the gesture to the last window.open: no await, no state round-trip in between.
+  const run = useCallback((list: string[]) => {
+    const r = openTabs(list)
+    if (r.blocked) setBlocked(r)
+  }, [])
   const openAll = useCallback(() => {
-    const r = openTabs(typeof urls === 'function' ? urls() : urls, confirmAbove, (n) => window.confirm(`Open ${n} tabs?`))
-    if (r === 'blocked' && !localStorage.getItem(POPUP_GUIDE_KEY)) {
-      localStorage.setItem(POPUP_GUIDE_KEY, '1')
-      setShow(true)
-    }
-  }, [urls, confirmAbove])
-  return [openAll, show ? <PopupGuide onClose={() => setShow(false)} /> : null] as const
+    const list = (typeof urls === 'function' ? urls() : urls).filter(isSafeUrl)
+    if (list.length > confirmAbove && !localStorage.getItem(NO_CONFIRM_KEY)) setAsk(list)
+    else run(list)
+  }, [urls, confirmAbove, run])
+  const el = ask ? (
+    <ConfirmOpen
+      n={ask.length}
+      onClose={() => setAsk(null)}
+      onOpen={(dontAsk) => {
+        if (dontAsk) localStorage.setItem(NO_CONFIRM_KEY, '1')
+        setAsk(null)
+        run(ask)
+      }}
+    />
+  ) : blocked ? (
+    <PopupGuide {...blocked} onClose={() => setBlocked(null)} />
+  ) : null
+  return [openAll, el] as const
 }

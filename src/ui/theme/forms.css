@@ -28,15 +28,30 @@
 .btn[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
 .btn[aria-pressed='true']:hover { opacity: .9; box-shadow: inset 0 0 0 1px var(--bg); }
 
-/* Top-bar tools: .btn and .density share one height (--btn-h; Terminal Yellow raises it) */
-.top { --btn-h: 32px; }
+/* Top-bar tools: .btn and .density share one height (--btn-h; Terminal Yellow raises it).
+   Quiet ghost controls in four groups (history | create | view | settings), split by short hairlines. */
+.top { --btn-h: 28px; }
 .top :is(.btn, .density) { height: var(--btn-h); }
 .top .btn.icon { width: var(--btn-h); }
+@media (pointer: coarse) { .top { --btn-h: 32px; } }
 .tools {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   margin-left: auto;
 }
+.tg { display: flex; align-items: center; gap: 2px; }
+.tg + .tg::before {
+  content: '';
+  width: 1px;
+  height: 16px;
+  margin-right: 4px;
+  background: var(--line-3);
+}
+.tools .btn:where(:not(.icon)) { padding: 0 10px; } /* :where keeps it below the icon-only fold */
+.tools :is(.btn:not(.pri, [aria-pressed='true']), .density) { border-color: transparent; }
+.top .density { gap: 6px; padding: 0 8px; }
+.top .density input { width: 36px; }
 .tools + .sync { margin-left: 8px; }
 
 /* Side sheet form */

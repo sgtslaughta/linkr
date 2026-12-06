@@ -142,7 +142,6 @@ test('Open all in search mode opens every match, not just the rendered rows', as
         d.groups[0].links.push({ id: `l_bulk${i}`, url: `https://bulk${i}.example.com/`, title: `Bulk ${i}`, tags: ['bulk'], added: '2026-01-01T00:00:00Z', updated: '2026-01-01T00:00:00Z' })
     }),
   )
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
   const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window)
   const user = setup()
   // paste = one query, one search; typing 8 keys ran 8 debounced searches over 350 links, racing findBy's 1s
@@ -152,6 +151,7 @@ test('Open all in search mode opens every match, not just the rendered rows', as
   expect(btn).toHaveAttribute('title', 'Open all 350 matching links in new tabs (O)')
   expect(screen.getByText(/Showing the first 300 of 350 links\. Refine the search to see more\./)).toBeInTheDocument()
   await user.click(btn)
+  await user.click(screen.getByRole('button', { name: 'Open 350 tabs' }))
   expect(open).toHaveBeenCalledTimes(350)
   vi.restoreAllMocks()
 })

@@ -25,10 +25,12 @@
   justify-content: space-between;
   gap: 16px;
   min-height: 56px;
-  padding: 0 12px 0 24px;
+  padding: 0 18px 0 24px; /* the close glyph lines up with the content edge */
   border-bottom: 1px solid var(--line);
 }
 .modal-h h2 { margin: 0; font: 700 18px/1.2 var(--sans); }
+/* Close: a quiet 28px ghost, sized to the 18px title rather than a full button */
+.modal-h > .btn.icon { flex-shrink: 0; width: 28px; height: 28px; border-color: transparent; }
 .modal-b {
   flex: 1;
   overflow-y: auto;
@@ -137,7 +139,7 @@
 }
 @media (max-width: 767px) {
   .toasts { right: 16px; max-width: none; }
-  .modal-h { padding-left: 16px; }
+  .modal-h { padding: 0 10px 0 16px; }
   .modal-b { padding: 16px; }
   .modal-f { padding: 12px 16px; }
 }

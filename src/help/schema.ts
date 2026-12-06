@@ -8,7 +8,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'version', type: 'number', default: '1', desc: 'File format version. A file newer than this app opens read-only.', example: 'version: 1' },
 
   { path: 'settings.view', type: 'string', default: 'cards', desc: 'Default view for every group: `cards` (sidebar tree and card grid) or `table` (dense table with detail panel).' },
-  { path: 'settings.openTabsConfirmAbove', type: 'number', default: '15', desc: 'Ask before opening more than this many tabs at once.', example: 'openTabsConfirmAbove: 25' },
+  { path: 'settings.openTabsConfirmAbove', type: 'number', default: '3', desc: 'Ask before opening more than this many tabs at once.', example: 'openTabsConfirmAbove: 25' },
   { path: 'settings.autosave', type: 'boolean', default: 'true', desc: 'Save to the source 2 seconds after each change.' },
   { path: 'settings.iconService', type: 'duckduckgo | google | none', default: 'duckduckgo', desc: 'Where missing favicons come from. `none` never contacts an icon service. Any other value falls back to `duckduckgo`.' },
   { path: 'settings.types[]', type: 'list', default: '[]', desc: 'Your own link types, added to the built-in ones.' },

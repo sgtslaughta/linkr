@@ -64,51 +64,60 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
         />
         <kbd aria-hidden>/</kbd>
       </label>
+      {/* Four quiet groups split by hairlines: history | create | view | settings */}
       <div className="tools">
-        <button className="btn icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${undoKey})`}>
-          <Undo2 {...I} />
-        </button>
-        <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${redoKey})`}>
-          <Redo2 {...I} />
-        </button>
-        <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" aria-describedby={linkWhy ? 'edit-hint' : undefined} title={linkWhy ?? 'Add a link to the current group'}>
-          <Plus {...I} />
-          <span className="lbl">Link</span>
-        </button>
-        <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" aria-describedby={readOnly ? 'edit-hint' : undefined} title={readOnly ? READ_ONLY : 'Add a top-level group'}>
-          <FolderPlus {...I} />
-          <span className="lbl">Group</span>
-        </button>
-        <button className="btn" onClick={onToggleYaml} aria-pressed={yamlOpen} aria-label="YAML" title={yamlOpen ? 'Close the YAML editor' : 'Edit the library as YAML'}>
-          <Code {...I} />
-          <span className="lbl">YAML</span>
-        </button>
-        <label className="density" title={readOnly ? READ_ONLY : 'Row and card spacing: slide left for compact, right for comfortable'}>
-          <Rows3 {...I} />
-          <span className="lbl">Density</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={1}
-            value={density === 'compact' ? 0 : 1}
-            onChange={(e) => void setThemeField('layout.density', e.target.value === '0' ? 'compact' : 'comfortable', 'synced')}
-            disabled={readOnly}
-            aria-label="Density"
-            aria-valuetext={densityName}
-            title={readOnly ? READ_ONLY : `Density: ${densityName.toLowerCase()} · slide for tighter or roomier rows`}
-          />
-          <span className="lbl density-v" aria-hidden>{densityName}</span>
-        </label>
-        <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
-          <Palette {...I} />
-          <span className="lbl">Appearance</span>
-        </button>
-        <LibraryMenu {...menu} />
-        <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
-          <Database {...I} />
-          <span className="lbl">Sources</span>
-        </button>
+        <div className="tg" role="group" aria-label="History">
+          <button className="btn icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${undoKey})`}>
+            <Undo2 {...I} />
+          </button>
+          <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${redoKey})`}>
+            <Redo2 {...I} />
+          </button>
+        </div>
+        <div className="tg" role="group" aria-label="Create">
+          <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" aria-describedby={linkWhy ? 'edit-hint' : undefined} title={linkWhy ?? 'Add a link to the current group'}>
+            <Plus {...I} />
+            <span className="lbl">Link</span>
+          </button>
+          <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" aria-describedby={readOnly ? 'edit-hint' : undefined} title={readOnly ? READ_ONLY : 'Add a top-level group'}>
+            <FolderPlus {...I} />
+            <span className="lbl">Group</span>
+          </button>
+        </div>
+        <div className="tg" role="group" aria-label="View">
+          <button className="btn" onClick={onToggleYaml} aria-pressed={yamlOpen} aria-label="YAML" title={yamlOpen ? 'Close the YAML editor' : 'Edit the library as YAML'}>
+            <Code {...I} />
+            <span className="lbl">YAML</span>
+          </button>
+          <label className="density" title={readOnly ? READ_ONLY : 'Row and card spacing: slide left for compact, right for comfortable'}>
+            <Rows3 {...I} />
+            <span className="lbl">Density</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={1}
+              value={density === 'compact' ? 0 : 1}
+              onChange={(e) => void setThemeField('layout.density', e.target.value === '0' ? 'compact' : 'comfortable', 'synced')}
+              disabled={readOnly}
+              aria-label="Density"
+              aria-valuetext={densityName}
+              title={readOnly ? READ_ONLY : `Density: ${densityName.toLowerCase()} · slide for tighter or roomier rows`}
+            />
+            <span className="lbl density-v" aria-hidden>{densityName}</span>
+          </label>
+          <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
+            <Palette {...I} />
+            <span className="lbl">Appearance</span>
+          </button>
+        </div>
+        <div className="tg" role="group" aria-label="Settings">
+          <LibraryMenu {...menu} />
+          <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
+            <Database {...I} />
+            <span className="lbl">Sources</span>
+          </button>
+        </div>
       </div>
       <SaveStatus onClick={onStatus} />
     </header>

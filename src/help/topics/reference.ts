@@ -4,7 +4,7 @@ import type { HelpTopic } from '../types'
 const EXAMPLE = `\`\`\`
 version: 1
 settings:
-  openTabsConfirmAbove: 15
+  openTabsConfirmAbove: 3
   iconService: duckduckgo
   tags:
     dev/rust: { color: "#f74c00" }

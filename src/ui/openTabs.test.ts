@@ -5,7 +5,7 @@ const spy = (impl?: () => Window | null) => vi.spyOn(window, 'open').mockImpleme
 
 test('opens each url in order', () => {
   const s = spy()
-  expect(openTabs(['http://a', 'http://b', 'http://c'], 15, () => true)).toBe('opened')
+  expect(openTabs(['http://a', 'http://b', 'http://c'])).toEqual({ opened: 3, blocked: 0 })
   expect(s.mock.calls.map((c) => c[0])).toEqual(['http://a', 'http://b', 'http://c'])
   expect(s.mock.calls[0][1]).toBe('_blank')
 })
@@ -13,26 +13,25 @@ test('opens each url in order', () => {
 test('detaches opener of opened windows', () => {
   const w = { opener: 'x' } as unknown as Window
   spy(() => w)
-  openTabs(['http://a'], 15, () => true)
+  openTabs(['http://a'])
   expect(w.opener).toBeNull()
 })
 
-test('cancelled above threshold when not confirmed', () => {
+test('skips unsafe urls', () => {
   const s = spy()
-  const urls = Array.from({ length: 16 }, (_, i) => `http://x/${i}`)
-  expect(openTabs(urls, 15, () => false)).toBe('cancelled')
-  expect(s).not.toHaveBeenCalled()
+  expect(openTabs(['javascript:alert(1)', 'http://a'])).toEqual({ opened: 1, blocked: 0 })
+  expect(s).toHaveBeenCalledTimes(1)
 })
 
-test('no confirm at the threshold', () => {
-  spy()
-  const confirm = vi.fn(() => false)
-  expect(openTabs(Array(15).fill('http://x'), 15, confirm)).toBe('opened')
-  expect(confirm).not.toHaveBeenCalled()
-})
-
-test('blocked when a window.open returns null', () => {
+test('counts opened vs blocked (window.open returns null)', () => {
   let n = 0
-  spy(() => (++n === 2 ? null : ({}) as Window))
-  expect(openTabs(['http://a', 'http://b', 'http://c'], 15, () => true)).toBe('blocked')
+  spy(() => (++n === 1 ? ({}) as Window : null))
+  expect(openTabs(['http://a', 'http://b', 'http://c'])).toEqual({ opened: 1, blocked: 2 })
+})
+
+test('opens synchronously: every window.open runs before it returns', () => {
+  const s = spy()
+  const r = openTabs(Array(20).fill('http://x'))
+  expect(r).not.toBeInstanceOf(Promise)
+  expect(s).toHaveBeenCalledTimes(20)
 })

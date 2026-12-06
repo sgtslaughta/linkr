@@ -87,57 +87,81 @@ test('search clears a selection that is no longer visible', async () => {
   await user.type(screen.getByRole('searchbox'), 'vite')
   expect(useLibrary.getState().selection.linkId).toBeNull()
 })
-
 describe('open group in tabs', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     localStorage.clear()
   })
-  const ok = () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    return vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window)
-  }
+  const ok = () => vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window)
+  const openAllBtn = () => screen.getByRole('button', { name: 'Open all 15 in tabs' })
 
-  test('button says how many and opens them all', async () => {
+  test('more than 3 asks first; Cancel opens nothing', async () => {
     const open = ok()
     const user = await openDev()
-    await user.click(screen.getByRole('button', { name: 'Open all 15 in tabs' }))
-    expect(open).toHaveBeenCalledTimes(15)
+    await user.click(openAllBtn())
+    const dlg = screen.getByRole('dialog', { name: 'Open 15 links in new tabs?' })
+    expect(dlg).toHaveTextContent('may block')
+    await user.click(within(dlg).getByRole('button', { name: 'Cancel' }))
+    expect(open).not.toHaveBeenCalled()
+    expect(openAllBtn()).toHaveFocus()
   })
 
-  test('key o opens the group, but not while typing', async () => {
+  test('confirming opens them all inside the click', async () => {
+    const open = ok()
+    const user = await openDev()
+    await user.click(openAllBtn())
+    await user.click(screen.getByRole('button', { name: 'Open 15 tabs' }))
+    expect(open).toHaveBeenCalledTimes(15)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  test("Don't ask again is kept on this device", async () => {
+    const open = ok()
+    const user = await openDev()
+    await user.click(openAllBtn())
+    await user.click(screen.getByRole('checkbox', { name: "Don't ask again" }))
+    await user.click(screen.getByRole('button', { name: 'Open 15 tabs' }))
+    expect(open).toHaveBeenCalledTimes(15)
+    expect(localStorage.getItem('linkr:open-tabs-no-confirm')).toBe('1')
+    await user.click(openAllBtn())
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(open).toHaveBeenCalledTimes(30)
+  })
+
+  test('key o asks too, but not while typing', async () => {
     const open = ok()
     const user = await openDev()
     await user.type(screen.getByRole('searchbox'), 'o')
-    expect(open).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
     await user.clear(screen.getByRole('searchbox'))
     ;(document.activeElement as HTMLElement).blur()
     await user.keyboard('o')
+    expect(screen.getByRole('button', { name: 'Open 15 tabs' })).toHaveFocus()
+    await user.keyboard('{Enter}')
     expect(open).toHaveBeenCalledTimes(15)
   })
 
-  test('blocked pop-ups show a one-time guide dialog', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    vi.spyOn(window, 'open').mockReturnValue(null)
+  test('blocked pop-ups show the guide with opened vs blocked', async () => {
+    localStorage.setItem('linkr:open-tabs-no-confirm', '1')
+    let n = 0
+    vi.spyOn(window, 'open').mockImplementation(() => (++n === 1 ? ({}) as Window : null))
     const user = await openDev()
-    const btn = screen.getByRole('button', { name: 'Open all 15 in tabs' })
-    await user.click(btn)
-    const dlg = screen.getByRole('dialog')
-    expect(dlg).toHaveTextContent('Your browser blocked some tabs. Allow pop-ups for this site, then try again.')
+    await user.click(openAllBtn())
+    const dlg = screen.getByRole('dialog', { name: 'Pop-ups blocked' })
+    expect(dlg).toHaveTextContent('Opened 1 of 15 tabs. Your browser blocked 14.')
     expect(dlg).toHaveTextContent('Firefox')
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(btn).toHaveFocus()
-    expect(localStorage.getItem('linkr:popup-guide-shown')).toBe('1')
-    await user.click(btn)
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(openAllBtn()).toHaveFocus()
+    await user.click(openAllBtn())
+    expect(screen.getByRole('dialog', { name: 'Pop-ups blocked' })).toBeInTheDocument()
   })
 
   test('shortcuts are inert and Tab is trapped while the dialog is open', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    localStorage.setItem('linkr:open-tabs-no-confirm', '1')
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const user = await openDev()
-    await user.click(screen.getByRole('button', { name: 'Open all 15 in tabs' }))
+    await user.click(openAllBtn())
     expect(open).toHaveBeenCalledTimes(15)
     await user.keyboard('o')
     await user.keyboard('/')

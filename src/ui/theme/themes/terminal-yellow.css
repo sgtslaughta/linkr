@@ -7,12 +7,12 @@
 [data-theme='terminal-yellow'] .btn { font-weight: 600; }
 [data-theme='terminal-yellow'] :is(.top, .detail) { background: var(--surface); }
 
-/* Top bar: a framed search, quiet controls in --line-3 */
+/* Top bar: a framed search; tools stay borderless (forms.css). Group-header and detail buttons in --line-3 */
 [data-theme='terminal-yellow'] .search { border: var(--border-w) solid var(--fg); background: var(--surface); }
-[data-theme='terminal-yellow'] :is(:is(.top, .gh-acts, .detail) .btn:not(.pri), .top .density) { border-color: var(--line-3); }
+[data-theme='terminal-yellow'] :is(.gh-acts, .detail) .btn:not(.pri) { border-color: var(--line-3); }
 @media (min-width: 521px) {
   [data-theme='terminal-yellow'] .search { flex-basis: 520px; height: 38px; }
-  [data-theme='terminal-yellow'] .top { --btn-h: 38px; }
+  [data-theme='terminal-yellow'] .top { --btn-h: 32px; }
 }
 
 /* Nav: --nav ground, every colour re-mapped from --on-nav (>=4.5:1 text, >=3:1 lines). */

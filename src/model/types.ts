@@ -79,7 +79,7 @@ export interface Collection {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  openTabsConfirmAbove: 15,
+  openTabsConfirmAbove: 3,
   autosave: true,
   iconService: 'duckduckgo',
   types: [],

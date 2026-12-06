@@ -224,7 +224,7 @@
 .search svg { flex-shrink: 0; }
 @media (max-width: 520px) {
   .shell .top { --top-x: 16px; --top-gap: 8px; --menu-w: 32px; position: relative; padding-inline: var(--top-x); gap: var(--top-gap); }
-  .top .menu { width: var(--menu-w); }
+  .top .menu { width: var(--menu-w); height: var(--menu-w); }
   .search { flex: 0 0 32px; width: 32px; height: 32px; padding: 0; justify-content: center; gap: 0; cursor: text; }
   .search input { flex: 0 0 0; width: 0; }
   .search:has(input:not(:placeholder-shown)) { border-color: var(--fg); }
