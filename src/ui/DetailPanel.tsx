@@ -36,7 +36,6 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
   if (!link) {
     return (
       <aside className="detail" aria-label="Link detail">
-        {stats && <StatsCard onPick={onPickLink} />}
         <span className="cap">No link selected</span>
         <p className="hint">
           <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
@@ -60,6 +59,7 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
             Move group to Trash
           </button>
         )}
+        {stats && <StatsCard onPick={onPickLink} />}
       </aside>
     )
   }

@@ -28,6 +28,12 @@ test.each<ThemeId>(['catalog-number', 'index-grid', 'construction-grid', 'termin
   expect(within(c).getByRole('list', { name: 'Top domains' })).toBeInTheDocument()
 })
 
+test('group actions come before the card', () => {
+  render(<Shell />)
+  const edit = within(detail()).getByRole('button', { name: /Edit group/ })
+  expect(edit.compareDocumentPosition(card()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
 test('hidden when the setting is off', () => {
   const c = structuredClone(SAMPLE)
   c.settings.theme = { ...c.settings.theme, slots: { detailPlot: 'none' } }
