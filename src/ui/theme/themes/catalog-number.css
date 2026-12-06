@@ -1,9 +1,10 @@
 /* Catalog Number: the shared CSS already draws this theme; these are its own layout touches.
    Scoped so nothing leaks into other themes. Reference: docs/design/themes/catalog-number.html */
 
-/* Columns 248 | main | 320 (the plot is 320 - 2×24 wide); breakpoints in layout.css still apply below. */
+/* Columns 248 | main | 320 (the plot is 320 - 2×24 wide); breakpoints in layout.css still apply below.
+   The YAML and Trash shells keep their own columns (forms.css, trash.css). */
 @media (min-width: 1100px) {
-  [data-theme='catalog-number'] .shell { grid-template-columns: 248px minmax(0, 1fr) 320px; }
+  [data-theme='catalog-number'] .shell:not(.with-yaml):not(.no-detail) { grid-template-columns: 248px minmax(0, 1fr) 320px; }
 }
 @media (min-width: 768px) {
   [data-theme='catalog-number'] .brand { width: 200px; }

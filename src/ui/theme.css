@@ -18,5 +18,6 @@
 @import './theme/keys.css';
 @import './theme/themes/catalog-number.css';
 @import './theme/themes/terminal-yellow.css';
+@import './theme/themes/index-grid.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

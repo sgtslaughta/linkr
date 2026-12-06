@@ -13,7 +13,7 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => 
 const group = rules.find((r) => r.body.includes('--fg: var(--on-sel)'))!
 const covered = group.sel.split(',').map((s) => s.trim())
 // `.btn:hover` is covered as `.btn:not(.pri, …):hover`; `.mb-i:hover` as `.mb-i:hover:not(:focus)` (focus paints --fg).
-const alias: Record<string, string> = { '.btn:hover': '.btn:not(.pri):not(.danger):not(.danger-o):hover', '.mb-i:hover': '.mb-i:hover:not(:focus)' }
+const alias: Record<string, string> = { '.btn:hover': '.btn:not(.pri):not(.danger):not(.danger-o):not([aria-pressed=\'true\']):hover', '.mb-i:hover': '.mb-i:hover:not(:focus)' }
 
 /** Split a selector list on top-level commas only (not inside :is(…)). */
 const topLevel = (sel: string) => sel.split(/,(?![^(]*\))/).map((s) => s.trim())

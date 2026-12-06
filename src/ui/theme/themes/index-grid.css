@@ -1,0 +1,64 @@
+/* Index Grid: dot grid under veiled rows, monumental count (header.css), orange only on the active path.
+   Scoped so nothing leaks into other themes. Reference: docs/design/themes/index-grid.html */
+
+/* Rows veil the dots at 86% of the ground: dots read between rows and in the header, faintly through rows. */
+[data-theme='index-grid'] { --row-veil: color-mix(in srgb, var(--bg) 86%, transparent); }
+[data-theme='index-grid'] .row { background-color: var(--row-veil); color: var(--fg); }
+[data-theme='index-grid'] :is(.cols, .ft) { background-color: var(--row-veil); }
+[data-theme='index-grid'] .mh { background-color: transparent; }
+[data-theme='index-grid'] .gh-acts { background: var(--bg); }
+[data-theme='index-grid'] .row .short { font-size: 16px; }
+/* the selected row is a solid orange block: inset its text like the mockup */
+@container (min-width: 521px) {
+  [data-theme='index-grid'] :is(.row, .cols) { padding-left: 12px; }
+}
+@container (max-width: 520px) {
+  [data-theme='index-grid'] .row .short { font-size: 14px; } /* LR-CRATES fits the 112px column */
+}
+/* tag strips on the orange row turn --on-sel like the mockup (red on orange is 1.2:1); !important beats the inline tag colour */
+[data-theme='index-grid'] .row[aria-selected='true'] .swatch { background: var(--on-sel) !important; }
+
+/* Brand: Archivo Black with an accent square. Below 768px forms.css hides the brand (the menu stands in). */
+@media (min-width: 768px) {
+  [data-theme='index-grid'] .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 20px var(--display);
+    letter-spacing: -0.02em;
+  }
+}
+[data-theme='index-grid'] .brand::before {
+  content: '';
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: var(--accent);
+}
+
+/* Nav: items inset from the rail, the active one a solid accent block (layout.css --sel / --on-sel) */
+[data-theme='index-grid'] .nav { padding-inline: 12px; }
+[data-theme='index-grid'] .nav-item {
+  height: 32px;
+  padding: 0 8px 0 calc(8px + var(--depth, 0) * 23px);
+  color: var(--fg);
+  font-size: 14px;
+}
+[data-theme='index-grid'] .nav .cap { margin-inline: 8px; }
+[data-theme='index-grid'] .nav-move { top: 4px; right: 8px; }
+
+/* Detail: 44px mono catalog number in orange (dark); Archivo Black title; URL in the blue token */
+[data-theme='index-grid'] .short-detail {
+  font: 700 44px/1 var(--mono);
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  text-decoration: none;
+}
+/* orange on paper is 2.9:1: light keeps the number in --fg with the accent underline (slots.css) */
+[data-theme='index-grid'][data-mode='light'] .short-detail {
+  color: var(--fg);
+  text-decoration: underline 3px var(--accent);
+  text-underline-offset: 6px;
+}
+[data-theme='index-grid'] .detail h2 { margin-top: 18px; font: 400 24px/1.1 var(--display); letter-spacing: -0.02em; }
+[data-theme='index-grid'] .detail .u { margin-top: 6px; color: var(--focus); font-size: 13px; }
