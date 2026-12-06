@@ -1,5 +1,7 @@
-import { useEffect } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { ExternalLink, GripVertical } from 'lucide-react'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../model/types'
 import { hostOf, isSafeUrl } from '../model/url'
 import { LinkIcon } from '../icons/LinkIcon'
@@ -27,11 +29,69 @@ interface Props {
   settings: Settings
   selectedId: Id | null
   openCount: number
+  /** manual order in a plain, editable group view */
+  canDrag: boolean
   onOpenAll(): void
   onSelect(id: Id): void
+  /** open Move to for a link (long-press on touch) */
+  onMove(id: Id): void
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, onOpenAll, onSelect }: Props) {
+type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
+
+function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: l.id, disabled: !canDrag })
+  const press = useRef(0)
+  const release = () => clearTimeout(press.current)
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...listeners}
+      id={`row-${l.id}`}
+      role="option"
+      aria-selected={selected}
+      className={`row${isDragging ? ' dragging' : ''}`}
+      onClick={() => onSelect(l.id)}
+      onDoubleClick={() => openLink(l.url)}
+      onPointerDown={(e) => e.pointerType === 'touch' && (press.current = window.setTimeout(() => onMove(l.id), 500))}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onPointerLeave={release}
+    >
+      {canDrag && (
+        <button
+          ref={setActivatorNodeRef}
+          {...attributes}
+          tabIndex={selected ? 0 : -1}
+          className="grip"
+          aria-label={`Drag ${l.title}`}
+          title="Drag to reorder, or onto a group to move it there · Space picks up with the keyboard"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <GripVertical size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+      )}
+      <span className="no">{catalogNo(l)}</span>
+      <span className="t">
+        <span className="fav">
+          <LinkIcon key={l.id + l.url} link={l} size={20} iconService={settings.iconService} />
+        </span>
+        <span className="title">{l.title}</span>
+        <small>{hostOf(l.url)}</small>
+      </span>
+      <span className="ty col-type">{l.type}</span>
+      <span className="tags col-tags">
+        {l.tags?.slice(0, 2).map((t) => <TagChip key={t} tag={t} settings={settings} />)}
+      </span>
+      <button className="btn icon row-open" aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} onClick={() => openLink(l.url)}>
+        <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+      </button>
+    </li>
+  )
+}
+
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove }: Props) {
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
@@ -58,34 +118,12 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       {links.length === 0 ? (
         <p className="empty">No links here.</p>
       ) : (
-        <ul className="rows" role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
-          {links.map((l) => (
-            <li
-              key={l.id}
-              id={`row-${l.id}`}
-              role="option"
-              aria-selected={l.id === selectedId}
-              className="row"
-              onClick={() => onSelect(l.id)}
-              onDoubleClick={() => openLink(l.url)}
-            >
-              <span className="no">{catalogNo(l)}</span>
-              <span className="t">
-                <span className="fav">
-                  <LinkIcon key={l.id + l.url} link={l} size={20} iconService={settings.iconService} />
-                </span>
-                <span className="title">{l.title}</span>
-                <small>{hostOf(l.url)}</small>
-              </span>
-              <span className="ty col-type">{l.type}</span>
-              <span className="tags col-tags">
-                {l.tags?.slice(0, 2).map((t) => <TagChip key={t} tag={t} settings={settings} />)}
-              </span>
-              <button className="btn icon row-open" aria-label={`Open ${l.title}`} onClick={() => openLink(l.url)}>
-                <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-              </button>
-            </li>
-          ))}
+        <ul className={`rows${canDrag ? ' sortable' : ''}`} role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
+          <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>
+            {links.map((l) => (
+              <Row key={l.id} l={l} settings={settings} selected={l.id === selectedId} canDrag={canDrag} onSelect={onSelect} onMove={onMove} />
+            ))}
+          </SortableContext>
         </ul>
       )}
       <div className="ft">

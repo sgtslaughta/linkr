@@ -196,7 +196,7 @@ test('new items without ids wait for blur, then apply with generated ids', async
   act(() => editor().focus())
   const before = useLibrary.getState().collection
   setDoc((s) => s.replace(/id: l_00000001\n\s+url:/, 'url:'))
-  await waitFor(() => expect(screen.getByRole('status', { name: '' })).toHaveTextContent('New items get ids when you leave the editor'))
+  await waitFor(() => expect(screen.getByText(/New items get ids when you leave the editor/).closest('[role=status]')).not.toBeNull())
   expect(useLibrary.getState().collection).toBe(before)
   act(() => list().focus())
   const gh = dev()!.links.find((l) => l.title === 'GitHub')!
