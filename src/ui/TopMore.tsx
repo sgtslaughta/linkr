@@ -37,6 +37,8 @@ export function TopMore({ folded, readOnly, readOnlyTip, undo, redo, yamlOpen, o
           label: `${name} density`,
           title: readOnly ? readOnlyTip : `Show the library at ${name.toLowerCase()} density`,
           checked: d === density,
+          radio: true,
+          group: 'Density',
           disabled: readOnly,
           onSelect: () => setDensity(d),
         }))

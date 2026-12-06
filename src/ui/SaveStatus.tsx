@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+import { CircleAlert, GitMerge, Lock, WifiOff, type LucideIcon } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
 import { AT_RISK, SAVE_TO_DOWNLOAD, grantFileAccess, needsFileAccess } from '../storage/sync'
@@ -12,6 +14,11 @@ const COLOR: Record<Status, string> = {
   error: 'var(--bad)',
   locked: 'var(--warn)',
 }
+
+/** Shape beside colour (WCAG 1.4.1): states that need action get a glyph; saving pulses (CSS); the rest are dots. */
+const GLYPH: Partial<Record<Status, LucideIcon>> = { error: CircleAlert, conflict: GitMerge, offline: WifiOff, locked: Lock }
+/** Compact mode (below 1020px) drops the text but keeps these two words: they need the user. */
+const SHORT: Partial<Record<Status, string>> = { error: 'Error', conflict: 'Conflict' }
 
 const TIP: Partial<Record<Status, string>> = {
   conflict: 'Review the conflicting edits',
@@ -53,12 +60,16 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
         ? 'Save now'
         : (TIP[status] ?? (message ? `${message}. Open Sources` : 'Open Sources'))
   // Saving here, not from a dialog: the permission prompt and the download need this click's user activation
+  const color = COLOR[status]
+  const Glyph = name ? GLYPH[status] : undefined
+  const short = name ? SHORT[status] : undefined
   const click = () => (allow || (name && status === 'unsaved') ? void grantFileAccess() : onClick(status))
   return (
     <>
-      <button type="button" className="sync" onClick={click} title={tip} aria-label={`Sync: ${label}`}>
-        <i style={{ background: COLOR[status] }} aria-hidden />
-        <span aria-hidden>{label}</span>
+      <button type="button" className="sync" data-short={short ? '' : undefined} onClick={click} title={tip} aria-label={`Sync: ${label}`}>
+        {Glyph ? <Glyph size={14} strokeWidth={2} aria-hidden style={{ color }} /> : <i data-s={status} style={{ '--c': color } as CSSProperties} aria-hidden />}
+        <span className="sync-long" aria-hidden>{label}</span>
+        {short && <span className="sync-short" aria-hidden>{short}</span>}
       </button>
       <span className="sr-only" role="status">{`Sync: ${label}`}</span>
     </>

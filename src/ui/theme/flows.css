@@ -135,10 +135,13 @@ button.sync {
 }
 button.sync span { overflow: hidden; text-overflow: ellipsis; }
 button.sync:hover { border-color: var(--line-3); }
-/* Last fold (topFold.ts): below 1020px the chip is its dot; the text stays in its title and aria-label */
+/* Last fold (topFold.ts): below 1020px the chip is its dot or glyph (error and conflict keep one short word); the text stays in its title and aria-label */
 @media (max-width: 1019px) {
   button.sync { flex: none; width: 32px; padding: 0; justify-content: center; }
-  button.sync span { display: none; }
+  button.sync .sync-long { display: none; }
+  /* error and conflict need action: keep a short visible word beside the glyph */
+  button.sync[data-short] { width: auto; padding: 0 8px; gap: 6px; }
+  button.sync[data-short] .sync-short { display: inline; }
 }
 
 /* Banner under the top bar */

@@ -10,10 +10,18 @@ const TOOLS = ['Undo', 'Redo', 'Add link', 'Add group', 'YAML', 'Appearance', 'L
 
 const b = await chromium.launch({ executablePath: process.env.CHROME })
 let bad = 0
-for (const theme of themes) for (const mode of ['light', 'dark']) {
+// the widest save states too: error and conflict keep a visible word even in compact mode
+for (const status of [null, 'error', 'conflict']) for (const theme of themes) for (const mode of ['light', 'dark']) {
   const p = await b.newPage({ viewport: { width: 1000, height: 800 } })
   await p.goto(`${base}/?demo=1&theme=${theme}&mode=${mode}`)
   await p.waitForSelector('header.top')
+  if (status)
+    await p.evaluate(async (st) => {
+      const lib = await import('/src/store/library.ts')
+      const src = await import('/src/storage/connect.ts')
+      src.useSources.setState({ sources: [{ id: 's', name: 'A long source name' }], activeId: 's' })
+      lib.useLibrary.getState().setStatus(st, 'could not save to the chosen file')
+    }, status)
   for (let w = 320; w <= 1920; w += 20) {
     await p.setViewportSize({ width: w, height: 800 })
     await p.waitForTimeout(40)
@@ -36,10 +44,10 @@ for (const theme of themes) for (const mode of ['light', 'dark']) {
     }, TOOLS)
     if (r.dw > 0 || r.tw > 0 || r.small.length || r.unnamed || r.missing.length) {
       bad++
-      console.log('FAIL', theme, mode, w, JSON.stringify(r))
+      console.log('FAIL', status, theme, mode, w, JSON.stringify(r))
     }
   }
-  if (shots)
+  if (shots && !status)
     for (const w of [390, 800, 960, 1100, 1440]) {
       await p.setViewportSize({ width: w, height: 800 })
       await p.waitForTimeout(80)

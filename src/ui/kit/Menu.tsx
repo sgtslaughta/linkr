@@ -6,8 +6,12 @@ export interface MenuItem {
   onSelect(): void
   disabled?: boolean
   shortcut?: string
-  /** A toggle: rendered as menuitemcheckbox with this state. */
+  /** A toggle: rendered as menuitemcheckbox with this state (menuitemradio when `radio`). */
   checked?: boolean
+  /** With `checked`: one choice of a set, rendered as menuitemradio with a round indicator. */
+  radio?: boolean
+  /** Consecutive items sharing a group name sit in a role=group with that aria-label. */
+  group?: string
   /** ContextMenu: a separator before this item */
   sep?: boolean
 }
@@ -19,6 +23,16 @@ const CheckBox = ({ on }: { on: boolean }) => (
     {on && <path d="M4.5 8.25 7 10.75l4.5-5.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />}
   </svg>
 )
+
+/** A radio choice: an outlined circle, filled when chosen (same language as the checkbox). */
+const RadioDot = ({ on }: { on: boolean }) => (
+  <svg className="mb-box" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+    <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
+    {on && <circle cx="8" cy="8" r="3.25" fill="currentColor" />}
+  </svg>
+)
+
+const ITEMS = '[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio]'
 
 interface MenuButtonProps {
   label: string
@@ -40,7 +54,7 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
   const id = useId()
 
   useEffect(() => {
-    if (open) menu.current?.querySelectorAll<HTMLElement>('[role=menuitem]')[active]?.focus()
+    if (open) menu.current?.querySelectorAll<HTMLElement>(ITEMS)[active]?.focus()
   }, [open, active])
 
   // Open towards the side with room: flip left/up when the default (below, right-aligned) would overflow.
@@ -95,6 +109,25 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
     e.preventDefault()
   }
 
+  const row = (item: MenuItem, i: number) => (
+    <div
+      key={i}
+      role={item.checked === undefined ? 'menuitem' : item.radio ? 'menuitemradio' : 'menuitemcheckbox'}
+      aria-checked={item.checked}
+      tabIndex={-1}
+      className="mb-i"
+      title={item.title}
+      aria-disabled={item.disabled || undefined}
+      aria-keyshortcuts={item.shortcut}
+      onClick={() => choose(item)}
+      onMouseMove={() => i !== active && setActive(i)}
+    >
+      <span>{item.label}</span>
+      {item.shortcut && <kbd aria-hidden>{item.shortcut}</kbd>}
+      {item.checked !== undefined && (item.radio ? <RadioDot on={item.checked} /> : <CheckBox on={item.checked} />)}
+    </div>
+  )
+
   return (
     <div className="mb" ref={wrap}>
       <button
@@ -113,26 +146,28 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
       </button>
       {open && (
         <div ref={menu} id={id} className="mb-list" role="menu" aria-label={label} onKeyDown={onMenuKey}>
-          {items.map((item, i) => (
-            <div
-              key={i}
-              role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
-              aria-checked={item.checked}
-              tabIndex={-1}
-              className="mb-i"
-              title={item.title}
-              aria-disabled={item.disabled || undefined}
-              aria-keyshortcuts={item.shortcut}
-              onClick={() => choose(item)}
-              onMouseMove={() => i !== active && setActive(i)}
-            >
-              <span>{item.label}</span>
-              {item.shortcut && <kbd aria-hidden>{item.shortcut}</kbd>}
-              {item.checked !== undefined && <CheckBox on={item.checked} />}
-            </div>
-          ))}
+          {groups(items).map((g) =>
+            g.name ? (
+              <div key={g.run[0].i} role="group" aria-label={g.name}>
+                {g.run.map(({ item, i }) => row(item, i))}
+              </div>
+            ) : (
+              row(g.run[0].item, g.run[0].i)
+            ),
+          )}
         </div>
       )}
     </div>
   )
+}
+
+/** Consecutive items with the same `group` become one run; every other item is a run of its own. */
+function groups(items: MenuItem[]) {
+  const out: { name?: string; run: { item: MenuItem; i: number }[] }[] = []
+  items.forEach((item, i) => {
+    const last = out[out.length - 1]
+    if (item.group && last?.name === item.group) last.run.push({ item, i })
+    else out.push({ name: item.group, run: [{ item, i }] })
+  })
+  return out
 }

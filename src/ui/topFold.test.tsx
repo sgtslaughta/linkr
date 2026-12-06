@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FOLD_ORDER, foldedAt } from './topFold'
 import { TopBar } from './TopBar'
@@ -54,6 +54,21 @@ test('narrow: folded tools leave the bar and stay reachable in More', async () =
   await userEvent.click(more)
   const names = items().map((i) => i.textContent)
   expect(names).toEqual(['Undo', 'Redo', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…'])
+})
+
+test('density in More is a radio group, and the keyboard reaches every folded tool', async () => {
+  narrow(700)
+  const user = userEvent.setup()
+  render(<TopBar {...props} />)
+  await user.click(screen.getByRole('button', { name: 'More' }))
+  const group = screen.getByRole('group', { name: 'Density' })
+  expect(within(group).getAllByRole('menuitemradio')).toHaveLength(3)
+  const seen: string[] = []
+  for (let i = 0; i < items().length; i++) {
+    seen.push(document.activeElement?.textContent ?? '')
+    await user.keyboard('{ArrowDown}')
+  }
+  expect(seen).toEqual(items().map((i) => i.textContent))
 })
 
 test('mid width: only the first folds go to More, the rest stay in the bar', async () => {
