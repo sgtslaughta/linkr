@@ -5,7 +5,7 @@ import { ROOT, type Collection, type Group, type Id, type Link } from './types'
 export const TRASH_DAYS = 30
 const RESTORED = 'Restored'
 
-const isGroup = (x: Link | Group): x is Group => Array.isArray(x.links) && Array.isArray(x.groups)
+export const isGroup = (x: Link | Group): x is Group => Array.isArray(x.links) && Array.isArray(x.groups)
 const parentOrNull = (p: Id) => (p === ROOT ? null : p)
 
 /** Move a link or group (with its subtree) from the live tree to the front of the trash. */

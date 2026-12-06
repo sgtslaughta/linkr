@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { Folder, FolderInput, Pin } from 'lucide-react'
+import { Folder, FolderInput, Pin, Trash2 } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Group, Id, Settings } from '../model/types'
 import { useLibrary } from '../store/library'
@@ -17,6 +17,9 @@ interface Props {
   onTag(tag: string): void
   /** open Move to for a group; undefined when read-only */
   onMove?: (id: Id) => void
+  trashCount: number
+  trashActive: boolean
+  onTrash(): void
 }
 
 const live = (g: Group) => g.links.filter((l) => !l.archived).length
@@ -70,7 +73,7 @@ function Branch({ groups, ...rest }: BranchProps) {
   )
 }
 
-export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onGroup, onTag, onMove }: Props) {
+export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onGroup, onTag, onMove, trashCount, trashActive, onTrash }: Props) {
   return (
     <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library">
       <Branch groups={groups} depth={0} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} />
@@ -90,6 +93,21 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onG
           </ul>
         </>
       )}
+      <ul className="nav-end">
+        <li>
+          <button
+            className="nav-item"
+            aria-pressed={trashActive}
+            aria-label={`Trash, ${trashCount.toLocaleString()} ${trashCount === 1 ? 'item' : 'items'}`}
+            title="Deleted items, kept for 30 days"
+            onClick={onTrash}
+          >
+            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+            <span className="name">Trash</span>
+            <span className="count">{trashCount.toLocaleString()}</span>
+          </button>
+        </li>
+      </ul>
     </nav>
   )
 }

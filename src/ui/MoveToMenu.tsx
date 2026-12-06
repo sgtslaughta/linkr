@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import { findGroup, findLink, parentOf } from '../model/tree'
 import type { Group, Id } from '../model/types'
@@ -14,7 +14,8 @@ function targets(groups: Group[], skip: Id, prefix = ''): Target[] {
 }
 
 /** Searchable "Move to…" dialog: type to filter, arrows pick, Enter moves, Esc closes. */
-export function MoveToMenu({ itemId, onClose }: { itemId: Id; onClose(): void }) {
+/** `onTrash` offers Move to Trash too: on touch this menu (long-press) is the only way to delete. */
+export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose(): void; onTrash?: () => void }) {
   const c = useLibrary((s) => s.collection)
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -96,6 +97,14 @@ export function MoveToMenu({ itemId, onClose }: { itemId: Id; onClose(): void })
           ))}
         </ul>
         {shown.length === 0 && <p className="move-empty" role="status">No groups match</p>}
+        {onTrash && (
+          <div className="move-f">
+            <button type="button" className="btn" onClick={onTrash} title={`Move ${group ? 'this group and its links' : 'this link'} to Trash for 30 days (Delete)`}>
+              <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+              Move to Trash
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
