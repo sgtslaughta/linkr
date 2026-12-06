@@ -1,0 +1,45 @@
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, it, vi } from 'vitest'
+import { DetailPanel } from './DetailPanel'
+import { SAMPLE } from '../sample'
+import { useLibrary } from '../store/library'
+import type { Link } from '../model/types'
+
+afterEach(() => act(() => useLibrary.getState().load(structuredClone(SAMPLE))))
+
+const base: Link = { id: 'l1', url: 'https://example.test/', title: 'Example', added: '2026-01-01T00:00:00Z', updated: '2026-01-02T00:00:00Z' }
+
+function renderPanel(link: Link, onTogglePin = vi.fn()) {
+  render(
+    <DetailPanel
+      link={link}
+      settings={structuredClone(SAMPLE.settings)}
+      onEditLink={vi.fn()}
+      onMoveLink={vi.fn()}
+      onTrashLink={vi.fn()}
+      onTogglePin={onTogglePin}
+    />,
+  )
+  return onTogglePin
+}
+
+it('an unpinned link shows a Pin button with aria-pressed=false that calls onTogglePin', async () => {
+  const onTogglePin = renderPanel(base)
+  const btn = screen.getByRole('button', { name: 'Pin' })
+  expect(btn).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.setup().click(btn)
+  expect(onTogglePin).toHaveBeenCalledTimes(1)
+})
+
+it('a pinned link shows an Unpin button with aria-pressed=true', () => {
+  renderPanel({ ...base, pinned: true })
+  const btn = screen.getByRole('button', { name: 'Unpin' })
+  expect(btn).toHaveAttribute('aria-pressed', 'true')
+})
+
+it('the pin button is disabled when the library is read-only', () => {
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
+  renderPanel(base)
+  expect(screen.getByRole('button', { name: 'Pin' })).toBeDisabled()
+})

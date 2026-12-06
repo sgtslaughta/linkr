@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, ExternalLink, FolderInput, Pencil, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, FolderInput, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import type { Link, Settings } from '../model/types'
 import { openLink } from './LinkList'
 import { ShortName } from './slots/ShortName'
@@ -19,6 +19,7 @@ interface Props {
   list?: { title: string; links: Link[] }
   onEditLink(): void
   onMoveLink(): void
+  onTogglePin(): void
   /** undefined when the list is not a group (search, tag) */
   onEditGroup?: () => void
   onMoveGroup?: () => void
@@ -26,7 +27,7 @@ interface Props {
   onTrashGroup?: () => void
 }
 
-export function DetailPanel({ link, group, settings, list, onEditLink, onMoveLink, onEditGroup, onMoveGroup, onTrashLink, onTrashGroup }: Props) {
+export function DetailPanel({ link, group, settings, list, onEditLink, onMoveLink, onTogglePin, onEditGroup, onMoveGroup, onTrashLink, onTrashGroup }: Props) {
   const [copied, setCopied] = useState(false)
   const readOnly = useLibrary((s) => s.readOnly)
   const noGroups = useLibrary((s) => s.collection.groups.length === 0)
@@ -79,6 +80,9 @@ export function DetailPanel({ link, group, settings, list, onEditLink, onMoveLin
         </button>
         <button className="btn icon" onClick={copy} onBlur={() => setCopied(false)} aria-label={copied ? 'URL copied' : 'Copy URL'} title="Copy URL">
           <Copy size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+        <button className="btn icon" onClick={onTogglePin} disabled={readOnly} aria-label={link.pinned ? 'Unpin' : 'Pin'} aria-pressed={!!link.pinned} title={readOnly ? READ_ONLY : (link.pinned ? 'Remove from Pinned' : 'Show in Pinned')}>
+          {link.pinned ? <PinOff size={16} strokeWidth={1.5} aria-hidden /> : <Pin size={16} strokeWidth={1.5} aria-hidden />}
         </button>
         <button className="btn icon" onClick={onEditLink} disabled={readOnly} aria-label="Edit link" title={readOnly ? READ_ONLY : 'Edit link'}>
           <Pencil size={16} strokeWidth={1.5} aria-hidden />
