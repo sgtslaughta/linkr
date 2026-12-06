@@ -52,6 +52,16 @@ describe('parsing robustness', () => {
     const r = p('', '#/add?text=see%20(https%3A%2F%2Fs.example%2Fx).')
     expect(r.kind === 'add' && r.draft.url).toBe('https://s.example/x')
   })
+  it('keeps balanced parens, strips wrapping ones', () => {
+    const w = p('', '#/add?text=' + encodeURIComponent('read https://en.wikipedia.org/wiki/Foo_(bar).'))
+    expect(w.kind === 'add' && w.draft.url).toBe('https://en.wikipedia.org/wiki/Foo_(bar)')
+    const x = p('', '#/add?text=' + encodeURIComponent('(https://x.com/a).'))
+    expect(x.kind === 'add' && x.draft.url).toBe('https://x.com/a')
+  })
+  it('cleans go q', () => {
+    expect(p('?go=a%07b')).toEqual({ kind: 'go', q: 'ab' })
+    expect(p('', '#/go?q=a%E2%80%AEb')).toEqual({ kind: 'go', q: 'ab' })
+  })
   it('caps url and q, no split surrogate', () => {
     const q = p(`?go=${'😀'.repeat(200)}`)
     expect(q.kind === 'go' && q.q.length).toBe(256)
