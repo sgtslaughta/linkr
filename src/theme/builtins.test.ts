@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { BUILTINS, DEFAULT_THEME_ID } from './builtins'
+import { contrast } from './contrast'
+import { TOKEN_KEYS } from './tokens'
+import type { ThemeId } from './types'
+
+const ids = Object.keys(BUILTINS) as ThemeId[]
+
+describe('builtins', () => {
+  it('has four themes, default Catalog Number', () => {
+    expect([...ids].sort()).toEqual(['catalog-number', 'construction-grid', 'index-grid', 'terminal-yellow'])
+    expect(BUILTINS[DEFAULT_THEME_ID].name).toBe('Catalog Number')
+  })
+  it('Catalog Number dark is pure black', () => {
+    const t = BUILTINS['catalog-number'].dark
+    expect([t.bg, t.surface]).toEqual(['#000000', '#000000'])
+  })
+  for (const id of ids) {
+    for (const mode of ['light', 'dark'] as const) {
+      it(`${id} ${mode}: tokens + AA`, () => {
+        const t = BUILTINS[id][mode]
+        for (const k of TOKEN_KEYS) expect(t[k], k).toBeTruthy()
+        const text: [string, string, string][] = [
+          ['fg', t.fg, t.bg], ['fg2', t.fg2, t.bg], ['fg3', t.fg3, t.bg],
+          ['fg/surface', t.fg, t.surface], ['fg2/surface', t.fg2, t.surface], ['fg3/surface', t.fg3, t.surface],
+          ['onAccent', t.onAccent, t.accent],
+          ['onSel', t.onSel, t.sel === t.accent ? t.accent : t.bg],
+          ['onNav', t.onNav, t.nav],
+        ]
+        for (const [n, f, b] of text) expect(contrast(f, b), n).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(t.focus, t.bg), 'focus').toBeGreaterThanOrEqual(3)
+        expect(contrast(t.line3, t.bg), 'line3').toBeGreaterThanOrEqual(3)
+        expect(contrast(t.focus, t.surface), 'focus/surface').toBeGreaterThanOrEqual(3)
+        expect(contrast(t.line3, t.surface), 'line3/surface').toBeGreaterThanOrEqual(3)
+      })
+    }
+  }
+  it('distinct (bg, accent, cardStyle) per mode', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const keys = ids.map((i) => [BUILTINS[i][mode].bg, BUILTINS[i][mode].accent, BUILTINS[i].layout.cardStyle].join('|'))
+      expect(new Set(keys).size).toBe(4)
+    }
+  })
+  it('Index Grid differs from Construction Grid', () => {
+    const a = BUILTINS['index-grid'], b = BUILTINS['construction-grid']
+    expect(a.native).not.toBe(b.native)
+    expect(a.slots.grid).not.toBe(b.slots.grid)
+    expect(a.slots.header).not.toBe(b.slots.header)
+    expect(a.light.accent).not.toBe(b.light.accent)
+    expect(a.dark.accent).not.toBe(b.dark.accent)
+    expect(a.light.sans).not.toBe(b.light.sans)
+    expect(a.layout.cardStyle).not.toBe(b.layout.cardStyle)
+  })
+})
