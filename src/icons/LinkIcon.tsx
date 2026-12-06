@@ -4,8 +4,10 @@ import type { Link, Settings } from '../model/types'
 import { resolveIcon, type IconSpec } from './resolve'
 
 /** 'book-open' -> BookOpen component, undefined when lucide has no such icon. */
-export const lucideIcon = (name: string): LucideIcon | undefined =>
-  (icons as Record<string, LucideIcon>)[name.replace(/(^|[-_ ])(\w)/g, (_, __, c: string) => c.toUpperCase())]
+export function lucideIcon(name: string): LucideIcon | undefined {
+  const key = name.replace(/(^|[-_ ])(\w)/g, (_, __, c: string) => c.toUpperCase())
+  return Object.hasOwn(icons, key) ? (icons as Record<string, LucideIcon>)[key] : undefined
+}
 
 function Spec({ spec, size, onImgError }: { spec: IconSpec; size: number; onImgError: () => void }) {
   switch (spec.kind) {

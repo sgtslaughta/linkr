@@ -76,6 +76,25 @@ test('LinkGlyph: pictogram slot', () => {
   expect(container.querySelector('[data-pictogram="repo"]')).toBeInTheDocument()
 })
 
+test('LinkGlyph: prototype-named types fall back to the link pictogram', () => {
+  boot({ icons: 'pictogram' })
+  const s = useLibrary.getState().collection.settings
+  act(() => useLibrary.setState((st) => ({ collection: { ...st.collection, settings: { ...s, types: [{ id: 'x', name: 'X', icon: 'lucide:__proto__' }] } } })))
+  for (const type of ['constructor', '__proto__', 'toString', 'x']) {
+    const { container, unmount } = render(<LinkGlyph link={link({ type })} />)
+    expect(container.querySelector(`[data-pictogram="${type}"] svg`)).toBeInTheDocument()
+    unmount()
+  }
+})
+
+test('TagDisplay: prototype-named tags get a hash colour', () => {
+  for (const tag of ['constructor', '__proto__', 'toString']) {
+    const { container, unmount } = render(<TagDisplay tag={tag} settings={settings()} />)
+    expect(container.querySelector<HTMLElement>('.swatch')!.style.background).toMatch(/^var\(--tag-[1-4]\)$/)
+    unmount()
+  }
+})
+
 test('LinkGlyph: favicon slot has no pictogram', () => {
   const { container } = render(<LinkGlyph link={link({ type: 'docs' })} />)
   expect(container.querySelector('[data-pictogram]')).toBeNull()

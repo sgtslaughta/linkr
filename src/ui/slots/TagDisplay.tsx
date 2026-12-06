@@ -5,7 +5,7 @@ import { useSlots } from '../../theme/useTheme'
 
 /** The tag's own colour, else tag-1..4 picked by its top segment (dev/rust and dev/go match). */
 export const tagColor = (tag: string, settings: Settings): string =>
-  settings.tags[tag]?.color || `var(--tag-${hueIndex(tag.split('/')[0], 4) + 1})`
+  (Object.hasOwn(settings.tags, tag) && settings.tags[tag].color) || `var(--tag-${hueIndex(tag.split('/')[0], 4) + 1})`
 
 export function TagDisplay({ tag, settings }: { tag: string; settings: Settings }) {
   const style = useSlots().tags

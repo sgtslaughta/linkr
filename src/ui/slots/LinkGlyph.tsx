@@ -28,7 +28,7 @@ export function LinkGlyph({ link, size = 20 }: { link: Link; size?: number }) {
     )
   }
   const own = settings.types.find((t) => t.id === type)?.icon
-  const Icon = (own?.startsWith('lucide:') && lucideIcon(own.slice(7))) || PICTOGRAMS[type] || LinkMark
+  const Icon = (own?.startsWith('lucide:') && lucideIcon(own.slice(7))) || (Object.hasOwn(PICTOGRAMS, type) ? PICTOGRAMS[type] : LinkMark)
   const label = tip ?? 'Link'
   return (
     <span className="fav picto" data-pictogram={type || 'link'} role="img" aria-label={label} title={label}>
