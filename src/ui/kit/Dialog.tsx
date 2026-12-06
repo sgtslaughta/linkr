@@ -9,6 +9,10 @@ interface DialogProps {
   children: ReactNode
   footer?: ReactNode
   wide?: boolean
+  /** Extra class on the <dialog>, for surfaces with their own layout (e.g. the palette). */
+  className?: string
+  /** Keep the heading for screen readers only (the dialog's own content says what it is). */
+  hideTitle?: boolean
   /** Where focus goes on close when the opener is gone or was never focused. Defaults to the list, then <main>. */
   fallbackFocus?: () => HTMLElement | null
 }
@@ -24,7 +28,7 @@ export function Dialog({ open, ...rest }: DialogProps) {
   return open ? <ModalDialog {...rest} /> : null
 }
 
-function ModalDialog({ title, onClose, children, footer, wide, fallbackFocus = defaultFallback }: Omit<DialogProps, 'open'>) {
+function ModalDialog({ title, onClose, children, footer, wide, className, hideTitle, fallbackFocus = defaultFallback }: Omit<DialogProps, 'open'>) {
   const ref = useRef<HTMLDialogElement>(null)
   const unmounting = useRef(false)
   const id = useId()
@@ -72,7 +76,7 @@ function ModalDialog({ title, onClose, children, footer, wide, fallbackFocus = d
   return (
     <dialog
       ref={ref}
-      className={wide ? 'modal wide' : 'modal'}
+      className={['modal', wide && 'wide', className].filter(Boolean).join(' ')}
       aria-modal="true"
       aria-labelledby={id}
       onCancel={(e) => {
@@ -85,7 +89,7 @@ function ModalDialog({ title, onClose, children, footer, wide, fallbackFocus = d
       onKeyDown={onKeyDown}
     >
       <div className="modal-h">
-        <h2 id={id}>{title}</h2>
+        <h2 id={id} className={hideTitle ? 'sr-only' : undefined}>{title}</h2>
         <button type="button" className="btn icon" onClick={onClose} aria-label="Close" title="Close (Esc)">
           <X size={16} strokeWidth={1.5} aria-hidden />
         </button>

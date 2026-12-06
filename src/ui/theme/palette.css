@@ -1,0 +1,105 @@
+/* Command palette (⌘K): a kit Dialog laid out as one search box over a listbox. */
+
+.modal.palette {
+  position: relative;
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(560px, calc(100dvh - 24vh));
+  margin: 12vh auto auto;
+}
+/* The heading names the dialog for screen readers; the box itself is the visible title. */
+.palette .modal-h {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 56px;
+  padding: 0 12px;
+  border: 0;
+}
+.palette .modal-b {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.palette .modal-b > * + * { margin-top: 0; }
+
+.pal-input {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  padding: 0 64px 0 20px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--fg);
+  font: 500 16px var(--sans);
+  outline: 0;
+}
+.pal-input::placeholder { color: var(--fg-3); }
+.pal-input:focus-visible { border-bottom-color: var(--focus); box-shadow: inset 0 -1px 0 var(--focus); }
+
+.pal-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 8px; }
+.pal-h {
+  padding: 12px 20px 4px;
+  color: var(--fg-3);
+  font: 600 11px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pal-o {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 20px;
+  cursor: pointer;
+}
+.pal-o[aria-selected='true'] { background: var(--sel); box-shadow: inset 2px 0 0 var(--focus); }
+.pal-o[aria-disabled='true'] { color: var(--fg-3); cursor: not-allowed; }
+.pal-fav { flex: none; display: inline-flex; width: 16px; height: 16px; }
+.pal-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-m { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3); font-size: 12px; }
+.pal-no { flex: none; color: var(--fg-2); font: 700 12px var(--mono); letter-spacing: 0.02em; }
+.pal-o kbd,
+.pal-hint kbd {
+  flex: none;
+  min-width: 12px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-3);
+  color: var(--fg-2);
+  font: 500 11px var(--mono);
+  text-align: center;
+}
+.pal-empty { padding: 24px 20px; }
+.pal-hint {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  color: var(--fg-3);
+  font-size: 12px;
+}
+.pal-hint span { display: inline-flex; align-items: center; gap: 4px; }
+.pal-hint span:first-child:not(:has(kbd)) { flex-basis: 100%; color: var(--fg-2); }
+
+/* Phones: a full-width sheet from the top, clear of the on-screen keyboard. */
+@media (max-width: 767px) {
+  .modal.palette {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: 100dvh;
+    margin: 0 0 auto;
+    border-width: 0 0 1px;
+  }
+  .pal-o { min-height: 44px; padding: 0 16px; }
+  .pal-h { padding-inline: 16px; }
+  .pal-input { padding-left: 16px; }
+  .pal-hint { padding-inline: 16px; }
+  .pal-hint span:has(kbd),
+  .pal-hint:not(:has(> span:not(:has(kbd)))) { display: none; }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLibrary } from '../store/library'
+import { isDragging } from '../ui/Dnd'
 import { ACTIONS, isMac, matchesCombo, resolveShortcuts, type Action } from './keymap'
 
 const typing = (t: EventTarget | null) =>
@@ -21,7 +22,7 @@ export function useShortcuts(handlers: Partial<Record<Action, () => void>>): voi
     const mac = isMac()
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return // IME composition
-      if (document.querySelector('[aria-modal="true"]')) return // a modal owns the keyboard
+      if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
       const inField = typing(e.target)
       for (const a of ACTIONS) {
         const fn = ref.current[a]

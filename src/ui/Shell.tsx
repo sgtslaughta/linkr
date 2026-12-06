@@ -24,6 +24,8 @@ import { EmptyState } from './kit/EmptyState'
 import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
 import { DropLayer } from './DropLayer'
 import { addToken } from '../search/query'
+import { Palette } from './Palette'
+import { usePalette } from './usePalette'
 import type { SaveStatus } from '../store/library'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
@@ -185,6 +187,13 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   }
   const showTrash = () => (setView('trash'), setNavOpen(false), (focusList.current = true))
   const plainGroup = group && !searching ? group : undefined
+  const palette = usePalette({
+    newLink: () => group && setForm({ kind: 'link', groupId: group.id }),
+    newGroup: () => setForm({ kind: 'group' }),
+    trash: () => (setView('trash'), setNavOpen(false)),
+    toggleYaml: () => setYamlOpen((o) => !o),
+    dialog: setDialog,
+  })
   const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
@@ -286,6 +295,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
       <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
+      <Palette {...palette} onGroup={pickGroup} />
       <Toaster />
     </>
   )

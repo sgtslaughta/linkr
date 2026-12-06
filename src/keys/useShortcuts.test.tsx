@@ -4,6 +4,9 @@ import { useShortcuts } from './useShortcuts'
 import { useLibrary } from '../store/library'
 import { SAMPLE } from '../sample'
 
+const drag = vi.hoisted(() => ({ on: false }))
+vi.mock('../ui/Dnd', () => ({ isDragging: () => drag.on }))
+
 const next = vi.fn()
 const palette = vi.fn()
 const open = vi.fn()
@@ -79,5 +82,15 @@ test('user overrides rebind', async () => {
 test('ignores keys during IME composition', () => {
   render(<Harness />)
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', isComposing: true, bubbles: true }))
+  expect(next).not.toHaveBeenCalled()
+})
+
+test('no shortcut fires mid-drag', async () => {
+  const user = userEvent.setup()
+  render(<Harness />)
+  drag.on = true
+  await user.keyboard('{Control>}k{/Control}j')
+  drag.on = false
+  expect(palette).not.toHaveBeenCalled()
   expect(next).not.toHaveBeenCalled()
 })
