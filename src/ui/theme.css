@@ -12,6 +12,8 @@
 @import './theme/nav.css';
 @import './tooltip/tooltip.css';
 @import './theme/flows.css';
+@import './theme/howitworks.css';
+@import './theme/howitworks-scenes.css';
 @import './theme/importExport.css';
 @import './theme/palette.css';
 @import './theme/glyphs.css';

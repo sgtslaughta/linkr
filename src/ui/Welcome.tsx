@@ -8,6 +8,7 @@ import { toast } from './kit/toast'
 import { MAX_IMPORT_BYTES, TOO_BIG } from './importPreview'
 import { EncryptFields, KindFields, useSourceForm } from './SourceFields'
 import { toDraft } from './sourceForm'
+import { HowItWorks } from './welcome/HowItWorks'
 
 type Path = 'gist' | 'open' | null
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
@@ -191,17 +192,20 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
       onClose={onClose}
       footer={
         <>
-          <span className="welcome-f">Nothing is saved until you choose a home.</span>
+          <span className="welcome-f">
+            Nothing is saved until you choose a home.{' '}
+            <a className="welcome-how" href="#/help/how-it-works" title="A short illustrated explanation of how Linkr works">
+              How Linkr works
+            </a>
+          </span>
           <button type="button" className="btn" onClick={onClose} title="Close this and browse the sample library. Reopen with Get started.">
             Explore the sample first
           </button>
         </>
       }
     >
-      <p className="welcome-lede">
-        Linkr keeps your bookmarks in one plain YAML file that you own and can read. Choose where that file lives. You can
-        add more places or move it later from Sources.
-      </p>
+      <HowItWorks />
+      <p className="welcome-lede">Choose where your YAML file lives. You can add more places or move it later from Sources.</p>
       <ol className="paths">
         <Row
           no="01"

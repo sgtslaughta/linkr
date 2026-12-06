@@ -15,6 +15,8 @@ describe('parseRoute', () => {
   it('go from hash, setup, home', () => {
     expect(p('', '#/go?q=rs')).toEqual({ kind: 'go', q: 'rs' })
     expect(p('', '#/setup')).toEqual({ kind: 'setup' })
+    expect(p('', '#/help')).toEqual({ kind: 'help', topic: '' })
+    expect(p('', '#/help/how-it-works')).toEqual({ kind: 'help', topic: 'how-it-works' })
     expect(p('', '#/whatever')).toEqual({ kind: 'home' })
     expect(p('')).toEqual({ kind: 'home' })
   })

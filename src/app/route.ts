@@ -16,6 +16,7 @@ export type Route =
   | { kind: 'go'; q: string }
   | { kind: 'add'; draft: AddDraft }
   | { kind: 'setup' }
+  | { kind: 'help'; topic: string } // '' is the index
 
 // C0, DEL, C1 controls and bidi overrides/isolates.
 // eslint-disable-next-line no-control-regex
@@ -69,6 +70,8 @@ export function parseRoute(loc: { search: string; hash: string }): Route {
   if (path === '/go') return { kind: 'go', q: clean(p.get('q'), 256) }
   if (path === '/add') return { kind: 'add', draft: sanitizeDraft(p) }
   if (path === '/setup') return { kind: 'setup' }
+  const help = /^\/help(?:\/([a-z0-9-]{1,64}))?$/.exec(path)
+  if (help) return { kind: 'help', topic: help[1] ?? '' }
   return { kind: 'home' }
 }
 

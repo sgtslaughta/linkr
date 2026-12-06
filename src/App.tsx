@@ -8,6 +8,7 @@ import { AddFromPage } from './ui/AddFromPage'
 import { ConflictDialog } from './ui/ConflictDialog'
 import { ImportDialog } from './ui/ImportDialog'
 import { PassphraseDialog } from './ui/PassphraseDialog'
+import { HelpPage } from './ui/HelpPage'
 import { SetupPage } from './ui/SetupPage'
 import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
@@ -89,10 +90,10 @@ export default function App() {
 
   return (
     <>
-      {route.kind === 'setup' ? <SetupPage /> : <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />}
+      {route.kind === 'setup' ? <SetupPage /> : route.kind === 'help' ? <HelpPage topic={route.topic} /> : <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />}
       {/* The add route waits behind Welcome / passphrase, and shows once the library is loaded. */}
       {route.kind === 'add' && ready && !open && status !== 'locked' && <AddFromPage key={JSON.stringify(route.draft)} draft={route.draft} onStart={() => setOpen('welcome')} onSources={() => setOpen('sources')} />}
-      {open === 'welcome' && <Welcome onClose={close} onImport={() => setOpen('import')} />}
+      {open === 'welcome' && route.kind !== 'help' && <Welcome onClose={close} onImport={() => setOpen('import')} />}
       <SourceDialog open={open === 'sources'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
       <PassphraseDialog open={open === 'locked'} onClose={closeLocked} goQuery={route.kind === 'go' ? route.q : undefined} />

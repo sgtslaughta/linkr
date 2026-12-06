@@ -1,0 +1,81 @@
+/* "How Linkr works": the four-step figure (HowItWorks.tsx) in the Welcome dialog and the help page.
+   Base styles of every scene are its end frame; animations run only while the scene is .on, so a still
+   (reduced-motion) figure shows finished frames. Scene drawings live in howitworks-scenes.css. */
+.hiw { position: relative; margin: 0 0 20px; border: 1px solid var(--line); background: var(--bg); container-type: inline-size; }
+.hiw.lg { zoom: 1.35; margin: 0; }
+@media (max-width: 860px) { .hiw.lg { zoom: 1; } }
+.hiw .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.hiw .stage { position: relative; height: 152px; overflow: hidden; display: grid; grid-template-columns: 320px 1fr; }
+.hiw .vis { position: relative; border-right: 1px solid var(--line-2); }
+.hiw .scene { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .2s ease-out, visibility 0s .2s; }
+.hiw .scene.on { opacity: 1; visibility: visible; transition: opacity .3s ease-out; }
+
+/* Text column */
+.hiw .txt { position: relative; padding: 16px 40px 0 24px; }
+.hiw .beat { position: absolute; inset: 16px 40px auto 24px; opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .2s ease-out, transform .4s cubic-bezier(.16, 1, .3, 1), visibility 0s .2s; }
+.hiw .beat.on { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease-out, transform .4s cubic-bezier(.16, 1, .3, 1); }
+.hiw .beat .n { font: 700 12px/1 var(--mono); color: var(--fg-3); letter-spacing: .06em; }
+.hiw .beat .n b { color: var(--fg); border-bottom: 2px solid var(--accent); } /* accent as a rule: a yellow numeral is unreadable on light */
+.hiw .beat h4 { margin: 8px 0 6px; font: 700 17px/1.25 var(--sans); color: var(--fg); }
+.hiw .beat p { margin: 0; color: var(--fg-2); line-height: 1.5; max-width: 44ch; text-wrap: pretty; }
+
+/* Progress bars: one button per step; the fill runs the 3.5 s the stepper waits. */
+.hiw .dots { position: absolute; left: 24px; bottom: 12px; display: flex; gap: 6px; }
+.hiw .dots button { position: relative; width: 48px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; }
+.hiw .dots button::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: var(--line); }
+.hiw .dots button:hover::before { background: var(--line-3); }
+.hiw .dots button.done::before { background: var(--fg-3); }
+.hiw .dots button[aria-current] i { position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: var(--accent); transform-origin: left; animation: hiw-prog 3.5s linear forwards; }
+@keyframes hiw-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Pause / play */
+.hiw .pp { position: absolute; z-index: 3; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border: 1px solid transparent; background: var(--bg); color: var(--fg-3); cursor: pointer; }
+.hiw .pp:hover { color: var(--fg); border-color: var(--line); }
+
+/* Privacy line */
+.hiw .msg { display: flex; border-top: 1px solid var(--line); font: 600 12px/1 var(--sans); color: var(--fg); }
+.hiw .msg span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 8px; white-space: nowrap; }
+.hiw .msg span + span { border-left: 1px solid var(--line-2); }
+.hiw .msg .ico { width: 14px; height: 14px; color: var(--fg-2); }
+.hiw .msg .no { color: var(--marker); }
+
+/* Hover, keyboard focus, the pause button or a hidden tab: freeze every animation (JS also stops the clock). */
+.hiw[data-paused] *, .hiw[data-paused] *::before, .hiw[data-paused] *::after { animation-play-state: paused !important; }
+/* Reduced motion: no animation or fades, no pause button; the current bar is solid. */
+.hiw[data-still] *, .hiw[data-still] *::before, .hiw[data-still] *::after { animation: none !important; transition: none !important; }
+.hiw[data-still] .dots button[aria-current]::before { background: var(--fg); }
+
+/* Narrow: drawing above, text below. */
+@container (max-width: 560px) {
+  .hiw .stage { height: auto; grid-template-columns: 1fr; }
+  .hiw .vis { height: 152px; width: 320px; max-width: 100%; margin: 0 auto; border-right: 0; }
+  .hiw .txt { height: 156px; padding: 14px 16px 0; border-top: 1px solid var(--line-2); }
+  .hiw .beat { inset: 14px 16px auto; }
+  .hiw .dots { left: 4px; }
+  .hiw .pp { top: 158px; }
+  .hiw .msg { flex-direction: column; }
+  .hiw .msg span { justify-content: flex-start; padding: 9px 14px; }
+  .hiw .msg span + span { border-left: 0; border-top: 1px solid var(--line-2); }
+}
+
+/* Help page */
+.help-page { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 24px; }
+.help-page > .btn { align-self: flex-start; }
+.help-page h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+.help-page .lede { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.55; color: var(--fg-2); }
+.help-page .help-topics { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.help-page .help-topics li { border-bottom: 1px solid var(--line); }
+.help-page .help-topics a { display: block; padding: 12px; color: var(--fg); text-decoration: none; font-weight: 700; }
+.help-page .help-topics a:hover { background: var(--hover); }
+.hiw-next { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 0; padding: 0; list-style: none; border-top: 3px double var(--line); }
+.hiw-next li { padding: 16px 20px 0 0; }
+.hiw-next li + li { padding-left: 20px; border-left: 1px solid var(--line-2); }
+.hiw-next b { display: block; font-size: 15px; margin-bottom: 4px; }
+.hiw-next b .mono { color: var(--fg-3); margin-right: 8px; font-size: 13px; }
+.hiw-next span { color: var(--fg-2); line-height: 1.5; }
+@media (max-width: 640px) {
+  .hiw-next { grid-template-columns: 1fr; }
+  .hiw-next li, .hiw-next li + li { padding: 14px 0 0; border-left: 0; }
+}
+.welcome-how { color: var(--fg-2); font-size: 12px; text-underline-offset: 3px; }
+.welcome-how:hover { color: var(--fg); }
