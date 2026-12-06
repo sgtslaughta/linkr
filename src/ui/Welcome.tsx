@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
+import { parseRoute } from '../app/route'
 import { openDraft, openFileCopy, startFresh } from '../storage/connect'
 import type { FileHandle } from '../storage/file'
 import { Dialog } from './kit/Dialog'
@@ -174,7 +175,8 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
     try {
       await startFresh()
       if (then) then()
-      else toast('Your library lives in this browser. Add a group to begin.')
+      // Not over the setup or add page, which say what to do next themselves.
+      else if (parseRoute(location).kind === 'home') toast('Your library lives in this browser. Add a group to begin.')
     } catch {
       setError('This browser would not let Linkr store data. Private windows can block it. Try a normal window.')
       setBusy(false)

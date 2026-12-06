@@ -77,7 +77,7 @@ Go-links read the copy of your file cached on this device, so they are fast and 
     related: ['groups-and-links', 'go-links'],
     body: `The bookmarklet saves the page you are on with one click.
 
-1. Open the bookmarklet setup in Linkr and drag the Add to Linkr button to your bookmarks bar.
+1. Open the bookmarklet setup in Linkr and drag the Save to Linkr button to your bookmarks bar.
 2. On any page, click it. Linkr opens with the title, description, preview image and icon filled in.
 3. Pick a group, adjust anything you like, and save.
 

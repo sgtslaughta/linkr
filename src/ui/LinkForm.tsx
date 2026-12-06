@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
-import { addLink, findLink, updateLink } from '../model/tree'
+import { addGroup, addLink, findLink, groupPaths, updateLink } from '../model/tree'
 import { hostOf, isSafeUrl } from '../model/url'
 import type { Collection, Group, Id, Link } from '../model/types'
 import { Check, Field, Sheet } from './Sheet'
@@ -13,14 +13,28 @@ const owner = (c: Collection, short: string, self?: Id) => every(c.groups).find(
 interface Props {
   linkId?: Id
   groupId?: Id
+  /** Prefill for a new link (e.g. from the bookmarklet). `preview` is kept as is. */
+  initial?: Partial<Link>
+  /** Let the user pick the group; with no groups, an "Inbox" group is made on save. */
+  groupPicker?: boolean
+  /** Shown above the fields (e.g. a duplicate notice). */
+  notice?: ReactNode
+  /** Called after a new link is saved, before onClose. */
+  onSaved?(linkId: Id, groupId: Id): void
   onClose(): void
 }
 
+export const INBOX = 'Inbox'
+
 /** Add a link to `groupId`, or edit `linkId`. */
-export function LinkForm({ linkId, groupId, onClose }: Props) {
+export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSaved, onClose }: Props) {
   const collection = useLibrary((s) => s.collection)
   const { edit, select } = useLibrary.getState()
-  const link = linkId ? findLink(collection, linkId)?.link : undefined
+  const link = linkId ? findLink(collection, linkId)?.link : initial
+  const [gid, setGid] = useState(groupId ?? '')
+  const paths = groupPicker ? groupPaths(collection.groups) : null
+  // A remembered or chosen group may be gone (undo, another tab): fall back to the first; '' → Inbox on save.
+  const pick = paths && !paths.has(gid) ? ([...paths.keys()][0] ?? '') : gid
   const [f, setF] = useState(() => ({
     url: link?.url ?? '',
     title: link?.title ?? '',
@@ -60,23 +74,40 @@ export function LinkForm({ linkId, groupId, onClose }: Props) {
       icon: opt(f.icon),
       pinned: f.pinned || undefined,
       archived: f.archived || undefined,
+      ...(!linkId && initial?.preview ? { preview: initial.preview } : {}),
     }
     let id = linkId
+    let to = groupPicker ? pick : groupId
     edit((d) => {
-      if (linkId) updateLink(d, linkId, data)
-      else if (groupId) id = addLink(d, groupId, data)
+      if (linkId) {
+        updateLink(d, linkId, data)
+        return
+      }
+      if (groupPicker && !to) to = addGroup(d, null, INBOX)
+      if (to) id = addLink(d, to, data)
     })
-    if (id) select({ linkId: id })
-    onClose()
+    if (id) select(groupPicker ? { groupId: to, linkId: id } : { linkId: id })
+    onClose() // first: the form is gone before onSaved shows its toast
+    if (id && to && !linkId) onSaved?.(id, to)
   }
 
   return (
     <Sheet
-      title={linkId ? 'Edit link' : 'Add link'}
+      title={linkId ? 'Edit link' : groupPicker ? 'Save link' : 'Add link'}
       helper="Only the URL is required. Changes are one undo step (Ctrl+Z)."
       onClose={onClose}
       onSubmit={save}
     >
+      {notice}
+      {paths && (
+        <div className="field">
+          <label htmlFor="lf-group">Group</label>
+          <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} title="Where the link is saved" aria-description="Remembered for the next page you save">
+            {paths.size === 0 && <option value="">{INBOX} (new group)</option>}
+            {[...paths].map(([id, path]) => <option key={id} value={id}>{path}</option>)}
+          </select>
+        </div>
+      )}
       <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono error={tried ? errors.url : ''} hint="http, https, ftp, mailto or file" />
       <Field label="Title" value={f.title} onChange={set('title')} hint="Leave empty to use the domain" />
       <Field label="Short name" value={f.short} onChange={set('short')} mono error={errors.short} hint="Unique; becomes the catalog number" />
