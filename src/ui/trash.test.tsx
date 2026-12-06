@@ -47,7 +47,7 @@ test('Backspace also trashes, but not while typing', async () => {
   render(<Shell />)
   await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
   await user.click(within(list()).getByRole('option', { name: RUST_STD }))
-  await user.type(screen.getByRole('searchbox'), 'x{Backspace}')
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'x{Backspace}')
   expect(within(list()).getByRole('option', { name: RUST_STD })).toBeInTheDocument()
   await user.click(within(list()).getByRole('option', { name: RUST_STD }))
   await user.keyboard('{Backspace}')

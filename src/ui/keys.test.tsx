@@ -123,7 +123,7 @@ test('binding back to the default stores nothing; a browser combo warns but save
 test('typing e in the search box does not edit', async () => {
   const user = await openDev()
   await user.keyboard('j')
-  await user.type(screen.getByRole('searchbox'), 'e')
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'e')
   expect(screen.queryByRole('dialog', { name: /Edit link/ })).toBeNull()
 })
 
@@ -183,8 +183,8 @@ test('palette and save refuse a bare key; a bare-key save from YAML never eats t
   expect(shortcuts()).toEqual({})
   await user.click(within(dlg).getByRole('button', { name: 'Close' }))
   act(() => useLibrary.setState((st) => ({ collection: { ...st.collection, settings: { ...st.collection.settings, shortcuts: { save: 's', palette: 'p' } } } })))
-  await user.type(screen.getByRole('searchbox'), 'sp')
-  expect(screen.getByRole('searchbox')).toHaveValue('sp')
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'sp')
+  expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('sp')
   expect(sync.save).not.toHaveBeenCalled()
   expect(screen.queryByRole('combobox', { name: PALETTE })).toBeNull()
 })

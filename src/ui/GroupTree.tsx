@@ -1,16 +1,9 @@
-import type { CSSProperties } from 'react'
-import { Folder, FolderInput, Pin, Trash2 } from 'lucide-react'
-import { Glyph } from '../icons/Glyph'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { Trash2 } from 'lucide-react'
 import type { Group, Id, Settings } from '../model/types'
-import { useLibrary } from '../store/library'
-import { useResolvedTheme } from '../theme/useTheme'
-import { GROUP } from './Dnd'
-import { useLongPress } from './longPress'
+import { GroupList } from './GroupList'
 import { NavSection } from './NavSection'
 import { SmartList } from './SmartList'
 import { TagList } from './TagList'
-import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 
 interface Props {
   groups: Group[]
@@ -25,6 +18,8 @@ interface Props {
   onTag(tag: string): void
   /** open Move to for a group; undefined when read-only */
   onMove?: (id: Id) => void
+  /** search links for the group find text (nothing matched) */
+  onSearch(q: string): void
   trashCount: number
   trashActive: boolean
   onTrash(): void
@@ -33,64 +28,10 @@ interface Props {
   onSmart(s: { id: string; query: string }): void
 }
 
-const live = (g: Group) => g.links.filter((l) => !l.archived).length
-
-type BranchProps = { groups: Group[]; depth: number; groupId: Id | null; onGroup(id: Id): void; onMove?: (id: Id) => void }
-
-function Item({ g, depth, groupId, onGroup, onMove }: Omit<BranchProps, 'groups'> & { g: Group }) {
-  const readOnly = useLibrary((s) => s.readOnly)
-  const navGround = useResolvedTheme().tokens.nav
-  const { attributes, listeners, setNodeRef, isDragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
-  const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
-  const drop = isOver && !isDragging && active !== null
-  const press = useLongPress(onMove && (() => onMove(g.id)))
-  const ext = useExternalDrop(g.id, openDroppedFile)
-  return (
-    <li>
-      <div className="nav-row">
-        <button
-          ref={setNodeRef}
-          {...(readOnly ? {} : attributes)}
-          {...listeners}
-          {...press}
-          {...ext.handlers}
-          data-group-id={g.id}
-          className={`nav-item${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
-          style={{ '--depth': depth } as CSSProperties}
-          aria-current={g.id === groupId}
-          aria-label={`${g.name}, ${live(g)} links`}
-          title={readOnly ? undefined : 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'}
-          onClick={() => onGroup(g.id)}
-        >
-          <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
-          <span className="name">{g.name}</span>
-          <span className="count">{live(g)}</span>
-        </button>
-        {onMove && (
-          <button className="btn icon nav-move" tabIndex={-1} aria-label={`Move group ${g.name}…`} title="Move group (m)" onClick={() => onMove(g.id)}>
-            <FolderInput size={14} strokeWidth={1.5} aria-hidden />
-          </button>
-        )}
-      </div>
-      {g.groups.length > 0 && <Branch groups={g.groups} depth={depth + 1} groupId={groupId} onGroup={onGroup} onMove={onMove} />}
-    </li>
-  )
-}
-
-function Branch({ groups, ...rest }: BranchProps) {
-  return (
-    <ul>
-      <SortableContext items={groups.map((g) => GROUP + g.id)} strategy={verticalListSortingStrategy}>
-        {groups.map((g) => <Item key={g.id} g={g} {...rest} />)}
-      </SortableContext>
-    </ul>
-  )
-}
-
-export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hidden, onGroup, onTag, onMove, trashCount, trashActive, onTrash, smartId, onSmart }: Props) {
+export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hidden, onGroup, onTag, onMove, onSearch, trashCount, trashActive, onTrash, smartId, onSmart }: Props) {
   return (
     <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
-      <Branch groups={groups} depth={0} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} />
+      <GroupList groups={groups} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} onSearch={onSearch} />
       {tagCounts.length > 0 && (
         <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>
           <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} labelId="nav-tags-label" />

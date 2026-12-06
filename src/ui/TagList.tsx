@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { X } from 'lucide-react'
 import type { Settings } from '../model/types'
+import { NavFind } from './NavFind'
 import { tagRows } from './tagRows'
 
 /** above this many tags the section gets a filter field */
@@ -53,9 +54,8 @@ export function TagList({ tagCounts, settings, tag, onTag, labelId }: Props) {
 
   const items = () => [...(list.current?.querySelectorAll<HTMLElement>('.nav-item') ?? [])]
   const onFieldKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'ArrowDown') items()[0]?.focus()
-    else if (e.key === 'Escape' && q) setQ('')
-    else return
+    if (e.key !== 'ArrowDown') return
+    items()[0]?.focus()
     e.preventDefault()
   }
   const onListKey = (e: KeyboardEvent<HTMLUListElement>) => {
@@ -76,20 +76,7 @@ export function TagList({ tagCounts, settings, tag, onTag, labelId }: Props) {
   return (
     <>
       {tagCounts.length > FIND_FROM && (
-        <div className="nav-find">
-          <input
-            ref={field}
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={onFieldKey}
-            placeholder="Filter tags"
-            aria-label="Filter tags"
-            aria-controls="nav-tags-list"
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </div>
+        <NavFind inputRef={field} value={q} onValue={setQ} label="Filter tags" placeholder="Filter tags" controls="nav-tags-list" onKeyDown={onFieldKey} />
       )}
       {pinned && (
         <div className="nav-row nav-pinned">

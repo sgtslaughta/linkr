@@ -250,6 +250,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onGroup={pickGroup}
             onTag={pickTag}
             onMove={readOnly ? undefined : setMoveId}
+            onSearch={runQuery}
             smartId={view === 'trash' ? null : (smart?.id ?? null)}
             onSmart={(s) => runQuery(s.query)}
             trashCount={collection.trash.length}

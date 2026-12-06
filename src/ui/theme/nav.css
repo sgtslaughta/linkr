@@ -1,4 +1,4 @@
-/* Nav sections (NavSection, TagList): disclosure headers, the tag filter, and the capped tag list.
+/* Nav sections (NavSection, TagList, GroupList): disclosure headers, the find fields, and the capped lists.
    --nav-x is the theme's inset for the cap / field / empty text (themes override it). */
 .nav { --nav-x: 24px; }
 
@@ -28,8 +28,8 @@
   .nav-toggle .chev { transition: none; }
 }
 
-/* Tag filter */
-.nav-find { padding: 4px var(--nav-x) 8px; }
+/* Find field (NavFind): tags and groups; our own clear button replaces the browser's */
+.nav-find { position: relative; padding: 4px var(--nav-x) 8px; }
 .nav-find input {
   display: block;
   width: 100%;
@@ -42,8 +42,49 @@
   font: 400 12px var(--sans);
 }
 .nav-find input::placeholder { color: var(--fg-3); }
+.nav-find input:not(:placeholder-shown) { padding-right: 28px; }
+.nav-find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.nav-find-x {
+  position: absolute;
+  top: 6px;
+  right: calc(var(--nav-x) + 2px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.nav-find-x:hover { color: var(--fg); }
 .nav-find input:focus { border-color: var(--fg); }
 .nav-none { margin: 4px var(--nav-x) 8px; font-size: 12px; color: var(--fg-3); }
+
+/* Group find: match count / no-match line, with a link-styled action */
+.nav-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 0; }
+.nav-status p { margin: 0; }
+.nav-link {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* Filtered groups: ancestors kept for context read quieter; the matched text is underlined in bold
+   (no fill, so it keeps the row's own contrast on every ground, --sel included) */
+.nav-item.ctx { --fg-2: var(--fg-3); } /* via the var, so --sel grounds still read in --on-sel */
+.nav-item mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px; text-underline-offset: 3px; }
+/* Groups get a taller cap than tags; long lists render windowed (spacers keep the scroll height) */
+.nav-scroll.nav-groups { max-height: min(50vh, 560px); }
+.nav-gap { pointer-events: none; }
+/* long names truncate; the icon and count never shrink (icons stay in one column) */
+.nav-item > :not(.name) { flex: none; }
 
 /* The active tag, pinned above the list while the filter hides it */
 .nav-pinned { display: flex; align-items: center; gap: 4px; padding-right: var(--nav-x); margin-bottom: 4px; }

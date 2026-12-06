@@ -182,7 +182,7 @@ test('phone search: Escape folds the field and keeps the query', async () => {
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('520px'), addEventListener() {}, removeEventListener() {} }))
   const user = userEvent.setup()
   render(<Shell />)
-  const box = screen.getByRole('searchbox')
+  const box = screen.getByRole('searchbox', { name: 'Search' })
   await user.click(box)
   await user.keyboard('rust{Escape}')
   expect(box).not.toHaveFocus()

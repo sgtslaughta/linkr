@@ -80,7 +80,7 @@ test('no match explains what search covers', async () => {
 test('Escape closes and returns focus to the opener', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  const search = screen.getByRole('searchbox')
+  const search = screen.getByRole('searchbox', { name: 'Search' })
   search.focus()
   await user.keyboard('{Control>}k{/Control}')
   expect(screen.getByRole('combobox', { name: PALETTE })).toHaveFocus()

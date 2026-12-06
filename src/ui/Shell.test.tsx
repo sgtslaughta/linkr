@@ -76,7 +76,7 @@ test('row open button opens the link safely', async () => {
 test('typing j in the search box leaves the selection unchanged', async () => {
   const user = await openDev()
   await user.keyboard('jjjjj') // Vite, whose description mentions JS
-  await user.type(screen.getByRole('searchbox'), 'j')
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'j')
   expect(useLibrary.getState().selection.linkId).toBe('l_00000005')
 })
 
@@ -84,7 +84,7 @@ test('search clears a selection that is no longer visible', async () => {
   const user = await openDev()
   await user.keyboard('j')
   expect(useLibrary.getState().selection.linkId).toBe('l_00000001')
-  await user.type(screen.getByRole('searchbox'), 'vite')
+  await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'vite')
   expect(useLibrary.getState().selection.linkId).toBeNull()
 })
 
@@ -132,9 +132,9 @@ describe('open group in tabs', () => {
   test('key o asks too, but not while typing', async () => {
     const open = ok()
     const user = await openDev()
-    await user.type(screen.getByRole('searchbox'), 'o')
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'o')
     expect(screen.queryByRole('dialog')).toBeNull()
-    await user.clear(screen.getByRole('searchbox'))
+    await user.clear(screen.getByRole('searchbox', { name: 'Search' }))
     ;(document.activeElement as HTMLElement).blur()
     await user.keyboard('o')
     expect(screen.getByRole('button', { name: 'Open 15 tabs' })).toHaveFocus()
@@ -195,7 +195,7 @@ describe('open group in tabs', () => {
     await user.keyboard('o')
     await user.keyboard('/')
     expect(open).toHaveBeenCalledTimes(15)
-    expect(screen.getByRole('searchbox')).not.toHaveFocus()
+    expect(screen.getByRole('searchbox', { name: 'Search' })).not.toHaveFocus()
     const done = screen.getByRole('button', { name: 'Done' })
     const close = screen.getByRole('button', { name: 'Close' })
     expect(done).toHaveFocus()
