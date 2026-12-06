@@ -252,6 +252,22 @@ export function TextField({ label, path, title, list, maxLength }: { label: stri
   )
 }
 
+/** On/off for an enum setting: `on` when checked, `off` when not. */
+export function ToggleField({ label, path, on, off, title }: { label: string; path: string; on: string; off: string; title: string }) {
+  const { resolved } = usePanel()
+  const set = useSet()
+  const id = useId()
+  const checked = effective(resolved, path) === on
+  return (
+    <Row label={label} path={path} id={id}>
+      <span className="tp-check" title={title}>
+        <input id={id} type="checkbox" checked={checked} onChange={(e) => set(path, e.target.checked ? on : off)} />
+        <span aria-hidden>{checked ? 'On' : 'Off'}</span>
+      </span>
+    </Row>
+  )
+}
+
 /** A collapsible panel section. */
 export function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (

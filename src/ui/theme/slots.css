@@ -137,26 +137,6 @@
   box-shadow: inset 0 0 0 1px var(--on-sel);
 }
 
-/* Detail plot: pulse. Bleeds to the panel edges (.detail pads 24px), hairlines in --fg. */
-.plot {
-  margin: -24px -24px 20px;
-  padding: 20px 24px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.plot svg {
-  display: block;
-  width: 100%;
-  max-width: 272px;
-  height: 64px;
-  margin-top: 10px;
-  color: var(--fg);
-}
-.plot p {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: var(--fg-3);
-}
-
 /* Background (src/ui/BackgroundLayer.tsx sets --bg-* and data-bg on <html>). Without one nothing below
    applies, so built-in themes are unchanged. The layer keeps --bg as its fallback ground. */
 .lr-bg { position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none; background: var(--bg); }

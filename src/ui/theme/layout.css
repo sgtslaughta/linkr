@@ -128,18 +128,18 @@
   gap: 8px;
   margin: 18px 0 6px;
 }
-.detail dl {
+.detail > dl {
   margin: 12px 0 0;
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);
   row-gap: 12px;
 }
-.detail dt {
+.detail > dl > dt {
   color: var(--fg-3);
   font-size: 12px;
   padding-top: 1px;
 }
-.detail dd { margin: 0; overflow-wrap: anywhere; }
+.detail > dl > dd { margin: 0; overflow-wrap: anywhere; }
 .detail code,
 .hint kbd {
   font: 500 12px var(--mono);

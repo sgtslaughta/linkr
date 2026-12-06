@@ -12,7 +12,8 @@ export interface ThemeSlots {
   tags: 'chip' | 'colour-strip'
   icons: 'favicon' | 'pictogram'
   accentRule: 'everywhere' | 'active-path-only'
-  detailPlot: 'none' | 'pulse'
+  /** The library stats card in the detail pane when no link is selected. */
+  detailPlot: 'none' | 'stats'
   /** A texture under the list (main panel only). */
   texture: 'none' | 'topo'
 }

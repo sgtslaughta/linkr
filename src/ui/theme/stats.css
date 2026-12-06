@@ -1,0 +1,124 @@
+/* Library stats card (src/ui/stats/StatsCard.tsx). Theme tokens only, so every theme and mode looks native.
+   Filled marks in accent or tag colours carry a 1px --line-3 edge: that edge holds 3:1 where the fill doesn't
+   (yellow accent on white, light tag colours). Compact density hides the .st-low blocks. */
+.stats {
+  display: grid;
+  gap: 22px;
+  margin: 0 0 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+html[data-density='compact'] .stats { gap: 16px; }
+html[data-density='compact'] .stats .st-low { display: none; }
+
+.st-hero p {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 6px 0 0;
+  color: var(--fg-2);
+}
+.st-big {
+  font: 700 44px/1 var(--display);
+  letter-spacing: -0.03em;
+  color: var(--fg);
+}
+
+/* Small multiples: label over value, hairline separators. */
+.st-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 12px;
+  margin: 0;
+}
+.st-hero + .st-cells { margin-top: -8px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.st-cells > div { min-width: 0; padding: 0 8px; }
+.st-cells > div:nth-child(3n + 1) { padding-left: 0; }
+.st-cells > div:not(:nth-child(3n + 1)) { border-left: 1px solid var(--line-2); }
+.st-cells dt {
+  overflow: hidden;
+  color: var(--fg-3);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.st-cells dd { margin: 2px 0 0; font: 600 16px/1.2 var(--mono); }
+
+.st-bh {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.st-aside { color: var(--fg-2); font: 500 11px var(--mono); white-space: nowrap; }
+
+/* Added per month: twelve columns, value above the peak and the current month. */
+.st-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 3px; }
+.st-m { display: grid; grid-template-rows: 14px 48px auto; }
+.st-mv { align-self: end; padding-bottom: 2px; color: var(--fg-2); font: 500 10px/1 var(--mono); text-align: center; }
+.st-mbar { display: flex; align-items: flex-end; border-bottom: 1px solid var(--line-3); }
+.st-mbar i { display: block; inline-size: 100%; background: var(--fg-3); }
+.st-now .st-mbar i { background: var(--accent); box-shadow: inset 0 0 0 1px var(--line-3); }
+.st-ml { padding-top: 4px; color: var(--fg-3); font: 500 10px/1 var(--mono); text-align: center; }
+.st-now .st-ml { color: var(--fg); font-weight: 700; }
+.st-now .st-mv { color: var(--fg); }
+
+/* Ranked rows: name, proportional bar, count. */
+.st-bars { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.st-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30% 4ch;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+.st-bars li:has(.fav) { grid-template-columns: 18px minmax(0, 1fr) 30% 4ch; }
+.st-bars .fav { width: 18px; height: 18px; }
+.st-k { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.st-track { display: block; height: 6px; }
+.st-track i { display: block; min-inline-size: 2px; height: 100%; background: var(--fg-3); }
+.st-track .st-tint { box-shadow: inset 0 0 0 1px var(--line-3); }
+.st-n { color: var(--fg-2); font: 500 11px var(--mono); text-align: right; }
+
+/* Types: one segmented meter (accent, solid, hatched, hollow) and its legend. */
+.st-meter { display: flex; gap: 2px; height: 8px; }
+.st-meter i { min-inline-size: 2px; }
+:is(.st-meter, .st-legend) .st-c0 { background: var(--accent); box-shadow: inset 0 0 0 1px var(--line-3); }
+:is(.st-meter, .st-legend) .st-c1 { background: var(--fg-3); }
+:is(.st-meter, .st-legend) .st-c2 {
+  background: repeating-linear-gradient(135deg, var(--fg-3) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+:is(.st-meter, .st-legend) .st-c3 { box-shadow: inset 0 0 0 1px var(--line-3); }
+.st-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.st-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.st-legend i { display: inline-block; width: 10px; height: 10px; }
+.st-legend .st-n { margin-left: 2px; }
+
+.st-last {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+button.st-last { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 3px; }
+button.st-last:hover { text-decoration-color: currentColor; }

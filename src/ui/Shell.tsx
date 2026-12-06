@@ -305,7 +305,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             link={found?.link}
             group={found?.group.name}
             settings={collection.settings}
-            list={{ title, links }}
+            onPickLink={(id, gid) => (pickGroup(gid), select({ linkId: id }))}
             onEditLink={() => linkId && setForm({ kind: 'link', linkId })}
             onMoveLink={() => linkId && move(linkId)}
             onTogglePin={() => linkId && togglePin(linkId)}

@@ -79,17 +79,17 @@
 [data-theme='construction-grid'] .ft { padding-block: 4px; border-top-color: var(--line); color: var(--fg); }
 
 /* Detail: 96px label column, 48px rows with hairlines. */
-[data-theme='construction-grid'] .detail dl {
+[data-theme='construction-grid'] .detail > dl {
   grid-template-columns: 96px minmax(0, 1fr);
   row-gap: 0;
   border-top: 1px solid var(--line);
 }
-[data-theme='construction-grid'] .detail :is(dt, dd) {
+[data-theme='construction-grid'] .detail > dl > :is(dt, dd) {
   min-height: 48px;
   padding: 14px 0;
   border-bottom: 1px solid var(--line);
 }
-[data-theme='construction-grid'] .detail dt { color: var(--fg); font-size: 12px; font-weight: 800; }
+[data-theme='construction-grid'] .detail > dl > dt { color: var(--fg); font-size: 12px; font-weight: 800; }
 
 /* Tiles (LinkTiles, cardStyle 'tile'): 7×4 cells, gap and padding one cell, solid over the grid. */
 [data-theme='construction-grid'] .tiles {

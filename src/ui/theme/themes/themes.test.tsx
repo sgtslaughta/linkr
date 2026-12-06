@@ -31,16 +31,10 @@ beforeEach(() => {
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 describe('catalog-number', () => {
-  test('detail panel shows the pulse plot', () => {
+  test('a link detail has no stats card', () => {
     const detail = renderShell('catalog-number')
     expect(document.documentElement.dataset.theme).toBe('catalog-number')
-    const plot = detail.querySelector('svg[data-plot="pulse"]')
-    expect(plot).toHaveAttribute('role', 'img')
-    expect(plot?.getAttribute('aria-label')).toMatch(/^Links added per month, last 12 months: /)
-  })
-  test('other themes have no pulse plot', () => {
-    const detail = renderShell('index-grid')
-    expect(detail.querySelector('svg[data-plot="pulse"]')).toBeNull()
+    expect(within(detail).queryByRole('region', { name: 'Library stats' })).toBeNull()
   })
   test('rows dim to --fg-3 except the selected one', () => {
     expect(themeCss('catalog-number')).toMatch(/\.row:not\(\[aria-selected='true'\]\)\s*\{[^}]*color:\s*var\(--fg-3\)/)
@@ -189,7 +183,7 @@ describe('construction-grid', () => {
     for (const d of [/background:\s*var\(--bg\)/, /border-color:\s*var\(--line-3\)/, /--fg:\s*inherit/, /color:\s*var\(--fg\)/]) expect(m[2]).toMatch(d)
   })
   test('detail rows are 48px with hairlines', () => {
-    expect(css()).toMatch(/\.detail :is\(dt, dd\)\s*\{[^}]*min-height:\s*48px[^}]*border-bottom:\s*1px solid var\(--line\)/)
+    expect(css()).toMatch(/\.detail > dl > :is\(dt, dd\)\s*\{[^}]*min-height:\s*48px[^}]*border-bottom:\s*1px solid var\(--line\)/)
   })
   test('shell columns leave the YAML and Trash layouts alone', () => {
     for (const m of css().matchAll(/([^{}]*\.shell[^{}]*)\{[^}]*grid-template-columns/g)) expect(m[1]).toContain(':not(.with-yaml):not(.no-detail)')

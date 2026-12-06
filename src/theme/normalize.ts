@@ -19,7 +19,7 @@ const SLOT_ENUMS: Record<string, readonly string[]> = {
   tags: ['chip', 'colour-strip'],
   icons: ['favicon', 'pictogram'],
   accentRule: ['everywhere', 'active-path-only'],
-  detailPlot: ['none', 'pulse'],
+  detailPlot: ['none', 'stats'],
   texture: ['none', 'topo'],
 }
 const LAYOUT_ENUMS: Record<string, readonly string[]> = {
@@ -112,7 +112,9 @@ function norm(raw: Raw, imported: boolean, presetIds: string[] | null, issues: s
     else issues.push(`Unknown value "${show(raw.mode)}" for mode`)
   }
   for (const k of ['tokens', 'light', 'dark'] as const) if (raw[k] !== undefined) theme[k] = tokens(raw[k], k, issues)
-  if (raw.slots !== undefined) theme.slots = enums(raw.slots, 'slots', SLOT_ENUMS, slotExtra, issues) as Partial<ThemeSlots>
+  // Legacy: the 'pulse' plot became the library stats card.
+  const slots = isObj(raw.slots) && raw.slots.detailPlot === 'pulse' ? { ...raw.slots, detailPlot: 'stats' } : raw.slots
+  if (slots !== undefined) theme.slots = enums(slots, 'slots', SLOT_ENUMS, slotExtra, issues) as Partial<ThemeSlots>
   if (raw.layout !== undefined) theme.layout = enums(raw.layout, 'layout', LAYOUT_ENUMS, layoutExtra, issues) as Partial<Layout>
   if (raw.background !== undefined) theme.background = background(raw.background, imported, library, issues)
   if (raw.customCss !== undefined) {
