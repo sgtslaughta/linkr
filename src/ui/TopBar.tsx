@@ -5,6 +5,8 @@ import { SaveStatus } from './SaveStatus'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { LibraryMenu, type LibraryMenuProps } from './LibraryMenu'
 import { DensityControl } from './DensityControl'
+import { TopMore } from './TopMore'
+import { useFolded } from './topFold'
 
 interface Props {
   query: string
@@ -36,6 +38,9 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const readOnly = useLibrary((s) => s.readOnly)
   const undoKey = useShortcutHint('undo')
   const redoKey = useShortcutHint('redo')
+  const folded = useFolded()
+  const undoTip = `Undo (${undoKey})`
+  const redoTip = `Redo (${redoKey})`
   const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
   return (
     <header className="top">
@@ -67,14 +72,16 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
       </label>
       {/* Four quiet groups split by hairlines: history | create | view | settings */}
       <div className="tools">
-        <div className="tg" role="group" aria-label="History">
-          <button className="btn icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${undoKey})`}>
-            <Undo2 {...I} />
-          </button>
-          <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${redoKey})`}>
-            <Redo2 {...I} />
-          </button>
-        </div>
+        {!folded.has('history') && (
+          <div className="tg" role="group" aria-label="History">
+            <button className="btn icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title={undoTip}>
+              <Undo2 {...I} />
+            </button>
+            <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title={redoTip}>
+              <Redo2 {...I} />
+            </button>
+          </div>
+        )}
         <div className="tg" role="group" aria-label="Create">
           <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" aria-describedby={linkWhy ? 'edit-hint' : undefined} title={linkWhy ?? 'Add a link to the current group'}>
             <Plus {...I} />
@@ -85,23 +92,44 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
             <span className="lbl">Group</span>
           </button>
         </div>
-        <div className="tg" role="group" aria-label="View">
-          <button className="btn" onClick={onToggleYaml} aria-pressed={yamlOpen} aria-label="YAML" title={yamlOpen ? 'Close the YAML editor' : 'Edit the library as YAML'}>
-            <Code {...I} />
-            <span className="lbl">YAML</span>
-          </button>
-          <DensityControl readOnly={readOnly} readOnlyTip={READ_ONLY} />
-          <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
-            <Palette {...I} />
-            <span className="lbl">Appearance</span>
-          </button>
-        </div>
+        {!(folded.has('yaml') && folded.has('density') && folded.has('appearance')) && (
+          <div className="tg" role="group" aria-label="View">
+            {!folded.has('yaml') && (
+              <button className="btn" onClick={onToggleYaml} aria-pressed={yamlOpen} aria-label="YAML" title={yamlOpen ? 'Close the YAML editor' : 'Edit the library as YAML'}>
+                <Code {...I} />
+                <span className="lbl">YAML</span>
+              </button>
+            )}
+            {!folded.has('density') && <DensityControl readOnly={readOnly} readOnlyTip={READ_ONLY} />}
+            {!folded.has('appearance') && (
+              <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
+                <Palette {...I} />
+                <span className="lbl">Appearance</span>
+              </button>
+            )}
+          </div>
+        )}
         <div className="tg" role="group" aria-label="Settings">
           <LibraryMenu {...menu} />
-          <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
-            <Database {...I} />
-            <span className="lbl">Sources</span>
-          </button>
+          {!folded.has('sources') && (
+            <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
+              <Database {...I} />
+              <span className="lbl">Sources</span>
+            </button>
+          )}
+          {folded.size > 0 && (
+            <TopMore
+              folded={folded}
+              readOnly={readOnly}
+              readOnlyTip={READ_ONLY}
+              undo={{ run: undo, off: !canUndo, tip: undoTip }}
+              redo={{ run: redo, off: !canRedo, tip: redoTip }}
+              yamlOpen={yamlOpen}
+              onToggleYaml={onToggleYaml}
+              onAppearance={onAppearance}
+              onSources={onSources}
+            />
+          )}
         </div>
       </div>
       <SaveStatus onClick={onStatus} />

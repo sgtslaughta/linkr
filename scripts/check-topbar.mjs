@@ -1,0 +1,52 @@
+// @ts-nocheck (a dev script: page.evaluate bodies run in the browser)
+// Browser check: the top bar never overflows, and every tool stays reachable, at 320-1920px in every theme and mode.
+// Usage: PW_CORE=<path to playwright-core> CHROME=<chromium binary> node scripts/check-topbar.mjs <base url> [shot dir]
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE ?? 'playwright-core')
+const [base, shots] = process.argv.slice(2)
+const themes = ['catalog-number', 'index-grid', 'construction-grid', 'terminal-yellow']
+// every tool must be a visible bar button or, once folded, an item of the More menu
+const TOOLS = ['Undo', 'Redo', 'Add link', 'Add group', 'YAML', 'Appearance', 'Library', 'Sources', 'Compact', 'Comfortable', 'Spacious']
+
+const b = await chromium.launch({ executablePath: process.env.CHROME })
+let bad = 0
+for (const theme of themes) for (const mode of ['light', 'dark']) {
+  const p = await b.newPage({ viewport: { width: 1000, height: 800 } })
+  await p.goto(`${base}/?demo=1&theme=${theme}&mode=${mode}`)
+  await p.waitForSelector('header.top')
+  for (let w = 320; w <= 1920; w += 20) {
+    await p.setViewportSize({ width: w, height: 800 })
+    await p.waitForTimeout(40)
+    const r = await p.evaluate(async (tools) => {
+      const top = document.querySelector('header.top')
+      const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'
+      const btns = [...top.querySelectorAll('button')].filter(vis)
+      const small = btns.filter((e) => e.offsetWidth < 24 || e.offsetHeight < 24).map((e) => e.getAttribute('aria-label'))
+      const unnamed = btns.filter((e) => !(e.getAttribute('aria-label') || e.textContent.trim())).length
+      const names = new Set(btns.map((e) => e.getAttribute('aria-label')))
+      const more = top.querySelector('button[aria-label=More]')
+      if (more && vis(more)) {
+        more.click()
+        await new Promise((r) => setTimeout(r, 30))
+        for (const i of top.querySelectorAll('[role=menu][aria-label=More] [role^=menuitem]')) if (vis(i)) names.add(i.textContent.trim())
+        more.click()
+      }
+      const missing = tools.filter((t) => ![...names].some((n) => n && n.startsWith(t)))
+      return { dw: document.documentElement.scrollWidth - innerWidth, tw: top.scrollWidth - top.clientWidth, small, unnamed, missing }
+    }, TOOLS)
+    if (r.dw > 0 || r.tw > 0 || r.small.length || r.unnamed || r.missing.length) {
+      bad++
+      console.log('FAIL', theme, mode, w, JSON.stringify(r))
+    }
+  }
+  if (shots)
+    for (const w of [390, 800, 960, 1100, 1440]) {
+      await p.setViewportSize({ width: w, height: 800 })
+      await p.waitForTimeout(80)
+      await p.screenshot({ path: `${shots}/${theme}-${mode}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 64 } })
+    }
+  await p.close()
+}
+await b.close()
+console.log(bad ? `${bad} failing widths` : 'top bar ok')
+process.exit(bad ? 1 : 0)

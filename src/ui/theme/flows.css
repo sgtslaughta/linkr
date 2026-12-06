@@ -135,6 +135,11 @@ button.sync {
 }
 button.sync span { overflow: hidden; text-overflow: ellipsis; }
 button.sync:hover { border-color: var(--line-3); }
+/* Last fold (topFold.ts): below 1020px the chip is its dot; the text stays in its title and aria-label */
+@media (max-width: 1019px) {
+  button.sync { flex: none; width: 32px; padding: 0; justify-content: center; }
+  button.sync span { display: none; }
+}
 
 /* Banner under the top bar */
 .shell:has(> .banner) { grid-template-rows: 56px auto minmax(0, 1fr); }
@@ -168,7 +173,6 @@ button.sync:hover { border-color: var(--line-3); }
   .field-row,
   .conflicts fieldset { grid-template-columns: minmax(0, 1fr); }
   .banner { padding: 8px 16px; }
-  button.sync { width: 32px; padding: 0; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .path-i { transition: none; }

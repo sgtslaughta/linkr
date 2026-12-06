@@ -11,15 +11,18 @@ const HINT: Record<Density, string> = {
   spacious: 'large cards with previews and notes, 44px rows with descriptions',
 }
 
+export const setDensity = (d: Density) => void setThemeField('layout.density', d, 'synced')
+
 /**
  * Top-bar density: a three-step segmented radiogroup (roving focus, arrows move and choose like native
- * radios). Each choice is one synced store.edit. The "Density" label folds away below 1500px (forms.css).
+ * radios). Each choice is one synced store.edit. The "Density" label folds away below 1500px (forms.css);
+ * below 1280px the whole control moves into More (topFold.ts).
  */
 export function DensityControl({ readOnly, readOnlyTip }: { readOnly: boolean; readOnlyTip: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const density = useResolvedTheme().layout.density
   const at = Math.max(0, DENSITIES.findIndex(([d]) => d === density))
-  const choose = (i: number) => void setThemeField('layout.density', DENSITIES[i][0], 'synced')
+  const choose = (i: number) => setDensity(DENSITIES[i][0])
   const onKey = (e: KeyboardEvent) => {
     const by = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
     if (!by || readOnly) return

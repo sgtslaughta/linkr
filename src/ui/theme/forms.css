@@ -41,6 +41,7 @@
   margin-left: auto;
 }
 .tg { display: flex; align-items: center; gap: 2px; }
+.top :is(.menu, .tools, .tg, .btn, .density, .mb) { flex: none; } /* tools fold into More (topFold.ts), never squash */
 .tg + .tg::before {
   content: '';
   width: 1px;
@@ -164,7 +165,8 @@
   overflow-y: auto;
 }
 
-/* Staged folding keeps search >= 280px: Density label + state below 1500px, then every tool label (icons only) below 1440px (Terminal Yellow overflows 1409px with labels) */
+/* Top-bar folding, step 1 of 3 (the order is documented in topFold.ts): Density label below 1500px, then every tool label (icons only) below 1440px.
+   Steps 2 and 3 are JS-rendered (tools into More) and flows.css (status to a dot). */
 @media (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
 @media (max-width: 1439px) {
   .tools .lbl { display: none; }

@@ -153,6 +153,7 @@
 }
 
 @media (max-width: 1099px) {
+  .search { min-width: 200px; } /* the nav still takes 240px: search gives a little before any tool does (topFold.ts) */
   .shell {
     grid-template-columns: 240px minmax(0, 1fr);
   }
@@ -178,8 +179,7 @@
     flex: 1;
     min-width: 0;
   }
-  .search kbd,
-  .sync span {
+  .search kbd {
     display: none;
   }
   .nav {

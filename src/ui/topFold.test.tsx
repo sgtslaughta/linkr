@@ -1,0 +1,75 @@
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { FOLD_ORDER, foldedAt } from './topFold'
+import { TopBar } from './TopBar'
+
+test('tools fold into More one at a time as the window narrows, in a fixed order', () => {
+  expect(foldedAt(1600)).toEqual([])
+  expect(foldedAt(1280)).toEqual([])
+  let prev = 0
+  for (const t of FOLD_ORDER) {
+    // each tool folds strictly later (narrower) than the one before it, and stays folded below that
+    expect(foldedAt(t.at)).toContain(t.id)
+    expect(foldedAt(t.at + 1)).not.toContain(t.id)
+    expect(t.at).toBeLessThan(prev || Infinity)
+    prev = t.at
+  }
+  expect(foldedAt(320)).toEqual(FOLD_ORDER.map((t) => t.id))
+})
+
+const props = {
+  query: '', onQuery() {}, navOpen: false, onToggleNav() {}, onAddGroup() {}, yamlOpen: false, onToggleYaml() {},
+  onSources() {}, onAppearance() {}, onStatus() {}, menu: { onImport() {}, onExport() {}, onDuplicates() {}, onTrash() {} },
+}
+
+function narrow(px: number) {
+  window.matchMedia = ((q: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(q)
+    return { matches: !!max && px <= +max[1], media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList
+  }) as typeof window.matchMedia
+}
+afterEach(() => void delete (window as { matchMedia?: unknown }).matchMedia)
+
+const items = () => [...screen.getByRole('menu', { name: 'More' }).querySelectorAll('[role^=menuitem]')]
+
+test('wide: every tool is in the bar and there is no More menu', () => {
+  narrow(1600)
+  render(<TopBar {...props} />)
+  expect(screen.getByRole('radiogroup', { name: 'Density' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'YAML' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
+})
+
+test('narrow: folded tools leave the bar and stay reachable in More', async () => {
+  narrow(320)
+  render(<TopBar {...props} />)
+  expect(screen.queryByRole('radiogroup', { name: 'Density' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'YAML' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  // what keeps priority stays in the bar
+  expect(screen.getByRole('button', { name: 'Add link' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Library' })).toBeInTheDocument()
+  const more = screen.getByRole('button', { name: 'More' })
+  expect(more).toHaveAttribute('title')
+  await userEvent.click(more)
+  const names = items().map((i) => i.textContent)
+  expect(names).toEqual(['Undo', 'Redo', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…'])
+})
+
+test('mid width: only the first folds go to More, the rest stay in the bar', async () => {
+  narrow(1200)
+  render(<TopBar {...props} />)
+  expect(screen.queryByRole('radiogroup', { name: 'Density' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'YAML' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'More' }))
+  expect(items()).toHaveLength(3)
+})
+
+test('More runs the tool it holds', async () => {
+  narrow(320)
+  const onToggleYaml = vi.fn()
+  render(<TopBar {...props} onToggleYaml={onToggleYaml} />)
+  await userEvent.click(screen.getByRole('button', { name: 'More' }))
+  await act(async () => void (await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'YAML editor' }))))
+  expect(onToggleYaml).toHaveBeenCalled()
+})
