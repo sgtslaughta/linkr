@@ -10,7 +10,7 @@ export const terminalYellow: ThemeSource = {
   cardStyle: 'list',
   common: { sans: hanken, display: hanken, mono: hanken, radius: '6px', rowH: '64px', fontSize: '14px', borderW: '1.5px' },
   light: {
-    bg: '#F5F5F2', surface: '#FFFFFF', fg: '#111111', fg2: '#2A2A27', fg3: '#55554F',
+    bg: '#F5F5F2', surface: '#FFFFFF', fg: '#111111', fg2: '#2A2A27', fg3: '#4D4D47',
     line: '#DCDCD6', line3: '#7D7D77', accent: '#FFCE00', onAccent: '#111111',
     sel: '#FFCE00', onSel: '#111111', focus: '#8A6D00', nav: '#1E1E1E', onNav: '#FFFFFF',
   },

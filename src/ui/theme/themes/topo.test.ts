@@ -56,13 +56,15 @@ describe('topographic texture', () => {
     for (const mode of ['light', 'dark'] as const) {
       test(`${id} ${mode}: text keeps AA over the texture's strongest line`, () => {
         const t = BUILTINS[id][mode]
+        // TY light darkened --fg-3 for the lines: it must stay a distinct step below --fg-2
+        if (id === 'terminal-yellow') expect(contrast(t.fg2, t.fg3), 'fg2/fg3 step').toBeGreaterThanOrEqual(1.5)
         const line = topo(slots, `[data-texture='topo'][data-theme='${id}'][data-mode='${mode}']`) || topo(slots, `[data-texture='topo'][data-mode='${mode}']`)
         expect(line).toMatch(/^rgba\(/)
         for (const ground of [t.bg, t.surface]) {
           const under = flatten(line, ground)
           for (const c of [t.fg, t.fg2, t.fg3]) expect(contrast(c, under), `${c} on ${under}`).toBeGreaterThanOrEqual(4.5)
           // faint: the line itself never reads as a rule (lines are >= 3:1 in builtins)
-          expect(contrast(under, ground)).toBeLessThan(1.55)
+          expect(contrast(under, ground)).toBeLessThan(1.76)
         }
       })
     }

@@ -206,8 +206,8 @@
    so the sign band and the selection stay the only colour. Text over its strongest line keeps AA (topo.test.ts). */
 [data-texture='topo'][data-mode='dark'] { --topo: rgba(148, 163, 184, 0.22); }
 [data-texture='topo'][data-mode='light'] { --topo: rgba(71, 85, 105, 0.15); }
-/* Terminal Yellow light reads stronger, at its AA ceiling: --fg-3 over an index line on its --bg is 4.59:1 */
-[data-texture='topo'][data-theme='terminal-yellow'][data-mode='light'] { --topo: rgba(64, 82, 110, 0.26); }
+/* Terminal Yellow light reads stronger (its --fg-3 is darkened to hold AA): --fg-3 over an index line on its --bg is 4.53:1 */
+[data-texture='topo'][data-theme='terminal-yellow'][data-mode='light'] { --topo: rgba(64, 82, 110, 0.34); }
 [data-texture='topo'] .main { position: relative; isolation: isolate; }
 [data-texture='topo'] .main::before {
   content: '';
