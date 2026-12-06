@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react'
-import { isSafeUrl } from '../model/url'
+import { isSafeUrl, trimTrail } from '../model/url'
 
 export interface AddDraft {
   url: string
@@ -31,23 +31,6 @@ const clean = (s: string | null, max: number) => cap((s ?? '').replace(CONTROL, 
 const imgUrl = (s: string | null) => {
   const v = (s ?? '').trim()
   return HTTP.test(v) && isSafeUrl(v) ? v : ''
-}
-
-const count = (s: string, c: string) => s.split(c).length - 1
-
-/** Strip sentence punctuation; closers only while unbalanced (keeps `Foo_(bar)`). */
-function trimTrail(s: string): string {
-  for (;;) {
-    const t = /[.,;:!?'"]$/.test(s)
-      ? s.slice(0, -1)
-      : s.endsWith(')') && count(s, ')') > count(s, '(')
-        ? s.slice(0, -1)
-        : s.endsWith(']') && count(s, ']') > count(s, '[')
-          ? s.slice(0, -1)
-          : s
-    if (t === s) return s
-    s = t
-  }
 }
 
 /** Route params are untrusted: every URL is validated, never navigated to. */

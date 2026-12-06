@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { useLibrary } from '../store/library'
 import { isDragging } from '../ui/Dnd'
+import { isTextTarget } from '../ui/dom'
 import { ACTIONS, isMac, matchesCombo, resolveShortcuts, type Action } from './keymap'
-
-const typing = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.isContentEditable || !!t.closest('[contenteditable]:not([contenteditable="false"])') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
 // Enter only opens the selected link when the list (or nothing) has focus; otherwise it activates the focused control.
 const listOrBody = (t: EventTarget | null) =>
@@ -23,7 +21,7 @@ export function useShortcuts(handlers: Partial<Record<Action, () => void>>): voi
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return // IME composition
       if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
-      const inField = typing(e.target)
+      const inField = isTextTarget(e.target)
       for (const a of ACTIONS) {
         const fn = ref.current[a]
         if (!fn || (inField && a !== 'palette') || !matchesCombo(e, map[a], mac)) continue
