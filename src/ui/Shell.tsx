@@ -37,6 +37,7 @@ import { ThemePanel } from './theme-panel/ThemePanel'
 import { bucketLinks, isBucketLens, type Lens } from '../views/lens'
 import { useViewMode } from './views/useViewMode'
 import { useLensCursor } from './views/useLensCursor'
+import { FilterToggle } from './views/TableHead'
 import { ViewSwitcher } from './views/ViewSwitcher'
 import { LensSelect } from './views/LensSelect'
 import type { GroupActions } from './navMenu'
@@ -283,7 +284,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             view={views.shown}
             lens={lens}
             onOrder={setTableRows}
-            tools={<div className="mh-tools"><LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
+            tools={<div className="mh-tools">{views.shown === 'table' && <FilterToggle />}<LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}
             onSelectGroup={pickGroup}

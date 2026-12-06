@@ -1,7 +1,8 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowUp, Filter, X } from 'lucide-react'
 import { clampW, MAX_W, MIN_W, SIZED_COLS, type ColKey, type SizedCol, type TableSettings } from '../../model/tableSettings'
-import { commitTable, setTable } from './tableState'
+import { activeFilters } from './tableFilter'
+import { commitTable, setTable, toggleFilterRow, useTable, useTableUi } from './tableState'
 
 export type Col = { key: ColKey | 'lens'; label: string }
 
@@ -13,6 +14,8 @@ const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 const sized = (k: Col['key']): k is SizedCol => (SIZED_COLS as readonly string[]).includes(k)
 
 const withW = (col: SizedCol, w: number) => (t: TableSettings): TableSettings => ({ ...t, widths: { ...t.widths, [col]: w } })
+const withF = (col: ColKey, v: string) => (t: TableSettings): TableSettings => ({ ...t, filters: { ...t.filters, [col]: v } })
+export const clearFilters = () => setTable((t) => ({ ...t, filters: undefined }))
 
 /** Clamp to the column's range, and grow only as far as the title keeps TITLE_MIN (when laid out). */
 function limit(col: SizedCol, th: HTMLElement | null, want: number) {
@@ -86,15 +89,38 @@ function Resizer({ col, label, width }: { col: SizedCol; label: string; width: n
   )
 }
 
+/** asc → desc → none on the same column; a new column starts at asc. */
+const nextSort = (s: TableSettings['sort'], key: ColKey): TableSettings['sort'] =>
+  s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : undefined
+
+const DATE_OPTS: [string, string][] = [['', 'Any time'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['365', 'Last year']]
+
+function FilterCell({ col, label, value, options }: { col: ColKey; label: string; value: string; options?: string[] }) {
+  const name = `Filter ${label}`
+  const date = col === 'added' || col === 'updated'
+  if (date || options) {
+    const opts: [string, string][] = date ? DATE_OPTS : [['', 'All'], ...options!.map((o): [string, string] => [o, o])]
+    if (value && !opts.some(([v]) => v === value)) opts.push([value, value])
+    return (
+      <select className="dt-fi" aria-label={name} value={value} onChange={(e) => setTable(withF(col, e.target.value))}>
+        {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+    )
+  }
+  return <input className="dt-fi" type="search" aria-label={name} placeholder="Filter" value={value} onChange={(e) => setTable(withF(col, e.target.value), 'idle')} />
+}
+
 interface HeadProps {
   cols: Col[]
   state: TableSettings
-  sort: TableSettings['sort']
-  onSort(key: ColKey): void
+  /** dropdown values for type and tags */
+  options: { type: string[]; tags: string[] }
 }
 
-/** Header row: sort buttons and resize handles. */
-export function TableHead({ cols, state, sort, onSort }: HeadProps) {
+/** Header row (sort buttons, resize handles) and the optional filter row. */
+export function TableHead({ cols, state, options }: HeadProps) {
+  const open = useTableUi((s) => s.open)
+  const sort = state.sort
   return (
     <thead>
       <tr role="row" aria-rowindex={1}>
@@ -106,7 +132,7 @@ export function TableHead({ cols, state, sort, onSort }: HeadProps) {
           const w = sized(key) ? state.widths?.[key] : undefined
           return (
             <th key={key} scope="col" className={`dt-c-${key}`} aria-sort={dir ? ARIA_SORT[dir] : 'none'} style={w ? ({ '--w': `${w}px` } as CSSProperties) : undefined}>
-              <button type="button" className="dt-sort" title={`Sort by ${c.label}`} onClick={() => onSort(key)}>
+              <button type="button" className="dt-sort" title={`Sort by ${c.label}`} onClick={() => setTable((t) => ({ ...t, sort: nextSort(t.sort, key) }))}>
                 <span className="dt-l">{c.label}</span>
                 <Arrow size={12} strokeWidth={2} aria-hidden className={dir ? 'on' : undefined} />
               </button>
@@ -115,6 +141,36 @@ export function TableHead({ cols, state, sort, onSort }: HeadProps) {
           )
         })}
       </tr>
+      {open && (
+        <tr role="row" aria-rowindex={2} className="dt-filters">
+          {cols.map((c) => (
+            <th key={c.key} className={`dt-c-${c.key}`}>
+              {c.key !== 'lens' && (
+                <FilterCell col={c.key} label={c.label} value={state.filters?.[c.key] ?? ''} options={c.key === 'type' || c.key === 'tags' ? options[c.key] : undefined} />
+              )}
+            </th>
+          ))}
+        </tr>
+      )}
     </thead>
+  )
+}
+
+/** The funnel for the header's tools: shows the filter row, with the count of active filters, and a clear. */
+export function FilterToggle() {
+  const open = useTableUi((s) => s.open)
+  const n = activeFilters(useTable().filters)
+  return (
+    <span className="dt-ft">
+      <button type="button" className={`btn icon dt-funnel${n ? ' on' : ''}`} aria-pressed={open} aria-label={n ? `Filters (${n} active)` : 'Filters'} title="Filter the table by column" onClick={toggleFilterRow}>
+        <Filter size={16} strokeWidth={1.5} aria-hidden />
+        {n > 0 && <span className="dt-fn" aria-hidden>{n}</span>}
+      </button>
+      {n > 0 && (
+        <button type="button" className="btn icon" aria-label="Clear filters" title="Clear filters" onClick={clearFilters}>
+          <X size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+      )}
+    </span>
   )
 }

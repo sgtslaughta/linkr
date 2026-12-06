@@ -3,13 +3,16 @@ import { compactTable, type TableSettings } from '../../model/tableSettings'
 import { useLibrary } from '../../store/library'
 
 interface TableUi {
-  /** changes not yet written: a drag in progress, or keys waiting for IDLE_MS */
+  /** the filter row is shown (session only) */
+  open: boolean
+  /** changes not yet written: a drag in progress, or keys/typing waiting for IDLE_MS */
   draft: TableSettings | null
   /** a read-only library keeps its table state here, for this session (as rememberView) */
   session: TableSettings | null
 }
 
-export const useTableUi = create<TableUi>(() => ({ draft: null, session: null }))
+export const useTableUi = create<TableUi>(() => ({ open: false, draft: null, session: null }))
+export const toggleFilterRow = () => useTableUi.setState((s) => ({ open: !s.open }))
 
 const EMPTY: TableSettings = {}
 export const IDLE_MS = 400
@@ -30,7 +33,7 @@ let timer: ReturnType<typeof setTimeout> | undefined
 
 /**
  * Change the table state. `now` writes at once (one undo step); `idle` writes after IDLE_MS without
- * another change (keyboard resize); `drag` holds it until commitTable (pointerup).
+ * another change (keyboard resize, typing a filter); `drag` holds it until commitTable (pointerup).
  */
 export function setTable(fn: (t: TableSettings) => TableSettings, when: 'now' | 'idle' | 'drag' = 'now') {
   const { draft, session } = useTableUi.getState()

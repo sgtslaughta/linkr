@@ -12,11 +12,13 @@ import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
 import { TitleLink } from './TitleLink'
 
 type TitleHandlers = ReturnType<typeof useRowPointer>['title']
-import { sortRows, type ColKey, type Sort } from './tableSort'
+import { sortRows } from './tableSort'
 import { windowRange } from './windowRange'
 import { TABLE_ROW_H } from './density'
-import { TableHead, type Col } from './TableHead'
-import { commitTable, useTable } from './tableState'
+import { EmptyState } from '../kit/EmptyState'
+import { clearFilters, TableHead, type Col } from './TableHead'
+import { filterRows, tagOptions, typeOptions } from './tableFilter'
+import { commitTable, useTable, useTableUi } from './tableState'
 
 interface Props {
   links: Link[]
@@ -45,10 +47,6 @@ const COLS: Col[] = [
 ]
 /** Windowing starts above this many rows; below it every row renders. */
 const WINDOW_ABOVE = 200
-
-/** asc → desc → none on the same column; a new column starts at asc. */
-const nextSort = (s: Sort | null, key: ColKey): Sort | null =>
-  s?.key !== key ? { key, dir: 'asc' } : s.dir === 'asc' ? { key, dir: 'desc' } : null
 
 /** scrollTop that shows row `i` under a sticky header of `headH` in a viewport of `vh`. */
 function reveal(top: number, i: number, rowH: number, headH: number, vh: number) {
@@ -97,10 +95,9 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
   const density = useLayout().density
   const rowH = TABLE_ROW_H[density] ?? TABLE_ROW_H.comfortable
   const desc = density === 'spacious'
-  const [sort, setSort] = useState<Sort | null>(null)
   const state = useTable()
-  const hdr = 1
-  useEffect(() => commitTable, []) // a pending resize is written when the table goes
+  const hdr = useTableUi((s) => (s.open ? 2 : 1))
+  useEffect(() => commitTable, []) // a pending resize or filter is written when the table goes
   const lensOn = (lens === 'domain' || lens === 'tag' || lens === 'type') && !!buckets
   // each link once, in its first bucket (a link with two tags sorts by its first tag in bucket order)
   const bucketOf = useMemo(() => {
@@ -108,10 +105,12 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
     if (lensOn) buckets!.forEach((b, i) => b.links.forEach((l) => m.has(l.id) || m.set(l.id, i)))
     return m
   }, [lensOn, buckets])
+  const filtered = useMemo(() => filterRows(links, state.filters, settings), [links, state.filters, settings])
   const rows = useMemo(
-    () => sortRows(links, sort, settings, lensOn ? (l) => bucketOf.get(l.id) ?? 0 : undefined),
-    [links, sort, settings, lensOn, bucketOf],
+    () => sortRows(filtered, state.sort ?? null, settings, lensOn ? (l) => bucketOf.get(l.id) ?? 0 : undefined),
+    [filtered, state.sort, settings, lensOn, bucketOf],
   )
+  const options = useMemo(() => ({ type: typeOptions(links, settings), tags: tagOptions(links) }), [links, settings])
   useEffect(() => onOrder?.(rows), [rows, onOrder])
   useEffect(() => () => onOrder?.(null), [onOrder]) // unmounted (e.g. an empty list): no stale rows for j/k
   const cols: Col[] = lensOn
@@ -146,7 +145,7 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [hdr]) // the filter row changes the header height
 
   const windowed = rows.length > WINDOW_ABOVE
   const w = windowed ? windowRange(rows.length, rowH, vp.top, Math.max(0, vp.vh - vp.headH)) : { start: 0, end: rows.length, padTop: 0, padBottom: 0 }
@@ -182,9 +181,14 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
         aria-activedescendant={active}
         style={{ '--dt-h': `${rowH}px` } as CSSProperties}
       >
-        <TableHead cols={cols} state={state} sort={sort ?? undefined} onSort={(key) => setSort((s) => nextSort(s, key))} />
+        <TableHead cols={cols} state={state} options={options} />
         <tbody>{body}</tbody>
       </table>
+      {rows.length === 0 && (
+        <EmptyState title="No links match these filters" helper="Change or clear the column filters to see links again." level={3}>
+          <button type="button" className="btn" onClick={clearFilters}>Clear filters</button>
+        </EmptyState>
+      )}
     </div>
   )
 }
