@@ -117,6 +117,14 @@ export function parseCollection(text: string): ParseResult {
     checkIcon(c, `settings.types[${i}]`, ctx)
     return [c]
   }) as unknown as Settings['types']
+  settings.smart = arr(settings.smart).flatMap((s, i) => {
+    const ok = isObj(s) && typeof s.name === 'string' && s.name.trim() && typeof s.query === 'string'
+    if (!ok) {
+      ctx.issues.push({ path: `settings.smart[${i}]`, message: 'Invalid smart collection removed' })
+      return []
+    }
+    return [{ ...s, id: typeof s.id === 'string' && s.id ? s.id : newId('smart'), name: s.name as string, query: s.query as string }]
+  })
   if (!['duckduckgo', 'google', 'none'].includes(settings.iconService)) {
     ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using duckduckgo' })
     settings.iconService = 'duckduckgo'

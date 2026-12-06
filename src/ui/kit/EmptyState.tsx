@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 interface EmptyStateProps {
   title: string
-  helper: string
+  helper: ReactNode
   children?: ReactNode
   /** Heading level, to fit the surrounding outline. Default 2. */
   level?: 2 | 3 | 4

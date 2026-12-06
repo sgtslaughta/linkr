@@ -41,10 +41,11 @@ export function PopupGuide({ onClose }: { onClose(): void }) {
 }
 
 /** Returns openAll plus the guide element (null unless a first block just happened). */
-export function useOpenTabs(urls: string[], confirmAbove: number) {
+/** `urls` may be a function, to gather a large set only when the user asks. */
+export function useOpenTabs(urls: string[] | (() => string[]), confirmAbove: number) {
   const [show, setShow] = useState(false)
   const openAll = useCallback(() => {
-    const r = openTabs(urls, confirmAbove, (n) => window.confirm(`Open ${n} tabs?`))
+    const r = openTabs(typeof urls === 'function' ? urls() : urls, confirmAbove, (n) => window.confirm(`Open ${n} tabs?`))
     if (r === 'blocked' && !localStorage.getItem(POPUP_GUIDE_KEY)) {
       localStorage.setItem(POPUP_GUIDE_KEY, '1')
       setShow(true)

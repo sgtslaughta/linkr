@@ -1,0 +1,39 @@
+/* Shared tooltip (src/ui/tooltip/Tooltip.tsx). Inverted ground: --fg fill, --bg text. Placed by JS (fixed, viewport coords). */
+.tooltip {
+  position: fixed;
+  z-index: 70; /* above toasts (60) on the page; inside a modal it shares the dialog's top layer */
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 5px 8px;
+  border-radius: var(--radius, 2px);
+  background: var(--fg);
+  color: var(--bg);
+  font: 600 12px/1.35 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: auto; /* hoverable (WCAG 1.4.13) */
+}
+.tooltip[hidden] { display: none; }
+.tooltip kbd {
+  flex: none;
+  padding: 0 4px;
+  border: 1px solid color-mix(in srgb, var(--bg) 50%, transparent);
+  border-radius: var(--radius, 2px);
+  font: 500 11px/1.4 var(--mono);
+  color: inherit;
+}
+.tooltip[data-animate]:not([hidden]) { animation: tooltip-in 120ms ease-out; }
+@keyframes tooltip-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tooltip { animation: none !important; }
+}

@@ -14,6 +14,10 @@ describe('newId', () => {
     expect(newId('preset')).toMatch(/^p_[0-9a-z]{8}$/)
   })
 
+  it('prefixes smart collection ids with s_ and 8 base36 chars', () => {
+    expect(newId('smart')).toMatch(/^s_[0-9a-z]{8}$/)
+  })
+
   it('produces 1000 unique values', () => {
     const ids = new Set<string>()
     for (let i = 0; i < 1000; i++) ids.add(newId('link'))

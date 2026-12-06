@@ -5,6 +5,7 @@ import type { Group, Id, Settings } from '../model/types'
 import { useLibrary } from '../store/library'
 import { GROUP } from './Dnd'
 import { useLongPress } from './longPress'
+import { SmartList } from './SmartList'
 
 interface Props {
   groups: Group[]
@@ -20,6 +21,9 @@ interface Props {
   trashCount: number
   trashActive: boolean
   onTrash(): void
+  /** the smart collection being shown, if any */
+  smartId: string | null
+  onSmart(s: { id: string; query: string }): void
 }
 
 const live = (g: Group) => g.links.filter((l) => !l.archived).length
@@ -73,7 +77,7 @@ function Branch({ groups, ...rest }: BranchProps) {
   )
 }
 
-export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onGroup, onTag, onMove, trashCount, trashActive, onTrash }: Props) {
+export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onGroup, onTag, onMove, trashCount, trashActive, onTrash, smartId, onSmart }: Props) {
   return (
     <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library">
       <Branch groups={groups} depth={0} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} />
@@ -83,7 +87,7 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onG
           <ul>
             {tagCounts.map(([t, n]) => (
               <li key={t}>
-                <button className="nav-item" aria-pressed={t === tag} aria-label={`Tag ${t}, ${n} links`} onClick={() => onTag(t)}>
+                <button className="nav-item" aria-pressed={t === tag} aria-label={`Tag ${t}, ${n} links`} title={`Search tag:${t}`} onClick={() => onTag(t)}>
                   <i className="swatch" style={{ width: 12, height: 6, background: settings.tags[t]?.color }} aria-hidden />
                   <span className="name">{t}</span>
                   <span className="count">{n}</span>
@@ -93,6 +97,7 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onG
           </ul>
         </>
       )}
+      <SmartList activeId={smartId} onRun={onSmart} />
       <ul className="nav-end">
         <li>
           <button
