@@ -16,6 +16,8 @@
   border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
+/* grounds and rules bleed to the column edges; content stays on the --main-x padding (group-header bands bleed by the same amount inside, header.css) */
+.main :is(.mh, .ft) { margin-inline: calc(-1 * var(--main-x)); padding-inline: var(--main-x); }
 .mh h1 {
   margin: 0;
   font-size: 26px;

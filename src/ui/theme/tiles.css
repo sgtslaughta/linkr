@@ -116,9 +116,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: 32px; /* in the top bar: var(--btn-h) (forms.css) */
   padding: 0 8px;
-  border: 1px solid var(--line-3);
+  border: 1px solid var(--fg);
+  border-radius: 2px;
   font-size: 13px;
   white-space: nowrap;
 }

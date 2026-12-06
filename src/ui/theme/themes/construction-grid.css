@@ -76,7 +76,7 @@
 [data-theme='construction-grid'] .tags .chip { background: none; box-shadow: inset 0 0 0 1px var(--line); }
 
 /* Footer: one cell tall on a solid ground. */
-[data-theme='construction-grid'] .ft { padding: 4px 0; border-top-color: var(--line); color: var(--fg); }
+[data-theme='construction-grid'] .ft { padding-block: 4px; border-top-color: var(--line); color: var(--fg); }
 
 /* Detail: 96px label column, 48px rows with hairlines. */
 [data-theme='construction-grid'] .detail dl {

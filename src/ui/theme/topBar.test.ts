@@ -1,0 +1,35 @@
+import { describe, expect, test } from 'vitest'
+
+// Vitest doesn't load CSS: read theme files untyped (see onSel.test.ts).
+const fsMod = 'node:fs'
+const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, e: 'utf8'): string }
+const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd()
+const css = (f: string) => fs.readFileSync(`${cwd}/src/ui/theme/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+
+describe('top bar controls', () => {
+  test('density and top-bar buttons share one --btn-h height', () => {
+    expect(css('forms.css')).toMatch(/\.top\s*\{\s*--btn-h:\s*32px/)
+    expect(css('forms.css')).toMatch(/\.top :is\(\.btn, \.density\)\s*\{\s*height:\s*var\(--btn-h\)/)
+    expect(css('themes/terminal-yellow.css')).toMatch(/\.top\s*\{\s*--btn-h:\s*38px/)
+    expect(css('themes/terminal-yellow.css')).not.toMatch(/\.top \.btn\s*\{\s*height/)
+  })
+  test('density takes the button border and radius', () => {
+    expect(css('tiles.css')).toMatch(/\.density\s*\{[^}]*border:\s*1px solid var\(--fg\)[^}]*border-radius:\s*2px/)
+    const ty = css('themes/terminal-yellow.css')
+    expect(ty).toMatch(/:is\(\.btn, \.density,/)
+    expect(ty).toMatch(/\.top \.density\)\s*\{\s*border-color:\s*var\(--line-3\)/)
+  })
+  test('labels fold below 1500px so search keeps its width', () => {
+    expect(css('forms.css')).toMatch(/@media \(max-width: 1499px\)\s*\{\s*\.tools \.lbl\s*\{\s*display:\s*none/)
+  })
+})
+
+describe('panel grounds bleed to the column edges', () => {
+  test('.mh and .ft (group headers too) use negative margin plus --main-x padding', () => {
+    expect(css('list.css')).toMatch(/\.main :is\(\.mh, \.ft\)\s*\{\s*margin-inline:\s*calc\(-1 \* var\(--main-x\)\);\s*padding-inline:\s*var\(--main-x\)/)
+  })
+  test('no theme resets .ft padding-inline', () => {
+    for (const f of ['construction-grid', 'index-grid', 'terminal-yellow', 'catalog-number'])
+      expect(css(`themes/${f}.css`)).not.toMatch(/\.ft\s*\{[^}]*padding:\s*\d+px 0/)
+  })
+})

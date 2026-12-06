@@ -3,17 +3,16 @@
    Contrast is asserted in themes.test.tsx. */
 
 [data-theme='terminal-yellow'] ::selection { background: var(--fg); color: var(--bg); } /* the shared --focus ground is ~3.9:1 in light */
-[data-theme='terminal-yellow'] :is(.btn, .search, .nav-item, .chip) { border-radius: var(--radius); }
+[data-theme='terminal-yellow'] :is(.btn, .density, .search, .nav-item, .chip) { border-radius: var(--radius); }
 [data-theme='terminal-yellow'] .btn { font-weight: 600; }
 [data-theme='terminal-yellow'] :is(.top, .detail) { background: var(--surface); }
 
 /* Top bar: a framed search, quiet controls in --line-3 */
 [data-theme='terminal-yellow'] .search { border: var(--border-w) solid var(--fg); background: var(--surface); }
-[data-theme='terminal-yellow'] :is(.top, .gh-acts, .detail) .btn:not(.pri) { border-color: var(--line-3); }
+[data-theme='terminal-yellow'] :is(:is(.top, .gh-acts, .detail) .btn:not(.pri), .top .density) { border-color: var(--line-3); }
 @media (min-width: 521px) {
   [data-theme='terminal-yellow'] .search { width: 520px; height: 38px; }
-  [data-theme='terminal-yellow'] .top .btn { height: 38px; }
-  [data-theme='terminal-yellow'] .top .btn.icon { width: 38px; }
+  [data-theme='terminal-yellow'] .top { --btn-h: 38px; }
 }
 
 /* Nav: --nav ground, every colour re-mapped from --on-nav (>=4.5:1 text, >=3:1 lines). */

@@ -3,7 +3,7 @@
 
 /* Shared: Open all / Add link / Auto-group */
 .gh-acts { display: flex; flex-wrap: wrap; gap: 8px; }
-.mh.gh:not(.gh-plain) { display: block; min-height: 0; padding: 0; }
+.mh.gh:not(.gh-plain) { display: block; min-height: 0; padding: 0 var(--main-x); }
 .mh.gh:not(.gh-plain) .gh-acts { padding: 12px 0; }
 .gh-h1 {
   min-width: 0;
