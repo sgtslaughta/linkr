@@ -26,7 +26,7 @@ interface FieldProps { label: string; value: string; onChange(v: string): void }
 export function IconField({ label, value, onChange }: FieldProps) {
   const [open, setOpen] = useState(false)
   const [, loaded] = useState(0)
-  useEffect(() => void loadGlyphBrands().then(() => loaded(1)), [])
+  useEffect(() => void loadGlyphBrands().then(() => loaded(1), () => {}), [])
   const id = useId()
   return (
     <div className="field">
@@ -49,7 +49,8 @@ interface Option { value: string; name: string; text?: string; title?: string }
 export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(v: string): void; onClose(): void }) {
   const [q, setQ] = useState('')
   const [, loaded] = useState(0)
-  useEffect(() => void loadGlyphBrands().then(() => loaded(1)), [])
+  // a failed chunk load just leaves the brands out
+  useEffect(() => void loadGlyphBrands().then(() => loaded(1), () => {}), [])
   const id = useId()
 
   const head: Option[] = [{ value: '', name: 'None (automatic)', text: `None · ${AUTO.toLowerCase()}` }]
@@ -65,12 +66,14 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
   const [lastQ, setLastQ] = useState(q)
   if (q !== lastQ) {
     setLastQ(q)
-    setActive(0)
+    setActive(q ? (free ? h - 1 : h) : 0) // typing makes the top match (or the Use row) active, so Enter picks it
   }
   const at = Math.min(active, n - 1)
   const optId = (i: number) => `${id}-o${i}`
-  // void: newer engines return a promise from scrollIntoView, and React would call it as a cleanup
-  useEffect(() => void document.getElementById(optId(at))?.scrollIntoView?.({ block: 'nearest' }))
+  // braces: some engines/polyfills return a value from scrollIntoView, which React would call as a cleanup
+  useEffect(() => {
+    document.getElementById(optId(at))?.scrollIntoView?.({ block: 'nearest' })
+  })
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     const g = at - h // grid index, negative on the head rows
@@ -122,7 +125,7 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
         <div className="gp-grid" role="presentation">{glyphs.map((_, k) => option(opts[h + k], h + k))}</div>
         {!glyphs.length && <p className="gp-empty">No bundled icon matches. Type an emoji to use it as is.</p>}
       </div>
-      <p className="gp-name" aria-hidden>{opts[at]?.title ?? opts[at]?.name}</p>
+      <p className="gp-name" aria-live="polite">{opts[at]?.title ?? opts[at]?.name}{opts[at]?.value === value ? ' · current' : ''}</p>
     </Dialog>
   )
 }

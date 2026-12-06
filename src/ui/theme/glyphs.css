@@ -44,14 +44,26 @@
   justify-content: center;
   height: 40px;
   border: 1px solid transparent;
+  position: relative;
   color: var(--fg);
   cursor: pointer;
 }
 /* the text rows (None, Use "…") above the grid */
 .gp-list > .gp-o { justify-content: flex-start; padding: 0 10px; font-size: 13px; }
-.gp-o[aria-selected='true'] { background: var(--sel); }
-.gp-o.cur { border-color: var(--fg); }
-.gp-o.cur[aria-selected='true'] { border-color: var(--on-sel); }
+/* active (aria-activedescendant, no focus ring): tint + an inset --on-sel ring, >= 3:1 in every theme */
+.gp-o[aria-selected='true'] { background: var(--sel); box-shadow: inset 0 0 0 2px var(--on-sel); }
+/* current value: a dot under the glyph (or after the text row), distinct from the active ring */
+.gp-o.cur::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.gp-list > .gp-o.cur::after { bottom: calc(50% - 2px); left: auto; right: 12px; }
 .gp-empty { margin: 8px 0 0; color: var(--fg-2); font-size: 13px; }
 .gp-name {
   min-height: 1.4em;

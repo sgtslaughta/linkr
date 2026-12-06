@@ -30,8 +30,9 @@ test('type to filter, arrows + Enter choose, saved as one edit', async () => {
   await user.type(box, 'github')
   const first = within(picker()).getAllByRole('option')[1]
   expect(first).toHaveAccessibleName(/simple:github/)
-  await user.keyboard('{ArrowRight}')
+  // the top match is active as soon as you type: Enter picks it
   expect(box).toHaveAttribute('aria-activedescendant', first.id)
+  expect(within(picker()).getByText('GitHub (simple:github)')).toHaveAttribute('aria-live', 'polite')
   await user.keyboard('{Enter}')
   expect(screen.queryByRole('dialog', { name: 'Choose icon' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^Icon\b/ })).toHaveAccessibleName('Icon simple:github')
@@ -75,7 +76,23 @@ test('a typed emoji can be used as is', async () => {
 test('group form uses the picker too', async () => {
   const user = await openPicker(<GroupForm groupId={GROUP} onClose={() => {}} />)
   await user.type(within(picker()).getByRole('combobox'), 'folder-open')
-  await user.keyboard('{ArrowDown}{Enter}')
+  await user.keyboard('{Enter}')
   await user.click(screen.getByRole('button', { name: 'Save' }))
   expect(findGroup(useLibrary.getState().collection, GROUP)!.icon).toBe('lucide:folder-open')
+})
+
+test('type then Enter picks the top match, not None', async () => {
+  const user = await openPicker()
+  await user.type(within(picker()).getByRole('combobox'), 'github')
+  await user.keyboard('{Enter}')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(icon()).toBe('simple:github')
+})
+
+test('with a free-text query the Use row is active', async () => {
+  const user = await openPicker()
+  await user.type(within(picker()).getByRole('combobox'), '🎮')
+  await user.keyboard('{Enter}')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  expect(icon()).toBe('🎮')
 })

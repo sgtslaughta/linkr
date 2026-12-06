@@ -27,16 +27,25 @@ export function loadGlyphBrands(): Promise<void> {
 export const brandPath = (slug: string) => brands.get(slug)?.path
 
 /** Bundled glyphs matching `q` (lucide names, brand slugs and titles): exact, then prefix, then substring. */
-export function searchGlyphs(q: string, limit = 120): Glyph[] {
-  const all = [...lucide, ...[...brands].map(([slug, b]) => ({ value: `simple:${slug}`, label: b.title }))]
-  const k = norm(q.replace(/^\s*(lucide|simple):/i, ''))
-  if (!k) return q.trim() ? [] : all.slice(0, limit)
-  const score = (g: Glyph) => {
-    const names = [norm(g.label), norm(g.value.slice(g.value.indexOf(':') + 1))]
-    return names.some((n) => n === k) ? 0 : names.some((n) => n.startsWith(k)) ? 1 : names.some((n) => n.includes(k)) ? 2 : 3
+type Entry = { g: Glyph; names: string[] }
+let index: { size: number; all: Entry[] } | undefined
+/** Glyphs with their normalised names, rebuilt only when the brand chunk lands. */
+function entries(): Entry[] {
+  if (index?.size !== brands.size) {
+    const all = [...lucide, ...[...brands].map(([slug, b]) => ({ value: `simple:${slug}`, label: b.title }))]
+    index = { size: brands.size, all: all.map((g) => ({ g, names: [norm(g.label), norm(g.value.slice(g.value.indexOf(':') + 1))] })) }
   }
+  return index.all
+}
+
+export function searchGlyphs(q: string, limit = 120): Glyph[] {
+  const all = entries()
+  const k = norm(q.replace(/^\s*(lucide|simple):/i, ''))
+  if (!k) return q.trim() ? [] : all.slice(0, limit).map((e) => e.g)
+  const score = ({ names }: Entry) =>
+    names.some((n) => n === k) ? 0 : names.some((n) => n.startsWith(k)) ? 1 : names.some((n) => n.includes(k)) ? 2 : 3
   return all
-    .map((g) => ({ g, s: score(g) }))
+    .map((e) => ({ g: e.g, s: score(e) }))
     .filter((x) => x.s < 3)
     .sort((a, b) => a.s - b.s || a.g.label.length - b.g.label.length)
     .slice(0, limit)
