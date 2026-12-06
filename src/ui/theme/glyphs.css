@@ -1,0 +1,64 @@
+/* Glyph picker: the Icon field's button and its search + grid dialog. */
+
+.gp-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-3);
+  border-radius: 2px;
+  background: none;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+.gp-field:hover { border-color: var(--fg); }
+.gp-field > svg { flex: none; margin-left: auto; color: var(--fg-2); }
+.gp-prev { flex: none; display: inline-flex; width: 20px; height: 20px; }
+.gp-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px var(--mono); }
+.gp-val.auto { color: var(--fg-2); font: inherit; }
+
+.modal.gp { width: min(440px, calc(100vw - 32px)); }
+.gp .modal-b { display: flex; flex-direction: column; padding: 16px 24px 20px; }
+.gp .modal-b > * + * { margin-top: 12px; }
+.gp-q {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-3);
+  border-radius: 2px;
+  background: none;
+  color: var(--fg);
+  font: 500 14px var(--sans);
+}
+.gp-q::placeholder { color: var(--fg-3); }
+.gp-q:focus { border-color: var(--fg); }
+
+.gp-list { min-height: 0; max-height: min(360px, 50dvh); overflow-y: auto; }
+.gp-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; margin-top: 4px; }
+.gp-o {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  border: 1px solid transparent;
+  color: var(--fg);
+  cursor: pointer;
+}
+/* the text rows (None, Use "…") above the grid */
+.gp-list > .gp-o { justify-content: flex-start; padding: 0 10px; font-size: 13px; }
+.gp-o[aria-selected='true'] { background: var(--sel); }
+.gp-o.cur { border-color: var(--fg); }
+.gp-o.cur[aria-selected='true'] { border-color: var(--on-sel); }
+.gp-empty { margin: 8px 0 0; color: var(--fg-2); font-size: 13px; }
+.gp-name {
+  min-height: 1.4em;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-2);
+  font: 400 12px/1.4 var(--mono);
+}

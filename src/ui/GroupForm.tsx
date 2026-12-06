@@ -3,6 +3,7 @@ import { useLibrary } from '../store/library'
 import { addGroup, findGroup, updateGroup } from '../model/tree'
 import type { Id } from '../model/types'
 import { Field, Sheet } from './Sheet'
+import { IconField } from './GlyphPicker'
 import { GroupAppearance } from './GroupAppearance'
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -43,7 +44,7 @@ export function GroupForm({ groupId, onClose }: { groupId?: Id; onClose(): void 
       onSubmit={save}
     >
       <Field label="Name" value={f.name} onChange={set('name')} error={tried ? errors.name : ''} />
-      <Field label="Icon" value={f.icon} onChange={set('icon')} mono placeholder="lucide:folder" hint="lucide:name or simple:name" />
+      <IconField label="Icon" value={f.icon} onChange={set('icon')} />
       <Field label="Color" value={f.color} onChange={set('color')} mono placeholder="#00A3E0" error={errors.color} hint="Optional hex color" />
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
       {groupId && <GroupAppearance groupId={groupId} />}

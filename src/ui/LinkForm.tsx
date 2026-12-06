@@ -4,6 +4,7 @@ import { addGroup, addLink, findLink, groupPaths, updateLink } from '../model/tr
 import { hostOf, isSafeUrl } from '../model/url'
 import type { Collection, Group, Id, Link } from '../model/types'
 import { Check, Field, Sheet } from './Sheet'
+import { IconField } from './GlyphPicker'
 
 export const UNSAFE_URL = 'Only http, https, ftp, mailto and file links are allowed'
 
@@ -116,7 +117,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       <datalist id="link-types">
         {collection.settings.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
       </datalist>
-      <Field label="Icon" value={f.icon} onChange={set('icon')} mono placeholder="lucide:star, simple:github or https://…" />
+      <IconField label="Icon" value={f.icon} onChange={set('icon')} />
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
       <Field label="Notes" value={f.notes} onChange={set('notes')} multiline />
       <div className="checks">
