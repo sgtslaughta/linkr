@@ -55,7 +55,7 @@
 }
 .rows:focus-visible:has([aria-selected='true']) { outline: none; box-shadow: none; }
 [data-mode='light'] .rows:focus-visible .row[aria-selected='true'] { box-shadow: inset 0 0 0 4px var(--fg); }
-.rows:focus-visible .row[aria-selected='true'] { outline: 2px solid var(--focus); outline-offset: -2px; }
+.rows:focus-visible .row[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
 .row[aria-selected='true'] + .row { border-top-color: transparent; }
 .no { font: 700 18px var(--mono); letter-spacing: 0.02em; }
 .t {

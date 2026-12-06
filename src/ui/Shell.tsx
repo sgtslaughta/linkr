@@ -29,19 +29,9 @@ import { addToken } from '../search/query'
 import { Palette } from './Palette'
 import { usePalette } from './usePalette'
 import type { SaveStatus } from '../store/library'
+import { useThemeController } from '../theme/useTheme'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
-
-/** Mirror prefers-color-scheme onto <html data-mode>. */
-function useColorMode() {
-  useEffect(() => {
-    const mq = window.matchMedia?.('(prefers-color-scheme: light)')
-    const apply = () => (document.documentElement.dataset.mode = mq?.matches ? 'light' : 'dark')
-    apply()
-    mq?.addEventListener('change', apply)
-    return () => mq?.removeEventListener('change', apply)
-  }, [])
-}
 
 const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
 
@@ -55,7 +45,7 @@ interface ShellProps {
 const noop = () => {}
 
 export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps = {}) {
-  useColorMode()
+  useThemeController()
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
   const select = useLibrary((s) => s.select)

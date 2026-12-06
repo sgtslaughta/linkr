@@ -1,0 +1,80 @@
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { create } from 'zustand'
+import { useLibrary } from '../store/library'
+import { parseUrlParams } from '../urlParams'
+import { applyTheme } from './apply'
+import { readThemeCache, replayTheme, systemDark, writeThemeCache } from './cache'
+import { DEVICE_THEME_EVENT, getDeviceTheme } from './device'
+import { resolveTheme } from './resolve'
+import type { ResolvedTheme, ThemeSettings, ThemeSlots } from './types'
+
+const useThemeState = create<{ resolved: ResolvedTheme }>(() => ({
+  resolved: resolveTheme({ settings: {}, device: null, url: null, systemDark: true }),
+}))
+
+/** main.tsx, before first render: apply the cached theme and seed the selectors with it (no flash). */
+export function bootTheme(): void {
+  useThemeState.setState({ resolved: replayTheme() })
+}
+
+/** Read-only selectors for components. */
+export const useResolvedTheme = (): ResolvedTheme => useThemeState((s) => s.resolved)
+export const useSlots = (): ThemeSlots => useThemeState((s) => s.resolved.slots)
+
+/** prefers-color-scheme, live. */
+function useSystemDark(): boolean {
+  const [dark, setDark] = useState(systemDark)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: light)')
+    const on = () => setDark(!mq?.matches)
+    mq?.addEventListener('change', on)
+    return () => mq?.removeEventListener('change', on)
+  }, [])
+  return dark
+}
+
+/** undefined until idb answers. */
+function useDeviceTheme(): ThemeSettings | null | undefined {
+  const [device, setDevice] = useState<ThemeSettings | null>()
+  useEffect(() => {
+    let live = true
+    const load = () => void getDeviceTheme().then((t) => live && setDevice(t))
+    load()
+    window.addEventListener(DEVICE_THEME_EVENT, load)
+    return () => {
+      live = false
+      window.removeEventListener(DEVICE_THEME_EVENT, load)
+    }
+  }, [])
+  return device
+}
+
+/**
+ * Mount once (Shell): resolves settings + device + system + URL and applies the result to <html>.
+ * Until the library / device override load, their cached layers stand in, so nothing flashes to the default;
+ * the cache is only rewritten from the real inputs.
+ */
+export function useThemeController(): ResolvedTheme {
+  const lib = useLibrary((s) => s.collection.settings.theme)
+  const pending = lib === useLibrary.getInitialState().collection.settings.theme
+  const live = useDeviceTheme()
+  const dark = useSystemDark()
+  const [cache] = useState(() => readThemeCache() ?? { settings: {}, device: null })
+  const [{ theme: url, demo }] = useState(() => parseUrlParams(window.location.search))
+  const settings = pending ? cache.settings : lib
+  const device = live === undefined ? cache.device : live
+  const resolved = useMemo(() => {
+    const t = resolveTheme({ settings, device, url, systemDark: dark })
+    return pending ? { ...t, customCss: '' } : t // the cache never supplies custom CSS
+  }, [settings, device, url, dark, pending])
+  // Layout effect: applied before the browser paints the render that changed it.
+  useLayoutEffect(() => {
+    applyTheme(resolved)
+    useThemeState.setState({ resolved })
+  }, [resolved])
+  useEffect(() => {
+    // ?demo=1 shows the sample: it must not become this device's cached theme.
+    if (!pending && live !== undefined && !demo) writeThemeCache({ settings: lib, device: live })
+  }, [pending, lib, live, demo])
+  return resolved
+}

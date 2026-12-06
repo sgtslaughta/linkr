@@ -82,7 +82,7 @@ Tests: next to each file as *.test.ts(x)
 | accent | #F2F2F2 | #111111 | #FF4F1F | #FF4F1F | #1F3FFF | #3D5AFF | #FFCE00 | #FFCE00 |
 | onAccent | #0E0E0E | #F7F7F5 | #000000 | #000000 | #FFFFFF | #FFFFFF | #111111 | #111111 |
 | sel / onSel | rgba(242,242,242,.08) / fg | rgba(17,17,17,.07) / fg | accent / #000000 | accent / #000000 | accent / #FFFFFF | accent / #FFFFFF | accent / #111111 | accent / #111111 |
-| focus | #00A3E0 | #0077A8 | #00A3E0 | #0069A6 | #FF2A1F | #FF5A4F | #111111 | #FFCE00 |
+| focus | #00A3E0 | #0077A8 | #00A3E0 | #0069A6 | #FF2A1F | #FF5A4F | #8A6D00 | #FFCE00 |
 | nav / onNav | bg / fg | bg / fg | bg / fg | bg / fg | bg / fg | bg / fg | #1E1E1E / #FFFFFF | #000000 / #F5F5F2 |
 | gridLine | line | line | #2C3442 | #C9C6BD | #D6DCFF | #1E2550 | line | line |
 | marker | — | — | — | — | #FF2A1F | #FF5A4F | — | — |

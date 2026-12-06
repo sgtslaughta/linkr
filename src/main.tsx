@@ -13,9 +13,10 @@ import App from './App'
 import { tryFastGo, nav } from './app/goBoot'
 import { parseRoute } from './app/route'
 import { loadBrands } from './icons/resolve'
+import { bootTheme } from './theme/useTheme'
 
-// Set the colour mode before first paint so light users never see a dark flash.
-document.documentElement.dataset.mode = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+// Before first paint: re-resolve the cached theme inputs against today's system mode, so nothing flashes.
+bootTheme()
 
 async function start() {
   // A go-link with a match in the cached copy leaves before anything renders (cache only, never network).

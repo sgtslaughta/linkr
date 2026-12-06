@@ -1,0 +1,47 @@
+import { TOKEN_KEYS, isSafeTokenValue, tokenVar } from './tokens'
+import type { ResolvedTheme } from './types'
+
+const ATTR_VALUE = /^[a-z0-9-]{1,40}$/
+const TOKEN_VARS = new Set<string>(TOKEN_KEYS.map(tokenVar))
+
+/** ':root{--bg:#000000;…}', one declaration per token. Only safe values (normalize already enforced it). */
+export function themeCss(t: ResolvedTheme): string {
+  return `:root{${TOKEN_KEYS.filter((k) => isSafeTokenValue(t.tokens[k])).map((k) => `${tokenVar(k)}:${t.tokens[k]}`).join(';')}}`
+}
+
+/** data-* attributes (camelCase dataset keys) written on <html>. */
+function attrsOf(t: ResolvedTheme): Record<string, string> {
+  const { slots: s, layout: l } = t
+  return {
+    theme: t.id, mode: t.mode, header: s.header, shortname: s.shortname, grid: s.grid, tags: s.tags, icons: s.icons,
+    accentRule: s.accentRule, sidebar: l.sidebar, cardStyle: l.cardStyle, density: l.density,
+  }
+}
+
+/**
+ * Tokens go on <html> through CSSOM setProperty (allowed under a strict style-src CSP, unlike an injected
+ * <style>), so dialogs in the top layer inherit them too.
+ */
+function setVars(root: HTMLElement, t: ResolvedTheme) {
+  // Only token vars live inline on <html>: drop any other custom property (stale or injected).
+  for (const name of [...root.style]) if (name.startsWith('--') && !TOKEN_VARS.has(name)) root.style.removeProperty(name)
+  for (const k of TOKEN_KEYS) {
+    const v = t.tokens[k]
+    if (isSafeTokenValue(v)) root.style.setProperty(tokenVar(k), v)
+    else root.style.removeProperty(tokenVar(k))
+  }
+}
+
+export function applyTheme(t: ResolvedTheme, doc: Document = document): void {
+  const root = doc.documentElement
+  setVars(root, t)
+  for (const [k, v] of Object.entries(attrsOf(t))) if (ATTR_VALUE.test(v)) root.dataset[k] = v
+  root.style.colorScheme = t.mode
+  let meta = doc.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (!meta) {
+    meta = doc.createElement('meta')
+    meta.name = 'theme-color'
+    doc.head.append(meta)
+  }
+  meta.content = t.tokens.bg
+}

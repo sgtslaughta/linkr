@@ -56,7 +56,7 @@
   padding: 0 20px;
   cursor: pointer;
 }
-.pal-o[aria-selected='true'] { background: var(--sel); box-shadow: inset 2px 0 0 var(--focus); }
+.pal-o[aria-selected='true'] { background: var(--sel); box-shadow: inset 2px 0 0 var(--on-sel); }
 .pal-o[aria-disabled='true'] { color: var(--fg-3); cursor: not-allowed; }
 .pal-fav { flex: none; display: inline-flex; width: 16px; height: 16px; }
 .pal-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
