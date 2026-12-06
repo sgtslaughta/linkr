@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { place } from './place'
 import { Tooltip } from './Tooltip'
 import { Dialog } from '../kit/Dialog'
+import { useDraggable } from '@dnd-kit/core'
+import { DndShell, isDragging } from '../Dnd'
 
 const VP = { w: 1440, h: 900 }
 const TIP = { w: 80, h: 24 }
@@ -197,5 +199,95 @@ describe('Tooltip', () => {
     await user.keyboard('{Escape}')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Generate' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('yields Esc to a keyboard drag: Space hides the tooltip, Esc then cancels the drag', async () => {
+    const user = setup()
+    function Grip() {
+      const { attributes, listeners, setNodeRef } = useDraggable({ id: 'x' })
+      return (
+        <Tooltip label="Drag to move">
+          <button ref={setNodeRef} {...attributes} {...listeners} aria-label="Drag GitHub" />
+        </Tooltip>
+      )
+    }
+    render(
+      <DndShell>
+        <Grip />
+      </DndShell>,
+    )
+    await user.tab()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Drag to move')
+    await user.keyboard(' ')
+    expect(tipOf()).not.toBeVisible()
+    expect(isDragging()).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(isDragging()).toBe(false)
+  })
+
+  it('shares one tooltip node across 1000 anchors', () => {
+    render(
+      <>
+        {Array.from({ length: 1000 }, (_, i) => (
+          <Tooltip key={i} label={`Open link ${i}`}>
+            <button>{i}</button>
+          </Tooltip>
+        ))}
+      </>,
+    )
+    expect(document.querySelectorAll('[role=tooltip]').length).toBeLessThanOrEqual(1)
+  })
+
+  it('adds its id to an existing aria-describedby only while shown', async () => {
+    const user = setup()
+    render(
+      <Tooltip label="Rename group">
+        <button aria-describedby="hint">Rename</button>
+      </Tooltip>,
+    )
+    const btn = screen.getByRole('button')
+    await user.tab()
+    expect(btn).toHaveAttribute('aria-describedby', `hint ${screen.getByRole('tooltip').id}`)
+    await user.keyboard('{Escape}')
+    expect(btn).toHaveAttribute('aria-describedby', 'hint')
+  })
+
+  it('unmounting while open hides it, restores the title and releases Esc', async () => {
+    const user = setup()
+    const { unmount } = render(
+      <Tooltip label="Open link">
+        <button title="Open link">Go</button>
+      </Tooltip>,
+    )
+    const btn = screen.getByRole('button')
+    await user.tab()
+    expect(btn).not.toHaveAttribute('title')
+    unmount()
+    expect(btn).toHaveAttribute('title', 'Open link')
+    expect(tipOf()).not.toBeVisible()
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
+    document.body.dispatchEvent(esc)
+    expect(esc.defaultPrevented).toBe(false)
+  })
+
+  it('does not clobber a title the parent changed while shown', async () => {
+    const user = setup()
+    const { rerender } = render(
+      <Tooltip label="Pin link">
+        <button title="Pin link">P</button>
+      </Tooltip>,
+    )
+    const btn = screen.getByRole('button')
+    await user.hover(btn)
+    rerender(
+      <Tooltip label="Unpin link">
+        <button title="Unpin link">P</button>
+      </Tooltip>,
+    )
+    await user.unhover(btn)
+    act(() => void vi.advanceTimersByTime(100))
+    expect(btn).toHaveAttribute('title', 'Unpin link')
   })
 })
