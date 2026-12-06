@@ -91,6 +91,19 @@ describe('toast stack', () => {
     expect(box.dataset.expanded).toBe('true')
   })
 
+  it('the cap evicts the oldest non-sticky toast first, keeping loading and error', () => {
+    render(<Toaster />)
+    act(() => {
+      ;['a', 'b', 'c'].forEach((m) => toast(m))
+      toast.loading('Syncing…')
+      toast.error('Failed')
+    })
+    expect(toasts().map((t) => t.dataset.kind).sort()).toEqual(['error', 'info', 'loading'])
+    expect(toasts().map((t) => t.textContent)).toContain('c')
+    act(() => ['x', 'y'].forEach((m) => void toast.error(m)))
+    expect(toasts().map((t) => t.textContent)).toEqual(['y', 'x', 'Failed'])
+  })
+
   it('pauses the timer while the page is hidden', () => {
     vi.useFakeTimers()
     render(<Toaster />)

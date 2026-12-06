@@ -40,7 +40,12 @@ function show(kind: ToastKind, message: string, action?: ToastAction, id = ++seq
     const items = s.items.some((t) => t.id === id)
       ? s.items.map((t) => (t.id === id ? { ...t, kind, message, action } : t))
       : [...s.items, { id, kind, message, action, depth: useModalStack.getState().stack.length }]
-    return { items: items.slice(-MAX) }
+    // Over the cap: drop the oldest non-sticky toast, else the oldest of all.
+    while (items.length > MAX) {
+      const i = items.findIndex((t) => !sticky(t.kind))
+      items.splice(i < 0 ? 0 : i, 1)
+    }
+    return { items }
   })
   return id
 }
