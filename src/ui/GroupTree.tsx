@@ -6,6 +6,7 @@ import { useLibrary } from '../store/library'
 import { GROUP } from './Dnd'
 import { useLongPress } from './longPress'
 import { SmartList } from './SmartList'
+import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 
 interface Props {
   groups: Group[]
@@ -36,6 +37,7 @@ function Item({ g, depth, groupId, onGroup, onMove }: Omit<BranchProps, 'groups'
   const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
   const drop = isOver && !isDragging && active !== null
   const press = useLongPress(onMove && (() => onMove(g.id)))
+  const ext = useExternalDrop(g.id, openDroppedFile)
   return (
     <li>
       <div className="nav-row">
@@ -44,8 +46,9 @@ function Item({ g, depth, groupId, onGroup, onMove }: Omit<BranchProps, 'groups'
           {...(readOnly ? {} : attributes)}
           {...listeners}
           {...press}
+          {...ext.handlers}
           data-group-id={g.id}
-          className={`nav-item${drop ? ' drop' : ''}${isDragging ? ' dragging' : ''}`}
+          className={`nav-item${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
           style={{ '--depth': depth } as CSSProperties}
           aria-current={g.id === groupId}
           aria-label={`${g.name}, ${live(g)} links`}

@@ -4,14 +4,14 @@ import { collectLinks, findGroup, findLink } from '../model/tree'
 import type { Collection, Id, Link } from '../model/types'
 import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
-import { LinkList, openLink } from './LinkList'
+import { LinkList } from './LinkList'
 import { isSafeUrl } from '../model/url'
 import { DetailPanel } from './DetailPanel'
 import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 import { YamlEditor } from './YamlEditor'
 import { useOpenTabs } from './PopupGuide'
-import { DndShell, isDragging } from './Dnd'
+import { DndShell } from './Dnd'
 import { MoveToMenu } from './MoveToMenu'
 import { Toaster } from './kit/toast'
 import { Confirm } from './kit/Confirm'
@@ -22,6 +22,8 @@ import { useSearchView } from './useSearchView'
 import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
 import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
+import { DropLayer } from './DropLayer'
+import { useListKeys } from './useListKeys'
 import { addToken } from '../search/query'
 import { Palette } from './Palette'
 import { usePalette } from './usePalette'
@@ -42,12 +44,6 @@ function useColorMode() {
 
 const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
 
-/** The group id of a focused nav item, if any. */
-const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
-
-const typing = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
-
 interface ShellProps {
   onSources?: () => void
   onStatus?: (s: SaveStatus) => void
@@ -63,7 +59,6 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const { groupId, linkId } = useLibrary((s) => s.selection)
   const select = useLibrary((s) => s.select)
   const readOnly = useLibrary((s) => s.readOnly)
-  const { undo, redo } = useLibrary.getState()
   const [form, setForm] = useState<Form>(null)
   const [yamlOpen, setYamlOpen] = useState(false)
   const [moveId, setMoveId] = useState<Id | null>(null)
@@ -131,38 +126,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     if (linkId && !links.some((l) => l.id === linkId)) select({ linkId: null })
   }, [links, linkId, select])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
-      if (e.key === 'Escape') setNavOpen(false)
-      if (typing(e.target)) return
-      const k = e.key.toLowerCase()
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && (k === 'z' || (k === 'y' && e.ctrlKey))) {
-        e.preventDefault()
-        if (k === 'y' || e.shiftKey) redo()
-        else undo()
-        return
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey) return
-      if (view === 'trash') return // the list keys act on a list that isn't shown
-      const inList = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'listbox'
-      const i = links.findIndex((l) => l.id === linkId)
-      let next = -1
-      if (e.key === 'j' || (inList && e.key === 'ArrowDown')) next = Math.min(i + 1, links.length - 1)
-      else if (e.key === 'k' || (inList && e.key === 'ArrowUp')) next = i < 0 ? 0 : Math.max(i - 1, 0)
-      else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
-      else if (e.key === 'o' && !e.repeat && openCount) openAll()
-      else if (e.key === '/') document.getElementById('search')?.focus()
-      else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) setMoveId(navGroup(e.target) ?? linkId)
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && !readOnly && (navGroup(e.target) || (found && (inList || e.target === document.body))))
-        askTrash(navGroup(e.target) ?? linkId!)
-      else return
-      e.preventDefault()
-      if (next >= 0 && links[next]) select({ linkId: links[next].id })
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, readOnly, select, undo, redo, openCount, openAll, view, askTrash])
+  const closeNav = useCallback(() => setNavOpen(false), [])
+  useListKeys({ links, linkId, found: found?.link, readOnly, trashView: view === 'trash', openCount, openAll, askTrash, onMove: setMoveId, onEscape: closeNav })
 
   const onQuery = useCallback((v: string) => (setQuery(v), setView('library')), [])
   /** Run a search from the nav (tag or smart collection) and hand focus to the results. */
@@ -240,6 +205,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             openCount={openCount}
             openTitle={searching ? `Open all ${openCount} matching links in new tabs (o)` : undefined}
             canDrag={canDrag}
+            dropGroupId={plainGroup?.id ?? null}
             onOpenAll={openAll}
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}
@@ -292,6 +258,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       )}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
       <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
+      <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
       <Toaster />
     </>

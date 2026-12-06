@@ -7,6 +7,7 @@ import { hostOf, isSafeUrl } from '../model/url'
 import { LinkIcon } from '../icons/LinkIcon'
 import { useLongPress } from './longPress'
 import { EmptyState } from './kit/EmptyState'
+import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 
 export const catalogNo = (l: Link) => (l.short ? `LR-${l.short.toUpperCase()}` : '')
 
@@ -47,6 +48,8 @@ interface Props {
   filters?: ReactNode
   /** every match when `links` is a capped search result */
   total?: number
+  /** the group that takes urls and files dropped on the list; null when not a plain group view */
+  dropGroupId?: Id | null
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
@@ -110,7 +113,8 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null }: Props) {
+  const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
@@ -118,7 +122,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
 
   const active = links.some((l) => l.id === selectedId) ? `row-${selectedId}` : undefined
   return (
-    <main className="main" aria-labelledby="list-title" tabIndex={-1}>
+    <main className={`main${ext.isOver ? ' drop-ext' : ''}`} aria-labelledby="list-title" tabIndex={-1} {...ext.handlers}>
       {filters}
       <div className="mh">
         <h1 id="list-title">{title}</h1>
