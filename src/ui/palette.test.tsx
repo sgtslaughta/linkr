@@ -49,7 +49,7 @@ test('empty query lists the commands with their shortcuts', async () => {
 test('the exact-shortname link comes first and Enter opens it', async () => {
   const user = await openPalette('rs')
   expect(options()[0]).toHaveTextContent('Rust std docs')
-  expect(options()[0]).toHaveTextContent('LR-RS')
+  expect(options()[0]).toHaveTextContent('RS')
   await user.keyboard('{Enter}')
   expect(openSpy).toHaveBeenCalledWith('https://doc.rust-lang.org/std/', '_blank', 'noopener,noreferrer')
   expect(screen.queryByRole('combobox', { name: PALETTE })).toBeNull()

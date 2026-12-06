@@ -209,7 +209,7 @@ describe('construction-grid', () => {
 })
 
 describe('index-grid', () => {
-  test('faint dot grid, monumental count, accent only on the active path, LR- number in detail', () => {
+  test('faint dot grid, monumental count, accent only on the active path, bare number in detail', () => {
     const detail = renderShell('index-grid')
     const html = document.documentElement
     expect(html.dataset.grid).toBe('faint')
@@ -218,7 +218,7 @@ describe('index-grid', () => {
     // the nav marks the active path with aria-current (painted --sel / --on-sel), not an `on` class
     const current = [...document.querySelectorAll('.nav-item[aria-current="true"]')]
     expect(current.map((e) => e.querySelector('.name')?.textContent)).toEqual(['Dev'])
-    expect(detail.querySelector('.short-detail')?.textContent).toBe('LR-RS')
+    expect(detail.querySelector('.short-detail')?.textContent).toBe('RS')
   })
   test('css: rows veil the dots, 44px mono detail number', () => {
     const css = themeCss('index-grid')

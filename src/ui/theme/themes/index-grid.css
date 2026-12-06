@@ -14,7 +14,7 @@
   [data-theme='index-grid'] :is(.row, .cols) { padding-left: 12px; }
 }
 @container (max-width: 520px) {
-  [data-theme='index-grid'] .row .short { font-size: 14px; } /* LR-CRATES fits the 112px column */
+  [data-theme='index-grid'] .row .short { font-size: 14px; } /* CRATES (or a short user prefix) fits the 112px column */
 }
 /* tag strips on the orange row turn --on-sel like the mockup (red on orange is 1.2:1); !important beats the inline tag colour */
 [data-theme='index-grid'] .row[aria-selected='true'] .swatch,

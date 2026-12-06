@@ -29,7 +29,7 @@ test('nav shows Dev', () => {
 test('clicking Dev lists its links with catalog numbers', async () => {
   await openDev()
   const row = within(list()).getByRole('option', { name: /Rust std docs/ })
-  expect(row).toHaveTextContent(/^RS/) // rows drop the theme prefix; the detail keeps it
+  expect(row).toHaveTextContent(/^RS/) // rows show the bare shortname
   expect(within(list()).getAllByRole('option')).toHaveLength(10)
 })
 
@@ -38,7 +38,7 @@ test('clicking a row shows its detail', async () => {
   await user.click(within(list()).getByRole('option', { name: /Rust std docs/ }))
   const detail = screen.getByRole('complementary', { name: 'Link detail' })
   expect(detail).toHaveTextContent('doc.rust-lang.org')
-  expect(detail).toHaveTextContent('LR-RS')
+  expect(detail.querySelector('.short-detail')).toHaveTextContent(/^RS$/)
 })
 
 test('j/k move the selection', async () => {

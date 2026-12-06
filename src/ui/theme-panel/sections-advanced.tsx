@@ -16,7 +16,7 @@ export function SlotsSection() {
     <Section title="Slots">
       <ChoiceField label="Header" path="slots.header" options={opts('plain', 'monumental-count', 'sign-band', 'header-plane')} />
       <ChoiceField label="Shortname" path="slots.shortname" options={opts('pill', 'catalog-number', 'gate-code')} />
-      <TextField label="Shortname prefix" path="slots.shortPrefix" maxLength={8} title="Up to 8 characters before each shortname, e.g. LR- · Enter applies" />
+      <TextField label="Shortname prefix" path="slots.shortPrefix" maxLength={8} title="Up to 8 characters before each shortname, e.g. KB- · empty by default · Enter applies" />
       <ChoiceField label="Grid" path="slots.grid" options={opts('none', 'faint', 'visible')} />
       <RangeField label="Grid cell" path="slots.gridCell" min={12} max={48} step={1} unit="px" />
       <ChoiceField label="Tags" path="slots.tags" options={opts('chip', 'colour-strip')} />
