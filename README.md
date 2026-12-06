@@ -14,3 +14,5 @@ Linkr is a client-only bookmark manager: a static React site that loads a `linkr
 ## Self-hosting
 
 Give Linkr its own origin; on a shared github.io account keep other Pages sites free of third-party scripts.
+
+Self-hosting: set `LINKR_SITE_URL` at build time so the go-link search engine points at your copy.

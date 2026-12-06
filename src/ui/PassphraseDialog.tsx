@@ -9,15 +9,15 @@ import { Check, Field } from './Sheet'
 const REMEMBER_HINT = 'Stored unencrypted in this browser. Anyone using this browser profile can open your library.'
 
 /** Asks for the passphrase of the locked active source. Kept in memory; stored only when "Remember" is ticked. */
-export function PassphraseDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+export function PassphraseDialog({ open, onClose, goQuery }: { open: boolean; onClose(): void; goQuery?: string }) {
   return (
     <Dialog open={open} title="Unlock your library" onClose={onClose} fallbackFocus={() => document.querySelector('.sync')}>
-      <UnlockForm onClose={onClose} />
+      <UnlockForm onClose={onClose} goQuery={goQuery} />
     </Dialog>
   )
 }
 
-function UnlockForm({ onClose }: { onClose(): void }) {
+function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string }) {
   const [pass, setPass] = useState('')
   const [rememberIt, setRemember] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -40,6 +40,12 @@ function UnlockForm({ onClose }: { onClose(): void }) {
   return (
     <form onSubmit={submit} noValidate className="stack">
       <p>{name} is encrypted. Enter its passphrase to open and save it on this device.</p>
+      {goQuery !== undefined && (
+        <p className="note">
+          Go-links read your library on this device, and it is encrypted. Unlock it to open the go-link “{goQuery}”, or choose
+          Not now to search for it instead.
+        </p>
+      )}
       <Field label="Passphrase" type="password" value={pass} onChange={setPass} error={error || (wrong ? 'That passphrase did not unlock this source. Check it and try again.' : '')} />
       <Check
         label="Remember on this device"

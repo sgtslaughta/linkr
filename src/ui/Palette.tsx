@@ -24,7 +24,7 @@ interface PaletteProps {
 export function Palette({ open, ...rest }: PaletteProps) {
   return (
     <Dialog open={open} title="Command palette" onClose={rest.onClose} className="palette" hideTitle>
-      <PaletteBody {...rest} />
+      <PaletteBody key={rest.initialQuery} {...rest} />
     </Dialog>
   )
 }

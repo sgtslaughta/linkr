@@ -45,6 +45,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('openSource', () => {
+  it('a new browser library with nothing stored yet opens empty and settled', async () => {
+    cfg = { id: cfg.id, name: 'This browser', kind: 'idb' }
+    adapter().load.mockRejectedValueOnce(new StorageError('not-found', 'Not found'))
+    await openSource(cfg)
+    expect(useLibrary.getState().collection.groups).toEqual([])
+    expect(useLibrary.getState().status).toBe('saved')
+  })
+
   it('shows the cached copy before the remote resolves', async () => {
     await writeCache(cfg.id, yaml(coll(link('l_cached01', 'cached'))), 'v1')
     let resolve!: (l: Loaded) => void

@@ -59,7 +59,7 @@ settings:
 
 ## Set up
 
-1. Open the go-links setup page in Linkr and copy the search URL. It ends in \`#/go?q=%s\`.
+1. Open the go-links setup page in Linkr and copy the search URL. It ends in \`?go=%s\`.
 2. In your browser settings, add a site search (custom search engine) with that URL and the keyword \`lr\`.
 3. Give your links shortnames, such as \`gh\` for GitHub.
 

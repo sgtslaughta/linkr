@@ -4,6 +4,7 @@ import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
 import { navigate } from '../app/route'
 import { HelpBody } from '../help/HelpBody'
 import { HELP_TOPICS } from '../help/topics'
+import { GoLinksSetup } from './GoLinksSetup'
 import { toast, Toaster } from './kit/toast'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
@@ -57,7 +58,7 @@ function SavePages() {
   )
 }
 
-/** The `#/setup` page: capture tools (bookmarklet) and, later, address-bar go-links. */
+/** The `#/setup` page: capture tools (bookmarklet) and address-bar go-links. */
 export function SetupPage() {
   return (
     <main className="setup">
@@ -69,6 +70,7 @@ export function SetupPage() {
         <h1>Capture and go-links</h1>
       </div>
       <SavePages />
+      <GoLinksSetup />
       <Toaster />
     </main>
   )

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { create } from 'zustand'
 import { navigate } from '../app/route'
 import { useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
@@ -16,15 +17,28 @@ interface Actions {
   help(): void
 }
 
+/** Requests to open the palette from outside the Shell, numbered so each opens it once. */
+const useRequest = create<{ n: number; query: string }>(() => ({ n: 0, query: '' }))
+
+/** Open the mounted Shell's palette with text already typed (an unmatched go-link). */
+export const openPalette = (query: string) => useRequest.setState((s) => ({ n: s.n + 1, query }))
+
 /** Palette open state, its ⌘K shortcut and the command list, for the Shell. */
-export function usePalette(a: Actions): { open: boolean; commands: Command[]; onClose(): void } {
-  const [open, setOpen] = useState(false)
+export function usePalette(a: Actions): { open: boolean; initialQuery: string; commands: Command[]; onClose(): void } {
+  const [{ open, query }, setState] = useState({ open: false, query: '' })
+  const request = useRequest()
+  // Requests made before this Shell mounted are not ours.
+  const [taken, setTaken] = useState(request.n)
+  if (request.n !== taken) {
+    setTaken(request.n)
+    setState({ open: true, query: request.query })
+  }
   const readOnly = useLibrary((s) => s.readOnly)
   const newer = useLibrary((s) => s.collection.version > 1)
   const noGroups = useLibrary((s) => s.collection.groups.length === 0)
   const shortcuts = useLibrary((s) => s.collection.settings.shortcuts)
   const importBlocked = useImportBlocked()
-  useShortcuts({ palette: () => setOpen(true) })
+  useShortcuts({ palette: () => setState({ open: true, query: '' }) })
   const { undo, redo } = useLibrary.getState()
   const commands = buildCommands(
     {
@@ -48,5 +62,5 @@ export function usePalette(a: Actions): { open: boolean; commands: Command[]; on
       shortcuts,
     },
   )
-  return { open, commands, onClose: () => setOpen(false) }
+  return { open, initialQuery: query, commands, onClose: () => setState({ open: false, query: '' }) }
 }
