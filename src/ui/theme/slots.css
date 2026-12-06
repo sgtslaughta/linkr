@@ -174,11 +174,11 @@
 }
 :root[data-bg] body { background: transparent; }
 /* Panel and row grounds turn translucent (alpha floored at 0.6 in resolve.ts); selected grounds stay opaque. */
-:root[data-bg] :is(.top, .banner, .nav, .detail),
-:root[data-bg] :is(.mh, .row, .cols, .ft, .tile):not([aria-selected='true']) {
+:root[data-bg] :is(.top, .banner, .nav, .detail, .mh, .row, .cols, .ft, .tile):not([aria-selected='true']) {
   background-color: color-mix(in srgb, var(--surface) calc(var(--surface-alpha) * 100%), transparent);
-  backdrop-filter: blur(var(--surface-blur));
 }
+/* Blur once per panel container (never per row: rows and tiles sit in the blurred .main). */
+:root[data-bg] :is(.top, .banner, .nav, .detail, .main, .mh) { backdrop-filter: blur(var(--surface-blur)); }
 :root[data-bg] .row[aria-selected='true'],
 :root[data-bg] .tile[aria-selected='true'] {
   background: linear-gradient(var(--sel), var(--sel)) var(--surface);

@@ -1,6 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { backgroundVars, checkBackground, clampSurfaceAlpha, isSafeImageUrl, loadLocalBackground, saveLocalBackground } from './background'
-import { resolveTheme } from './resolve'
+import { normalizeThemeSettings, resolveTheme } from './resolve'
+
+describe('normalize: image backgrounds', () => {
+  const bg = (value: string, imported: boolean) => normalizeThemeSettings({ background: { kind: 'image', value } }, { imported })
+  it('keeps an own-settings https image, rendered as one url', () => {
+    const n = bg('https://x.test/a.jpg', false)
+    expect(n.theme.background).toEqual({ kind: 'image', value: 'https://x.test/a.jpg' })
+    expect(backgroundVars(n.theme.background!)['--bg-layer']).toBe('url("https://x.test/a.jpg")')
+  })
+  it('drops https from imported presets', () => {
+    const n = bg('https://x.test/a.jpg', true)
+    expect(n.theme.background).toBeUndefined()
+    expect(n.issues.join()).toContain('Remote background images are not imported')
+  })
+  it('drops http:, javascript: and quote breakouts either way', () => {
+    for (const imported of [false, true])
+      for (const v of ['http://x.test/a.jpg', 'javascript:x', 'https://x.test/a.jpg"), url(http://evil.test/p'])
+        expect(bg(v, imported).theme.background, `${v} ${imported}`).toBeUndefined()
+  })
+})
 
 describe('isSafeImageUrl', () => {
   it('allows https and inline raster data only', () => {

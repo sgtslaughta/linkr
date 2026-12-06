@@ -1,3 +1,4 @@
+import { isSafeImageUrl } from './background'
 import { BUILTINS, DEFAULT_THEME_ID } from './builtins'
 import { TOKEN_KEYS, isSafeTokenValue } from './tokens'
 import type { Background, Layout, Preset, ThemeSettings, ThemeSlots } from './types'
@@ -68,13 +69,14 @@ function background(v: unknown, imported: boolean, issues: string[]): Background
     return undefined
   }
   const out: Raw = { kind: v.kind }
-  // Images only as inline raster data: no remote fetches (tracking) and no SVG (script surface).
+  // Images: never SVG (script surface). Shared presets only as inline raster data (no remote fetches /
+  // tracking); the user's own settings may also name an https image (isSafeImageUrl: no url breakouts).
   if (v.kind === 'image' && typeof v.value === 'string' && v.value.length > MAX_DATA_IMAGE) {
     issues.push('background: image is over 2 MB, dropped')
     return undefined
   }
-  if (v.kind === 'image' && !(typeof v.value === 'string' && DATA_IMAGE.test(v.value))) {
-    issues.push('background: Remote background images are not imported, dropped')
+  if (v.kind === 'image' && !(typeof v.value === 'string' && (imported ? DATA_IMAGE.test(v.value) : isSafeImageUrl(v.value)))) {
+    issues.push(imported ? 'background: Remote background images are not imported, dropped' : 'background: unsafe image URL, dropped')
     return undefined
   }
   for (const k of ['value', 'tint']) {
