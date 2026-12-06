@@ -5,7 +5,7 @@ import { createElement } from 'react'
 import type { Link } from '../../model/types'
 import { effectiveType } from '../../model/detect'
 import { LinkIcon, lucideIcon } from '../../icons/LinkIcon'
-import { Glyph } from '../../icons/Glyph'
+import { hostOf } from '../../model/url'
 import { useLibrary } from '../../store/library'
 import { useSlots } from '../../theme/useTheme'
 
@@ -15,7 +15,7 @@ export const PICTOGRAMS: Record<string, LucideIcon> = {
   forum: MessagesSquare, social: AtSign, shop: ShoppingCart, music: Music, '': LinkMark,
 }
 
-/** Pictogram slot: dark square, white glyph for the link's type. Favicon slot: the link's own icon. */
+/** Pictogram slot: dark square holding the link's resolved icon, the type's white glyph when nothing resolves. Favicon slot: the link's own icon. */
 export function LinkGlyph({ link, size = 20 }: { link: Link; size?: number }) {
   const icons = useSlots().icons
   const settings = useLibrary((s) => s.collection.settings)
@@ -32,15 +32,12 @@ export function LinkGlyph({ link, size = 20 }: { link: Link; size?: number }) {
   const Icon = (own?.startsWith('lucide:') && lucideIcon(own.slice(7))) || (Object.hasOwn(PICTOGRAMS, type) ? PICTOGRAMS[type] : LinkMark)
   const label = tip ?? 'Link'
   const px = Math.round(size * 0.7)
-  // a chosen image url / data: icon is not a Glyph value; draw it, never the pictogram
-  const chosenImage = link.icon && /^(https?|data):/i.test(link.icon.trim())
-    ? <LinkIcon key={link.id + link.icon} link={link} size={px} iconService={settings.iconService} />
-    : undefined
+  const resolves = !!(link.icon?.trim() || hostOf(link.url))
   const typeMark = createElement(Icon, { size: px, strokeWidth: 2, 'aria-hidden': true })
   return (
     <span className="fav picto" data-pictogram={type || 'link'} role="img" aria-label={label} title={label}>
-      {/* the link's own icon (picked in the form) wins over its type pictogram */}
-      {link.icon ? <Glyph value={link.icon} size={px} strokeWidth={2} fallback={chosenImage ?? typeMark} ground="var(--picto-bg)" /> : typeMark}
+      {/* the link's own icon (chosen, else its site's logo / favicon / letter) wins; the type pictogram is the last fallback */}
+      {resolves ? <LinkIcon key={link.id + link.url} link={link} size={px} iconService={settings.iconService} ground="#1a1a1a" /> : typeMark}
     </span>
   )
 }

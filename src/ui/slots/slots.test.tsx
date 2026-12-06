@@ -92,23 +92,24 @@ test('LinkGlyph: a picked icon wins over the type pictogram', async () => {
   rerender(<LinkGlyph link={link({ type: 'docs', icon: 'simple:github' })} />)
   expect(container.querySelector('[data-pictogram] svg path')).toBeInTheDocument()
   expect(container.querySelector('[data-pictogram] svg.lucide')).toBeNull()
-  // unknown names keep the type pictogram
+  // an unknown name resolves like any theme does (letter), not the type pictogram
   rerender(<LinkGlyph link={link({ type: 'docs', icon: 'lucide:no-such-glyph' })} />)
-  expect(container.querySelector('[data-pictogram="docs"] svg.lucide-book-open')).toBeInTheDocument()
+  expect(container.querySelector('[data-pictogram] svg.lucide')).toBeNull()
 })
 
-test('LinkGlyph: pictogram slot, a chosen image or emoji wins; none chosen keeps the pictogram', () => {
+test('LinkGlyph: pictogram slot shows the resolved icon, the type pictogram only when nothing resolves', () => {
   boot({ icons: 'pictogram' })
   const img = 'data:image/png;base64,AAAA'
   const { container, rerender } = render(<LinkGlyph link={link({ type: 'tool', icon: img })} />)
   expect(container.querySelector('[data-pictogram] img')).toHaveAttribute('src', img)
-  expect(container.querySelector('[data-pictogram] svg.lucide-wrench')).toBeNull()
   rerender(<LinkGlyph link={link({ type: 'tool', icon: '🦀' })} />)
   expect(container.querySelector('[data-pictogram]')).toHaveTextContent('🦀')
+  // no chosen icon, but a host: the site's favicon (letter if it fails), never the wrench
+  rerender(<LinkGlyph link={link({ type: 'tool', url: 'https://play.rust-lang.org/' })} />)
+  expect(container.querySelector('[data-pictogram] img')).toHaveAttribute('src', 'https://play.rust-lang.org/favicon.ico')
   expect(container.querySelector('[data-pictogram] svg.lucide-wrench')).toBeNull()
-  rerender(<LinkGlyph link={link({ type: 'tool', icon: 'P' })} />)
-  expect(container.querySelector('[data-pictogram]')).toHaveTextContent('P')
-  rerender(<LinkGlyph link={link({ type: 'tool' })} />)
+  // no host, no icon: the pictogram
+  rerender(<LinkGlyph link={link({ type: 'tool', url: '' })} />)
   expect(container.querySelector('[data-pictogram] svg.lucide-wrench')).toBeInTheDocument()
 })
 
@@ -117,7 +118,7 @@ test('LinkGlyph: prototype-named types fall back to the link pictogram', () => {
   const s = useLibrary.getState().collection.settings
   act(() => useLibrary.setState((st) => ({ collection: { ...st.collection, settings: { ...s, types: [{ id: 'x', name: 'X', icon: 'lucide:__proto__' }] } } })))
   for (const type of ['constructor', '__proto__', 'toString', 'x']) {
-    const { container, unmount } = render(<LinkGlyph link={link({ type })} />)
+    const { container, unmount } = render(<LinkGlyph link={link({ type, url: '' })} />)
     expect(container.querySelector(`[data-pictogram="${type}"] svg`)).toBeInTheDocument()
     unmount()
   }
