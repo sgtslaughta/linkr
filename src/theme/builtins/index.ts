@@ -46,7 +46,7 @@ function build(s: ThemeSource, mode: 'light' | 'dark'): Tokens {
     onNav: t.fg,
     gridLine: t.line,
     ...t,
-  } as Tokens
+  } as Tokens // safe: shared + every theme's light/dark maps together cover all TOKEN_KEYS (asserted in builtins.test.ts)
 }
 
 const def = (s: ThemeSource): ThemeDef => ({

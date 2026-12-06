@@ -13,7 +13,7 @@ export function tokenVar(k: TokenKey): string {
   return '--' + k.replace(/([a-z])([A-Z0-9])/g, '$1-$2').toLowerCase()
 }
 
-const UNSAFE = /[;{}<>]|url\(|expression\(/i
+const UNSAFE = /[;{}<>\\@]|\/\*|url\(|expression\(|image-set\(|src\(|javascript:/i
 
 export function isSafeTokenValue(v: string): boolean {
   return v.length <= 200 && !UNSAFE.test(v)

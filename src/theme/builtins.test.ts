@@ -22,6 +22,7 @@ describe('builtins', () => {
         for (const k of TOKEN_KEYS) expect(t[k], k).toBeTruthy()
         const text: [string, string, string][] = [
           ['fg', t.fg, t.bg], ['fg2', t.fg2, t.bg], ['fg3', t.fg3, t.bg],
+          ['fg/surface', t.fg, t.surface], ['fg2/surface', t.fg2, t.surface], ['fg3/surface', t.fg3, t.surface],
           ['onAccent', t.onAccent, t.accent],
           ['onSel', t.onSel, t.sel === t.accent ? t.accent : t.bg],
           ['onNav', t.onNav, t.nav],
@@ -29,6 +30,8 @@ describe('builtins', () => {
         for (const [n, f, b] of text) expect(contrast(f, b), n).toBeGreaterThanOrEqual(4.5)
         expect(contrast(t.focus, t.bg), 'focus').toBeGreaterThanOrEqual(3)
         expect(contrast(t.line3, t.bg), 'line3').toBeGreaterThanOrEqual(3)
+        expect(contrast(t.focus, t.surface), 'focus/surface').toBeGreaterThanOrEqual(3)
+        expect(contrast(t.line3, t.surface), 'line3/surface').toBeGreaterThanOrEqual(3)
       })
     }
   }
