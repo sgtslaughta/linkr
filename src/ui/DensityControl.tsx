@@ -1,7 +1,9 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { Rows2, Rows3, Rows4, type LucideIcon } from 'lucide-react'
 import { setThemeField } from '../theme/edit'
+import { useSessionDensity } from '../theme/sessionDensity'
 import { useResolvedTheme } from '../theme/useTheme'
+import { useLibrary } from '../store/library'
 import { DENSITIES, type Density } from './views/density'
 
 const ICONS: Record<Density, LucideIcon> = { compact: Rows4, comfortable: Rows3, spacious: Rows2 }
@@ -11,11 +13,13 @@ const HINT: Record<Density, string> = {
   spacious: 'large cards with previews and notes, 44px rows with descriptions',
 }
 
-export const setDensity = (d: Density) => void setThemeField('layout.density', d, 'synced')
+/** Saved in the library; a read-only library keeps it for this session only. */
+export const setDensity = (d: Density) =>
+  useLibrary.getState().readOnly ? useSessionDensity.setState({ density: d }) : void setThemeField('layout.density', d, 'synced')
 
 /**
  * Top-bar density: a three-step segmented radiogroup (roving focus, arrows move and choose like native
- * radios). Each choice is one synced store.edit. The "Density" label folds away below 1500px (forms.css);
+ * radios). Each choice is one synced store.edit (session only when read-only). The "Density" label folds away below 1500px (forms.css);
  * below 1280px the whole control moves into More (topFold.ts).
  */
 export function DensityControl({ readOnly, readOnlyTip }: { readOnly: boolean; readOnlyTip: string }) {
@@ -25,7 +29,7 @@ export function DensityControl({ readOnly, readOnlyTip }: { readOnly: boolean; r
   const choose = (i: number) => setDensity(DENSITIES[i][0])
   const onKey = (e: KeyboardEvent) => {
     const by = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0
-    if (!by || readOnly) return
+    if (!by) return
     e.preventDefault()
     const i = (at + by + DENSITIES.length) % DENSITIES.length
     choose(i)
@@ -46,8 +50,7 @@ export function DensityControl({ readOnly, readOnlyTip }: { readOnly: boolean; r
             aria-label={name}
             tabIndex={on ? 0 : -1}
             className="density-s"
-            disabled={readOnly}
-            title={readOnly ? readOnlyTip : `${name} density: ${HINT[d]}`}
+            title={`${name} density: ${HINT[d]}${readOnly ? ` · ${readOnlyTip}` : ''}`}
             onClick={() => choose(i)}
           >
             <Icon size={16} strokeWidth={1.5} aria-hidden />

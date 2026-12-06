@@ -26,6 +26,8 @@ interface Props {
 }
 
 export const READ_ONLY = 'Read-only library'
+/** Tooltip suffix for view settings that apply to this session only. */
+const NOT_SAVED = 'Not saved: read-only library'
 /** Keep in step with the collapsed-search breakpoint in layout.css. */
 const NARROW = '(max-width: 520px)'
 
@@ -100,7 +102,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
                 <span className="lbl">YAML</span>
               </button>
             )}
-            {!folded.has('density') && <DensityControl readOnly={readOnly} readOnlyTip={READ_ONLY} />}
+            {!folded.has('density') && <DensityControl readOnly={readOnly} readOnlyTip={NOT_SAVED} />}
             {!folded.has('appearance') && (
               <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
                 <Palette {...I} />
@@ -121,7 +123,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
             <TopMore
               folded={folded}
               readOnly={readOnly}
-              readOnlyTip={READ_ONLY}
+              readOnlyTip={NOT_SAVED}
               undo={{ run: undo, off: !canUndo, tip: undoTip }}
               redo={{ run: redo, off: !canRedo, tip: redoTip }}
               yamlOpen={yamlOpen}

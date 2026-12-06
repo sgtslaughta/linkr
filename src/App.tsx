@@ -13,6 +13,7 @@ import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
 import { goToPalette, useGoRoute } from './ui/useGoRoute'
 import { Welcome } from './ui/Welcome'
+import { onWelcomeRequest } from './ui/welcomeRequest'
 import { SAMPLE } from './sample'
 import { parseUrlParams } from './urlParams'
 
@@ -55,6 +56,7 @@ export default function App() {
   // ?demo=1 (screenshots, "Try the sample"): the sample, editable, no sources, no Welcome, never saved.
   const [demo] = useState(() => parseUrlParams(window.location.search).demo)
 
+  useEffect(() => onWelcomeRequest(() => setOpen('welcome')), [])
   useEffect(() => {
     if (demo) useLibrary.getState().load(structuredClone(SAMPLE))
     else void boot()

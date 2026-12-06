@@ -14,7 +14,7 @@ import { plural } from './trashFormat'
 export const SAMPLE_READ_ONLY = "The sample can't be changed. Choose Get started to add your own links."
 export const LIBRARY_READ_ONLY = 'This library is read-only.'
 /** Why nothing can be dropped or pasted here: the sample has no source behind it. */
-const readOnlyWhy = () => (useSources.getState().activeId ? LIBRARY_READ_ONLY : SAMPLE_READ_ONLY)
+export const readOnlyWhy = () => (useSources.getState().activeId ? LIBRARY_READ_ONLY : SAMPLE_READ_ONLY)
 type DroppedFile = { name: string; text: string; groupId: Id }
 
 /** The hint for the drop target under the pointer, and a dropped file waiting for the Import dialog. */

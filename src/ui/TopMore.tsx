@@ -35,11 +35,10 @@ export function TopMore({ folded, readOnly, readOnlyTip, undo, redo, yamlOpen, o
     ...(folded.has('density')
       ? DENSITIES.map(([d, name]) => ({
           label: `${name} density`,
-          title: readOnly ? readOnlyTip : `Show the library at ${name.toLowerCase()} density`,
+          title: `Show the library at ${name.toLowerCase()} density${readOnly ? ` · ${readOnlyTip}` : ''}`,
           checked: d === density,
           radio: true,
           group: 'Density',
-          disabled: readOnly,
           onSelect: () => setDensity(d),
         }))
       : []),

@@ -68,11 +68,11 @@ test('arrow keys move and choose the density, like native radios', async () => {
   expect(layoutOf()?.density).toBe('spacious')
 })
 
-test('read-only: the density radios are disabled', () => {
+test('read-only: the density radios stay enabled (session only)', () => {
   const c = structuredClone(SAMPLE)
   act(() => useLibrary.getState().load(c, true))
   render(<Shell />)
-  within(screen.getByRole('radiogroup', { name: 'Density' })).getAllByRole('radio').forEach((r) => expect(r).toBeDisabled())
+  within(screen.getByRole('radiogroup', { name: 'Density' })).getAllByRole('radio').forEach((r) => expect(r).toBeEnabled())
 })
 
 test('table rows: 28 / 32 / 44px, from one table of heights', () => {

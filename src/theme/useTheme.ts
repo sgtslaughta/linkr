@@ -7,6 +7,7 @@ import { readThemeCache, replayTheme, systemDark, writeThemeCache } from './cach
 import { DEVICE_THEME_EVENT, getDeviceTheme } from './device'
 import { familyThemes, loadThemeFonts } from './fonts'
 import { resolveTheme } from './resolve'
+import { useSessionDensity } from './sessionDensity'
 import type { Layout, ResolvedTheme, ThemeSettings, ThemeSlots } from './types'
 
 const useThemeState = create<{ resolved: ResolvedTheme }>(() => ({
@@ -71,14 +72,17 @@ export function useThemeController(): ResolvedTheme {
   const pending = lib === useLibrary.getInitialState().collection.settings.theme
   const live = useDeviceTheme()
   const dark = useSystemDark()
+  const readOnly = useLibrary((s) => s.readOnly)
+  const session = useSessionDensity((s) => s.density)
   const [cache] = useState(() => readThemeCache() ?? { settings: {}, device: null })
   const [{ theme: url, demo }] = useState(() => parseUrlParams(window.location.search))
   const settings = pending ? cache.settings : lib
   const device = live === undefined ? cache.device : live
   const resolved = useMemo(() => {
     const t = resolveTheme({ settings, device, url, systemDark: dark })
-    return pending ? { ...t, customCss: '' } : t // the cache never supplies custom CSS
-  }, [settings, device, url, dark, pending])
+    const r = pending ? { ...t, customCss: '' } : t // the cache never supplies custom CSS
+    return readOnly && session ? { ...r, layout: { ...r.layout, density: session } } : r
+  }, [settings, device, url, dark, pending, readOnly, session])
   // Layout effect: applied before the browser paints the render that changed it.
   useLayoutEffect(() => {
     applyTheme(resolved)

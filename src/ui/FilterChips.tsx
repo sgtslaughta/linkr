@@ -8,7 +8,10 @@ import { newId } from '../model/ids'
 import type { Collection } from '../model/types'
 import { MenuButton, type MenuItem } from './kit/Menu'
 import { NameDialog, editSmart } from './SmartList'
-import { READ_ONLY } from './TopBar'
+import { toast } from './kit/toast'
+import { readOnlyWhy } from './useExternalDrop'
+import { requestWelcome } from './welcomeRequest'
+import { useSources } from '../storage/connect'
 import { EmptyState } from './kit/EmptyState'
 
 const searchBox = () => document.getElementById('search') as HTMLInputElement | null
@@ -48,6 +51,7 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
   const row = useRef<HTMLDivElement>(null)
   const parsed = useMemo(() => parseQuery(query, new Date()), [query])
   const active = query.trim() !== ''
+  const sample = useSources((s) => !s.activeId)
 
   // Shown while searching, or while the search box (or this row) has focus.
   useEffect(() => {
@@ -101,6 +105,12 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
     // The chip is gone: hand focus to its left neighbour, else back to the box.
     requestAnimationFrame(() => (row.current?.querySelectorAll<HTMLElement>('.chip')[Math.max(i - 1, 0)] ?? searchBox())?.focus())
   }
+  // Never silent: say why nothing opened.
+  const onSave = () => {
+    if (readOnly) return toast(readOnlyWhy(), sample ? { label: 'Get started', run: requestWelcome, title: 'Choose where your own library lives' } : undefined)
+    if (!active) return (searchBox()?.focus(), void toast('Type a search first'))
+    setSaving(true)
+  }
   const onChipKey = (e: KeyboardEvent, c: Chip, i: number) => {
     if (e.key !== 'Backspace' && e.key !== 'Delete') return
     e.preventDefault()
@@ -134,9 +144,9 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
           type="button"
           className="btn"
           aria-disabled={!active || readOnly || undefined}
-          title={readOnly ? READ_ONLY : active ? 'Keep this search in Smart collections' : 'Type a search first, then keep it in Smart collections'}
+          title={readOnly ? readOnlyWhy() : active ? 'Keep this search in Smart collections' : 'Type a search first, then keep it in Smart collections'}
           aria-description="Adds this search to Smart collections in the nav"
-          onClick={() => active && !readOnly && setSaving(true)}
+          onClick={onSave}
         >
           Save search
         </button>
