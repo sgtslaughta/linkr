@@ -25,7 +25,18 @@ function indexOf(c: Collection): Index {
   const ctx = flattenLinks(c)
   const mini = new MiniSearch<Link>({
     fields: ['title', 'short', 'tags', 'desc', 'notes', 'url'],
-    extractField: (l, f) => (f === 'tags' ? (l.tags ?? []).join(' ') : (l[f] as string | undefined)),
+    extractField: (l, f) => {
+      switch (f) {
+        case 'id': return l.id
+        case 'title': return l.title
+        case 'short': return l.short
+        case 'tags': return (l.tags ?? []).join(' ')
+        case 'desc': return l.desc
+        case 'notes': return l.notes
+        case 'url': return l.url
+        default: return undefined
+      }
+    },
   })
   mini.addAll(ctx.map((x) => x.link))
   idx = { ctx, byId: new Map(ctx.map((x) => [x.link.id, x])), mini }
@@ -33,6 +44,10 @@ function indexOf(c: Collection): Index {
   return idx
 }
 
+/**
+ * Callers should build lazily: the index is built on the first search after an
+ * edit (new Collection object), never eagerly on every store change.
+ */
 export function search(
   c: Collection,
   query: string,

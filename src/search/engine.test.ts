@@ -26,7 +26,10 @@ function fixture(): Collection {
   c.trash = [{ item: mk('tr', 'rust trash', 'https://trash.example.com', '2022-01-01T00:00:00Z'), from: 'games', deleted: '2026-01-01T00:00:00Z' }]
   return c
 }
-const titles = (q: string, c = fixture()) => search(c, q, now).hits.map((h) => h.link.title)
+const bigLinks = () =>
+  Array.from({ length: 10_000 }, (_, i) =>
+    mk(`l${i}`, `Item ${i} widget`, `https://site${i % 50}.example.com/p/${i}`, '2026-01-01T00:00:00Z', { tags: [`t${i % 20}`] }))
+const titles =(q: string, c = fixture()) => search(c, q, now).hits.map((h) => h.link.title)
 
 describe('search', () => {
   it('filters by hierarchical tag', () => {
@@ -62,11 +65,37 @@ describe('search', () => {
     expect(r.total).toBe(3)
     expect(search(fixture(), 'tag:dev', now).hits[2].path).toBe('Dev / Rust')
   })
+  it('matches same UTC day and updated filter', () => {
+    expect(titles('added:2026-11-20')).toEqual(['Rust std docs'])
+    expect(titles('updated:<2025-06-01')).toEqual(['MDN', 'Crates', 'Steam'])
+  })
+  it('combines is:archived and is:pinned', () => {
+    expect(titles('is:archived is:pinned')).toEqual([])
+    const c = fixture()
+    c.groups[1].links[1].pinned = true
+    expect(titles('is:archived is:pinned', c)).toEqual(['Old rust blog'])
+  })
+  it('domain matches subdomains', () => {
+    expect(titles('domain:rust-lang.org')).toEqual(['Rust std docs'])
+  })
+  it('moves exact short first even when another link scores higher', () => {
+    const c = emptyCollection()
+    c.groups = [grp('g', 'G', [
+      mk('a', 'Alpha', 'https://a.example.com', '2026-01-01T00:00:00Z', { short: 'go' }),
+      mk('b', 'go go', 'https://go.example.com/go', '2026-01-01T00:00:00Z', { tags: ['go'] }),
+    ])]
+    expect(titles('go', c)).toEqual(['Alpha', 'go go'])
+  })
+  it('builds a 10,000-link index in under 1500 ms', () => {
+    const c = emptyCollection()
+    c.groups = [grp('big', 'Big', bigLinks())]
+    const t = performance.now()
+    search(c, 'widget', now)
+    expect(performance.now() - t).toBeLessThan(1500)
+  })
   it('searches 10,000 links in under 200 ms', () => {
     const c = emptyCollection()
-    const links = Array.from({ length: 10_000 }, (_, i) =>
-      mk(`l${i}`, `Item ${i} widget`, `https://site${i % 50}.example.com/p/${i}`, '2026-01-01T00:00:00Z', { tags: [`t${i % 20}`] }))
-    c.groups = [grp('big', 'Big', links)]
+    c.groups = [grp('big', 'Big', bigLinks())]
     search(c, 'widget', now) // builds index
     const t = performance.now()
     const r = search(c, 'widget item tag:t3', now, 50)
