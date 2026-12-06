@@ -57,6 +57,25 @@ describe('parseQuery', () => {
   })
 })
 
+describe('edge cases', () => {
+  it('rejects impossible calendar dates', () => {
+    const q = parseQuery('added:2026-13-45', now)
+    expect(q.errors).toHaveLength(1)
+    expect(q.dates).toEqual([])
+  })
+  it('treats empty-valued operators as text', () => {
+    const q = parseQuery('tag:""', now)
+    expect(q.text).toBe('tag:""')
+    expect(q.chips).toEqual([])
+  })
+  it('addToken ignores empty values and duplicates', () => {
+    expect(addToken('a', 'tag', '')).toBe('a')
+    expect(addToken('a', 'tag', '""')).toBe('a')
+    expect(addToken('a tag:x', 'tag', 'x')).toBe('a tag:x')
+    expect(addToken('in:"Dev Tools"', 'in', 'Dev Tools')).toBe('in:"Dev Tools"')
+  })
+})
+
 describe('addToken/removeToken', () => {
   it('adds and quotes', () => {
     expect(addToken('a', 'in', 'Dev Tools')).toBe('a in:"Dev Tools"')

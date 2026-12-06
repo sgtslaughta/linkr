@@ -98,8 +98,10 @@ export function parseQuery(q: string, now: Date): Query {
 }
 
 export function addToken(q: string, key: string, value: string): string {
-  const v = value.replace(/"/g, '')
+  const v = value.replace(/"/g, '').trim()
+  if (!v) return q
   const tok = `${key}:${/\s/.test(v) ? `"${v}"` : v}`
+  if (tokenize(q).includes(tok)) return q
   return q.trim() ? `${q.trim()} ${tok}` : tok
 }
 
