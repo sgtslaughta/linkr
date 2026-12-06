@@ -16,5 +16,6 @@
 @import './theme/slots.css';
 @import './theme/header.css';
 @import './theme/keys.css';
+@import './theme/themes/catalog-number.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

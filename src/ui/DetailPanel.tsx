@@ -4,6 +4,8 @@ import type { Link, Settings } from '../model/types'
 import { openLink } from './LinkList'
 import { ShortName } from './slots/ShortName'
 import { TagDisplay } from './slots/TagDisplay'
+import { PulsePlot } from './slots/PulsePlot'
+import { useSlots } from '../theme/useTheme'
 import { useLibrary } from '../store/library'
 import { READ_ONLY } from './TopBar'
 
@@ -13,6 +15,8 @@ interface Props {
   link?: Link
   group?: string
   settings: Settings
+  /** the list on screen, for the detail plot slot */
+  list?: { title: string; links: Link[] }
   onEditLink(): void
   onMoveLink(): void
   /** undefined when the list is not a group (search, tag) */
@@ -22,14 +26,17 @@ interface Props {
   onTrashGroup?: () => void
 }
 
-export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onEditGroup, onMoveGroup, onTrashLink, onTrashGroup }: Props) {
+export function DetailPanel({ link, group, settings, list, onEditLink, onMoveLink, onEditGroup, onMoveGroup, onTrashLink, onTrashGroup }: Props) {
   const [copied, setCopied] = useState(false)
   const readOnly = useLibrary((s) => s.readOnly)
   const noGroups = useLibrary((s) => s.collection.groups.length === 0)
+  const plotSlot = useSlots().detailPlot
+  const plot = plotSlot === 'pulse' && list && <PulsePlot links={list.links} title={list.title} />
   const why = readOnly ? 'Read-only library: editing is off.' : noGroups ? 'Add a group first, then add links to it.' : null
   if (!link) {
     return (
       <aside className="detail" aria-label="Link detail">
+        {plot}
         <span className="cap">No link selected</span>
         <p className="hint">
           <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
@@ -61,6 +68,7 @@ export function DetailPanel({ link, group, settings, onEditLink, onMoveLink, onE
   }
   return (
     <aside className="detail" aria-label="Link detail">
+      {plot}
       {link.short && <div className="cat"><ShortName link={link} size="detail" /></div>}
       <h2>{link.title}</h2>
       <div className="u">{link.url}</div>

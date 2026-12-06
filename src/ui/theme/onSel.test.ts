@@ -6,7 +6,9 @@ import { expect, test } from 'vitest'
 const fsMod = 'node:fs'
 const fs = (await import(/* @vite-ignore */ fsMod)) as { readdirSync(p: string): string[]; readFileSync(p: string, e: 'utf8'): string }
 const dir = (globalThis as unknown as { process: { cwd(): string } }).process.cwd() + '/src/ui/theme/'
-const css = fs.readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(dir + f, 'utf8')).join('\n')
+// per-theme files (themes/) count too: a theme may not add an unlisted --sel ground
+const files = [...fs.readdirSync(dir), ...fs.readdirSync(dir + 'themes/').map((f) => 'themes/' + f)]
+const css = files.filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(dir + f, 'utf8')).join('\n')
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sel: sel.replace(/\/\*[\s\S]*?\*\//g, '').trim(), body }))
 const group = rules.find((r) => r.body.includes('--fg: var(--on-sel)'))!
 const covered = group.sel.split(',').map((s) => s.trim())
