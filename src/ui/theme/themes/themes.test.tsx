@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { SAMPLE } from '../../../sample'
 import { useLibrary } from '../../../store/library'
@@ -51,6 +51,54 @@ describe('catalog-number', () => {
       expect(contrast(t.fg3, t.bg)).toBeGreaterThanOrEqual(4.5)
       // light backs the ring with --fg (tokens.css); dark draws --focus straight on the ground
       expect(mode === 'light' ? contrast(t.fg, t.bg) : contrast(t.focus, t.bg)).toBeGreaterThanOrEqual(3)
+    })
+  }
+})
+
+describe('terminal-yellow', () => {
+  const css = () => themeCss('terminal-yellow')
+  /** color-mix(in srgb, c p%, ground) is c at alpha p over the ground: contrast() composites rgba. */
+  const mix = (hex: string, p: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${p})`
+
+  test('rows show gate codes and pictograms; header is a sign band of subgroup channels', () => {
+    renderShell('terminal-yellow', 'light')
+    const rows = screen.getAllByRole('option')
+    expect(rows.find((r) => r.textContent?.includes('Rust std docs'))?.querySelector('.short-gate-code')).toHaveTextContent(/^RS$/)
+    for (const r of rows) expect(r.querySelector('[data-pictogram]')).not.toBeNull()
+    const band = document.querySelector<HTMLElement>('.sign-band')!
+    for (const name of ['Rust', 'Frontend', 'Infra']) expect(within(band).getByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
+    expect(document.documentElement.getAttribute('style')?.replace(/\s/g, '')).toContain('--nav:#1E1E1E')
+  })
+  test('nav paints --nav full height, its text re-mapped to --on-nav', () => {
+    expect(css()).toMatch(/\.nav\s*\{[^}]*--bg:\s*var\(--nav\)[^}]*--fg:\s*var\(--on-nav\)/)
+    expect(css()).toMatch(/\.nav\s*\{[^}]*grid-area:\s*1\s*\/\s*1\s*\/\s*-1/)
+  })
+  test('gate codes are 34px/900; selected rows keep the black pictogram; rows carry an Open button', () => {
+    expect(css()).toMatch(/\.short-gate-code[^{]*\{[^}]*font:\s*900 34px/)
+    expect(css()).toMatch(/\.row\[aria-selected='true'\] \.fav\.picto\s*\{[^}]*background:\s*var\(--picto-bg\)/)
+    expect(css()).toMatch(/\.row-open::after\s*\{[^}]*content:\s*'Open'/)
+  })
+  test('::selection reads --fg on --bg (the shared --focus ground is ~3.9:1 in light)', () => {
+    expect(css()).toMatch(/::selection\s*\{\s*background:\s*var\(--fg\);\s*color:\s*var\(--bg\)/)
+  })
+  for (const mode of ['light', 'dark'] as const) {
+    test(`${mode}: text 4.5:1, borders and focus 3:1, nav included`, () => {
+      const t = BUILTINS['terminal-yellow'][mode]
+      for (const g of [t.bg, t.surface]) {
+        expect(contrast(t.fg3, g)).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(t.line3, g)).toBeGreaterThanOrEqual(3)
+        expect(contrast(t.focus, g)).toBeGreaterThanOrEqual(3)
+      }
+      expect(contrast(t.bg, t.fg)).toBeGreaterThanOrEqual(4.5) // ::selection
+      expect(contrast(t.onSel, t.sel)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5)
+      // nav: --fg-3 is --on-nav at 70%, --line-3 at 55%; rings in --focus, the current item marked in --accent
+      expect(css()).toContain('--fg-3: color-mix(in srgb, var(--on-nav) 70%, var(--nav))')
+      expect(css()).toContain('--line-3: color-mix(in srgb, var(--on-nav) 55%, var(--nav))')
+      expect(contrast(mix(t.onNav, 0.7), t.nav)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(mix(t.onNav, 0.55), t.nav)).toBeGreaterThanOrEqual(3)
+      expect(contrast(t.focus, t.nav)).toBeGreaterThanOrEqual(3)
+      expect(contrast(t.accent, t.nav)).toBeGreaterThanOrEqual(3)
     })
   }
 })
