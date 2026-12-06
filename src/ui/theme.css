@@ -3,5 +3,6 @@
 @import './theme/list.css';
 @import './theme/forms.css';
 @import './theme/dialog.css';
+@import './theme/kit.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

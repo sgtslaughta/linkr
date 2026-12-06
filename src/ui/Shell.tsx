@@ -11,6 +11,7 @@ import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 import { YamlEditor } from './YamlEditor'
 import { useOpenTabs } from './PopupGuide'
+import { Toaster } from './kit/toast'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -176,6 +177,7 @@ export function Shell() {
       {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} onClose={() => setForm(null)} />}
       {guide}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
+      <Toaster />
     </>
   )
 }

@@ -1,0 +1,112 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+
+export interface MenuItem {
+  label: string
+  title: string
+  onSelect(): void
+  disabled?: boolean
+  shortcut?: string
+}
+
+interface MenuButtonProps {
+  label: string
+  title: string
+  items: MenuItem[]
+  /** Makes the button icon-only; `label` becomes its accessible name. */
+  icon?: ReactNode
+}
+
+/** WAI-ARIA menu button: arrows/Home/End move, Enter/Space choose, Esc closes and refocuses the button. */
+export function MenuButton({ label, title, items, icon }: MenuButtonProps) {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const wrap = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  const id = useId()
+
+  useEffect(() => {
+    if (open) menu.current?.querySelectorAll<HTMLElement>('[role=menuitem]')[active]?.focus()
+  }, [open, active])
+
+  // A click anywhere else closes the menu without stealing focus back.
+  useEffect(() => {
+    if (!open) return
+    const away = (e: PointerEvent) => wrap.current?.contains(e.target as Node) || setOpen(false)
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
+
+  const show = (i: number) => {
+    setActive(i)
+    setOpen(true)
+  }
+  const close = () => {
+    setOpen(false)
+    button.current?.focus()
+  }
+  const choose = (item: MenuItem) => {
+    if (item.disabled) return
+    close()
+    item.onSelect()
+  }
+
+  const onButtonKey = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      e.stopPropagation()
+      show(e.key === 'ArrowDown' ? 0 : items.length - 1)
+    }
+  }
+
+  const onMenuKey = (e: KeyboardEvent) => {
+    e.stopPropagation() // keep list shortcuts (j/k/o, arrows) out of the open menu
+    const n = items.length
+    const move: Record<string, number> = { ArrowDown: (active + 1) % n, ArrowUp: (active - 1 + n) % n, Home: 0, End: n - 1 }
+    if (e.key in move) setActive(move[e.key])
+    else if (e.key === 'Enter' || e.key === ' ') choose(items[active])
+    else if (e.key === 'Escape') close()
+    else if (e.key === 'Tab') return setOpen(false)
+    else return
+    e.preventDefault()
+  }
+
+  return (
+    <div className="mb" ref={wrap}>
+      <button
+        ref={button}
+        type="button"
+        className={icon ? 'btn icon' : 'btn'}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        aria-label={icon ? label : undefined}
+        title={title}
+        onClick={() => (open ? setOpen(false) : show(0))}
+        onKeyDown={onButtonKey}
+      >
+        {icon ?? label}
+      </button>
+      {open && (
+        <div ref={menu} id={id} className="mb-list" role="menu" aria-label={label} onKeyDown={onMenuKey}>
+          {items.map((item, i) => (
+            <div
+              key={item.label}
+              role="menuitem"
+              tabIndex={-1}
+              className="mb-i"
+              title={item.title}
+              aria-disabled={item.disabled || undefined}
+              aria-keyshortcuts={item.shortcut}
+              onClick={() => choose(item)}
+              onMouseMove={() => i !== active && setActive(i)}
+            >
+              <span>{item.label}</span>
+              {item.shortcut && <kbd aria-hidden>{item.shortcut}</kbd>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
