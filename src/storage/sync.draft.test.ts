@@ -84,6 +84,25 @@ describe('offline edits survive closing the tab', () => {
     expect(useLibrary.getState().status).toBe('saved')
   })
 
+  it('an S3 source keeps its edit across a restart and merges it with a remote change', async () => {
+    cfg = { id: cfg.id, name: 'bucket', kind: 's3', endpoint: 'https://s3.test', bucket: 'b', key: 'k', region: 'r', pathStyle: true }
+    adapter().load.mockResolvedValue({ text: yaml(base), version: '"e1"' })
+    await openSource(cfg)
+    editTitle(0, 'mine')
+    await draftSaved(cfg.id)
+    closeTab()
+
+    const a = adapter()
+    a.load.mockResolvedValue({ text: yaml(coll(link('l_aaaaaaa1'), link('l_aaaaaaa2', 'theirs'))), version: '"e2"' })
+    a.save.mockResolvedValue({ version: '"e3"' })
+    await openSource(cfg)
+    expect(titles()).toEqual(['mine', 'theirs'])
+    expect(useLibrary.getState().status).not.toBe('saved')
+    await saveNow()
+    expect(a.save.mock.calls[0][1]).toBe('"e2"')
+    expect(useLibrary.getState().status).toBe('saved')
+  })
+
   it('keeps the edit when restarting offline', async () => {
     adapter().load.mockResolvedValue({ text: yaml(base), version: 'v1' })
     await openSource(cfg)
@@ -131,6 +150,21 @@ describe('file permission', () => {
     expect(a.save).toHaveBeenCalledTimes(2)
     expect(useLibrary.getState().status).toBe('saved')
     expect(needsFileAccess()).toBe(false)
+  })
+
+  it('a write the folder refuses keeps the edit in memory and in the dirty cache, without a permission prompt', async () => {
+    const a = adapter()
+    a.load.mockResolvedValue({ text: yaml(base), version: 'v1' })
+    await openSource(cfg)
+    editTitle(0, 'mine')
+    const msg = "Can't write to links.yaml: check you can write to its folder"
+    a.save.mockRejectedValue(new StorageError('readonly', msg))
+    await saveNow()
+    expect(useLibrary.getState()).toMatchObject({ status: 'error', statusMessage: msg })
+    expect(needsFileAccess()).toBe(false)
+    expect(titles()).toEqual(['mine', 'l_aaaaaaa2'])
+    await draftSaved(cfg.id)
+    expect((await readCache(cfg.id))?.text).toContain('title: mine')
   })
 })
 

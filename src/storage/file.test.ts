@@ -116,3 +116,41 @@ describe('fileAdapter without a handle', () => {
     expect(click).toHaveBeenCalled()
   })
 })
+
+describe('shared drives (SMB / UNC)', () => {
+  it.each(['NotAllowedError', 'NoModificationAllowedError', 'InvalidStateError'])(
+    'a %s while writing says to check the folder, and never asks for permission',
+    async (name) => {
+      const h = fakeHandle()
+      h.createWritable.mockRejectedValueOnce(new DOMException('no', name))
+      await setFileHandle('s1', asHandle(h))
+      const a = fileAdapter('s1')
+      const { version } = await a.load()
+      const err = await a.save('a: 2', version).catch((e) => e)
+      expect(err).toMatchObject({ code: 'readonly', message: "Can't write to links.yaml: check you can write to its folder" })
+      expect(h.disk.text).toBe('a: 1')
+    },
+  )
+
+  it('a persistent grant ("Allow on every visit") saves without a prompt', async () => {
+    const h = fakeHandle()
+    await setFileHandle('s2', asHandle(h))
+    const a = fileAdapter('s2') // a fresh adapter, as after a reload
+    await a.save('a: 2', (await a.load()).version)
+    expect(h.disk.text).toBe('a: 2')
+    expect(h.requestPermission).not.toHaveBeenCalled()
+  })
+
+  it('peek returns the version on disk, or null without a handle or read access', async () => {
+    const h = fakeHandle()
+    await setFileHandle('s3', asHandle(h))
+    const a = fileAdapter('s3')
+    expect(await a.peek!()).toBe('1000:4')
+    h.disk.lastModified = 2000
+    expect(await a.peek!()).toBe('2000:4')
+    h.perm = 'prompt'
+    expect(await a.peek!()).toBeNull()
+    expect(h.requestPermission).not.toHaveBeenCalled()
+    expect(await fileAdapter('none').peek!()).toBeNull()
+  })
+})

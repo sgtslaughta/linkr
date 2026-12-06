@@ -10,6 +10,8 @@ export interface StorageAdapter {
   autosave?: boolean
   load(): Promise<Loaded>
   save(text: string, baseVersion: string | null): Promise<{ version: string | null }>
+  /** Current remote version without loading it, or null when unknown. Present → sync watches for outside changes. */
+  peek?(): Promise<string | null>
   /** Ask for write access; call only from a user gesture (click, Ctrl+S). */
   requestAccess?(): Promise<boolean>
 }

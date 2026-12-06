@@ -31,12 +31,13 @@ function labelFor(status: Status, message: string, name: string, allow: boolean)
   if (allow) {
     // a later error must stay visible next to the pending permission request
     const other = status === 'error' && message && !message.startsWith(PERMISSION)
-    return other ? `Error — ${message} · Save to allow access` : 'Save · allow file access'
+    return other ? `Error — ${message} · Allow saving` : 'Allow saving'
   }
   return {
     idle: 'Opening…',
     saving: 'Saving…',
-    saved: `Saved · ${name}`,
+    // "Updated from <source>" after a silent reload of an outside change
+    saved: message || `Saved · ${name}`,
     unsaved: message === SAVE_TO_DOWNLOAD ? 'Unsaved · Save to download' : 'Unsaved changes',
     offline: message.includes(AT_RISK) ? "Offline — don't close this tab" : 'Offline — will retry',
     conflict: 'Conflict — review',

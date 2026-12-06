@@ -22,6 +22,9 @@ export const getFileHandle = (sourceId: string) => get<FileHandle>(`fh:${sourceI
 const versionOf = (f: File) => `${f.lastModified}:${f.size}`
 const blocked = (verb: string, name: string) =>
   new StorageError('permission', `Linkr can't ${verb} ${name} until you allow it. Select Save to allow.`)
+/** The write itself failed: Chromium writes a swap file beside the original, so the folder must be writable. */
+const WRITE_FAILS = ['NotAllowedError', 'NoModificationAllowedError', 'InvalidStateError']
+const unwritable = (name: string) => new StorageError('readonly', `Can't write to ${name}: check you can write to its folder`)
 const allowed = async (h: FileHandle, mode: Mode['mode']) => !h.queryPermission || (await h.queryPermission({ mode })) === 'granted'
 
 /** Browser errors from the handle → StorageError codes sync understands. */
@@ -78,16 +81,23 @@ export function fileAdapter(sourceId: string): StorageAdapter {
         if (baseVersion === null ? now.size > 0 : versionOf(now) !== baseVersion) {
           throw new StorageError('conflict', `${h.name} changed on disk`)
         }
-        const w = await h.createWritable()
+        let w: Awaited<ReturnType<FileHandle['createWritable']>> | undefined
         try {
+          w = await h.createWritable()
           await w.write(text)
           await w.close()
         } catch (e) {
-          await w.abort?.().catch(() => {}) // discard the swap file: the original stays as it was
-          throw e
+          await w?.abort?.().catch(() => {}) // discard the swap file: the original stays as it was
+          throw e instanceof DOMException && WRITE_FAILS.includes(e.name) ? unwritable(h.name) : e
         }
         return { version: versionOf(await h.getFile()) }
       })
+    },
+    /** Version on disk now (cheap: no read), or null when it can't be checked without asking the user. */
+    async peek() {
+      const h = await handle()
+      if (!h || !(await allowed(h, 'read'))) return null
+      return versionOf(await h.getFile())
     },
     async requestAccess() {
       const h = await handle()
