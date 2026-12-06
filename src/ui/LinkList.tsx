@@ -2,7 +2,7 @@ import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { Id, Link, Settings } from '../model/types'
+import type { Group, Id, Link, Settings } from '../model/types'
 import { hostOf, isSafeUrl } from '../model/url'
 import { useSlots } from '../theme/useTheme'
 import { LinkGlyph } from './slots/LinkGlyph'
@@ -10,8 +10,10 @@ import { ShortName } from './slots/ShortName'
 import { TagDisplay } from './slots/TagDisplay'
 import { useLongPress } from './longPress'
 import { EmptyState } from './kit/EmptyState'
-import { useShortcutHint } from '../keys/useShortcutHint'
+import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
+
+const noop = () => {}
 
 export function openLink(url: string) {
   if (isSafeUrl(url)) window.open(url, '_blank', 'noopener,noreferrer')
@@ -42,6 +44,10 @@ interface Props {
   total?: number
   /** the group that takes urls and files dropped on the list; null when not a plain group view */
   dropGroupId?: Id | null
+  /** the plain group view's group, for the themed header; null in search and smart collections */
+  group?: Group | null
+  onSelectGroup?: (id: Id) => void
+  onAutoGroup?: () => void
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
@@ -103,10 +109,9 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const gridCell = useSlots().gridCell
-  const openKey = useShortcutHint('openGroup')
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
@@ -116,16 +121,18 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   return (
     <main className={`main${ext.isOver ? ' drop-ext' : ''}`} aria-labelledby="list-title" tabIndex={-1} style={{ '--grid-cell': `${gridCell}px` } as CSSProperties} {...ext.handlers}>
       {filters}
-      <div className="mh">
-        <h1 id="list-title">{title}</h1>
-        <span className="n" role="status">{count}</span>
-        {openCount > 0 && (
-          <button className="btn pri" onClick={onOpenAll} title={`${openTitle ?? 'Open every link in this group and its subgroups in new tabs'} (${openKey})`}>
-            <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-            Open all {openCount} in tabs
-          </button>
-        )}
-      </div>
+      <GroupHeader
+        group={group}
+        title={title}
+        links={links}
+        total={total}
+        openCount={openCount}
+        openTitle={openTitle}
+        onOpenAll={onOpenAll}
+        onAdd={onAddLink}
+        onAutoGroup={onAutoGroup}
+        onSelectGroup={onSelectGroup}
+      />
       <div className="cols" aria-hidden>
         <span className="cap">Catalog no.</span>
         <span className="cap">Title</span>

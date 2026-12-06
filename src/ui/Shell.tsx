@@ -209,6 +209,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             openTitle={searching ? `Open all ${openCount} matching links in new tabs` : undefined}
             canDrag={canDrag}
             dropGroupId={plainGroup?.id ?? null}
+            group={plainGroup ?? null}
+            onSelectGroup={pickGroup}
             onOpenAll={openAll}
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}

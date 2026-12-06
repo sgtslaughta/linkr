@@ -1,0 +1,165 @@
+import { useMemo } from 'react'
+import { ArrowRight, ExternalLink, Folder, Plus, Search, Shapes } from 'lucide-react'
+import { collectLinks, groupPaths } from '../../model/tree'
+import type { Group, Id, Link } from '../../model/types'
+import { isSafeUrl } from '../../model/url'
+import { useShortcutHint } from '../../keys/useShortcutHint'
+import { useLibrary } from '../../store/library'
+import { useSlots } from '../../theme/useTheme'
+import { plural } from '../trashFormat'
+import { GridNumeral } from './GridNumeral'
+
+interface Props {
+  /** null in search mode and smart collections: title and count only */
+  group: Group | null
+  title: string
+  /** the links the list shows (a group's own live links) */
+  links: Link[]
+  /** every match when `links` is a capped search result; defaults to links.length */
+  total?: number
+  /** what Open all opens; defaults to the group's (and its subgroups') safe URLs */
+  openCount?: number
+  /** tooltip for Open all; defaults to the group wording */
+  openTitle?: string
+  onOpenAll(): void
+  /** undefined when links can't be added here (read-only, search) */
+  onAdd?: () => void
+  onAutoGroup?: () => void
+  onSelectGroup(id: Id): void
+}
+
+type ActProps = Pick<Props, 'title' | 'onOpenAll' | 'onAdd' | 'onAutoGroup'> & { openCount: number; openTitle: string }
+
+/** Open all / Add link / Auto-group: the same row under every header style. */
+function Actions({ title, openCount, openTitle, onOpenAll, onAdd, onAutoGroup }: ActProps) {
+  const openKey = useShortcutHint('openGroup')
+  if (!openCount && !onAdd && !onAutoGroup) return null
+  return (
+    <div className="gh-acts">
+      {openCount > 0 && (
+        <button className="btn pri" onClick={onOpenAll} title={`${openTitle} (${openKey})`}>
+          <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+          Open all {openCount} in tabs
+        </button>
+      )}
+      {onAdd && (
+        <button className="btn" onClick={onAdd} aria-label={`Add link to ${title}`} title="Add a link to this group">
+          <Plus size={16} strokeWidth={1.5} aria-hidden />
+          Add link
+        </button>
+      )}
+      {onAutoGroup && (
+        <button className="btn" onClick={onAutoGroup} title="Sort this group's links into subgroups by site, type or tag">
+          <Shapes size={16} strokeWidth={1.5} aria-hidden />
+          Auto-group
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function GroupHeader({ group, title, links, total = links.length, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup }: Props) {
+  const variant = useSlots().header
+  const groups = useLibrary((s) => s.collection.groups)
+  const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
+  const all = useMemo(() => (group ? collectLinks(group, true) : null), [group])
+  const subs = useMemo(() => (group?.groups ?? []).map((g) => ({ id: g.id, name: g.name, n: collectLinks(g, true).length })), [group])
+  const sum = all ? all.length : total
+  const own = group ? links.length : total
+  const acts = (
+    <Actions
+      title={title}
+      openCount={openCount ?? (all ?? links).filter((l) => isSafeUrl(l.url)).length}
+      openTitle={openTitle ?? 'Open every link in this group and its subgroups in new tabs'}
+      onOpenAll={onOpenAll}
+      onAdd={onAdd}
+      onAutoGroup={onAutoGroup}
+    />
+  )
+  const h1 = <h1 id="list-title" className="gh-h1" title={title}>{title}</h1>
+  const subgroups = plural(subs.length, 'subgroup')
+
+  if (variant === 'monumental-count') {
+    return (
+      <div className="mh gh gh-mono">
+        <div className="gh-top">
+          <div className="gh-main">
+            {path && <p className="gh-path">{path}</p>}
+            {h1}
+            {subs.length > 0 && (
+              <div className="gh-subs" role="group" aria-label="Subgroups">
+                {subs.map((s) => (
+                  <button key={s.id} className="gh-chip" title={`Open ${s.name}`} onClick={() => onSelectGroup(s.id)}>
+                    {s.name} <em>{s.n}</em>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="gh-tally" role="status">
+            <span className="gh-count" aria-hidden>{sum}</span>
+            <span className="gh-cap" aria-hidden>{group ? `LINKS · ${own} HERE · ${sum - own} BELOW` : 'LINKS'}</span>
+            <span className="sr-only">{group ? `${plural(sum, 'link')}, ${own} here, ${sum - own} below` : plural(sum, 'link')}</span>
+          </div>
+        </div>
+        {acts}
+      </div>
+    )
+  }
+
+  if (variant === 'sign-band') {
+    const Icon = group ? Folder : Search
+    return (
+      <div className="mh gh">
+        <div className="gh-band sign-band">
+          <div className="gh-sign">
+            <span className="fav picto gh-sq" aria-hidden><Icon size={26} strokeWidth={2} /></span>
+            {h1}
+            {subs.length > 0 && <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />}
+            {subs.length > 0 && (
+              <div className="gh-chs" role="group" aria-label="Subgroups">
+                {subs.map((s) => (
+                  <button key={s.id} className="gh-ch" title={`Open ${s.name}`} onClick={() => onSelectGroup(s.id)}>
+                    {s.name} <span>{s.n}</span>
+                    <ArrowRight size={20} strokeWidth={2.25} aria-hidden />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <p className="gh-meta" role="status">
+            {plural(sum, 'link')}
+            {subs.length > 0 && ` · ${subgroups} in this group`}
+          </p>
+        </div>
+        {acts}
+      </div>
+    )
+  }
+
+  if (variant === 'header-plane') {
+    return (
+      <div className="mh gh">
+        <div className="gh-plane">
+          {h1}
+          <div className="gh-tally" role="status">
+            <GridNumeral value={sum} />
+            <p className="gh-note">
+              <span>{group ? 'links in this group' : 'matching links'}</span>
+              {subs.length > 0 && <span>{subgroups}</span>}
+            </p>
+          </div>
+        </div>
+        {acts}
+      </div>
+    )
+  }
+
+  return (
+    <div className="mh gh gh-plain">
+      {h1}
+      <span className="n" role="status">{plural(total, 'link')}</span>
+      {acts}
+    </div>
+  )
+}
