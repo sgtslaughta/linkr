@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { MenuItem } from './Menu'
+import { swallowNextClick } from './swallowNextClick'
 
 interface Props {
   label: string
@@ -13,14 +14,6 @@ interface Props {
 }
 
 const SCROLL_GRACE_MS = 150
-
-/** Swallow the click that ends the current press (once); dropped after that press ends without one. */
-function swallowNextClick() {
-  const swallow = (e: Event) => (e.stopPropagation(), e.preventDefault())
-  const drop = () => setTimeout(() => document.removeEventListener('click', swallow, true), 0)
-  document.addEventListener('click', swallow, { capture: true, once: true })
-  document.addEventListener('pointerup', drop, { capture: true, once: true })
-}
 
 /** WAI-ARIA context menu at a point: arrows/Home/End move, Enter/Space choose, Esc and Tab close (focus goes back). */
 export function ContextMenu({ label, items, x, y, onClose }: Props) {

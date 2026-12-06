@@ -179,6 +179,18 @@ test('a click away from the menu closes it without opening the row it lands on (
   expect(open).toHaveBeenCalledTimes(1)
 })
 
+test.each(['mouse', 'touch'])('%s: a click away whose click lands after pointerup still opens nothing (I1)', async (pointerType) => {
+  const user = shell()
+  await rightClick(user)
+  const target = ghTitle()
+  fireEvent.pointerDown(target, { pointerType, button: 0 })
+  fireEvent.pointerUp(target, { pointerType, button: 0 })
+  await new Promise((r) => setTimeout(r, 20)) // touch: the click comes 2-14 ms later
+  fireEvent.click(target)
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(open).not.toHaveBeenCalled()
+})
+
 test('only text selected during the press stops the open (M1)', () => {
   shell()
   const title = within(row()).getByText('Rust std docs')
