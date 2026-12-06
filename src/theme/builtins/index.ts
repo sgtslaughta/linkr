@@ -23,7 +23,7 @@ export const DEFAULT_THEME_ID: ThemeId = 'catalog-number'
 
 const shared: Partial<Tokens> = {
   tag1: '#E4002B', tag2: '#00A3E0', tag3: '#FFC72C', tag4: '#00B140',
-  ok: '#00B140', warn: '#FFC72C', fontSize: '13px', tracking: '0', space: '8px',
+  ok: '#00B140', warn: '#FFC72C', fontSize: '13px', tracking: '0', weight: '500', space: '8px',
   iconSize: '16px', cardW: '168px', borderW: '1px', shadow: 'none', surfaceAlpha: '1', surfaceBlur: '0px',
 }
 

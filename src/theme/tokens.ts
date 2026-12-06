@@ -1,7 +1,7 @@
 export const TOKEN_KEYS = [
   'bg', 'surface', 'fg', 'fg2', 'fg3', 'line', 'line2', 'line3', 'hover', 'sel', 'onSel', 'chip',
   'accent', 'onAccent', 'focus', 'ok', 'warn', 'bad', 'marker', 'nav', 'onNav', 'gridLine',
-  'tag1', 'tag2', 'tag3', 'tag4', 'sans', 'mono', 'display', 'fontSize', 'tracking', 'radius',
+  'tag1', 'tag2', 'tag3', 'tag4', 'sans', 'mono', 'display', 'fontSize', 'tracking', 'weight', 'radius',
   'rowH', 'space', 'iconSize', 'cardW', 'borderW', 'shadow', 'surfaceAlpha', 'surfaceBlur',
 ] as const
 

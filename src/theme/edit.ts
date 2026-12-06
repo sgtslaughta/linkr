@@ -30,21 +30,27 @@ function setPath(theme: Map, keys: string[], value: unknown): void {
 }
 
 /**
- * One theme field: synced → one store.edit on settings.theme (one undo step); device → this device's override.
- * Paths are dot-separated plain keys; anything else (e.g. `__proto__`) is ignored. Resolves when stored.
+ * Theme fields, together: synced → one store.edit on settings.theme (one undo step); device → this device's
+ * override. Paths are dot-separated plain keys; anything else (e.g. `__proto__`) is ignored. Resolves when stored.
  */
-export async function setThemeField(path: string, value: unknown, scope: 'synced' | 'device'): Promise<void> {
-  const keys = keysOf(path)
-  if (!keys) return
+export async function setThemeFields(entries: [path: string, value: unknown][], scope: 'synced' | 'device'): Promise<void> {
+  const ops = entries.flatMap(([p, v]) => {
+    const keys = keysOf(p)
+    return keys ? [{ keys, v }] : []
+  })
+  if (!ops.length) return
   if (scope === 'synced') {
-    useLibrary.getState().edit((d) => setPath(d.settings.theme as Map, keys, value))
+    useLibrary.getState().edit((d) => ops.forEach(({ keys, v }) => setPath(d.settings.theme as Map, keys, v)))
     return
   }
   try {
     const next = structuredClone((await getDeviceTheme()) ?? {}) as Map
-    setPath(next, keys, value)
+    ops.forEach(({ keys, v }) => setPath(next, keys, v))
     await setDeviceTheme(next as ThemeSettings)
   } catch {
     console.warn('Could not save the theme on this device') // no path or value: they may be user data
   }
 }
+
+/** One theme field (see setThemeFields). */
+export const setThemeField = (path: string, value: unknown, scope: 'synced' | 'device'): Promise<void> => setThemeFields([[path, value]], scope)

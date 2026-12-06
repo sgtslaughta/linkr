@@ -77,6 +77,19 @@ export async function allowOwnCss(raw: string): Promise<void> {
   useAllowed.setState({ list: await getCssAllowed() })
 }
 
+/** Allow the collection's CSS (by its scoped hash) on this device: the banner's and the panel's explicit consent. */
+export async function allowCollectionCss(hash: string): Promise<void> {
+  await allowCss(hash)
+  useAllowed.setState({ list: await getCssAllowed() })
+}
+
+/**
+ * The collection CSS's consent here: `waiting` while a remote source's CSS is not allowed on this device
+ * (also while its hash is being computed, `hash` null). The panel must not show or reuse waiting CSS.
+ */
+const useGate = create<{ waiting: boolean; hash: string | null }>(() => ({ waiting: false, hash: null }))
+export const useCssGate = () => useGate()
+
 /** "Keep off" lasts for this session only: a refusal is never stored. */
 const keptOff = new Set<string>()
 
@@ -111,15 +124,17 @@ export function CustomCssStyle() {
   useEffect(() => useProblems.setState({ problems }), [problems])
 
   const hash = hashed?.css === css ? hashed.hash : null
-  const on = !!sheet && cssAllowed(kind, hash ?? '', hash ? (allowed ?? []) : [])
+  const ok = cssAllowed(kind, hash ?? '', hash ? (allowed ?? []) : [])
+  const on = !!sheet && ok
+  const waiting = !!css && !ok
+  useEffect(() => useGate.setState({ waiting, hash }), [waiting, hash])
   useLayoutEffect(() => adopt(on && sheet ? { sheet, text: css } : null), [on, sheet, css])
   useEffect(() => () => adopt(null), [])
 
   if (!sheet || on || !hash || !allowed || keptOff.has(hash)) return null
   const allow = async () => {
     try {
-      await allowCss(hash)
-      useAllowed.setState({ list: await getCssAllowed() })
+      await allowCollectionCss(hash)
     } catch {
       toast('Could not save that choice on this device. Try again.')
     }

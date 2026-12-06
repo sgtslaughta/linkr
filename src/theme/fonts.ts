@@ -44,3 +44,15 @@ export function loadThemeFonts(id: ThemeId): Promise<void> {
   }
   return p;
 }
+
+/** Bundled families that another theme loads: picking one in a font token loads that theme's chunks. */
+const FAMILY_THEME: [RegExp, ThemeId][] = [
+  [/'Archivo( Black)?'/i, "index-grid"],
+  [/'Rethink Sans'/i, "construction-grid"],
+  [/'Hanken Grotesk'/i, "terminal-yellow"],
+];
+
+/** Theme ids whose font chunks a CSS font list needs (Manrope and JetBrains Mono are always loaded). */
+export function familyThemes(fonts: string): ThemeId[] {
+  return FAMILY_THEME.filter(([re]) => re.test(fonts)).map(([, id]) => id);
+}

@@ -20,6 +20,7 @@
   --on-bad: #ffffff; /* text on --bad, 4.8:1 */
   --scrim: rgba(0, 0, 0, 0.55); /* behind modals, both modes */
   --sans: 'Manrope', system-ui, sans-serif;
+  --weight: 500;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --surface: #000000;
   --on-sel: #f2f2f2;
@@ -73,6 +74,7 @@ body,
 #root { height: 100%; margin: 0; }
 body {
   font: 500 13px/1.4 var(--sans);
+  font-weight: var(--weight);
   color: var(--fg);
   background: var(--bg);
   font-variant-numeric: tabular-nums;

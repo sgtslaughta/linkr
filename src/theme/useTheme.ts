@@ -5,7 +5,7 @@ import { parseUrlParams } from '../urlParams'
 import { applyTheme } from './apply'
 import { readThemeCache, replayTheme, systemDark, writeThemeCache } from './cache'
 import { DEVICE_THEME_EVENT, getDeviceTheme } from './device'
-import { loadThemeFonts } from './fonts'
+import { familyThemes, loadThemeFonts } from './fonts'
 import { resolveTheme } from './resolve'
 import type { ResolvedTheme, ThemeSettings, ThemeSlots } from './types'
 
@@ -77,6 +77,9 @@ export function useThemeController(): ResolvedTheme {
   }, [resolved])
   // Effective id, also while the library is pending (cached layers).
   useEffect(() => void loadThemeFonts(resolved.id), [resolved.id])
+  // Font tokens naming another theme's bundled family (e.g. set in the Appearance panel).
+  const { sans, display, mono } = resolved.tokens
+  useEffect(() => familyThemes(`${sans} ${display} ${mono}`).forEach((id) => void loadThemeFonts(id)), [sans, display, mono])
   useEffect(() => {
     // ?demo=1 shows the sample: it must not become this device's cached theme.
     if (!pending && live !== undefined && !demo) writeThemeCache({ settings: lib, device: live })

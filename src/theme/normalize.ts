@@ -31,6 +31,7 @@ const FIELDS = ['base', 'mode', 'tokens', 'light', 'dark', 'slots', 'layout', 'b
 /** Background image data URIs above this are dropped (the file syncs everywhere). */
 export const MAX_DATA_IMAGE = 2 * 1024 * 1024
 const DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=]+$/i
+const WEIGHT = /^[4-7]00$/
 const NOT_MAP = (where: string) => `${where}: not a map, dropped`
 
 function tokens(v: unknown, where: string, issues: string[]): Record<string, string> | undefined {
@@ -39,7 +40,7 @@ function tokens(v: unknown, where: string, issues: string[]): Record<string, str
   for (const [k, val] of Object.entries(v)) {
     const sv = typeof val === 'number' ? String(val) : val
     if (!(TOKEN_KEYS as readonly string[]).includes(k)) issues.push(`Unknown token "${show(k)}" in ${where}`)
-    else if (typeof sv !== 'string' || !isSafeTokenValue(sv)) issues.push(`Unsafe value for ${k}`)
+    else if (typeof sv !== 'string' || !isSafeTokenValue(sv) || (k === 'weight' && !WEIGHT.test(sv))) issues.push(`Unsafe value for ${k}`)
     else out[k] = sv
   }
   return out
@@ -62,13 +63,15 @@ const layoutExtra = (k: string, val: unknown) =>
   (k === 'columns' && (val === 'auto' || isNum(val, 1, 12))) ||
   (k === 'cardFields' && Array.isArray(val) && val.every((f) => CARD_FIELDS.includes(f as string)))
 
-function background(v: unknown, imported: boolean, issues: string[]): Background | undefined {
+function background(v: unknown, imported: boolean, library: boolean, issues: string[]): Background | undefined {
   const kinds = imported ? ['none', 'solid', 'gradient', 'image'] : ['none', 'solid', 'gradient', 'image', 'local']
   if (!isObj(v) || !kinds.includes(v.kind as string)) {
     issues.push(isObj(v) && v.kind === 'local' ? 'background: local images are not shareable, dropped' : 'background: invalid, dropped')
     return undefined
   }
   const out: Raw = { kind: v.kind }
+  // Older data: kept (the device holding the image still shows it); new writes never put it here.
+  if (library && v.kind === 'local') issues.push('background: a device-only image is saved in the library; other devices show none')
   // Images: never SVG (script surface). Shared presets only as inline raster data (no remote fetches /
   // tracking); the user's own settings may also name an https image (isSafeImageUrl: no url breakouts).
   if (v.kind === 'image' && typeof v.value === 'string' && v.value.length > MAX_DATA_IMAGE) {
@@ -95,7 +98,7 @@ function background(v: unknown, imported: boolean, issues: string[]): Background
 }
 
 /** presetIds === null: a preset's own theme (base must be a built-in, no nested presets). */
-function norm(raw: Raw, imported: boolean, presetIds: string[] | null, issues: string[]): ThemeSettings {
+function norm(raw: Raw, imported: boolean, presetIds: string[] | null, issues: string[], library = false): ThemeSettings {
   const theme: Raw = {}
   const b = raw.base
   if (b !== undefined) {
@@ -110,7 +113,7 @@ function norm(raw: Raw, imported: boolean, presetIds: string[] | null, issues: s
   for (const k of ['tokens', 'light', 'dark'] as const) if (raw[k] !== undefined) theme[k] = tokens(raw[k], k, issues)
   if (raw.slots !== undefined) theme.slots = enums(raw.slots, 'slots', SLOT_ENUMS, slotExtra, issues) as Partial<ThemeSlots>
   if (raw.layout !== undefined) theme.layout = enums(raw.layout, 'layout', LAYOUT_ENUMS, layoutExtra, issues) as Partial<Layout>
-  if (raw.background !== undefined) theme.background = background(raw.background, imported, issues)
+  if (raw.background !== undefined) theme.background = background(raw.background, imported, library, issues)
   if (raw.customCss !== undefined) {
     if (typeof raw.customCss === 'string') theme.customCss = raw.customCss
     else issues.push('customCss: not text, dropped')
@@ -139,13 +142,14 @@ function presets(v: unknown, imported: boolean, issues: string[]): Preset[] | un
 /**
  * Untrusted theme settings -> a clean copy plus human-readable issues. Never throws.
  * `imported`: shared input (preset files) — no device-bound local backgrounds.
+ * `library`: the synced settings — a local background there is reported (it only exists on one device).
  */
-export function normalizeThemeSettings(raw: unknown, opts: { imported?: boolean; preset?: boolean } = {}): { theme: ThemeSettings; issues: string[] } {
+export function normalizeThemeSettings(raw: unknown, opts: { imported?: boolean; preset?: boolean; library?: boolean } = {}): { theme: ThemeSettings; issues: string[] } {
   const issues: string[] = []
   if (!isObj(raw)) {
     if (raw !== undefined && raw !== null) issues.push('theme: not a map, ignored')
     return { theme: opts.preset ? { base: DEFAULT_THEME_ID } : {}, issues }
   }
   const ids = Array.isArray(raw.presets) ? raw.presets.flatMap((p) => (isObj(p) && typeof p.id === 'string' ? [p.id] : [])) : []
-  return { theme: norm(raw, !!opts.imported, opts.preset ? null : ids, issues), issues }
+  return { theme: norm(raw, !!opts.imported, opts.preset ? null : ids, issues, !!opts.library), issues }
 }

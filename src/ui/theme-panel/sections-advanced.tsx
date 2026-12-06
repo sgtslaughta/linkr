@@ -3,11 +3,11 @@ import { useLibrary } from '../../store/library'
 import { setDeviceTheme } from '../../theme/device'
 import { setThemeField } from '../../theme/edit'
 import { BUILTIN_PRESETS, applyPreset, makePreset, presetFromYaml, presetToYaml } from '../../theme/presets'
-import type { Preset } from '../../theme/types'
+import type { Preset, ThemeSettings } from '../../theme/types'
 import { sanitizeCss } from '../../theme/customCss'
-import { allowOwnCss, useCustomCssProblems } from '../CustomCssStyle'
+import { allowCollectionCss, allowOwnCss, useCssGate, useCustomCssProblems } from '../CustomCssStyle'
 import { toast } from '../kit/toast'
-import { ChoiceField, RangeField, Section, TextField, usePanel } from './fields'
+import { ChoiceField, RangeField, Section, TextField, builtinOf, usePanel } from './fields'
 
 const opts = (...vals: string[]) => vals.map((value) => ({ value, label: value.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))
 
@@ -36,11 +36,19 @@ function download(p: Preset) {
   setTimeout(() => URL.revokeObjectURL(url))
 }
 
+const MAPS = ['tokens', 'light', 'dark', 'slots', 'layout'] as const
+/** `top` over `under`, as resolve layers them (maps merge key by key). */
+function overlay(under: ThemeSettings, top: ThemeSettings): ThemeSettings {
+  const out: ThemeSettings = { ...under, ...top }
+  for (const k of MAPS) if (under[k] || top[k]) Object.assign(out, { [k]: { ...under[k], ...top[k] } })
+  return out
+}
+
 const addPreset = (p: Preset) =>
   useLibrary.getState().edit((d) => void (d.settings.theme.presets = [...(d.settings.theme.presets ?? []), p]))
 
 export function PresetsSection() {
-  const { scope, layer, resolved } = usePanel()
+  const { scope, layer } = usePanel()
   const synced = useLibrary((s) => s.collection.settings.theme)
   const readOnly = useLibrary((s) => s.readOnly)
   const [name, setName] = useState('')
@@ -56,7 +64,9 @@ export function PresetsSection() {
     void setDeviceTheme({ ...theme, base: p.id, ...(layer.mode ? { mode: layer.mode } : {}) })
   }
   const save = () => {
-    const p = makePreset(synced, resolved.id, name.trim())
+    // What this scope shows: the library alone, or the library under this device's override.
+    const current = scope === 'device' ? overlay(synced, layer) : synced
+    const p = makePreset(current, builtinOf(current.base, synced.presets), name.trim())
     addPreset(p)
     setName('')
     setNote({ text: `Saved “${p.name}”`, bad: false })
@@ -132,11 +142,23 @@ export function CustomCssSection() {
   const applied = useLibrary((s) => s.collection.settings.theme.customCss ?? '')
   const readOnly = useLibrary((s) => s.readOnly)
   const runtime = useCustomCssProblems().filter((p) => RUNTIME.test(p))
-  const [draft, setDraft] = useState(applied)
+  const gate = useCssGate()
+  // CSS from a remote source that this device hasn't allowed is never shown or reused: the editor starts empty,
+  // so whatever Apply allows is CSS the user typed (or CSS already allowed here).
+  const base = gate.waiting ? '' : applied
+  const [draft, setDraft] = useState(base)
+  const [from, setFrom] = useState(base)
+  const [changed, setChanged] = useState(false)
+  if (from !== base) {
+    setFrom(base)
+    const fresh = draft === from || draft === base
+    if (fresh) setDraft(base)
+    setChanged(!fresh)
+  }
   const id = useId()
   const { css, problems } = sanitizeCss(draft)
   const broken = draft.trim() !== '' && css.trim() === ''
-  const shown = draft === applied ? [...problems, ...runtime] : problems
+  const shown = draft === applied && !gate.waiting ? [...problems, ...runtime] : problems
   const apply = async () => {
     try {
       await allowOwnCss(draft) // first, so the banner never shows for the user's own CSS
@@ -145,8 +167,31 @@ export function CustomCssSection() {
     }
     await setThemeField('customCss', draft.trim() ? draft : undefined, 'synced')
   }
+  const allow = async () => {
+    try {
+      if (gate.hash) await allowCollectionCss(gate.hash)
+    } catch {
+      toast('Could not save that choice on this device. Try again.')
+    }
+  }
   return (
     <Section title="Custom CSS">
+      {gate.waiting && (
+        <div className="tp-inline">
+          <p className="tp-hint">This collection's CSS is waiting for your OK.</p>
+          <button type="button" className="btn" disabled={!gate.hash} onClick={() => void allow()} title="Apply this collection's styles on this device; then you can edit them here">
+            Allow on this device
+          </button>
+        </div>
+      )}
+      {changed && (
+        <div className="tp-inline">
+          <p className="tp-hint">The collection's CSS changed</p>
+          <button type="button" className="btn" onClick={() => (setDraft(from), setChanged(false))} title="Replace your edits with the collection's current CSS">
+            Reload
+          </button>
+        </div>
+      )}
       <label htmlFor={id} className="sr-only">Custom CSS</label>
       <textarea
         id={id}
@@ -170,7 +215,7 @@ export function CustomCssSection() {
       <button
         type="button"
         className="btn pri"
-        disabled={broken || draft === applied || readOnly}
+        disabled={broken || draft === from || readOnly}
         onClick={() => void apply()}
         aria-label="Apply custom CSS"
         title={broken ? 'Fix the problems listed above first' : 'Save this CSS to your library and apply it'}

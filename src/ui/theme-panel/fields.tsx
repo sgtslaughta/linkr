@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { contrast } from '../../theme/contrast'
-import { setThemeField } from '../../theme/edit'
+import { setThemeField, setThemeFields } from '../../theme/edit'
 import { isSafeTokenValue, tokenVar, type TokenKey } from '../../theme/tokens'
-import type { ResolvedTheme, ThemeSettings } from '../../theme/types'
+import { BUILTINS, DEFAULT_THEME_ID } from '../../theme/builtins'
+import type { Background, Preset, ResolvedTheme, ThemeId, ThemeSettings } from '../../theme/types'
 
 export type Scope = 'synced' | 'device'
 
@@ -24,6 +25,12 @@ export const usePanel = (): PanelState => {
 }
 
 type Map = Record<string, unknown>
+
+/** The built-in a `base` stands for: itself, a user preset's base, else the default. */
+export function builtinOf(base: string | undefined, presets: Preset[] = []): ThemeId {
+  if (base && Object.hasOwn(BUILTINS, base)) return base as ThemeId
+  return presets.find((p) => p.id === base)?.theme.base ?? DEFAULT_THEME_ID
+}
 const TOKEN_PATH = /^(tokens|light|dark)\./
 
 /** The value at a dot path, or undefined. */
@@ -40,13 +47,21 @@ export function effective(r: ResolvedTheme, path: string): unknown {
   return undefined
 }
 
-/** One committed change (one undo step when synced). A background sub-field on a layer without one copies the effective background. */
+const defined = (o: object) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
+
+/**
+ * One committed change (one undo step when synced). Background sub-fields write the whole background, based on
+ * what is on screen when that is a device-only image; any background that ends up `local` goes to this device,
+ * whatever the scope, so it never enters the library.
+ */
 export function useSet() {
   const { scope, layer, resolved } = usePanel()
   return (path: string, value: unknown) => {
-    const m = /^background\.(\w+)$/.exec(path)
-    if (m && !layer.background) return void setThemeField('background', { ...resolved.background, [m[1]]: value }, scope)
-    void setThemeField(path, value, scope)
+    const m = /^background(?:\.(\w+))?$/.exec(path)
+    if (!m) return void setThemeField(path, value, scope)
+    const base = resolved.background.kind === 'local' ? resolved.background : (layer.background ?? resolved.background)
+    const next = (m[1] ? defined({ ...base, [m[1]]: value }) : value) as Background | undefined
+    void setThemeField('background', next, next?.kind === 'local' ? 'device' : scope)
   }
 }
 
@@ -125,15 +140,18 @@ function useNativeChange<T extends HTMLInputElement>(onChange: (v: string) => vo
   return ref
 }
 
+const isColor = (v: string) => isSafeTokenValue(v) && (globalThis.CSS?.supports?.('color', v) ?? true)
 const HEX6 = /^#[0-9a-f]{6}$/i
 const toHex = (v: string) => (HEX6.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000')
 
 export function ColorField({ label, path, against, min = 4.5 }: { label: string; path: string; against?: string; min?: 4.5 | 3 }) {
-  const { resolved, both } = usePanel()
-  const set = useSet()
+  const { resolved, both, scope } = usePanel()
   const id = useId()
   const key = path as TokenKey
   const target = `${both ? 'tokens' : resolved.mode}.${key}`
+  // Both modes: per-mode values would still win in resolve, so they go in the same edit.
+  const set = (_: string, v: string) =>
+    void setThemeFields(both ? [[target, v], [`light.${key}`, undefined], [`dark.${key}`, undefined]] : [[target, v]], scope)
   const value = resolved.tokens[key] ?? ''
   const pick = useNativeChange<HTMLInputElement>((v) => v.toLowerCase() !== value.toLowerCase() && set(target, v), toHex(value))
   const ratio = against ? contrast(value, resolved.tokens[against as TokenKey] ?? '') : 0
@@ -146,7 +164,7 @@ export function ColorField({ label, path, against, min = 4.5 }: { label: string;
   return (
     <Row label={label} path={target} id={id} hint={hint}>
       <input ref={pick} type="color" className="tp-swatch" defaultValue={toHex(value)} aria-label={`${label} picker`} title={`Pick ${label.toLowerCase()}`} />
-      <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} onCommit={(v) => set(target, v)} />
+      <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} valid={isColor} onCommit={(v) => set(target, v)} />
     </Row>
   )
 }

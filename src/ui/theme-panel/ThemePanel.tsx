@@ -27,7 +27,8 @@ function PanelBody() {
   const readOnly = useLibrary((s) => s.readOnly)
   const shortcuts = useLibrary((s) => s.collection.settings.shortcuts)
   const device = useDeviceTheme()
-  const [scope, setScope] = useState<Scope>(readOnly ? 'device' : 'synced')
+  const [picked, setScope] = useState<Scope>('synced')
+  const scope: Scope = readOnly ? 'device' : picked // a read-only library can only change this device
   const [both, setBoth] = useState(false)
   const layer = scope === 'synced' ? synced : (device ?? {})
 

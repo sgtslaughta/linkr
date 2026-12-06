@@ -2,9 +2,9 @@ import { Check } from 'lucide-react'
 import { useLibrary } from '../../store/library'
 import { BUILTINS } from '../../theme/builtins'
 import { setDeviceTheme } from '../../theme/device'
-import { loadThemeFonts } from '../../theme/fonts'
-import type { Mode, ThemeId, ThemeSettings } from '../../theme/types'
-import { ColorField, RangeField, Section, TextField, usePanel, useSet, type Scope } from './fields'
+import type { Mode, ThemeSettings } from '../../theme/types'
+import { parseUrlParams } from '../../urlParams'
+import { ColorField, RangeField, Section, TextField, builtinOf, usePanel, useSet, type Scope } from './fields'
 
 const MODES: { value: Mode; label: string; title: string }[] = [
   { value: 'light', label: 'Light', title: 'Always light' },
@@ -17,8 +17,15 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
   const synced = useLibrary((s) => s.collection.settings.theme)
   const readOnly = useLibrary((s) => s.readOnly)
   const set = useSet()
-  const mode = (scope === 'device' ? layer.mode : undefined) ?? device?.mode ?? synced.mode ?? 'system'
+  // The value this scope's layer gives (device falls back to the library), not what a higher layer forces.
+  const below = scope === 'device' ? synced : {}
+  const mode = layer.mode ?? below.mode ?? 'system'
+  const base = builtinOf(layer.base ?? below.base, synced.presets)
   const hasDevice = !!device && Object.keys(device).length > 0
+  const url = parseUrlParams(window.location.search).theme
+  /** Why a choice here doesn't show: a higher layer (device over library, page address over both) sets it. */
+  const shadow = (k: 'base' | 'mode') =>
+    url?.[k] !== undefined ? 'Set by the page address' : scope === 'synced' && device?.[k] !== undefined ? 'This device overrides this (Reset this device)' : null
   return (
     <Section title="Theme & mode" open>
       <fieldset className="tp-seg">
@@ -41,10 +48,10 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
         <legend>Theme</legend>
         {Object.values(BUILTINS).map((t) => {
           const sw = t[resolved.mode]
-          const on = resolved.id === t.id
+          const on = base === t.id
           return (
             <label key={t.id} className="tp-card" title={`Use ${t.name}`}>
-              <input type="radio" name="tp-theme" checked={on} onChange={() => (set('base', t.id), void loadThemeFonts(t.id as ThemeId))} />
+              <input type="radio" name="tp-theme" checked={on} onChange={() => set('base', t.id)} />
               <span className="tp-card-n">{t.name}</span>
               <span className="tp-mini" aria-hidden>
                 {[sw.bg, sw.fg, sw.accent].map((c, i) => (
@@ -56,6 +63,7 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
           )
         })}
       </fieldset>
+      {shadow('base') && <p className="tp-note">{shadow('base')}</p>}
       <fieldset className="tp-seg">
         <legend>Mode</legend>
         {MODES.map((m) => (
@@ -65,6 +73,7 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
           </label>
         ))}
       </fieldset>
+      {shadow('mode') && <p className="tp-note">{shadow('mode')}</p>}
     </Section>
   )
 }
@@ -119,6 +128,7 @@ export function TypeSection() {
       <TextField label="Display font" path="tokens.display" title={tip} list="tp-families" />
       <TextField label="Mono font" path="tokens.mono" title={tip} list="tp-families" />
       <RangeField label="Font size" path="tokens.fontSize" min={11} max={18} step={1} unit="px" />
+      <RangeField label="Font weight" path="tokens.weight" min={400} max={700} step={100} />
       <RangeField label="Letter spacing" path="tokens.tracking" min={-0.02} max={0.1} step={0.005} unit="em" />
     </Section>
   )

@@ -21,7 +21,7 @@ const isBuiltin = (b: string | undefined): b is ThemeId => b !== undefined && Ob
  * Every layer is sanitized first; anything invalid is dropped with an issue. Never throws.
  */
 export function resolveTheme({ settings, device, url, systemDark }: ResolveInput): ResolvedTheme {
-  const s = normalizeThemeSettings(settings)
+  const s = normalizeThemeSettings(settings, { library: true })
   const issues = [...s.issues]
   const presets = s.theme.presets ?? []
   // Device and URL may name the user's presets, never define them.
