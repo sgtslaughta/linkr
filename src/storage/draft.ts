@@ -40,7 +40,7 @@ export function writeDeviceCopy(t: CacheTarget, edits: Collection | null): Promi
     if (!encrypted || isEncrypted(plain)) return plain
     return passphrase ? encrypt(plain, passphrase) : null
   }
-  const run = chain.then(async () => {
+  return cacheTask(async () => {
     const baseText = await seal(raw ?? serializeCollection(base))
     if (baseText === null) return false
     if (!edits) {
@@ -52,7 +52,14 @@ export function writeDeviceCopy(t: CacheTarget, edits: Collection | null): Promi
     await writeCache(id, text, version, baseText)
     return true
   })
-  const ok = run.catch(() => false)
+}
+
+/** Run a cache change in order with every other one. Resolves false if it threw. */
+export function cacheTask(run: () => Promise<boolean | void>): Promise<boolean> {
+  const ok = chain.then(run).then(
+    (r) => r !== false,
+    () => false,
+  )
   chain = ok
   return ok
 }

@@ -5,17 +5,27 @@ import { serializeCollection } from '../model/yaml'
 import { emptyCollection, type Collection, type Group, type Link } from '../model/types'
 import { useLibrary } from '../store/library'
 import { DRAFT_FAILED } from './draft'
-import { readCache, removeSource } from './sources'
+import { corruptKeys, readCache, removeSource } from './sources'
 import {
-  closeSession, encryptSession, grantFileAccess, needsFileAccess, openSource, saveNow, saveTo, scheduleSave, sessionEncrypted,
+  AT_RISK, SAVE_TO_DOWNLOAD, closeSession, encryptSession, grantFileAccess, needsFileAccess, openSource, saveNow, saveTo,
+  scheduleSave, sessionEncrypted, unloadRisk,
 } from './sync'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
-const fake = vi.hoisted(() => ({ adapter: null as unknown as StorageAdapter, failCache: false }))
+const fake = vi.hoisted(() => ({
+  adapter: null as unknown as StorageAdapter,
+  failCache: false,
+  /** set → cache writes wait for it (an in-flight write) */
+  holdCache: null as Promise<void> | null,
+}))
 vi.mock('./registry', () => ({ createAdapter: () => fake.adapter }))
 vi.mock('./sources', async (orig) => {
   const m = await orig<typeof import('./sources')>()
-  const writeCache: typeof m.writeCache = (...a) => (fake.failCache ? Promise.reject(new Error('quota')) : m.writeCache(...a))
+  const writeCache: typeof m.writeCache = async (...a) => {
+    if (fake.holdCache) await fake.holdCache
+    if (fake.failCache) throw new Error('quota')
+    return m.writeCache(...a)
+  }
   return { ...m, writeCache }
 })
 
@@ -57,6 +67,7 @@ beforeEach(() => {
   cfg = { id: `d${n++}`, name: 'test', kind: 'gist', gistId: 'x' }
   closeTab()
   fake.failCache = false
+  fake.holdCache = null
 })
 afterEach(() => vi.useRealTimers())
 
@@ -172,6 +183,20 @@ describe('device cache safety', () => {
     expect(await get(`cache:${cfg.id}`)).toBeUndefined()
   })
 
+  it('a cache write in flight when the session closes lands before the source is removed', async () => {
+    await open()
+    let land!: () => void
+    fake.holdCache = new Promise((r) => (land = r))
+    editTitle(0, 'mine')
+    await new Promise((r) => setTimeout(r, 1200)) // the draft write has started and is waiting
+    const closing = closeSession()
+    land()
+    await closing
+    await removeSource(cfg.id)
+    await new Promise((r) => setTimeout(r, 200))
+    expect(await get(`cache:${cfg.id}`)).toBeUndefined()
+  })
+
   it('a failed draft write is reported', async () => {
     await open()
     fake.failCache = true
@@ -193,7 +218,8 @@ describe('device cache safety', () => {
   it('sets a corrupt draft aside instead of overwriting it', async () => {
     await set(`cache:${cfg.id}`, { text: '[unclosed', version: 'v1', dirty: true, base: yaml(base) })
     await open()
-    expect(await get(`cache-corrupt:${cfg.id}`)).toMatchObject({ text: '[unclosed' })
+    const [key] = await corruptKeys(cfg.id)
+    expect(await get(key)).toMatchObject({ text: '[unclosed' })
     expect(useLibrary.getState().statusMessage).toContain('set aside')
   })
 
@@ -274,6 +300,7 @@ describe('device cache safety', () => {
     await vi.advanceTimersByTimeAsync(3000)
     vi.useRealTimers()
     expect(a.save).not.toHaveBeenCalled()
+    expect(useLibrary.getState()).toMatchObject({ status: 'unsaved', statusMessage: SAVE_TO_DOWNLOAD })
     await saveNow()
     expect(a.save).toHaveBeenCalledTimes(1)
   })
@@ -289,5 +316,84 @@ describe('device cache safety', () => {
     vi.useRealTimers()
     await vi.waitFor(() => expect(useLibrary.getState().status).toBe('saved'))
     expect(a.save).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('edits only in this tab', () => {
+  const open = async () => {
+    const a = adapter()
+    a.load.mockResolvedValue({ text: yaml(base), version: 'v1' })
+    await openSource(cfg)
+    return a
+  }
+  const unload = () => {
+    const e = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(e)
+    return e.defaultPrevented
+  }
+
+  it('keeps warning after a failed draft write, guards unload, and clears once a draft lands', async () => {
+    const a = await open()
+    fake.failCache = true
+    editTitle(0, 'mine')
+    await vi.waitFor(() => expect(useLibrary.getState().statusMessage).toBe(DRAFT_FAILED), { timeout: 3000 })
+    a.save.mockRejectedValueOnce(new StorageError('network', 'down'))
+    await saveNow()
+    expect(useLibrary.getState().status).toBe('offline')
+    expect(useLibrary.getState().statusMessage).toContain(AT_RISK)
+    expect(unloadRisk()).toBe(true)
+    expect(unload()).toBe(true)
+
+    fake.failCache = false
+    editTitle(0, 'mine again')
+    await draftSaved(cfg.id)
+    await vi.waitFor(() => expect(unloadRisk()).toBe(false))
+    expect(unload()).toBe(false)
+  })
+
+  it('does not guard unload when the draft is kept on the device', async () => {
+    await open()
+    editTitle(0, 'mine')
+    await draftSaved(cfg.id)
+    expect(unload()).toBe(false)
+  })
+
+  it('a retry armed for one source never fires a save on the next', async () => {
+    const a = await open()
+    editTitle(0, 'mine')
+    a.save.mockRejectedValueOnce(new StorageError('network', 'down'))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    await saveNow()
+    const b = adapter()
+    b.load.mockResolvedValue({ text: yaml(base), version: 'v1' })
+    b.save.mockResolvedValue({ version: 'v2' })
+    await openSource({ ...cfg, id: `${cfg.id}-b` })
+    editTitle(0, 'on b')
+    await vi.advanceTimersByTimeAsync(60_000)
+    vi.useRealTimers()
+    expect(b.save).not.toHaveBeenCalled()
+  })
+
+  it('encryptSession never downgrades once an encrypted write landed', async () => {
+    const a = await open()
+    editTitle(0, 'mine')
+    const first = hold()
+    a.save.mockReturnValueOnce(first.promise).mockRejectedValueOnce(new StorageError('network', 'down'))
+    const encrypting = encryptSession('pw')
+    await vi.waitFor(() => expect(a.save).toHaveBeenCalled(), { timeout: 5000 })
+    editTitle(0, 'during') // forces a second round, which fails
+    first.release({ version: 'v2' })
+    await expect(encrypting).resolves.toBeUndefined()
+    expect(sessionEncrypted()).toBe(true)
+    expect(useLibrary.getState().status).toBe('offline')
+    expect(isEncrypted(a.save.mock.calls[0][0])).toBe(true)
+  }, 15000)
+
+  it('a set-aside draft is still reported when loading then fails', async () => {
+    await set(`cache:${cfg.id}`, { text: '[unclosed', version: 'v1', dirty: true, base: yaml(base) })
+    adapter().load.mockRejectedValue(new StorageError('network', 'down'))
+    await openSource(cfg)
+    expect(useLibrary.getState().status).toBe('offline')
+    expect(useLibrary.getState().statusMessage).toContain('set aside')
   })
 })
