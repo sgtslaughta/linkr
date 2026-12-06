@@ -207,6 +207,58 @@ describe('watching a source for outside changes', () => {
     expect(a.peek).toHaveBeenCalledTimes(2)
   })
 
+  it('a peek that started before our own save never reloads it (undo kept)', async () => {
+    const { a } = watched()
+    await openSource(cfg)
+    let answer!: (v: string) => void
+    a.peek.mockImplementationOnce(() => new Promise((r) => (answer = r)))
+    tick()
+    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(1))
+    editTitle(0, 'mine')
+    await saveNow()
+    answer('v1') // the version before our save
+    await settle()
+    expect(a.load).toHaveBeenCalledTimes(1)
+    expect(useLibrary.getState()).toMatchObject({ canUndo: true, statusMessage: '' })
+  })
+
+  it('a missing file that comes back clears "Can\'t find"', async () => {
+    const { a } = watched()
+    await openSource(cfg)
+    const gone = "Can't find links.yaml: it may have moved"
+    a.peek.mockRejectedValue(new StorageError('not-found', gone))
+    for (let i = 1; i <= 3; i++) {
+      tick()
+      await peeked(a, i)
+    }
+    expect(useLibrary.getState().statusMessage).toBe(gone)
+    a.peek.mockResolvedValue('v1')
+    tick(120_000) // backed off after 3 failures
+    await peeked(a, 4)
+    expect(useLibrary.getState()).toMatchObject({ status: 'saved', statusMessage: '' })
+  })
+
+  it('an outside change that cannot be read is reported after 3 tries, then checked every 2 min', async () => {
+    const { a, remote } = watched()
+    await openSource(cfg)
+    Object.assign(remote, { text: 'groups: [unclosed', version: 'v2' })
+    for (let i = 1; i <= 3; i++) {
+      tick()
+      await vi.waitFor(() => expect(a.load).toHaveBeenCalledTimes(1 + i))
+      await settle()
+    }
+    expect(useLibrary.getState()).toMatchObject({ status: 'error', statusMessage: expect.stringMatching(/^Can't read Team: /) })
+    expect(titles()).toEqual(['l_aaaaaaa1', 'l_aaaaaaa2'])
+    tick(90_000)
+    await settle()
+    expect(a.load).toHaveBeenCalledTimes(4)
+    Object.assign(remote, { text: theirs, version: 'v3' })
+    tick(30_000)
+    await vi.waitFor(() => expect(titles()).toEqual(['l_aaaaaaa1', 'theirs']))
+    await settle()
+    expect(useLibrary.getState()).toMatchObject({ status: 'saved', statusMessage: 'Updated from Team' })
+  })
+
   it('stops when the session closes', async () => {
     const { a } = watched()
     await openSource(cfg)

@@ -153,34 +153,45 @@ async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'>
   return 'clean'
 }
 
+/** The watcher's current report ("Can't find …", "Can't read …"): cleared once checks succeed again. */
+let watchIssue = ''
+
 /**
  * The watcher saw version `v` on the source: reload a clean library ("Updated from …"), or 3-way merge
- * unsaved edits and save. Quiet: a failed load leaves everything as it was.
+ * unsaved edits and save. Rejects, naming the source, when the change can't be loaded or read.
  */
-function refresh(me: Session, v: string) {
-  queue = queue
-    .then(async () => {
-      if (me !== session || !me.base || pending || me.version === v) return
-      if ((await integrate(me, await me.adapter.load())) === 'stop') return
-      await persist(me)
-      if (me !== session) return
-      // decided now, not before the load: an edit made meanwhile must be saved, not reported as synced
-      if (dirty(me)) return save(me)
-      if (lib().status !== 'error') lib().setStatus('saved', updatedFrom(me.cfg.name)) // keep a warning
-    })
-    .catch(() => {})
+function refresh(me: Session, v: string): Promise<void> {
+  const run = queue.then(async () => {
+    if (me !== session || !me.base || pending || me.version === v) return
+    if ((await integrate(me, await me.adapter.load())) === 'stop') return
+    await persist(me)
+    if (me !== session) return
+    // decided now, not before the load: an edit made meanwhile must be saved, not reported as synced
+    if (dirty(me)) return save(me)
+    // keep any other warning (set-aside edits, draft failure)
+    if (lib().status !== 'error' || lib().statusMessage === watchIssue) lib().setStatus('saved', updatedFrom(me.cfg.name))
+  })
+  queue = run.catch(() => {})
+  return run.catch((e: unknown) => {
+    throw new Error(`Can't read ${me.cfg.name}: ${e instanceof Error ? e.message : String(e)}`)
+  })
 }
 
 /** Watch `me`'s source for outside changes (when it can be checked cheaply and saves on its own). */
 function watch(me: Session | null) {
   const { adapter } = me ?? {}
+  watchIssue = ''
   watchRemote(
     me && adapter?.peek
       ? {
           peek: () => adapter.peek!(),
           known: () => (me === session && me.base && !pending && adapter.autosave !== false ? me.version : undefined),
           changed: (v) => refresh(me, v),
-          lost: (msg) => me === session && say('error', msg),
+          problem: (msg) => {
+            if (me !== session) return
+            if (msg) say('error', (watchIssue = msg))
+            else if (lib().statusMessage === watchIssue) lib().setStatus(dirty(me) ? 'unsaved' : 'saved')
+          },
         }
       : null,
   )
