@@ -71,6 +71,17 @@ describe('switching never loses edits', () => {
     expect(b.load).not.toHaveBeenCalled()
   })
 
+  it('activate(cfg, true) skips the save; the edit waits in the device cache and returns on reopening', async () => {
+    const { a, b } = await twoSources()
+    await activate(src('b'), true)
+    expect(a.save).not.toHaveBeenCalled()
+    expect(b.load).toHaveBeenCalled()
+    a.save.mockResolvedValue({ version: 'v2' })
+    await activate(src('a'))
+    expect(useLibrary.getState().collection.groups[0].links[0].title).toBe('unsaved')
+    expect(useLibrary.getState().status).toBe('unsaved')
+  })
+
   it('flush throws while conflicts are pending', async () => {
     const { a } = await twoSources()
     a.load.mockResolvedValue({ text: yaml(coll(link('l_aaaaaaa1', 'theirs'), link('l_aaaaaaa2'))), version: 'v2' })

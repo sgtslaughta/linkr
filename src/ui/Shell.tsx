@@ -21,6 +21,7 @@ import { linkCount, plural } from './trashFormat'
 import { useSearchView } from './useSearchView'
 import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
+import { UnsavedToast } from './UnsavedToast'
 import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
 import { DropLayer } from './DropLayer'
 import { useShellKeys } from './useShellKeys'
@@ -353,6 +354,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <Palette {...palette} onGroup={pickGroup} />
       <KeyboardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <ThemePanel open={themeOpen} onClose={() => setThemeOpen(false)} />
+      <UnsavedToast onStatus={onStatus} />
       <Toaster />
     </div>
   )

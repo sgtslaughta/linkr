@@ -8,6 +8,7 @@ import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
 import { EncryptFields, KindFields, PassForm, useSourceForm } from './SourceFields'
 import { Field } from './Sheet'
+import { useSwitchGuard } from './SwitchGuard'
 import { emptyForm, toDraft, type AddKind } from './sourceForm'
 
 const ADD_KINDS: AddKind[] = ['gist', 'github-file', 'gitlab-snippet', 'gitlab-file', 's3', 'idb', 'url']
@@ -48,6 +49,7 @@ function SourceList({ onDone }: { onDone(): void }) {
   const { sources, activeId } = useSources()
   const readOnly = useLibrary((s) => s.readOnly)
   const [row, setRow] = useState<RowMode | null>(null)
+  const { guard, dialog } = useSwitchGuard()
   const run = async (act: () => Promise<void>, msg: string) => {
     try {
       await act()
@@ -111,7 +113,7 @@ function SourceList({ onDone }: { onDone(): void }) {
               ) : (
                 <div className="src-a">
                   {!active && (
-                    <button type="button" className="btn" title="Open this source. Its contents replace what is shown now." onClick={() => void run(async () => { await activate(s); onDone() }, `Switched to ${s.name}.`)}>
+                    <button type="button" className="btn" title="Open this source. Its contents replace what is shown now." onClick={() => guard((leave) => void run(async () => { await activate(s, leave); onDone() }, `Switched to ${s.name}.`))}>
                       Switch
                     </button>
                   )}
@@ -141,6 +143,7 @@ function SourceList({ onDone }: { onDone(): void }) {
           )
         })}
       </ul>
+      {dialog}
     </section>
   )
 }
@@ -155,7 +158,8 @@ function AddSource({ onDone }: { onDone(): void }) {
   const canOpen = !(f.kind === 'idb' || (f.kind === 'gist' && f.gistMode === 'new') || (f.kind === 'gitlab-snippet' && !f.snippetId.trim()))
   const repoKey = `${f.owner.trim()}/${f.repo.trim()}`
 
-  const act = (mode: 'open' | 'save', plainOk = false) =>
+  const { guard, dialog } = useSwitchGuard()
+  const act = (mode: 'open' | 'save', plainOk = false, leave = false) =>
     submit(async (form) => {
       const d = toDraft(form)
       setWarn('')
@@ -163,7 +167,7 @@ function AddSource({ onDone }: { onDone(): void }) {
         const risk = await repoRisk(d.cfg, d.token)
         if (risk) return setWarn(risk)
       }
-      if (mode === 'open') await openDraft(d)
+      if (mode === 'open') await openDraft(d, undefined, leave)
       else await saveDraftHere(d)
       toast.success(mode === 'open' ? `Opened ${d.cfg.name}.` : `Saved the library to ${d.cfg.name}.`)
       setF(emptyForm)
@@ -201,12 +205,13 @@ function AddSource({ onDone }: { onDone(): void }) {
             </button>
           )}
           {canOpen && (
-            <button type="button" className="btn" disabled={busy} title="Open what this source holds. It replaces what is shown now." onClick={() => void act('open')}>
+            <button type="button" className="btn" disabled={busy} title="Open what this source holds. It replaces what is shown now." onClick={() => guard((leave) => void act('open', false, leave))}>
               Open it
             </button>
           )}
         </div>
       </form>
+      {dialog}
     </section>
   )
 }

@@ -96,6 +96,21 @@ async function persist(me: Session, edits = dirty(me) && !lib().readOnly ? lib()
   return ok
 }
 
+/** Edits the source doesn't hold yet (never for a read-only library, a sample or no source). */
+export function hasUnsaved(): boolean {
+  const me = session
+  return !!me?.base && me.adapter.canWrite && !lib().readOnly && dirty(me)
+}
+
+/** The source only saves when asked (a file that downloads). */
+export const savesOnRequest = (): boolean => session?.adapter.autosave === false
+
+/** Unsaved edits would survive leaving this source: the device cache holds (or is about to hold) them. */
+export function editsKept(): boolean {
+  const me = session
+  return !!me && !draftLost && !me.keepCache && !(me.encrypted && !me.passphrase)
+}
+
 /** Closing the tab now could lose edits: they are unsaved and no finished device copy holds them. */
 export function unloadRisk(): boolean {
   const me = session

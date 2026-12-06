@@ -90,9 +90,12 @@ export async function boot(): Promise<void> {
   else showSample()
 }
 
-/** Switch to `cfg`. Pending edits are saved first; if they can't be, nothing switches (throws). */
-export async function activate(cfg: SourceConfig): Promise<void> {
-  await flush()
+/**
+ * Switch to `cfg`. Pending edits are saved first; if they can't be, nothing switches (throws).
+ * `leaveUnsaved` skips that: the edits stay in this device's cache and return when the source reopens.
+ */
+export async function activate(cfg: SourceConfig, leaveUnsaved = false): Promise<void> {
+  if (!leaveUnsaved) await flush()
   await setActive(cfg.id)
   await refresh()
   lib().select({ groupId: null, linkId: null })
@@ -221,13 +224,13 @@ async function createRemote(d: Draft, seed: Collection): Promise<Draft> {
 const isNew = (cfg: SourceConfig) => (cfg.kind === 'gist' && !cfg.gistId) || (cfg.kind === 'gitlab-snippet' && !cfg.snippetId)
 
 /** Add a source and switch to it, loading what it holds. New Gists/snippets start from `seed`. */
-export async function openDraft(d: Draft, seed: Collection = emptyCollection()): Promise<void> {
-  await flush()
+export async function openDraft(d: Draft, seed: Collection = emptyCollection(), leaveUnsaved = false): Promise<void> {
+  if (!leaveUnsaved) await flush()
   const created = isNew(d.cfg)
   d = await createRemote(d, seed)
   const remoteEncrypted = !created && (await probe(d.cfg, d.token))
   await remember(d.cfg, d.token, d.passphrase)
-  await activate(d.cfg)
+  await activate(d.cfg, leaveUnsaved)
   // Encryption was asked for an existing plain file: write it back encrypted now (merging, never overwriting).
   if (d.passphrase && !created && !remoteEncrypted && lib().status === 'saved') {
     await encryptSession(d.passphrase)

@@ -13,6 +13,8 @@ export interface ToastItem {
   kind: ToastKind
   message: string
   action?: ToastAction
+  /** Stays until dismissed or removed, whatever its kind. */
+  persist?: boolean
   /** Open modals when raised: toasts from behind a modal stay hidden until it closes. */
   depth: number
 }
@@ -26,6 +28,7 @@ export const KIND_COLOR: Record<ToastKind, string> = {
 }
 /** Errors and pending work stay until dismissed or settled. */
 export const sticky = (k: ToastKind) => k === 'error' || k === 'loading'
+const keeps = (t: ToastItem) => t.persist || sticky(t.kind)
 
 export const MAX = 3
 let seq = 0
@@ -35,14 +38,14 @@ export const useToasts = create<{ items: ToastItem[] }>(() => ({ items: [] }))
 export const dismiss = (id: number) => useToasts.setState((s) => ({ items: s.items.filter((t) => t.id !== id) }))
 
 /** Raise a toast, or update toast `id` in place (re-raised if it was dismissed meanwhile). */
-function show(kind: ToastKind, message: string, action?: ToastAction, id = ++seq): number {
+function show(kind: ToastKind, message: string, action?: ToastAction, id = ++seq, persist?: boolean): number {
   useToasts.setState((s) => {
     const items = s.items.some((t) => t.id === id)
-      ? s.items.map((t) => (t.id === id ? { ...t, kind, message, action } : t))
-      : [...s.items, { id, kind, message, action, depth: useModalStack.getState().stack.length }]
+      ? s.items.map((t) => (t.id === id ? { ...t, kind, message, action, persist } : t))
+      : [...s.items, { id, kind, message, action, persist, depth: useModalStack.getState().stack.length }]
     // Over the cap: drop the oldest non-sticky toast, else the oldest of all.
     while (items.length > MAX) {
-      const i = items.findIndex((t) => !sticky(t.kind))
+      const i = items.findIndex((t) => !keeps(t))
       items.splice(i < 0 ? 0 : i, 1)
     }
     return { items }
@@ -62,6 +65,8 @@ export const toast = Object.assign((message: string, action?: ToastAction) => sh
   success: (message: string, action?: ToastAction) => show('success', message, action),
   error: (message: string, action?: ToastAction) => show('error', message, action),
   loading: (message: string) => show('loading', message),
+  /** Info that stays until dismissed. Pass the returned `id` to update it in place. */
+  persist: (message: string, action?: ToastAction, id?: number) => show('info', message, action, id, true),
   dismiss,
   /** One toast that goes loading -> success/error in place. Returns `p` itself. */
   promise<T>(p: Promise<T>, o: { loading: string; success: Text<T>; error: Text<unknown> }): Promise<T> {

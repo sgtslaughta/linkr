@@ -137,10 +137,10 @@ function Toast({ item, index, paused, onClose }: ToastProps) {
   const Icon = ICON[item.kind]
 
   useEffect(() => {
-    if (paused || sticky(item.kind)) return
+    if (paused || item.persist || sticky(item.kind)) return
     const t = setTimeout(() => dismiss(item.id), TOAST_MS)
     return () => clearTimeout(t)
-  }, [paused, item.id, item.kind, item.message])
+  }, [paused, item.id, item.kind, item.message, item.persist])
 
   const drag = (el: HTMLElement, dx: number | null) => {
     el.style.translate = dx == null ? '' : `${dx}px 0`
