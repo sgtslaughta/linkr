@@ -48,7 +48,7 @@ test('saving pulses, saved is a plain dot (no short label)', () => {
 
 test('a file that needs permission offers "Allow saving"', () => {
   sync.needs = true
-  const b = show('error', "Linkr can't save to links.yaml until you allow it. Select Save to allow.")
+  const b = show('error', "Linkr can't save to links.yaml until you allow it. Select Allow saving.")
   expect(b).toHaveAccessibleName('Sync: Allow saving')
   expect(b).toHaveTextContent('Allow saving')
 })

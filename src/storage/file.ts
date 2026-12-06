@@ -21,7 +21,7 @@ export const getFileHandle = (sourceId: string) => get<FileHandle>(`fh:${sourceI
 
 const versionOf = (f: File) => `${f.lastModified}:${f.size}`
 const blocked = (verb: string, name: string) =>
-  new StorageError('permission', `Linkr can't ${verb} ${name} until you allow it. Select Save to allow.`)
+  new StorageError('permission', `Linkr can't ${verb} ${name} until you allow it. Select Allow saving.`)
 /** The write itself failed: Chromium writes a swap file beside the original, so the folder must be writable. */
 const WRITE_FAILS = ['NotAllowedError', 'NoModificationAllowedError', 'InvalidStateError']
 const unwritable = (name: string) => new StorageError('readonly', `Can't write to ${name}: check you can write to its folder`)
@@ -97,7 +97,12 @@ export function fileAdapter(sourceId: string): StorageAdapter {
     async peek() {
       const h = await handle()
       if (!h || !(await allowed(h, 'read'))) return null
-      return versionOf(await h.getFile())
+      try {
+        return versionOf(await h.getFile())
+      } catch (e) {
+        if (e instanceof DOMException && e.name === 'NotFoundError') throw new StorageError('not-found', `Can't find ${h.name}: it may have moved`)
+        throw e
+      }
     },
     async requestAccess() {
       const h = await handle()

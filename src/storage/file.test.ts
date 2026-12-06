@@ -63,7 +63,7 @@ describe('fileAdapter with a stored handle', () => {
     await setFileHandle('f3', asHandle(h))
     const a = fileAdapter('f3')
     const err = await a.save('a: 2', '1000:4').catch((e) => e)
-    expect(err).toMatchObject({ code: 'permission', message: "Linkr can't save to links.yaml until you allow it. Select Save to allow." })
+    expect(err).toMatchObject({ code: 'permission', message: "Linkr can't save to links.yaml until you allow it. Select Allow saving." })
     expect(h.createWritable).not.toHaveBeenCalled()
     expect(await a.requestAccess!()).toBe(true)
     expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' })
@@ -152,5 +152,12 @@ describe('shared drives (SMB / UNC)', () => {
     expect(await a.peek!()).toBeNull()
     expect(h.requestPermission).not.toHaveBeenCalled()
     expect(await fileAdapter('none').peek!()).toBeNull()
+  })
+
+  it('peek on a moved or deleted file is not-found, naming the file', async () => {
+    const h = fakeHandle()
+    h.getFile.mockRejectedValue(new DOMException('gone', 'NotFoundError'))
+    await setFileHandle('s4', asHandle(h))
+    await expect(fileAdapter('s4').peek!()).rejects.toMatchObject({ code: 'not-found', message: "Can't find links.yaml: it may have moved" })
   })
 })

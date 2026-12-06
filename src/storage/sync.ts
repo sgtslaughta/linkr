@@ -11,12 +11,11 @@ import { createAdapter } from './registry'
 import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
 import { AT_RISK, PLAIN_LEFT, SAVE_TO_DOWNLOAD, notKept, setAside, updatedFrom } from './messages'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
+import { retryLater as armRetry, stopRetry } from './retry'
 import { watchRemote } from './watch'
 
 const DEBOUNCE_MS = 2000
 const MAX_CONFLICT_RETRIES = 3
-const RETRY_MS = 30_000
-const RETRY_MAX_MS = 5 * 60_000
 
 interface Session {
   cfg: SourceConfig
@@ -48,11 +47,7 @@ interface Pending {
 let session: Session | null = null
 let pending: Pending | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
-let retryTimer: ReturnType<typeof setTimeout> | undefined
-let retries = 0
 let queue: Promise<void> = Promise.resolve()
-let onlineHooked = false
-let onlineRetry: () => void = () => {}
 let opens = 0
 let needsAccess = false
 /** A draft write failed: unsaved edits exist only in memory until a draft write or a save succeeds. */
@@ -159,25 +154,36 @@ async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'>
 }
 
 /**
- * Watch tick: the source changed outside Linkr → reload a clean library ("Updated from …"), or 3-way
- * merge unsaved edits and save. Quiet: a failed check only counts toward the watch's backoff.
+ * The watcher saw version `v` on the source: reload a clean library ("Updated from …"), or 3-way merge
+ * unsaved edits and save. Quiet: a failed load leaves everything as it was.
  */
-function checkRemote(): Promise<boolean> {
-  const me = session
-  const peek = me?.adapter.autosave !== false ? me?.adapter.peek : undefined
-  if (!me || !peek) return Promise.resolve(true)
-  let ok = true
-  const run = async () => {
-    if (me !== session || !me.base || pending) return
-    const now = await peek()
-    if (me !== session || now === null || now === me.version) return
-    const edited = dirty(me)
-    if ((await integrate(me, await me.adapter.load())) === 'stop') return
-    await persist(me)
-    if (me === session) return edited ? save(me) : lib().setStatus('saved', updatedFrom(me.cfg.name))
-  }
-  queue = queue.then(run).catch(() => void (ok = false))
-  return queue.then(() => ok)
+function refresh(me: Session, v: string) {
+  queue = queue
+    .then(async () => {
+      if (me !== session || !me.base || pending || me.version === v) return
+      if ((await integrate(me, await me.adapter.load())) === 'stop') return
+      await persist(me)
+      if (me !== session) return
+      // decided now, not before the load: an edit made meanwhile must be saved, not reported as synced
+      if (dirty(me)) return save(me)
+      if (lib().status !== 'error') lib().setStatus('saved', updatedFrom(me.cfg.name)) // keep a warning
+    })
+    .catch(() => {})
+}
+
+/** Watch `me`'s source for outside changes (when it can be checked cheaply and saves on its own). */
+function watch(me: Session | null) {
+  const { adapter } = me ?? {}
+  watchRemote(
+    me && adapter?.peek
+      ? {
+          peek: () => adapter.peek!(),
+          known: () => (me === session && me.base && !pending && adapter.autosave !== false ? me.version : undefined),
+          changed: (v) => refresh(me, v),
+          lost: (msg) => me === session && say('error', msg),
+        }
+      : null,
+  )
 }
 
 export async function openSource(cfg: SourceConfig, passphrase?: string): Promise<void> {
@@ -198,7 +204,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
       cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: null, raw: null, version: null, syncedRev: lib().rev,
     }
     session = me
-    watchRemote(checkRemote)
+    watch(me)
     await cacheSettled() // a draft of the previous session may still be landing
     const cached = await readCache(cfg.id)
     const cachedRaw = cached?.base ?? cached?.text
@@ -247,33 +253,12 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
   }
 }
 
-/** A retry armed for one session must never fire a save on the next. */
-function stopRetry() {
-  clearTimeout(retryTimer)
-  retries = 0
-}
-
-/** After a network failure: retry when the browser comes online, and with backoff while it claims to be. */
+/** After a network failure: save later, only for the session it was armed for, never a download. */
 function retryLater() {
   const armed = session
-  // only for the session it was armed for, and never a save the user must start (a download)
-  const retry = () => {
+  armRetry(() => {
     if (armed && armed === session && armed.adapter.autosave !== false) void saveNow()
-  }
-  clearTimeout(retryTimer)
-  if (navigator.onLine) retryTimer = setTimeout(retry, Math.min(RETRY_MS * 2 ** retries++, RETRY_MAX_MS))
-  onlineRetry = retry
-  if (onlineHooked) return
-  onlineHooked = true
-  window.addEventListener(
-    'online',
-    () => {
-      onlineHooked = false
-      clearTimeout(retryTimer)
-      onlineRetry()
-    },
-    { once: true },
-  )
+  })
 }
 
 async function save(me: Session | null) {
@@ -356,7 +341,7 @@ export async function closeSession(): Promise<void> {
   clearTimeout(timer)
   stopRetry()
   closeCache(session?.cfg.id)
-  watchRemote(null)
+  watch(null)
   ++opens
   session = null
   pending = null
@@ -371,6 +356,7 @@ export const sessionEncrypted = (): boolean => !!session?.encrypted
 /** Restore `prev` after a failed switch, re-arming its pending save. */
 function restore(prev: Session | null) {
   session = prev
+  watch(prev)
   if (prev && dirty(prev)) scheduleSave()
 }
 
@@ -406,7 +392,7 @@ export async function saveTo(cfg: SourceConfig, passphrase?: string): Promise<{ 
   // syncedRev one behind → dirty, so saveNow writes now
   const me: Session = { cfg, passphrase, adapter, encrypted, base: lib().collection, raw: null, version, syncedRev: lib().rev - 1 }
   session = me
-  watchRemote(checkRemote)
+  watch(me)
   lastError = null
   await saveNow()
   if (session === me && lib().status === 'saved' && !dirty(me)) return { encrypted }

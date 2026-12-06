@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { get } from 'idb-keyval'
+import { encrypt } from '../crypto/crypto'
 import { useLibrary } from '../store/library'
-import { closeSession, openSource } from './sync'
-import { StorageError, type SourceConfig, type StorageAdapter } from './types'
+import { closeSession, flush, openSource, saveNow } from './sync'
+import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 import { base, closeTab, coll, editTitle, link, mockAdapter, titles, yaml } from './testkit'
 
 const fake = vi.hoisted(() => ({ adapter: null as unknown as StorageAdapter }))
@@ -16,7 +18,7 @@ const setVisible = (v: DocumentVisibilityState) => {
 
 /** A watched source: `peek` reports the remote version, `remote` is what load returns. */
 function watched(autosave = true) {
-  const a = Object.assign(mockAdapter(fake), { autosave, peek: vi.fn(async () => remote.version) })
+  const a = Object.assign(mockAdapter(fake), { autosave, peek: vi.fn(async (): Promise<string | null> => remote.version) })
   const remote = { text: yaml(base), version: 'v1' }
   a.load.mockImplementation(async () => ({ ...remote }))
   a.save.mockImplementation(async (text) => {
@@ -27,11 +29,18 @@ function watched(autosave = true) {
 }
 const theirs = yaml(coll(link('l_aaaaaaa1'), link('l_aaaaaaa2', 'theirs')))
 const tick = (ms = 30_000) => vi.advanceTimersByTime(ms)
+const status = () => useLibrary.getState().status
+const settle = () => new Promise((r) => setTimeout(r, 20))
+/** The n-th peek happened and its check finished (a check in flight skips ticks). */
+const peeked = async (a: { peek: ReturnType<typeof vi.fn> }, n: number) => {
+  await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(n))
+  await settle()
+}
 
 let n = 0
 let cfg: SourceConfig
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
   vis = 'visible'
   cfg = { id: `w${n++}`, name: 'Team', kind: 'file' }
   closeTab()
@@ -46,7 +55,7 @@ describe('watching a source for outside changes', () => {
     const { a, remote } = watched()
     await openSource(cfg)
     tick()
-    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(1))
+    await peeked(a, 1)
     expect(a.load).toHaveBeenCalledTimes(1) // unchanged → nothing loaded
     Object.assign(remote, { text: theirs, version: 'v2' })
     tick()
@@ -65,23 +74,65 @@ describe('watching a source for outside changes', () => {
     expect(a.save.mock.calls[0][1]).toBe('v2')
     expect(a.save.mock.calls[0][0]).toContain('title: mine')
     expect(a.save.mock.calls[0][0]).toContain('title: theirs')
-    await vi.waitFor(() => expect(useLibrary.getState().status).toBe('saved'))
+    await vi.waitFor(() => expect(status()).toBe('saved'))
     expect(titles()).toEqual(['mine', 'theirs'])
   })
 
-  it('stops polling while hidden; checks again when the tab becomes visible or gains focus', async () => {
+  it('an edit made while the outside change loads stays unsaved, then is saved — never "Updated from"', async () => {
+    const { a, remote } = watched()
+    await openSource(cfg)
+    Object.assign(remote, { text: theirs, version: 'v2' })
+    let release!: (l: Loaded) => void
+    a.load.mockImplementationOnce(() => new Promise((r) => (release = r)))
+    tick()
+    await vi.waitFor(() => expect(a.load).toHaveBeenCalledTimes(2))
+    editTitle(0, 'mine')
+    release({ ...remote })
+    await vi.waitFor(() => expect(a.save).toHaveBeenCalled())
+    expect(a.save.mock.calls[0][0]).toContain('title: mine')
+    expect(useLibrary.getState().statusMessage).not.toBe('Updated from Team')
+  })
+
+  it('an encrypted source reloads an outside change and keeps no plaintext on the device', async () => {
+    cfg = { ...cfg, encrypted: true }
+    const { remote } = watched()
+    remote.text = await encrypt(yaml(base), 'pw')
+    await openSource(cfg, 'pw')
+    Object.assign(remote, { text: await encrypt(theirs, 'pw'), version: 'v2' })
+    tick()
+    await vi.waitFor(() => expect(titles()).toEqual(['l_aaaaaaa1', 'theirs']), { timeout: 5000 })
+    await settle()
+    expect(JSON.stringify(await get(`cache:${cfg.id}`))).not.toContain('theirs')
+  }, 15000)
+
+  it('a reload never hides a warning the user still needs', async () => {
+    const { remote } = watched()
+    await openSource(cfg)
+    useLibrary.getState().setStatus('error', 'Unsaved edits to Team on this device were set aside.')
+    Object.assign(remote, { text: theirs, version: 'v2' })
+    tick()
+    await vi.waitFor(() => expect(titles()).toEqual(['l_aaaaaaa1', 'theirs']))
+    await settle()
+    expect(useLibrary.getState()).toMatchObject({ status: 'error', statusMessage: expect.stringContaining('set aside') })
+  })
+
+  it('stops polling while hidden; visible/focus check again, at most once per 10 s', async () => {
     const { a } = watched()
     await openSource(cfg)
     setVisible('hidden')
     tick(120_000)
-    await Promise.resolve()
+    await settle()
     expect(a.peek).not.toHaveBeenCalled()
     setVisible('visible')
-    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(1))
+    await peeked(a, 1)
+    window.dispatchEvent(new Event('focus')) // tab switch fires both: one peek
+    await settle()
+    expect(a.peek).toHaveBeenCalledTimes(1)
+    tick(10_000)
     window.dispatchEvent(new Event('focus'))
-    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(2))
-    tick()
-    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(3))
+    await peeked(a, 2)
+    tick(20_000)
+    await peeked(a, 3)
   })
 
   it('never polls a source that only downloads on save', async () => {
@@ -89,7 +140,7 @@ describe('watching a source for outside changes', () => {
     await openSource(cfg)
     tick(120_000)
     window.dispatchEvent(new Event('focus'))
-    await Promise.resolve()
+    await settle()
     expect(a.peek).not.toHaveBeenCalled()
   })
 
@@ -99,19 +150,61 @@ describe('watching a source for outside changes', () => {
     a.peek.mockRejectedValue(new StorageError('network', 'down'))
     for (let i = 1; i <= 3; i++) {
       tick()
-      await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(i))
+      await peeked(a, i)
     }
-    expect(useLibrary.getState().status).toBe('saved')
+    await settle()
+    expect(status()).toBe('saved')
     tick(90_000)
-    await Promise.resolve()
+    await settle()
     expect(a.peek).toHaveBeenCalledTimes(3)
     tick(30_000)
-    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(4))
+    await peeked(a, 4)
     a.peek.mockResolvedValue('v1')
     tick(120_000)
-    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(5))
+    await peeked(a, 5)
+    await settle()
     tick()
-    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(6)) // success → every 30 s again
+    await peeked(a, 6) // success → every 30 s again
+  })
+
+  it('a file that stays missing for 3 checks says so once', async () => {
+    const { a } = watched()
+    await openSource(cfg)
+    const gone = "Can't find links.yaml: it may have moved"
+    a.peek.mockRejectedValue(new StorageError('not-found', gone))
+    for (let i = 1; i <= 2; i++) {
+      tick()
+      await peeked(a, i)
+    }
+    await settle()
+    expect(status()).toBe('saved')
+    tick()
+    await vi.waitFor(() => expect(useLibrary.getState()).toMatchObject({ status: 'error', statusMessage: gone }))
+  })
+
+  it('a hung peek never blocks a save or flush', async () => {
+    const { a } = watched()
+    await openSource(cfg)
+    a.peek.mockImplementation(() => new Promise(() => {}))
+    tick()
+    await peeked(a, 1)
+    editTitle(0, 'mine')
+    await saveNow()
+    await flush()
+    expect(a.save).toHaveBeenCalledTimes(1)
+    expect(status()).toBe('saved')
+  })
+
+  it('a peek that hangs for 10 s counts as a failure and the next tick checks again', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'Date'] })
+    const { a } = watched()
+    await openSource(cfg)
+    a.peek.mockImplementationOnce(() => new Promise(() => {}))
+    tick()
+    await vi.waitFor(() => expect(a.peek).toHaveBeenCalledTimes(1))
+    await vi.advanceTimersByTimeAsync(10_000) // times out: the check is over
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(a.peek).toHaveBeenCalledTimes(2)
   })
 
   it('stops when the session closes', async () => {
@@ -120,7 +213,8 @@ describe('watching a source for outside changes', () => {
     await closeSession()
     tick(120_000)
     window.dispatchEvent(new Event('focus'))
-    await Promise.resolve()
+    await settle()
     expect(a.peek).not.toHaveBeenCalled()
   })
 })
+

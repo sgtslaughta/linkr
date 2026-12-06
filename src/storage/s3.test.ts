@@ -116,6 +116,7 @@ describe('s3Adapter', () => {
     expect(await a.peek!()).toBe('"e7"')
     expect(req(f).method).toBe('HEAD')
     expect(req(f).headers.get('Authorization')).toMatch(/^AWS4-HMAC-SHA256 /)
+    expect((f.mock.calls[0] as unknown[])[1]).toMatchObject({ signal: expect.any(AbortSignal) }) // gives up after 10 s
     mock(res('', 403))
     await expect(a.peek!()).rejects.toMatchObject({ code: 'auth', message: expect.not.stringContaining(SECRET) })
   })

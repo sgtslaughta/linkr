@@ -12,6 +12,8 @@ export interface S3Target {
   pathStyle: boolean
 }
 
+const PEEK_TIMEOUT_MS = 10_000
+
 export const S3_DEFAULTS = { key: 'linkr.yaml', region: 'us-east-1', pathStyle: true }
 
 export const CORS_HINT = "Check the bucket's CORS: allow GET, PUT, HEAD from this site's origin, and expose the ETag header."
@@ -50,14 +52,14 @@ const strong = (e: string) => e.replace(/^W\//, '')
 export function s3Adapter(t: S3Target, token: string): StorageAdapter {
   if (!secureHost(t.endpoint)) throw new StorageError('auth', 'S3 endpoint must use https')
   const url = s3Url(t)
-  const call = async (method: 'GET' | 'HEAD' | 'PUT', headers: Record<string, string> = {}, body?: string): Promise<Response> => {
+  const call = async (method: 'GET' | 'HEAD' | 'PUT', headers: Record<string, string> = {}, body?: string, signal?: AbortSignal): Promise<Response> => {
     const { accessKeyId, secretAccessKey } = unpack(token)
     const aws = new AwsClient({ accessKeyId, secretAccessKey, service: 's3', region: t.region || S3_DEFAULTS.region })
     let res: Response
     try {
       // signed payload hash, not UNSIGNED-PAYLOAD: the body is covered by the signature
       const signed = await aws.sign(url, { method, headers: { ...headers, 'x-amz-content-sha256': await sha256(body ?? '') }, body, cache: 'no-store' })
-      res = await fetch(signed)
+      res = await (signal ? fetch(signed, { signal }) : fetch(signed))
     } catch {
       throw new StorageError('network', `Could not reach the S3 endpoint. ${CORS_HINT}`)
     }
@@ -82,7 +84,8 @@ export function s3Adapter(t: S3Target, token: string): StorageAdapter {
       const version = etag(res)
       return { text: await res.text(), version }
     },
-    peek: async () => etag(await call('HEAD')),
+    // a change check gives up on a stalled endpoint (VPN drop) instead of hanging
+    peek: async () => etag(await call('HEAD', {}, undefined, AbortSignal.timeout(PEEK_TIMEOUT_MS))),
     async save(text, baseVersion) {
       if (baseVersion !== null) {
         // Guard for stores that ignore If-Match (older MinIO/Ceph): catches a stale device, not the last-moment race.
