@@ -60,9 +60,11 @@ function Notice({ children, action }: { children: ReactNode; action?: ReactNode 
  * Every value is untrusted input, already sanitized by the route; it is shown as text only and
  * nothing is written before Save.
  */
-export function AddFromPage({ draft, onStart }: { draft: AddDraft; onStart?: () => void }) {
+export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; onStart?: () => void; onSources?: () => void }) {
   const collection = useLibrary((s) => s.collection)
   const readOnly = useLibrary((s) => s.readOnly)
+  const status = useLibrary((s) => s.status)
+  const message = useLibrary((s) => s.statusMessage)
   const hasSource = useSources((s) => !!s.activeId)
   const loading = useSources((s) => s.sample) && hasSource
   const paths = useMemo(() => groupPaths(collection.groups), [collection.groups])
@@ -76,6 +78,23 @@ export function AddFromPage({ draft, onStart }: { draft: AddDraft; onStart?: () 
   }, [])
 
   if (draft.rejected) return <Notice><p role="alert" className="form-err">{REJECTED}</p></Notice>
+  // The chosen source failed to open (not a lock): say why instead of loading forever.
+  if (readOnly && loading && (status === 'error' || status === 'offline'))
+    return (
+      <Notice
+        action={
+          onSources && (
+            <button type="button" className="btn pri" onClick={onSources} title="Check or change where your library lives" aria-description="Opens Sources; this page is offered again after">
+              Sources…
+            </button>
+          )
+        }
+      >
+        <p role="alert" className="form-err">
+          Your library couldn’t be opened, so this page can’t be saved yet. {message}
+        </p>
+      </Notice>
+    )
   if (readOnly && loading)
     return (
       <Notice>

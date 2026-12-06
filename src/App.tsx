@@ -10,6 +10,7 @@ import { PassphraseDialog } from './ui/PassphraseDialog'
 import { SetupPage } from './ui/SetupPage'
 import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
+import { goToPalette, useGoRoute } from './ui/useGoRoute'
 import { Welcome } from './ui/Welcome'
 import { SAMPLE } from './sample'
 import { parseUrlParams } from './urlParams'
@@ -73,6 +74,13 @@ export default function App() {
   // The source went away (welcome) or got resolved: drop dialogs that no longer apply.
   if (open === 'welcome' && hasSource) setOpen(null)
 
+  useGoRoute(route, open !== null)
+  // Locked and dismissed: the go-link can't be read, so offer the palette instead.
+  const closeLocked = () => {
+    close()
+    if (route.kind === 'go' && useLibrary.getState().status === 'locked') goToPalette(route.q)
+  }
+
   const banner = useBanner(() => setOpen('welcome'), demo)
   const onStatus = (s: SaveStatus) => setOpen(!hasSource ? 'welcome' : s === 'conflict' ? 'conflict' : s === 'locked' ? 'locked' : 'sources')
 
@@ -80,11 +88,11 @@ export default function App() {
     <>
       {route.kind === 'setup' ? <SetupPage /> : <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />}
       {/* The add route waits behind Welcome / passphrase, and shows once the library is loaded. */}
-      {route.kind === 'add' && ready && !open && status !== 'locked' && <AddFromPage key={JSON.stringify(route.draft)} draft={route.draft} onStart={() => setOpen('welcome')} />}
+      {route.kind === 'add' && ready && !open && status !== 'locked' && <AddFromPage key={JSON.stringify(route.draft)} draft={route.draft} onStart={() => setOpen('welcome')} onSources={() => setOpen('sources')} />}
       {open === 'welcome' && <Welcome onClose={close} onImport={() => setOpen('import')} />}
       <SourceDialog open={open === 'sources'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
-      <PassphraseDialog open={open === 'locked'} onClose={close} />
+      <PassphraseDialog open={open === 'locked'} onClose={closeLocked} goQuery={route.kind === 'go' ? route.q : undefined} />
       <ImportDialog open={open === 'import'} onClose={close} fromWelcome />
     </>
   )
