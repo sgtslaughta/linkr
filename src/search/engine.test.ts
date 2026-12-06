@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import { emptyCollection } from '../model/types'
+import type { Collection, Group, Link } from '../model/types'
+import { search } from './engine'
+
+const now = new Date('2026-12-05T00:00:00Z')
+const mk = (id: string, title: string, url: string, added: string, extra: Partial<Link> = {}): Link => ({
+  id, title, url, added, updated: added, ...extra,
+})
+const grp = (id: string, name: string, links: Link[], groups: Group[] = []): Group => ({
+  id, name, added: '2020-01-01T00:00:00Z', updated: '2020-01-01T00:00:00Z', links, groups,
+})
+
+function fixture(): Collection {
+  const c = emptyCollection()
+  c.groups = [
+    grp('dev', 'Dev', [
+      mk('rust', 'Rust std docs', 'https://doc.rust-lang.org/std/', '2026-11-20T00:00:00Z', { short: 'rs', tags: ['dev/rust'] }),
+      mk('mdn', 'MDN', 'https://developer.mozilla.org', '2025-01-01T00:00:00Z', { tags: ['dev/frontend'], pinned: true }),
+    ], [grp('rg', 'Rust', [mk('crates', 'Crates', 'https://crates.io', '2024-01-01T00:00:00Z', { tags: ['dev/rust'] })])]),
+    grp('games', 'Games', [
+      mk('steam', 'Steam', 'https://store.steampowered.com', '2023-05-01T00:00:00Z'),
+      mk('old', 'Old rust blog', 'https://old.example.com', '2022-01-01T00:00:00Z', { archived: true }),
+    ]),
+  ]
+  c.trash = [{ item: mk('tr', 'rust trash', 'https://trash.example.com', '2022-01-01T00:00:00Z'), from: 'games', deleted: '2026-01-01T00:00:00Z' }]
+  return c
+}
+const titles = (q: string, c = fixture()) => search(c, q, now).hits.map((h) => h.link.title)
+
+describe('search', () => {
+  it('filters by hierarchical tag', () => {
+    expect(titles('tag:dev')).toEqual(['Rust std docs', 'MDN', 'Crates'])
+    expect(titles('tag:dev/rust')).toEqual(['Rust std docs', 'Crates'])
+  })
+  it('ranks short first and tolerates typos', () => {
+    expect(titles('rs')[0]).toBe('Rust std docs')
+    expect(titles('rusr')).toContain('Rust std docs')
+  })
+  it('filters by type and domain', () => {
+    expect(titles('type:docs')).toEqual(['Rust std docs', 'MDN'])
+    expect(titles('domain:steampowered.com')).toEqual(['Steam'])
+  })
+  it('filters by group name', () => {
+    expect(titles('in:Dev')).toEqual(['Rust std docs', 'MDN', 'Crates'])
+    expect(titles('in:rust')).toEqual(['Crates'])
+  })
+  it('filters by pinned and dates', () => {
+    expect(titles('is:pinned')).toEqual(['MDN'])
+    expect(titles('added:>30d')).toEqual(['Rust std docs'])
+    expect(titles('added:<2025-06-01')).toEqual(['MDN', 'Crates', 'Steam'])
+  })
+  it('hides archived and trash unless is:archived', () => {
+    expect(titles('rust')).not.toContain('Old rust blog')
+    expect(titles('rust')).not.toContain('rust trash')
+    expect(titles('rust is:archived')).toEqual(['Old rust blog'])
+  })
+  it('reports errors, limit, total and path', () => {
+    expect(search(fixture(), 'added:soon', now).errors).toHaveLength(1)
+    const r = search(fixture(), 'tag:dev', now, 1)
+    expect(r.hits).toHaveLength(1)
+    expect(r.total).toBe(3)
+    expect(search(fixture(), 'tag:dev', now).hits[2].path).toBe('Dev / Rust')
+  })
+  it('searches 10,000 links in under 200 ms', () => {
+    const c = emptyCollection()
+    const links = Array.from({ length: 10_000 }, (_, i) =>
+      mk(`l${i}`, `Item ${i} widget`, `https://site${i % 50}.example.com/p/${i}`, '2026-01-01T00:00:00Z', { tags: [`t${i % 20}`] }))
+    c.groups = [grp('big', 'Big', links)]
+    search(c, 'widget', now) // builds index
+    const t = performance.now()
+    const r = search(c, 'widget item tag:t3', now, 50)
+    expect(performance.now() - t).toBeLessThan(200)
+    expect(r.total).toBeGreaterThan(0)
+  })
+})
