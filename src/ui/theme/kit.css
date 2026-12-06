@@ -85,7 +85,7 @@
   box-shadow: none;
 }
 .mb-i[aria-disabled='true'] { color: var(--fg-3); cursor: default; }
-.mb-i > svg.off { visibility: hidden; } /* unchecked toggle: keep the column, hide the tick */
+.mb-i > .mb-box { flex: none; } /* toggles: an outlined box, ticked when on (Menu.tsx) */
 .mb-i[aria-disabled='true']:focus { background: var(--sel); color: var(--fg-3); }
 .mb-i kbd {
   font: 500 11px var(--mono);

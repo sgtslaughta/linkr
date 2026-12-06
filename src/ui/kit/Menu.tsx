@@ -1,5 +1,4 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { Check } from 'lucide-react'
 
 export interface MenuItem {
   label: string
@@ -12,6 +11,14 @@ export interface MenuItem {
   /** ContextMenu: a separator before this item */
   sep?: boolean
 }
+
+/** A toggle's state: a 16px outlined box in currentColor, ticked when on (an empty box reads as off). */
+const CheckBox = ({ on }: { on: boolean }) => (
+  <svg className="mb-box" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+    <rect x="1.5" y="1.5" width="13" height="13" rx="1" stroke="currentColor" strokeWidth="1.5" />
+    {on && <path d="M4.5 8.25 7 10.75l4.5-5.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />}
+  </svg>
+)
 
 interface MenuButtonProps {
   label: string
@@ -121,7 +128,7 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
             >
               <span>{item.label}</span>
               {item.shortcut && <kbd aria-hidden>{item.shortcut}</kbd>}
-              {item.checked !== undefined && <Check size={16} strokeWidth={1.5} aria-hidden className={item.checked ? undefined : 'off'} />}
+              {item.checked !== undefined && <CheckBox on={item.checked} />}
             </div>
           ))}
         </div>

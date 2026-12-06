@@ -59,6 +59,29 @@ describe('Dialog', () => {
 })
 
 describe('MenuButton', () => {
+  it('checkbox items always show a 16px outlined box; only the checked one has a tick', async () => {
+    const user = userEvent.setup()
+    render(
+      <MenuButton
+        label="View"
+        title="View options"
+        items={[
+          { label: 'On', title: 'On', onSelect: () => {}, checked: true },
+          { label: 'Off', title: 'Off', onSelect: () => {}, checked: false },
+        ]}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const box = (name: string) => screen.getByRole('menuitemcheckbox', { name }).querySelector('svg.mb-box')!
+    for (const name of ['On', 'Off']) {
+      expect(box(name)).toHaveAttribute('width', '16')
+      expect(box(name).querySelector('rect')).toHaveAttribute('stroke', 'currentColor')
+      expect(box(name)).not.toHaveClass('off')
+    }
+    expect(box('On').querySelector('path')).not.toBeNull()
+    expect(box('Off').querySelector('path')).toBeNull()
+  })
+
   const setup = () => {
     const a = vi.fn()
     const b = vi.fn()
