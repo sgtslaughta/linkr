@@ -1,7 +1,7 @@
 import type { Link } from '../../model/types'
 
-/** Month index (UTC) since year 0, so months compare and subtract across years. */
-const monthOf = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth()
+/** Local month index since year 0, so months compare and subtract across years. */
+const monthOf = (d: Date) => d.getFullYear() * 12 + d.getMonth()
 
 /** Links added per month over the last `months` months ending at `now`'s month, oldest first. */
 export function pulseBins(links: Link[], months: number, now: Date = new Date()): number[] {

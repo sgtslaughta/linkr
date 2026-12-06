@@ -151,7 +151,7 @@ body {
 
 /* On a --sel ground everything reads in --on-sel, children included: some themes paint --sel solid
    (Terminal Yellow, Index Grid, Construction Grid). Keep in step with every `background: var(--sel)`. */
-.btn:not(.pri):not(.danger):not(.danger-o):hover,
+.btn:not(.pri):not(.danger):not(.danger-o):not([aria-pressed='true']):hover,
 .mb-i:hover:not(:focus),
 .mb-i[aria-disabled='true']:focus,
 .nav-item[aria-current='true'],
@@ -178,7 +178,7 @@ body {
 /* Rings on a --sel ground: the selected element's own ring is inset (an outset ring would sit on the
    surrounding ground, where --on-sel can be ~1:1); rings of its children are drawn on --sel. */
 :is(
-  .btn:not(.pri):not(.danger):not(.danger-o):hover,
+  .btn:not(.pri):not(.danger):not(.danger-o):not([aria-pressed='true']):hover,
   .mb-i:hover:not(:focus),
   .mb-i[aria-disabled='true']:focus,
   .nav-item[aria-current='true'],
@@ -203,7 +203,7 @@ body {
   box-shadow: none;
 }
 :is(
-  .btn:not(.pri):not(.danger):not(.danger-o):hover,
+  .btn:not(.pri):not(.danger):not(.danger-o):not([aria-pressed='true']):hover,
   .mb-i:hover:not(:focus),
   .mb-i[aria-disabled='true']:focus,
   .nav-item[aria-current='true'],
