@@ -4,6 +4,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { Glyph } from '../icons/Glyph'
 import type { Group, Id } from '../model/types'
 import { useLibrary } from '../store/library'
+import { useResolvedTheme } from '../theme/useTheme'
 import { GROUP } from './Dnd'
 import type { TreeRow } from './groupFilter'
 import { useLongPress } from './longPress'
@@ -29,6 +30,8 @@ type Props = {
   current: boolean
   tabIndex: number
   onFocus(): void
+  /** collapsed, with the shown group somewhere inside */
+  hasSel?: boolean
   onGroup(id: Id): void
   onMove?: (id: Id) => void
   /** open or shut the branch (undefined while a filter holds it open) */
@@ -36,9 +39,10 @@ type Props = {
 }
 
 /** One group: an ARIA treeitem in a flat list (level / position / expanded), draggable, a drop target. */
-export function GroupItem({ r, current, tabIndex, onFocus, onGroup, onMove, onOpen }: Props) {
+export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMove, onOpen }: Props) {
   const { g, depth } = r
   const readOnly = useLibrary((s) => s.readOnly)
+  const navGround = useResolvedTheme().tokens.nav
   const { attributes, listeners, setNodeRef, isDragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
   const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
   const drop = isOver && !isDragging && active !== null
@@ -62,17 +66,18 @@ export function GroupItem({ r, current, tabIndex, onFocus, onGroup, onMove, onOp
           aria-setsize={r.setsize}
           aria-posinset={r.posinset}
           aria-expanded={r.open}
+          aria-description={hasSel ? 'contains selected group' : undefined}
           tabIndex={tabIndex}
           onFocus={onFocus}
           data-group-id={g.id}
-          className={`nav-item${r.match ? '' : ' ctx'}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
+          className={`nav-item${r.match ? '' : ' ctx'}${hasSel ? ' has-sel' : ''}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
           style={{ '--depth': depth } as CSSProperties}
           aria-current={current}
           aria-label={`${g.name}, ${n} links`}
           title={`${r.path}${subs}${readOnly ? '' : `\n${DRAG_HINT}`}`}
           onClick={() => onGroup(g.id)}
         >
-          {r.kids > 0 && (
+          {r.open !== undefined && (
             // pointer only (the arrows are the keyboard way), so not a nested control
             <span
               className="nav-chev"
@@ -85,12 +90,14 @@ export function GroupItem({ r, current, tabIndex, onFocus, onGroup, onMove, onOp
               <ChevronRight size={14} strokeWidth={2} />
             </span>
           )}
-          <Glyph value={g.icon ?? ''} size={16} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
+          <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
           <span className="name"><Name r={r} /></span>
+          {hasSel && <i className="nav-sel-dot" aria-hidden />}
           <span className="count">{n}</span>
         </button>
+        {/* hidden from the tree (it may own only treeitems): m and the row's context menu are the other routes */}
         {onMove && (
-          <button className="btn icon nav-move" tabIndex={-1} aria-label={`Move group ${g.name}…`} title="Move group (m)" onClick={() => onMove(g.id)}>
+          <button className="btn icon nav-move" tabIndex={-1} aria-hidden="true" aria-label={`Move group ${g.name}…`} title="Move group (m)" onClick={() => onMove(g.id)}>
             <FolderInput size={14} strokeWidth={1.5} aria-hidden />
           </button>
         )}

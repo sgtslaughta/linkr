@@ -56,7 +56,10 @@ export function filterGroups(index: GroupRow[], query: string): { rows: ShownRow
   return { rows, matches: hits.size }
 }
 
-/** A row in the tree on screen: ARIA tree position, and `open` (its children are on screen) when it has any. */
+/**
+ * A row in the tree on screen: ARIA tree position, and `open` for a branch: true when its children are on screen,
+ * false when collapsed; undefined while filtering if none of its children match (not a disclosure then).
+ */
 export type TreeRow = ShownRow & { setsize: number; posinset: number; open?: boolean }
 
 /** Rows on screen: without `collapsed` (filtering) all of them, else those under open branches; with tree positions. */
@@ -68,6 +71,6 @@ export function shownTree(rows: ShownRow[], collapsed?: Set<Id>): TreeRow[] {
   return vis.map((r, i) => {
     const p = r.anc.at(-1)
     pos.set(p, (pos.get(p) ?? 0) + 1)
-    return { ...r, setsize: size.get(p)!, posinset: pos.get(p)!, open: r.kids ? vis[i + 1]?.anc.at(-1) === r.id : undefined }
+    return { ...r, setsize: size.get(p)!, posinset: pos.get(p)!, open: !r.kids ? undefined : vis[i + 1]?.anc.at(-1) === r.id ? true : collapsed ? false : undefined }
   })
 }

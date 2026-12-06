@@ -102,20 +102,78 @@ test('Expand all and Collapse all from the section header', async () => {
   expect(names()).toContain('Rust')
 })
 
-test('a big library opens at the top level only; the shown group always has its path open', () => {
+function big() {
   const c = structuredClone(SAMPLE)
   c.groups = Array.from({ length: 6 }, (_, i) => mk(`r${i}`, `Area ${i}`, Array.from({ length: 9 }, (_, j) => mk(`r${i}-${j}`, `Team ${i}.${j}`, [mk(`r${i}-${j}-x`, `Leaf ${i}.${j}`)]))))
   load(c)
+}
+
+test('a big library opens at the top level only, the shown group visible; first view writes nothing', () => {
+  big()
   act(() => useLibrary.getState().select({ groupId: 'r2-3-x', linkId: null }))
   render(<Shell />)
   expect(item('Area 0')).toHaveAttribute('aria-expanded', 'true')
   expect(item('Team 0.0')).toHaveAttribute('aria-expanded', 'false')
   expect(names()).not.toContain('Leaf 0.0')
-  expect(item('Team 2.3')).toHaveAttribute('aria-expanded', 'true')
   expect(item('Leaf 2.3')).toHaveAttribute('aria-current', 'true')
-  // picked elsewhere (search, palette, Move): its path opens too
+  expect(stored()).toBeNull()
+})
+
+test('a selection change reveals its path and saves that', () => {
+  big()
+  act(() => useLibrary.getState().select({ groupId: 'r2-3-x', linkId: null }))
+  render(<Shell />)
+  // picked elsewhere (search, palette, Move)
   act(() => useLibrary.getState().select({ groupId: 'r4-1-x', linkId: null }))
   expect(item('Leaf 4.1')).toHaveAttribute('aria-current', 'true')
+  expect(stored()).not.toContain('r4-1')
+  expect(stored()).toContain('r0-0')
+})
+
+test('collapsing an ancestor of the selection is kept, marked, and survives a remount', async () => {
+  const user = userEvent.setup()
+  act(() => useLibrary.getState().select({ groupId: useLibrary.getState().collection.groups[1].groups[0].id, linkId: null }))
+  const { unmount } = render(<Shell />)
+  item('Rust').focus()
+  await user.click(chev('Dev'))
+  expect(names()).not.toContain('Rust')
+  const dev = item('Dev')
+  expect(dev).toHaveAttribute('aria-description', 'contains selected group')
+  expect(dev).toHaveClass('has-sel')
+  // the list's Tab stop moves up to the collapsed row
+  expect(dev.tabIndex).toBe(0)
+  expect(stored()).toEqual([idOf('Dev')])
+  unmount()
+  render(<Shell />)
+  expect(item('Dev')).toHaveAttribute('aria-expanded', 'false')
+  expect(names()).not.toContain('Rust')
+})
+
+test('the tree owns only treeitems; the heading names just the section', () => {
+  render(<Shell />)
+  expect(within(tree()).queryAllByRole('button')).toEqual([])
+  expect(within(nav()).getByRole('heading', { name: /^Groups/ })).not.toHaveAccessibleName(/Expand|Collapse/)
+})
+
+test('while filtering, a match with no matching children is a plain row with its own count', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.type(within(nav()).getByRole('searchbox', { name: 'Find group' }), 'dev')
+  expect(names()).toEqual(['Dev'])
+  expect(item('Dev')).not.toHaveAttribute('aria-expanded')
+  expect(item('Dev').querySelector('.nav-chev')).toBeNull()
+  const own = useLibrary.getState().collection.groups[1].links.filter((l) => !l.archived).length
+  expect(item('Dev').querySelector('.count')).toHaveTextContent(String(own))
+})
+
+test('another tab\'s change is picked up', () => {
+  render(<Shell />)
+  const id = idOf('Dev')
+  act(() => {
+    localStorage.setItem(collapseKey('sample'), JSON.stringify([id]))
+    window.dispatchEvent(new StorageEvent('storage', { key: collapseKey('sample') }))
+  })
+  expect(item('Dev')).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('a match deep in a long name stays visible: the name starts at "…"', async () => {

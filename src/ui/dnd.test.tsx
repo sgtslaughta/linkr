@@ -212,10 +212,10 @@ test('each row has its own Move to button', async () => {
   expect(screen.getByRole('dialog', { name: /Move GitHub to/ })).toBeInTheDocument()
 })
 
-test('nav groups open Move to from their button and from m', async () => {
+test('nav groups open Move to from their (pointer-only) button and from m', async () => {
   const user = await shellAtDev()
   const nav = screen.getByRole('navigation', { name: 'Library' })
-  const btn = within(nav).getByRole('button', { name: 'Move group Games…' })
+  const btn = nav.querySelector<HTMLElement>('[aria-label="Move group Games…"]')! // pointer-only: aria-hidden in the tree
   expect(btn).toHaveAttribute('title')
   await user.click(btn)
   expect(screen.getByRole('dialog', { name: /Move Games to/ })).toBeInTheDocument()

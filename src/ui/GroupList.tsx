@@ -46,7 +46,7 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
   const [q, setQ] = useState('')
   const filtering = q.trim() !== ''
   const lib = useSources((s) => s.activeId) ?? 'sample'
-  const { collapsed, setOpen, expandAll, collapseAll } = useGroupCollapse(lib, index, groupId)
+  const { collapsed, setOpen, expandAll, collapseAll, selAnc } = useGroupCollapse(lib, index, groupId)
   const filtered = useMemo(() => filterGroups(index, q), [index, q])
   const matches = filtered.matches
   // a filter holds its matching paths open; the stored collapse state applies again once it clears
@@ -57,7 +57,10 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
   const pending = useRef<Id | null>(null)
   // roving tabindex: the list is one Tab stop (the last focused group, else the shown one, else the first)
   const [cur, setCur] = useState<Id | null>(null)
-  const stop = [cur, groupId].find((id) => id && pos.has(id)) ?? rows[0]?.id
+  // a collapse that hid the last focused row hands its stop to the nearest row still on screen above it
+  const curRow = cur ? index.find((r) => r.id === cur) : undefined
+  const curShown = curRow && [curRow.id, ...[...curRow.anc].reverse()].find((id) => pos.has(id))
+  const stop = [curShown, groupId].find((id) => id && pos.has(id)) ?? rows[0]?.id
   const [view, setView] = useState({ top: 0, h: 0, rowH: 30 })
 
   const windowed = rows.length > WINDOW_FROM
@@ -170,6 +173,7 @@ export function GroupList({ groups, groupId, onGroup, onMove, onSearch }: Props)
                   onFocus={() => setCur(r.id)}
                   onGroup={onGroup}
                   onMove={onMove}
+                  hasSel={r.open === false && selAnc.includes(r.id)}
                   onOpen={filtering ? undefined : (open) => setOpen(r.id, open)}
                 />
               )

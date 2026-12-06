@@ -117,6 +117,9 @@ async function remember(cfg: SourceConfig, token?: string, passphrase?: string) 
   await refresh()
 }
 
+/** The nav's collapsed groups for a library (src/ui/groupCollapse.ts): device UI state, dropped with the source. */
+export const navCollapseKey = (lib: string) => `linkr:nav-collapsed:${lib}`
+
 /** Forget a source on this device. The active one is flushed first unless `force` (throws if that fails). */
 export async function forget(id: string, force = false): Promise<void> {
   const wasActive = useSources.getState().activeId === id
@@ -127,6 +130,11 @@ export async function forget(id: string, force = false): Promise<void> {
   await removeSource(id)
   passes.delete(id)
   await del(`pass:${id}`)
+  try {
+    localStorage.removeItem(navCollapseKey(id))
+  } catch {
+    /* storage blocked: nothing was kept either */
+  }
   await refresh()
   if (wasActive) showSample()
 }

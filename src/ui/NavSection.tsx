@@ -32,7 +32,7 @@ interface Props {
   id: string
   title: string
   count: number
-  /** small buttons at the end of the header (beside the toggle, not inside it) */
+  /** small buttons at the end of the header, outside the heading (so not part of its name) */
   actions?: ReactNode
   children: ReactNode
 }
@@ -40,16 +40,25 @@ interface Props {
 /** A nav section behind a disclosure header: chevron, title, count. */
 export function NavSection({ id, title, count, actions, children }: Props) {
   const [collapsed, toggle] = useCollapsed(id)
+  const head = (
+    <h2 className="cap nav-cap">
+      <button className="nav-toggle" aria-expanded={!collapsed} aria-controls={`${id}-body`} title={collapsed ? `Show ${title.toLowerCase()}` : `Hide ${title.toLowerCase()}`} onClick={toggle}>
+        <ChevronRight className="chev" size={14} strokeWidth={2} aria-hidden />
+        <span id={`${id}-label`}>{title}</span>
+        {count > 0 && <span className="count">{count.toLocaleString()}</span>}
+      </button>
+    </h2>
+  )
   return (
     <section className="nav-sec">
-      <h2 className="cap nav-cap">
-        <button className="nav-toggle" aria-expanded={!collapsed} aria-controls={`${id}-body`} title={collapsed ? `Show ${title.toLowerCase()}` : `Hide ${title.toLowerCase()}`} onClick={toggle}>
-          <ChevronRight className="chev" size={14} strokeWidth={2} aria-hidden />
-          <span id={`${id}-label`}>{title}</span>
-          {count > 0 && <span className="count">{count.toLocaleString()}</span>}
-        </button>
-        {actions}
-      </h2>
+      {actions ? (
+        <div className="nav-head">
+          {head}
+          {actions}
+        </div>
+      ) : (
+        head
+      )}
       <div id={`${id}-body`} hidden={collapsed}>
         {children}
       </div>

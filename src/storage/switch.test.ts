@@ -4,7 +4,7 @@ import { decrypt, encrypt, isEncrypted } from '../crypto/crypto'
 import { serializeCollection } from '../model/yaml'
 import { emptyCollection, type Collection, type Group, type Link } from '../model/types'
 import { useLibrary } from '../store/library'
-import { activate, boot, encryptActive, forget, repoRisk, saveDraftHere, UNKNOWN_REPO, useSources } from './connect'
+import { activate, boot, encryptActive, forget, navCollapseKey, repoRisk, saveDraftHere, UNKNOWN_REPO, useSources } from './connect'
 import { getActive, listSources, saveSource, setActive, setToken } from './sources'
 import { encryptSession, flush, openSource, saveNow, saveTo } from './sync'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
@@ -88,6 +88,15 @@ describe('switching never loses edits', () => {
     await saveNow()
     expect(a.save.mock.calls.length).toBe(calls)
     expect(useSources.getState().activeId).toBeNull()
+  })
+
+  it('forget drops that library\'s collapsed-groups state on this device', async () => {
+    await twoSources()
+    localStorage.setItem(navCollapseKey('b'), '["g_x"]')
+    localStorage.setItem(navCollapseKey('a'), '["g_y"]')
+    await forget('b')
+    expect(localStorage.getItem(navCollapseKey('b'))).toBeNull()
+    expect(localStorage.getItem(navCollapseKey('a'))).toBe('["g_y"]')
   })
 })
 

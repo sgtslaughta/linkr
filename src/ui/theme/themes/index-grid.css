@@ -32,7 +32,7 @@
 }
 
 /* Nav: items inset from the rail, the active one a solid accent block (layout.css --sel / --on-sel) */
-[data-theme='index-grid'] .nav { padding-inline: 12px; --nav-x: 8px; --nav-chev-room: 12px; }
+[data-theme='index-grid'] .nav { padding-inline: 12px; --nav-x: 8px; --nav-chev-room: 16px; }
 [data-theme='index-grid'] .nav-item {
   height: 32px;
   padding: 0 8px 0 calc(8px + var(--depth, 0) * 23px);

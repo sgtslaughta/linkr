@@ -27,13 +27,16 @@
 @media (prefers-reduced-motion: reduce) {
   .nav-toggle .chev, .nav-chev svg { transition: none; }
 }
-/* Header actions (Groups: expand / collapse all) sit beside the toggle, not inside it */
-.nav .nav-cap:has(.nav-acts) { display: flex; align-items: center; gap: 8px; }
-.nav-acts { display: flex; flex: none; gap: 2px; }
+/* Header actions (Groups: expand / collapse all) sit beside the heading, outside it (not part of its name) */
+.nav-head { display: flex; align-items: flex-end; }
+.nav .nav-head .nav-cap { flex: 1; min-width: 0; margin-right: 8px; }
+.nav-acts { display: flex; flex: none; gap: 2px; margin: 0 var(--nav-x) 4px 0; }
 .nav-acts .btn.icon { width: 24px; height: 24px; border-color: transparent; color: var(--fg-3); }
 .nav-acts .btn.icon:hover { border-color: var(--line-3); color: var(--fg); }
 /* the first section opens the rail: no gap above its header */
 .nav > .nav-sec:first-child .nav-cap { margin-top: 0; }
+/* Collapsed group holding the shown one: a small accent dot after its name */
+.nav-sel-dot { width: 6px; height: 6px; margin-left: -4px; border-radius: 50%; background: var(--accent-text, var(--accent)); }
 
 /* Group branch chevron: in the indent left of the icon (pointer target; the arrows are the keyboard way).
    --nav-chev-room: extra list inset for themes whose depth-0 inset is narrower than the chevron. */
@@ -42,9 +45,9 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 20px;
+  width: 24px; /* WCAG 2.5.8 target; the icon stays 14px */
   height: 24px;
-  margin: 0 -10px 0 -20px;
+  margin: 0 -10px 0 -24px;
   color: var(--fg-3);
 }
 .nav-chev:hover { color: var(--fg); }
