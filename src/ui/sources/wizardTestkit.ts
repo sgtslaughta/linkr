@@ -1,0 +1,26 @@
+/** Test helpers for the setup wizard (test-only; nothing in the app imports this). */
+import { waitFor, within } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
+import { expect } from 'vitest'
+
+const NEXT = /^(Continue|Save library here|Open library)$/
+const FINISH = /^(Save library here|Open library)$/
+
+/** The enabled Continue (or Finish) button, once it is enabled (Check runs first). */
+export const nextButton = (dlg: HTMLElement) =>
+  waitFor(() => {
+    const b = within(dlg).getByRole('button', { name: NEXT })
+    expect((b as HTMLButtonElement).disabled).toBe(false)
+    return b
+  })
+
+/** Continue through every remaining step and press Finish. */
+export async function runWizard(user: UserEvent, dlg: HTMLElement) {
+  for (let i = 0; i < 6; i++) {
+    const b = await nextButton(dlg)
+    const last = FINISH.test(b.textContent ?? '')
+    await user.click(b)
+    if (last) return
+  }
+  throw new Error('The wizard never reached Finish')
+}

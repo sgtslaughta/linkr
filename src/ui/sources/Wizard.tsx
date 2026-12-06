@@ -1,0 +1,154 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Cloud, FileCode, FileText, FolderGit2, Globe, HardDrive } from 'lucide-react'
+import { KIND_LABEL } from '../../storage/connect'
+import { ChoiceTiles } from '../kit/Choice'
+import { Stepper } from '../kit/Stepper'
+import { toast } from '../kit/toast'
+import { Field } from '../Sheet'
+import type { AddKind } from '../sourceForm'
+import { CheckRows } from './CheckRows'
+import { EncryptFields, FilePick, KindFields } from './ConnectFields'
+import { KIND_TILES, STEP_LABEL } from './kinds'
+import { useWizard, type WizardOpts, type Wiz } from './useWizard'
+import { DoneStep, SyncStep } from './WizardSteps'
+
+const I = { size: 20, strokeWidth: 1.5 } as const
+const KIND_ICON: Record<AddKind, ReactNode> = {
+  gist: <FileCode {...I} />,
+  'github-file': <FolderGit2 {...I} />,
+  'gitlab-snippet': <FileCode {...I} />,
+  'gitlab-file': <FolderGit2 {...I} />,
+  s3: <Cloud {...I} />,
+  file: <FileText {...I} />,
+  idb: <HardDrive {...I} />,
+  url: <Globe {...I} />,
+}
+
+interface Props extends WizardOpts {
+  /** After Finish succeeded. */
+  onDone(): void
+  /** Lets the dialog ask before discarding a touched form. */
+  touchedRef?: { current: boolean }
+}
+
+/** Add-a-source wizard: Where → Connect → Check → Sync (if it syncs) → Done. */
+export function Wizard({ onDone, touchedRef, ...opts }: Props) {
+  const w = useWizard(opts)
+  const body = useRef<HTMLFormElement>(null)
+  useEffect(() => {
+    if (touchedRef) touchedRef.current = w.touched
+  })
+  // a new step: focus its heading, so screen readers hear where they are
+  useEffect(() => body.current?.querySelector<HTMLElement>('h3')?.focus(), [w.at])
+  const finish = async (plainOk?: boolean) => {
+    if (await w.finish(plainOk)) {
+      toast.success(w.how === 'use' ? `Opened ${w.f.name.trim() || KIND_LABEL[w.f.kind]}.` : `Saved the library to ${w.f.name.trim() || KIND_LABEL[w.f.kind]}.`)
+      onDone()
+    }
+  }
+  const last = w.at === 'done'
+  const blocked = (w.at === 'check' && !w.checkOk) || w.busy
+  return (
+    <div className="wz">
+      <Stepper steps={w.steps.map((id) => ({ id, label: STEP_LABEL[id] }))} current={w.steps.indexOf(w.at)} onGo={(i) => w.go(w.steps[i])} />
+      <form
+        className="wz-b"
+        ref={body}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (last) void finish()
+          else w.next()
+        }}
+      >
+        <Body w={w} onPlain={() => void finish(true)} />
+        {w.error && (
+          <p className="form-err" role="alert">
+            {w.error}
+          </p>
+        )}
+        <div className="wz-f">
+          {w.at !== 'where' && (
+            <button type="button" className="btn" title="Previous step" onClick={w.back}>
+              Back
+            </button>
+          )}
+          {w.at === 'check' && w.writeFailed && !w.readOnly && w.result?.canContinue && (
+            <button type="button" className="btn" title="Use this source without saving to it" onClick={w.continueReadOnly}>
+              Continue read-only
+            </button>
+          )}
+          <button type="submit" className="btn pri" disabled={blocked} title={last ? 'Finish setting up this source (Enter)' : 'Next step (Enter)'}>
+            {w.busy ? 'Working…' : last ? (w.how === 'use' ? 'Open library' : 'Save library here') : 'Continue'}
+          </button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+function Heading({ children }: { children: string }) {
+  return (
+    <h3 className="wz-h" tabIndex={-1}>
+      {children}
+    </h3>
+  )
+}
+
+function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
+  switch (w.at) {
+    case 'where':
+      return (
+        <>
+          <Heading>Where should the library live?</Heading>
+          <ChoiceTiles
+            label="Where the linkr.yaml lives"
+            value={w.f.kind}
+            onChange={w.pickKind}
+            options={KIND_TILES().map((t) => ({ value: t.kind, title: KIND_LABEL[t.kind], desc: t.desc, badges: t.badges, icon: KIND_ICON[t.kind] }))}
+          />
+        </>
+      )
+    case 'connect':
+      return (
+        <>
+          <Heading>{`Connect: ${KIND_LABEL[w.f.kind]}`}</Heading>
+          <div className="stack">
+            {w.f.kind === 'file' && <FilePick picked={w.picked} onPick={w.pickFile} error={w.errors.file || undefined} />}
+            <KindFields f={w.f} set={w.set} errors={w.errors} />
+            <Field label="Name" value={w.f.name} onChange={w.set('name')} hint="Optional. How this source appears in the list." />
+            <EncryptFields f={w.f} set={w.set} errors={w.errors} />
+            {w.f.kind === 'url' && (
+              <button type="button" className="btn wz-alt" title="Open a linkr.yaml from this computer instead" onClick={() => w.pickKind('file')}>
+                Open a file instead…
+              </button>
+            )}
+          </div>
+        </>
+      )
+    case 'check':
+      return (
+        <>
+          <Heading>Check the connection</Heading>
+          <CheckRows rows={w.rows} busy={w.checking} onAgain={() => void w.runCheck()} onGrant={() => void w.grant()} />
+          {w.writeFailed && w.result?.canContinue && !w.readOnly && (
+            <p className="note warn">Linkr can read this source but not save to it. Fix the access and check again, or continue read-only.</p>
+          )}
+        </>
+      )
+    case 'sync':
+      return (
+        <>
+          <Heading>Sync</Heading>
+          <SyncStep w={w} />
+        </>
+      )
+    case 'done':
+      return (
+        <>
+          <Heading>Ready</Heading>
+          <DoneStep w={w} onPlain={onPlain} />
+        </>
+      )
+  }
+}

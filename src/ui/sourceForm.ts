@@ -3,8 +3,8 @@ import { secureHost } from '../storage/gitlab'
 import { packS3Creds, S3_DEFAULTS } from '../storage/s3'
 import type { SourceConfig } from '../storage/types'
 
-/** Kinds the add form offers. ('file' needs a kept file handle: later.) */
-export type AddKind = Exclude<SourceConfig['kind'], 'file'>
+/** Kinds the setup wizard offers (a file is picked, not typed: its handle or text travels beside the form). */
+export type AddKind = SourceConfig['kind']
 
 export const emptyForm = {
   kind: 'gist' as AddKind,
@@ -44,7 +44,7 @@ export const TOKEN_HINT: Partial<Record<AddKind, string>> = {
   s3: 'Stored only on this device. Used to sign requests; never sent itself.',
 }
 export const needsToken = (k: AddKind) => k in TOKEN_HINT
-export const canEncrypt = (k: AddKind) => k !== 'url'
+export const canEncrypt = (k: AddKind) => k !== 'url' && k !== 'file'
 
 const req = (v: string, msg: string) => (v.trim() ? '' : msg)
 const HTTPS = 'Use an https:// address. Plain http is allowed only for localhost.'
@@ -88,6 +88,7 @@ export const hasErrors = (e: FormErrors) => Object.values(e).some(Boolean)
 
 const DEFAULT_NAME: Record<AddKind, (f: SourceForm) => string> = {
   idb: () => 'This browser',
+  file: () => 'Local file',
   url: (f) => (URL.canParse(f.url.trim()) ? new URL(f.url.trim()).host : 'URL'),
   gist: () => 'GitHub Gist',
   'github-file': (f) => `${f.owner.trim()}/${f.repo.trim()}`,
@@ -106,6 +107,7 @@ export function toDraft(f: SourceForm): Draft {
   const host = t(f.host).replace(/\/+$/, '')
   const cfgs: Record<AddKind, () => SourceConfig> = {
     idb: () => ({ ...base, kind: 'idb' }),
+    file: () => ({ ...base, kind: 'file' }),
     url: () => ({ ...base, kind: 'url', url: t(f.url) }),
     gist: () => ({ ...base, kind: 'gist', gistId: f.gistMode === 'new' ? '' : gistIdOf(f.gistId) }),
     'github-file': () => ({ ...base, kind: 'github-file', owner: t(f.owner), repo: t(f.repo), path: t(f.path), branch: t(f.branch) }),

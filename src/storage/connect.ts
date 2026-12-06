@@ -115,7 +115,8 @@ export async function unlock(passphrase: string, remember: boolean): Promise<boo
   return true
 }
 
-async function remember(cfg: SourceConfig, token?: string, passphrase?: string) {
+/** Save a source config (and its token) on this device. */
+export async function remember(cfg: SourceConfig, token?: string, passphrase?: string) {
   await saveSource(cfg)
   if (token) await setToken(cfg.id, token, cfg.encrypted ? passphrase : undefined)
   if (passphrase) passes.set(cfg.id, passphrase)
@@ -144,7 +145,7 @@ export async function forget(id: string, force = false): Promise<void> {
   if (wasActive) showSample()
 }
 
-const encode = async (c: Collection, passphrase?: string) => {
+export const encode = async (c: Collection, passphrase?: string) => {
   const text = serializeCollection(c)
   return passphrase ? encrypt(text, passphrase) : text
 }
@@ -317,4 +318,11 @@ export async function openFileCopy(name: string, text: string, handle?: FileHand
   await idbAdapter(cfg.id).save(text, null)
   await remember(cfg)
   await activate(cfg)
+}
+
+/** Token and passphrase kept for a saved source, to check it again. Never shown. */
+export async function secretsFor(cfg: SourceConfig): Promise<{ token?: string; passphrase?: string }> {
+  const passphrase = await passFor(cfg.id)
+  const token = await getToken(cfg.id, passphrase).catch(() => null)
+  return { token: token ?? undefined, passphrase }
 }

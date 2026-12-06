@@ -12,6 +12,7 @@ import { AddFromPage } from './AddFromPage'
 import { useToasts } from './kit/toast'
 import { SetupPage } from './SetupPage'
 import { Shell } from './Shell'
+import { runWizard } from './sources/wizardTestkit'
 
 const draft = (d: Partial<AddDraft> = {}): AddDraft => ({ url: 'https://new.example', title: 'New', desc: '', preview: '', icon: '', rejected: false, ...d })
 const groups = () => useLibrary.getState().collection.groups
@@ -107,6 +108,7 @@ test('no source: Welcome first, then the Save link form', async () => {
   const w = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
   expect(screen.queryByRole('dialog', { name: 'Save link' })).toBeNull()
   await userEvent.click(within(w).getByRole('button', { name: /Start fresh/ }))
+  await runWizard(userEvent.setup(), w)
   // The library loads just after the source is chosen.
   await screen.findByLabelText('URL')
   expect(within(screen.getByRole('dialog', { name: 'Save link' })).getByLabelText('URL')).toHaveValue('https://a.com')

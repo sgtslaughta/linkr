@@ -1,0 +1,149 @@
+import { useRef, useState } from 'react'
+import { checkSource, type CheckResult, type CheckRow } from '../../storage/checks'
+import { repoRisk } from '../../storage/connect'
+import { finishSetup, type FirstSync } from '../../storage/setup'
+import { emptyForm, hasErrors, toDraft, validate, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
+import type { Picked } from './ConnectFields'
+import { defaultFirstSync, stepsFor, syncsWith, type StepId } from './kinds'
+import { SYNC_DEFAULTS, type SyncValue } from './SyncControls'
+
+export interface WizardOpts {
+  /** Preselected kind: the wizard starts at Connect. */
+  kind?: AddKind
+  /** No real library yet (first run, the sample): nothing to merge or save from. */
+  fresh: boolean
+}
+
+const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
+
+/** State of the source setup wizard: form, steps, live checks, first-sync and sync choices, finish. */
+export function useWizard({ kind, fresh }: WizardOpts) {
+  const [f, setF] = useState<SourceForm>({ ...emptyForm, kind: kind ?? emptyForm.kind })
+  const [at, setAt] = useState<StepId>(kind ? 'connect' : 'where')
+  const [touched, setTouched] = useState(false)
+  const [tried, setTried] = useState(false)
+  const [picked, setPicked] = useState<Picked | null>(null)
+  const [rows, setRows] = useState<CheckRow[]>([])
+  const [result, setResult] = useState<CheckResult | null>(null)
+  const [checking, setChecking] = useState(false)
+  const [readOnly, setReadOnly] = useState(false)
+  const [first, setFirst] = useState<FirstSync | null>(null)
+  const [replaceOk, setReplaceOk] = useState(false)
+  const [sync, setSync] = useState<SyncValue>(SYNC_DEFAULTS)
+  const [warn, setWarn] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const gen = useRef(0)
+
+  const steps = stepsFor(f.kind, !!picked?.handle)
+  const syncs = syncsWith(f.kind, !!picked?.handle)
+  /** Anything Check found is stale once the connection changes. */
+  const stale = () => {
+    gen.current++
+    setResult(null)
+    setRows([])
+    setReadOnly(false)
+    setFirst(null)
+    setReplaceOk(false)
+    setWarn('')
+  }
+  const set = <K extends keyof SourceForm>(k: K) => (v: SourceForm[K]) => {
+    setF((p) => ({ ...p, [k]: v }))
+    setTouched(true)
+    stale()
+  }
+  const pickKind = (k: AddKind) => {
+    if (k === f.kind) return
+    setF({ ...emptyForm, kind: k })
+    setPicked(null)
+    setTried(false)
+    setTouched(true)
+    stale()
+  }
+  const pickFile = (p: Picked) => {
+    setPicked(p)
+    setTouched(true)
+    stale()
+  }
+
+  const errors: FormErrors & { file?: string } = tried ? { ...validate(f), file: f.kind === 'file' && !picked ? 'Choose a file, or create a new one.' : '' } : {}
+  const connectOk = !hasErrors(validate(f)) && (f.kind !== 'file' || !!picked)
+
+  const runCheck = async () => {
+    const my = ++gen.current
+    setChecking(true)
+    setResult(null)
+    const d = toDraft(f)
+    const r = await checkSource({ cfg: d.cfg, token: d.token, passphrase: d.passphrase, handle: picked?.handle, text: picked?.text }, (rs) => my === gen.current && setRows(rs))
+    if (my !== gen.current) return
+    setResult(r)
+    setChecking(false)
+  }
+  const grant = async () => {
+    const h = picked?.handle
+    if (h?.requestPermission) await h.requestPermission({ mode: 'readwrite' }).catch(() => 'denied')
+    await runCheck()
+  }
+
+  const failed = (id: string) => rows.some((r) => r.id === id && r.status === 'fail')
+  const writeFailed = failed('write')
+  const checkOk = !!result?.canContinue && !failed('encryption') && !failed('library') && (!writeFailed || readOnly)
+  const how: FirstSync = first ?? defaultFirstSync(f.kind, !!result?.remote.exists, fresh, readOnly)
+  const choice = syncs && !!result?.remote.exists && !fresh && !readOnly
+
+  const go = (s: StepId) => {
+    setError('')
+    setAt(s)
+    if (s === 'check') void runCheck()
+  }
+  const i = steps.indexOf(at)
+  const next = () => {
+    if (at === 'connect' && !connectOk) return setTried(true)
+    if (at === 'check' && !checkOk) return
+    if (at === 'sync' && how === 'replace' && choice && !replaceOk) return setError('Confirm the replace first, or choose another option.')
+    go(steps[i + 1])
+  }
+  const back = () => i > 0 && go(steps[i - 1])
+  const continueReadOnly = () => {
+    setReadOnly(true)
+    go(steps[i + 1])
+  }
+
+  /** Finish: warn before an unencrypted write to a public repo, then run the first sync. True → done. */
+  const finish = async (plainOk = false): Promise<boolean> => {
+    setBusy(true)
+    setError('')
+    try {
+      const d = toDraft(f)
+      if (picked && !f.name.trim()) d.cfg = { ...d.cfg, name: picked.name }
+      if (syncs) d.cfg = { ...d.cfg, sync: { ...sync, autosave: sync.autosave && !readOnly } }
+      if (how !== 'use' && !plainOk) {
+        const risk = await repoRisk(d.cfg, d.token)
+        if (risk) {
+          setWarn(risk)
+          return false
+        }
+      }
+      setWarn('')
+      await finishSetup(d, how, { handle: picked?.handle, file: picked && !picked.handle ? { name: picked.name, text: picked.text ?? '' } : undefined })
+      return true
+    } catch (e) {
+      setError(msgOf(e))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+  const encryptFirst = () => {
+    setWarn('')
+    set('encrypt')(true)
+    go('connect')
+  }
+
+  return {
+    f, set, at, steps, go, next, back, touched, errors, picked, pickKind, pickFile, rows, result, checking, runCheck, grant,
+    writeFailed, readOnly, continueReadOnly, checkOk, how, setFirst, choice, replaceOk, setReplaceOk, sync, setSync, syncs, warn,
+    encryptFirst, busy, error, finish, fresh,
+  }
+}
+export type Wiz = ReturnType<typeof useWizard>

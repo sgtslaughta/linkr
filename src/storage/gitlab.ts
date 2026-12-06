@@ -144,3 +144,23 @@ export function gitlabFileAdapter(
     },
   };
 }
+
+/** GitLab access levels: 10 Guest, 20 Reporter, 30 Developer, 40 Maintainer, 50 Owner. */
+export const ACCESS_NAME: Record<number, string> = { 0: "No access", 5: "Minimal", 10: "Guest", 20: "Reporter", 30: "Developer", 40: "Maintainer", 50: "Owner" };
+
+/** The token user's highest access level on the project (direct or through its group). */
+export async function projectAccessLevel(host: string, projectId: string, token: string): Promise<number> {
+  const p = await json(await api(host, token)(`/projects/${encodeURIComponent(projectId)}`));
+  const lvl = (a: unknown) => (a && typeof a === "object" && typeof (a as { access_level?: unknown }).access_level === "number" ? (a as { access_level: number }).access_level : 0);
+  return Math.max(lvl(p?.permissions?.project_access), lvl(p?.permissions?.group_access));
+}
+
+/** The token's user id. */
+export async function gitlabUserId(host: string, token: string): Promise<number> {
+  return Number((await json(await api(host, token)("/user")))?.id);
+}
+
+/** The snippet author's user id. */
+export async function snippetAuthorId(host: string, id: string, token: string): Promise<number> {
+  return Number((await json(await api(host, token)(`/snippets/${encodeURIComponent(id)}`)))?.author?.id);
+}

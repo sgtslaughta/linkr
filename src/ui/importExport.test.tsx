@@ -175,6 +175,7 @@ test('Welcome: opening a file over 20 MB is refused with the same message', asyn
   render(<App />)
   const welcome = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
   await user.click(within(welcome).getByRole('button', { name: /Open URL or file/ }))
+  await user.click(within(welcome).getByRole('button', { name: /Open a file instead/ }))
   const big = new File(['x'], 'huge.yaml', { type: 'application/yaml' })
   Object.defineProperty(big, 'size', { value: 21 * 1024 * 1024 })
   await user.upload(fileInput(), big)

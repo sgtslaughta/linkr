@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { Ellipsis, Lock } from 'lucide-react'
+import { activate, encryptActive, forget, KIND_LABEL, repoRisk, saveDraftHere, useSources } from '../../storage/connect'
+import { renameSource, syncActiveNow } from '../../storage/setup'
+import type { SourceConfig } from '../../storage/types'
+import { useLibrary } from '../../store/library'
+import { EmptyState } from '../kit/EmptyState'
+import { MenuButton, type MenuItem } from '../kit/Menu'
+import { toast } from '../kit/toast'
+import { Field } from '../Sheet'
+import { syncsWith, whereOf } from './kinds'
+import { PassForm } from './PassForm'
+import { RepoWarning } from './WizardSteps'
+
+const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
+type Mode = 'confirm' | 'encrypt' | 'encrypt-save' | 'rename' | 'warn'
+type RowMode = { id: string; mode: Mode; warn?: string }
+
+interface Props {
+  onDone(): void
+  /** Open a sub-view for a source: its connection check or its sync settings. */
+  onPanel(p: { mode: 'check' | 'sync'; s: SourceConfig }): void
+}
+
+/** Saved sources: Switch, and a row menu with Check connection, Sync settings, Sync now, Rename, Remove and more. */
+export function SourceList({ onDone, onPanel }: Props) {
+  const { sources, activeId } = useSources()
+  const readOnly = useLibrary((s) => s.readOnly)
+  const [row, setRow] = useState<RowMode | null>(null)
+  const [name, setName] = useState('')
+  const run = async (act: () => Promise<void>, msg: string) => {
+    try {
+      await act()
+      toast.success(msg)
+      return true
+    } catch (e) {
+      toast.error(msgOf(e))
+      return false
+    }
+  }
+  const remove = (s: SourceConfig) =>
+    forget(s.id).then(
+      () => toast(`Removed ${s.name} from this device.`),
+      (e) => toast.error(msgOf(e), { label: 'Remove anyway', title: 'Remove it and drop the unsaved edits', run: () =>
+          void forget(s.id, true).then(
+            () => toast(`Removed ${s.name} from this device.`),
+            (e2) => toast.error(msgOf(e2)),
+          ),
+      }),
+    )
+  const saveHere = async (s: SourceConfig, passphrase?: string) => {
+    const cfg = passphrase ? { ...s, encrypted: true } : s
+    if (await run(() => saveDraftHere({ cfg, passphrase }), `Saved the library to ${s.name}.`)) onDone()
+  }
+  const askSaveHere = async (s: SourceConfig) => {
+    const warn = await repoRisk(s)
+    if (warn) setRow({ id: s.id, mode: 'warn', warn })
+    else await saveHere(s)
+  }
+  const items = (s: SourceConfig, active: boolean): MenuItem[] => [
+    { label: 'Check connection', title: 'Run the connection checks again', onSelect: () => onPanel({ mode: 'check', s }) },
+    ...(syncsWith(s.kind, true) ? [{ label: 'Sync settings…', title: 'Autosave and how often to look for outside changes', onSelect: () => onPanel({ mode: 'sync', s }) }] : []),
+    ...(active && s.kind !== 'idb' ? [{ label: 'Sync now', title: 'Save pending edits, then load changes from the source', onSelect: () => void run(syncActiveNow, `Synced with ${s.name}.`) }] : []),
+    ...(!active && s.kind !== 'url'
+      ? [{ label: 'Save library here', title: readOnly ? 'This library is read-only' : `Write the current library to ${s.name}, replacing what it holds`, disabled: readOnly, onSelect: () => void askSaveHere(s) }]
+      : []),
+    ...(active && !s.encrypted && s.kind !== 'url' ? [{ label: 'Encrypt…', title: 'Encrypt this source with a passphrase', onSelect: () => setRow({ id: s.id, mode: 'encrypt' }) }] : []),
+    { label: 'Rename…', title: 'Change how this source appears in the list', onSelect: () => (setName(s.name), setRow({ id: s.id, mode: 'rename' })) },
+    { label: 'Remove…', title: `Forget ${s.name} on this device`, onSelect: () => setRow({ id: s.id, mode: 'confirm' }) },
+  ]
+
+  if (!sources.length) return <EmptyState level={3} title="No sources yet" helper="Add one. Your library is saved there and synced from there." />
+  return (
+    <section aria-labelledby="src-saved">
+      <h3 id="src-saved" className="cap">Saved on this device</h3>
+      <ul className="srcs">
+        {sources.map((s) => {
+          const active = s.id === activeId
+          const mine = row?.id === s.id ? row : null
+          return (
+            <li key={s.id} className={active ? 'on' : undefined}>
+              <div className="src-t">
+                <span className="src-n">
+                  {s.name}
+                  {s.encrypted && <Lock size={12} strokeWidth={1.5} aria-label="Encrypted" />}
+                </span>
+                <span className="src-k">
+                  {KIND_LABEL[s.kind]} · {whereOf(s)}
+                  {active && <b> · In use</b>}
+                </span>
+              </div>
+              {mine?.mode === 'confirm' ? (
+                <div className="src-a" role="group" aria-label={`Remove ${s.name}?`}>
+                  <span className="src-q">Forget it here? The file itself stays.</span>
+                  <button type="button" className="btn danger" title="Forget this source and its token on this device" onClick={() => (setRow(null), void remove(s))}>
+                    Remove
+                  </button>
+                  <button type="button" className="btn" title="Keep this source" onClick={() => setRow(null)}>
+                    Keep
+                  </button>
+                </div>
+              ) : (
+                <div className="src-a">
+                  {!active && (
+                    <button type="button" className="btn" title="Open this source. Its contents replace what is shown now." onClick={() => void run(async () => { await activate(s); onDone() }, `Switched to ${s.name}.`)}>
+                      Switch
+                    </button>
+                  )}
+                  <MenuButton label={`More for ${s.name}`} title="Check, sync, rename or remove this source" icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items(s, active)} />
+                </div>
+              )}
+              {mine?.mode === 'rename' && (
+                <form
+                  className="src-enc stack"
+                  noValidate
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    void run(() => renameSource(s, name), 'Renamed.').then(() => setRow(null))
+                  }}
+                >
+                  <Field label="Name" value={name} onChange={setName} hint="How this source appears in the list." />
+                  <div className="form-acts">
+                    <button type="submit" className="btn pri" title="Save the new name (Enter)">
+                      Rename
+                    </button>
+                    <button type="button" className="btn" title="Keep the old name" onClick={() => setRow(null)}>
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+              {mine?.mode === 'warn' && mine.warn && (
+                <RepoWarning text={mine.warn} onEncrypt={() => setRow({ id: s.id, mode: 'encrypt-save' })} onPlain={() => (setRow(null), void saveHere(s))} />
+              )}
+              {mine?.mode === 'encrypt' && (
+                <PassForm submit="Encrypt and save" onSubmit={async (p) => { await encryptActive(p); toast('This source is now encrypted.'); setRow(null) }} />
+              )}
+              {mine?.mode === 'encrypt-save' && <PassForm submit="Encrypt and save here" onSubmit={(p) => saveHere(s, p)} />}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

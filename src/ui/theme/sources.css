@@ -1,0 +1,54 @@
+/* Sources: setup wizard, check rows, summary card */
+.wz { display: flex; flex-direction: column; }
+.wz-b { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
+.wz-h { margin: 0; font-size: 16px; font-weight: 700; }
+.wz-h:focus { outline: none; }
+.wz-f {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.wz-f .btn:first-child:not(.pri) { margin-right: auto; }
+.wz-back { align-self: flex-start; margin: 0 0 16px; border-color: transparent; padding-left: 6px; }
+.wz-alt { align-self: flex-start; }
+.lbl-like { font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.src-add { margin-top: 24px; }
+
+/* Check rows: icon + word (sr) + text; status never by colour alone */
+.chk { display: flex; flex-direction: column; gap: 12px; }
+.chk-l { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.chk-r {
+  display: grid;
+  grid-template-columns: 24px 96px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.chk-i { display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--line-3); border-radius: 50%; }
+.chk-r.pass .chk-i { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.chk-r.fail .chk-i { border-color: var(--bad-fg); color: var(--bad-fg); border-width: 2px; }
+.chk-r.na .chk-i { color: var(--fg-3); }
+.chk-n { padding-top: 3px; font-weight: 700; }
+.chk-t { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 3px; line-height: 1.45; overflow-wrap: anywhere; }
+.chk-r.fail .chk-t { color: var(--bad-fg); font-weight: 600; }
+.chk-h { font-size: 12px; font-weight: 400; color: var(--fg-2); }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* Summary card */
+.wz-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0; margin: 0; border: 1px solid var(--line-3); }
+.wz-sum > div { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.wz-sum dt { font: 500 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.wz-sum dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .chk-r { grid-template-columns: 24px minmax(0, 1fr); }
+  .chk-t { grid-column: 2; }
+  .wz-f { position: sticky; bottom: 0; background: var(--bg); padding-bottom: 4px; }
+}

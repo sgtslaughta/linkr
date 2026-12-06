@@ -9,6 +9,7 @@ import { idbAdapter } from '../storage/local'
 import { useLibrary } from '../store/library'
 import { getActive, listSources, saveSource, setActive } from '../storage/sources'
 import { resolveConflicts, getPendingConflicts } from '../storage/sync'
+import { runWizard } from './sources/wizardTestkit'
 
 vi.mock('../storage/sync', async (orig) => ({
   ...(await orig<typeof import('../storage/sync')>()),
@@ -51,8 +52,10 @@ test('no active source → Welcome, with the sample labeled behind it', async ()
 test('Start fresh → empty library; edits save after 2 s', async () => {
   const user = userEvent.setup()
   render(<App />)
-  await user.click(within(await welcome()).getByRole('button', { name: /Start fresh/ }))
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Welcome to Linkr' })).toBeNull())
+  const dlg = await welcome()
+  await user.click(within(dlg).getByRole('button', { name: /Start fresh/ }))
+  await runWizard(user, dlg)
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a source' })).toBeNull())
   expect(await screen.findByText('Empty library')).toBeInTheDocument()
   expect(await screen.findByText('Saved · This browser')).toBeInTheDocument()
   const id = await getActive()
@@ -107,8 +110,9 @@ test('a newer file opens read-only with a banner', async () => {
 })
 
 test('Connect GitHub Gist creates a secret Gist and never shows the token', async () => {
-  const f = vi.fn(async (_url: string, init?: RequestInit) => {
+  const f = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') return json({ id: 'gist123' })
+    if (url.endsWith('/user')) return json({ login: 'me' })
     return json({ files: { 'linkr.yaml': { content: 'version: 1\ngroups: []\n' } }, history: [{ version: 'v1' }] })
   })
   vi.stubGlobal('fetch', f)
@@ -120,9 +124,9 @@ test('Connect GitHub Gist creates a secret Gist and never shows the token', asyn
     'Secret Gists are unlisted, not private: anyone with the link can read them. Turn on encryption to keep links private.',
   )
   await user.type(within(dlg).getByLabelText('GitHub token'), TOKEN)
-  await user.click(within(dlg).getByRole('button', { name: 'Connect Gist' }))
+  await runWizard(user, dlg)
   expect(await screen.findByText('Saved · GitHub Gist')).toBeInTheDocument()
-  const [url, init] = f.mock.calls[0]
+  const [url, init] = f.mock.calls.find(([, i]) => i?.method === 'POST')!
   expect(url).toBe('https://api.github.com/gists')
   expect(JSON.parse(String(init?.body))).toMatchObject({ public: false })
   expect(await listSources()).toEqual([expect.objectContaining({ kind: 'gist', gistId: 'gist123' })])
@@ -136,25 +140,21 @@ test('a rejected Gist token shows what to do, without the token', async () => {
   const dlg = await welcome()
   await user.click(within(dlg).getByRole('button', { name: /Connect GitHub Gist/ }))
   await user.type(within(dlg).getByLabelText('GitHub token'), TOKEN)
-  await user.click(within(dlg).getByRole('button', { name: 'Connect Gist' }))
-  expect(await within(dlg).findByRole('alert')).toHaveTextContent(/GitHub rejected this token/)
+  await user.click(within(dlg).getByRole('button', { name: 'Continue' }))
+  expect(await within(dlg).findByText(/GitHub rejected this token/)).toBeInTheDocument()
+  expect(within(dlg).getByRole('button', { name: 'Continue' })).toBeDisabled()
   expect(document.body.innerHTML).not.toContain(TOKEN)
   expect(await listSources()).toEqual([])
 })
 
+/** GitHub: no linkr.yaml yet; the repo is public (or `repo` answers as given) and the token can push. */
+const github = (repo: () => Response | Promise<Response> = () => json({ private: false, permissions: { push: true } })) =>
+  vi.fn(async (url: string) => (url.includes('/contents/') ? json({}, 404) : repo()))
+
 test('adding an unencrypted repo file in a public repo warns first', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => json({ private: false })))
-  await withSource()
-  const user = userEvent.setup()
-  render(<App />)
-  await screen.findByText('Saved · This browser')
-  await user.click(screen.getByRole('button', { name: 'Sources' }))
-  const dlg = await screen.findByRole('dialog', { name: 'Sources' })
-  await user.selectOptions(within(dlg).getByLabelText('Kind'), 'github-file')
-  await user.type(within(dlg).getByLabelText('GitHub token'), TOKEN)
-  await user.type(within(dlg).getByLabelText('Owner'), 'me')
-  await user.type(within(dlg).getByLabelText('Repository'), 'pub')
-  await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
+  vi.stubGlobal('fetch', github())
+  const { user, dlg } = await repoForm('pub')
+  await runWizard(user, dlg)
   expect(await within(dlg).findByText('This repo is public. Anyone can read your bookmarks. Encrypt first?')).toBeInTheDocument()
 })
 
@@ -166,7 +166,9 @@ async function repoForm(repo: string) {
   await screen.findByText('Saved · This browser')
   await user.click(screen.getByRole('button', { name: 'Sources' }))
   const dlg = await screen.findByRole('dialog', { name: 'Sources' })
-  await user.selectOptions(within(dlg).getByLabelText('Kind'), 'github-file')
+  await user.click(within(dlg).getByRole('button', { name: 'Add a source' }))
+  await user.click(within(dlg).getByRole('radio', { name: /GitHub repo file/ }))
+  await user.click(within(dlg).getByRole('button', { name: 'Continue' }))
   await user.type(within(dlg).getByLabelText('GitHub token'), TOKEN)
   await user.type(within(dlg).getByLabelText('Owner'), 'me')
   await user.type(within(dlg).getByLabelText('Repository'), repo)
@@ -175,22 +177,24 @@ async function repoForm(repo: string) {
 const UNKNOWN = 'Couldn’t check whether this repo is public. Encrypt first to be safe?'
 
 test('the public-repo check fails closed', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('offline'))))
+  // the file is missing (so Linkr would create it), but the repo itself can't be looked up
+  vi.stubGlobal('fetch', github(() => Promise.reject(new TypeError('offline'))))
   const { user, dlg } = await repoForm('maybe')
-  await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
+  await runWizard(user, dlg)
   expect(await within(dlg).findByText(UNKNOWN)).toBeInTheDocument()
 })
 
 test('a warning is per repo: another repo is checked again', async () => {
-  const f = vi.fn(async (url: string) => (url.includes('/repos/') && !url.includes('/contents/') ? json({ private: false }) : json({}, 404)))
+  const f = github()
   vi.stubGlobal('fetch', f)
   const { user, dlg } = await repoForm('pub')
-  await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
+  await runWizard(user, dlg)
   await within(dlg).findByRole('button', { name: 'Save unencrypted' })
+  await user.click(within(dlg).getByRole('button', { name: /Connect/ })) // the stepper: back to a completed step
   await user.type(within(dlg).getByLabelText('Repository'), '2')
-  await user.click(within(dlg).getByRole('button', { name: 'Save library here' }))
+  await runWizard(user, dlg)
   await within(dlg).findByRole('button', { name: 'Save unencrypted' })
-  expect(f.mock.calls.filter(([u]) => String(u).endsWith('/repos/me/pub2'))).toHaveLength(1)
+  expect(f.mock.calls.filter(([u]) => String(u).endsWith('/repos/me/pub2')).length).toBeGreaterThan(0)
 })
 
 test('Save here to a saved public repo file warns first', async () => {
@@ -202,7 +206,8 @@ test('Save here to a saved public repo file warns first', async () => {
   await screen.findByText('Saved · This browser')
   await user.click(screen.getByRole('button', { name: 'Sources' }))
   const dlg = await screen.findByRole('dialog', { name: 'Sources' })
-  await user.click(within(dlg).getByRole('button', { name: 'Save here' }))
+  await user.click(within(dlg).getByRole('button', { name: 'More for me/pub' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Save library here' }))
   expect(await within(dlg).findByText('This repo is public. Anyone can read your bookmarks. Encrypt first?')).toBeInTheDocument()
 })
 

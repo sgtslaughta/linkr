@@ -1,0 +1,176 @@
+import { useId, useRef, useState } from 'react'
+import { supportsFileAccess, type FileHandle } from '../../storage/file'
+import { TOKEN_HOWTO } from '../../storage/writeProbe'
+import { Segmented } from '../kit/Choice'
+import { SecretField } from '../kit/SecretField'
+import { Switch } from '../kit/Switch'
+import { MAX_IMPORT_BYTES, TOO_BIG } from '../importPreview'
+import { Field } from '../Sheet'
+import { canEncrypt, GIST_WARNING, MIN_PASS, TOKEN_HINT, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
+
+export interface Props {
+  f: SourceForm
+  set: <K extends keyof SourceForm>(k: K) => (v: SourceForm[K]) => void
+  /** Shown only after a Continue attempt. */
+  errors: FormErrors
+}
+
+const PATH_STYLE = 'On: host/bucket/key, for MinIO and Ceph. Off: bucket.host/key, for AWS.'
+const TOKEN_LABEL = (k: AddKind) => (k === 's3' ? 'Secret access key' : k.startsWith('gitlab') ? 'GitLab token' : 'GitHub token')
+
+/** A rough strength hint: length matters most, a sentence works well. */
+export function strength(p: string): string {
+  if (p.length < MIN_PASS) return `Too short: use at least ${MIN_PASS} characters.`
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^\w\s]/, /\s/].filter((r) => r.test(p)).length
+  if (p.length >= 16 || (p.length >= 12 && kinds >= 3)) return 'Strength: strong.'
+  return p.length >= 12 || kinds >= 3 ? 'Strength: fair. Longer is better.' : 'Strength: weak. Try a short sentence.'
+}
+
+/** "Encrypt this source": a switch that reveals the passphrase, typed twice, with a strength hint. */
+export function EncryptFields({ f, set, errors }: Props) {
+  if (!canEncrypt(f.kind)) return null
+  return (
+    <div className="enc">
+      <Switch
+        label="Encrypt this source"
+        desc="Encrypt the file with a passphrase before it leaves this device. If you lose the passphrase, your bookmarks can’t be recovered."
+        checked={f.encrypt}
+        onChange={(on) => {
+          set('encrypt')(on)
+          // never keep a passphrase the user backed out of
+          if (!on) {
+            set('pass')('')
+            set('pass2')('')
+          }
+        }}
+      />
+      {f.kind === 'gist' && <p className="note warn">{GIST_WARNING}</p>}
+      {f.encrypt && (
+        <>
+          <SecretField key="p1" label="Passphrase" initial={f.pass} onChange={set('pass')} error={errors.pass} hint={f.pass ? strength(f.pass) : `At least ${MIN_PASS} characters. A short sentence works well.`} />
+          <SecretField key="p2" label="Repeat passphrase" initial={f.pass2} onChange={set('pass2')} error={errors.pass2} hint="Type it again to rule out typos." />
+        </>
+      )}
+    </div>
+  )
+}
+
+export interface Picked {
+  name: string
+  handle?: FileHandle
+  /** Without File System Access: the file's text, opened as a browser copy. */
+  text?: string
+  created?: boolean
+}
+type Picker = (o: object) => Promise<FileHandle | FileHandle[]>
+const TYPES = [{ description: 'Linkr YAML', accept: { 'text/yaml': ['.yaml', '.yml'] } }]
+
+/** "Choose file…" / "Create new file…" (File System Access when the browser has it), showing the picked name. */
+export function FilePick({ picked, onPick, error }: { picked: Picked | null; onPick(p: Picked): void; error?: string }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [err, setErr] = useState('')
+  const fs = supportsFileAccess()
+  const id = useId()
+  const call = async (name: 'showOpenFilePicker' | 'showSaveFilePicker', created: boolean) => {
+    setErr('')
+    try {
+      const pick = (window as unknown as Record<string, Picker>)[name]
+      const out = await pick(created ? { suggestedName: 'linkr.yaml', types: TYPES } : { types: TYPES })
+      const h = Array.isArray(out) ? out[0] : out
+      onPick({ name: h.name, handle: h, created })
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setErr('Could not use that file. Try again, or choose another.')
+    }
+  }
+  const read = async (file: File) => {
+    if (file.size > MAX_IMPORT_BYTES) return setErr(TOO_BIG)
+    onPick({ name: file.name, text: await file.text() })
+  }
+  const msg = err || error
+  return (
+    <div className="field">
+      <span className="lbl-like" id={id}>
+        File
+      </span>
+      <div className="form-acts" role="group" aria-labelledby={id}>
+        <button type="button" className="btn" title="Pick a linkr.yaml from this computer" onClick={() => (fs ? void call('showOpenFilePicker', false) : input.current?.click())}>
+          Choose file…
+        </button>
+        {fs && (
+          <button type="button" className="btn" title="Make a new, empty linkr.yaml where you choose" onClick={() => void call('showSaveFilePicker', true)}>
+            Create new file…
+          </button>
+        )}
+        <input ref={input} type="file" accept=".yaml,.yml" hidden onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
+      </div>
+      <small className={msg ? 'err' : undefined} role={msg ? 'alert' : 'status'}>
+        {msg || (picked ? `${picked.created ? 'New file' : 'Chosen'}: ${picked.name}` : fs ? 'Changes save back to the same file.' : 'Opens as a copy in this browser; the original is not changed.')}
+      </small>
+    </div>
+  )
+}
+
+/** The fields one storage kind needs, all kit controls. */
+export function KindFields({ f, set, errors }: Props) {
+  const k = f.kind
+  const token = TOKEN_HINT[k] && (
+    <SecretField key={`t-${k}`} label={TOKEN_LABEL(k)} initial={f.token} onChange={set('token')} error={errors.token} hint={TOKEN_HINT[k]} />
+  )
+  const howto = TOKEN_HOWTO[k] && <p className="note">How to make one: {TOKEN_HOWTO[k]}</p>
+  return (
+    <>
+      {k.startsWith('gitlab') && <Field label="GitLab address" type="url" value={f.host} onChange={set('host')} error={errors.host} hint="https://gitlab.com, or your own GitLab over https." mono />}
+      {k === 's3' && (
+        <>
+          <Field label="Endpoint" type="url" value={f.endpoint} onChange={set('endpoint')} error={errors.endpoint} hint="Your S3 or MinIO address over https, like https://minio.example.com or https://s3.eu-west-1.amazonaws.com." mono />
+          <div className="field-row">
+            <Field label="Bucket" value={f.bucket} onChange={set('bucket')} error={errors.bucket} mono />
+            <Field label="Object key" value={f.s3Key} onChange={set('s3Key')} error={errors.s3Key} hint="Created on finish if missing." mono />
+          </div>
+          <Field label="Region" value={f.region} onChange={set('region')} hint="us-east-1 works for most MinIO and Ceph setups." mono />
+          <Switch label="Path-style URLs" desc={PATH_STYLE} checked={f.pathStyle} onChange={set('pathStyle')} />
+          <Field label="Access key ID" value={f.accessKeyId} onChange={set('accessKeyId')} error={errors.accessKeyId} hint="Use a key limited to this one object. Stored only on this device." mono />
+        </>
+      )}
+      {k === 'gist' && (
+        <div className="field">
+          <span className="lbl-like">Gist</span>
+          <Segmented
+            label="Gist"
+            value={f.gistMode}
+            onChange={set('gistMode')}
+            options={[
+              { value: 'new', label: 'Create a new secret Gist', title: 'Create a new secret Gist in your account for this library' },
+              { value: 'existing', label: 'Use an existing Gist', title: 'Use a Gist that already holds a linkr.yaml' },
+            ]}
+          />
+        </div>
+      )}
+      {k === 'gist' && f.gistMode === 'existing' && (
+        <Field label="Gist ID" value={f.gistId} onChange={set('gistId')} error={errors.gistId} hint="The last part of the Gist’s link. Pasting the whole link works too." mono />
+      )}
+      {k === 'github-file' && (
+        <div className="field-row">
+          <Field label="Owner" value={f.owner} onChange={set('owner')} error={errors.owner} hint="User or organization." mono />
+          <Field label="Repository" value={f.repo} onChange={set('repo')} error={errors.repo} mono />
+        </div>
+      )}
+      {k === 'gitlab-snippet' && <Field label="Snippet ID" value={f.snippetId} onChange={set('snippetId')} hint="Leave blank to create a new private snippet." mono />}
+      {k === 'gitlab-file' && <Field label="Project" value={f.projectId} onChange={set('projectId')} error={errors.projectId} hint="Project ID or path, like group/project." mono />}
+      {(k === 'github-file' || k === 'gitlab-file') && (
+        <div className="field-row">
+          <Field label="File path" value={f.path} onChange={set('path')} error={errors.path} hint="Created on finish if missing." mono />
+          <Field label="Branch" value={f.branch} onChange={set('branch')} error={errors.branch} mono />
+        </div>
+      )}
+      {token}
+      {howto}
+      {k === 's3' && (
+        <p className="note">
+          The bucket must allow this site in its CORS rules (GET, PUT, HEAD) and expose the ETag header. See <a href="#/help/storage-s3">S3 storage help</a>.
+        </p>
+      )}
+      {k === 'url' && <Field label="URL" type="url" value={f.url} onChange={set('url')} error={errors.url} hint="A linkr.yaml anyone can read. Opens read-only." placeholder="https://example.com/linkr.yaml" mono />}
+    </>
+  )
+}

@@ -36,10 +36,19 @@ export class StorageError extends Error {
   }
 }
 
+/** Per-source sync choices, kept with the device's source list (never in the YAML). Absent → the defaults. */
+export interface SyncSettings {
+  /** false → only Ctrl+S / the save button writes. Default true. */
+  autosave?: boolean
+  /** Seconds between checks for outside changes; 0 → off. Default 30. */
+  watch?: 0 | 30 | 60 | 300
+}
+
 interface Base {
   id: string
   name: string
   encrypted?: boolean
+  sync?: SyncSettings
 }
 
 export type SourceConfig =

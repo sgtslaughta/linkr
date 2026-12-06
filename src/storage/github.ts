@@ -164,3 +164,24 @@ export function githubFileAdapter(
     },
   };
 }
+
+/** The token's account and classic scopes (null: no X-OAuth-Scopes header, e.g. a fine-grained token). */
+export async function tokenInfo(token: string): Promise<{ login: string; scopes: string[] | null }> {
+  const r = await gh(token, "/user");
+  const h = r.headers.get("x-oauth-scopes");
+  const login = (await json<{ login?: string }>(r)).login ?? "";
+  return { login, scopes: h === null ? null : h.split(",").map((s) => s.trim()).filter(Boolean) };
+}
+
+/** Whether the token may push to the repo (from its permissions), and whether the repo is private. */
+export async function repoAccess(owner: string, repo: string, token: string): Promise<{ push: boolean; private: boolean }> {
+  const r = await gh(token, `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`);
+  const j = await json<{ private?: boolean; permissions?: { push?: boolean } }>(r);
+  return { push: !!j.permissions?.push, private: j.private !== false };
+}
+
+/** The Gist owner's login, or null when GitHub doesn't say. */
+export async function gistOwner(id: string, token: string): Promise<string | null> {
+  const j = await json<{ owner?: { login?: string } }>(await gh(token, `/gists/${id}`));
+  return j.owner?.login ?? null;
+}
