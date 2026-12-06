@@ -111,3 +111,17 @@
 /* Brand icons: Mono draws the mark in the text colour. */
 .field label.gp-mono { display: flex; align-items: center; gap: 8px; font-weight: 400; color: var(--fg-2); cursor: pointer; }
 .field .gp-mono input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; padding: 0; flex: none; }
+
+/* A lazy set that failed to load: say so, offer a retry. */
+.gp-err { color: var(--fg); }
+.gp-retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

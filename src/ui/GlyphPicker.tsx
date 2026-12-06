@@ -2,8 +2,8 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import { Glyph } from '../icons/Glyph'
-import { glyphSections, loadAllGlyphs, pendingSets, searchGlyphs, type GlyphSection } from '../icons/glyphs'
-import { useIconSets } from '../icons/sets'
+import { failedSets, glyphSections, loadAllGlyphs, pendingSets, searchGlyphs, type GlyphSection } from '../icons/glyphs'
+import { loadSet, useIconSets, whenIdle } from '../icons/sets'
 import { Dialog } from './kit/Dialog'
 import { CELL, COLS, GAP, HEAD_ROW, PITCH, SEC_GAP, gridLayout, navigate, optionTop, sectionOf, visibleCells } from './glyphGrid'
 
@@ -15,7 +15,7 @@ const VIEW = 360
 
 /** Brands, logos and emoji are lazy chunks, loaded on first open: re-render as each lands (a failed one is left out). */
 function useGlyphSets(): number {
-  useEffect(() => void loadAllGlyphs(), [])
+  useEffect(() => whenIdle(() => void loadAllGlyphs()), [])
   return useIconSets()
 }
 
@@ -179,6 +179,14 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
         </div>
       )}
       {pending.length > 0 && <p className="gp-hint gp-load" role="status">Loading {pending.join(' and ')}…</p>}
+      {failedSets().map((s) => (
+        <p key={s.id} className="gp-hint gp-err" role="alert">
+          Couldn’t load {s.label}.{' '}
+          <button type="button" className="gp-retry" onMouseDown={(e) => e.preventDefault()} onClick={() => (void loadSet(s.set!), input.current?.focus())}>
+            Retry
+          </button>
+        </p>
+      ))}
       <div
         ref={list}
         id={`${id}-list`}

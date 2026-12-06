@@ -5,7 +5,7 @@ import { useResolvedTheme } from '../theme/useTheme'
 import { Glyph } from './Glyph'
 import { brandInk, letterInk } from './ink'
 import { resolveIcon, type IconSpec } from './resolve'
-import { loadSet, useIconSets } from './sets'
+import { loadLogoIndex, useIconSets, whenIdle } from './sets'
 
 /** 'book-open' -> BookOpen component, undefined when lucide has no such icon. */
 export function lucideIcon(name: string): LucideIcon | undefined {
@@ -23,7 +23,8 @@ function Spec({ spec, size, ground, onImgError }: { spec: IconSpec; size: number
       return <Letter letter={spec.name[0]?.toUpperCase() ?? '?'} color="#00A3E0" size={size} ground={ground} />
     }
     case 'glyph':
-      return <Glyph value={spec.value} size={size} ground={ground} />
+      // the normal chain (brand, favicon, letter) shows while the set's chunk loads, if it fails, or for an unknown name
+      return <Glyph value={spec.value} size={size} ground={ground} fallback={<Spec spec={spec.fallback} size={size} ground={ground} onImgError={onImgError} />} />
     case 'brand':
       return (
         <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={spec.title}>
@@ -52,6 +53,12 @@ function Letter({ letter, color, size, ground }: { letter: string; color: string
   )
 }
 
+/** Skip the first `n` images that failed to load, keeping any glyph wrapper around them. */
+function peel(spec: IconSpec, n: number): IconSpec {
+  if (spec.kind === 'glyph') return { ...spec, fallback: peel(spec.fallback, n) }
+  return spec.kind === 'img' && n > 0 ? peel(spec.fallback, n - 1) : spec
+}
+
 interface Props { link: Link; size?: number; iconService?: Settings['iconService']; ground?: string }
 
 /** A link's icon on `ground` (default: the theme ground): marks that would vanish there take the text colour. */
@@ -60,8 +67,8 @@ export function LinkIcon({ link, size = 20, iconService = 'direct', ground }: Pr
   useIconSets()
   const bg = useResolvedTheme().tokens.bg
   const auto = !link.icon?.trim()
-  useEffect(() => void (auto && loadSet('logos')), [auto])
-  let spec = resolveIcon(link, iconService, navigator.onLine)
-  for (let i = 0; i < failed && spec.kind === 'img'; i++) spec = spec.fallback
+  // after first paint: the small host -> logo index; the logos themselves load only when one is drawn
+  useEffect(() => void (auto && whenIdle(() => void loadLogoIndex())), [auto])
+  const spec = peel(resolveIcon(link, iconService, navigator.onLine), failed)
   return <Spec spec={spec} size={size} ground={ground ?? bg} onImgError={() => setFailed((n) => n + 1)} />
 }

@@ -1,14 +1,14 @@
 import { isSafeIcon, originOf } from '../model/iconUrl'
 import type { Link, Settings } from '../model/types'
 import { hostOf } from '../model/url'
-import { isGlyphId } from '../model/glyphId'
-import { bumpIconSets, logoByHost, setStatus } from './sets'
+import { isGlyphId, normGlyphId } from '../model/glyphId'
+import { bumpIconSets, logoByHost } from './sets'
 
 export type IconSpec =
   | { kind: 'emoji'; value: string }
   | { kind: 'lucide'; name: string }
-  /** A bundled set id drawn by <Glyph>: `logos:`, `fun:`, `mono:`. */
-  | { kind: 'glyph'; value: string }
+  /** A bundled set id drawn by <Glyph>: `logos:`, `fun:`, `mono:`; `fallback` shows while its chunk loads or if it fails. */
+  | { kind: 'glyph'; value: string; fallback: IconSpec }
   | { kind: 'brand'; path: string; hex: string; title: string }
   | { kind: 'img'; src: string; fallback: IconSpec }
   | { kind: 'letter'; letter: string; color: string }
@@ -66,24 +66,26 @@ function serviceUrl(service: Settings['iconService'], host: string): string | un
 export function resolveIcon(link: Link, iconService: Settings['iconService'], online: boolean): IconSpec {
   const host = hostOf(link.url)
   const auto = (): IconSpec => {
+    const rest = site()
     const logo = logoByHost(host)
-    if (logo) return { kind: 'glyph', value: `logos:${logo}` }
+    return logo ? { kind: 'glyph', value: `logos:${logo}`, fallback: rest } : rest
+  }
+  /** brand, then the site's favicon, then the letter: never waits for the logos chunk */
+  const site = (): IconSpec => {
     const brand = brandByHost(host)
     if (brand) return brand
     const letter = letterIcon(host, link)
-    // the logos chunk is on its way: no favicon request for a host it may cover
-    if (setStatus('logos') === 'loading') return letter
     const origin = originOf(link.url)
     if (!online || !origin || iconService === 'none') return letter
     const svc = serviceUrl(iconService, host)
     const fallback: IconSpec = svc ? { kind: 'img', src: svc, fallback: letter } : letter
     return { kind: 'img', src: `${origin}/favicon.ico`, fallback }
   }
-  const icon = link.icon?.trim()
+  const icon = normGlyphId(link.icon?.trim() ?? '')
   if (!icon) return auto()
   if (icon.startsWith('lucide:')) return { kind: 'lucide', name: icon.slice(7) }
   if (icon.startsWith('simple:')) return brands.get(norm(icon.slice(7))) ?? auto()
-  if (/^(logos|fun|mono):/.test(icon)) return isGlyphId(icon) ? { kind: 'glyph', value: icon } : auto()
+  if (/^(logos|fun|mono):/.test(icon)) return isGlyphId(icon) ? { kind: 'glyph', value: icon, fallback: auto() } : auto()
   if (/^[a-z][a-z0-9+.-]*:/i.test(icon)) {
     // Stored icons may exceed a fresh capture (isSafeImageUrl still caps data: at 3 MB). `none`: no requests.
     const ok = isSafeIcon(icon, link.url, Infinity) && (iconService !== 'none' || icon.startsWith('data:'))

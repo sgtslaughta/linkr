@@ -15,9 +15,6 @@ export const PICTOGRAMS: Record<string, LucideIcon> = {
   forum: MessagesSquare, social: AtSign, shop: ShoppingCart, music: Music, '': LinkMark,
 }
 
-/** The pictogram square's ground (slots.css --picto-bg): picked icons are inked against it. */
-export const PICTO_BG = '#1a1a1a'
-
 /** Pictogram slot: dark square, white glyph for the link's type. Favicon slot: the link's own icon. */
 export function LinkGlyph({ link, size = 20 }: { link: Link; size?: number }) {
   const icons = useSlots().icons
@@ -39,7 +36,7 @@ export function LinkGlyph({ link, size = 20 }: { link: Link; size?: number }) {
   return (
     <span className="fav picto" data-pictogram={type || 'link'} role="img" aria-label={label} title={label}>
       {/* the link's own icon (picked in the form) wins over its type pictogram */}
-      {link.icon ? <Glyph value={link.icon} size={px} strokeWidth={2} fallback={typeMark} ground={PICTO_BG} /> : typeMark}
+      {link.icon ? <Glyph value={link.icon} size={px} strokeWidth={2} fallback={typeMark} ground="var(--picto-bg)" /> : typeMark}
     </span>
   )
 }

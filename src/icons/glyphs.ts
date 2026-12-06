@@ -33,7 +33,9 @@ const setGlyphs = (id: SetId) => (): Glyph[] => {
 /** Load every lazy set the picker browses (brands, logos, emoji); each is its own chunk. */
 export const loadAllGlyphs = (): Promise<unknown> => Promise.all([loadBrands().catch(() => {}), loadSet('logos'), loadSet('fun')])
 /** Lazy sets still on their way, by label (the picker shows "Loading…" for them). */
-export const pendingSets = (): string[] => SOURCES.filter((s) => s.set && setStatus(s.set) !== 'done').map((s) => s.label)
+export const pendingSets = (): string[] => SOURCES.filter((s) => s.set && /idle|loading/.test(setStatus(s.set))).map((s) => s.label)
+/** Lazy sets whose chunk failed to load (the picker offers a retry). */
+export const failedSets = (): GlyphSource[] => SOURCES.filter((s) => s.set && setStatus(s.set) === 'failed')
 
 /** Browsable glyph sets, in display order. A new set only appends a source here. */
 export interface GlyphSource { id: string; label: string; glyphs(): Glyph[]; set?: SetId }
