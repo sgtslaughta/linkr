@@ -14,10 +14,12 @@ interface MenuButtonProps {
   items: MenuItem[]
   /** Makes the button icon-only; `label` becomes its accessible name. */
   icon?: ReactNode
+  /** Icon shown before the visible label; the label sits in `.lbl`, so narrow layouts can hide it. */
+  lead?: ReactNode
 }
 
 /** WAI-ARIA menu button: arrows/Home/End move, Enter/Space choose, Esc closes and refocuses the button. */
-export function MenuButton({ label, title, items, icon }: MenuButtonProps) {
+export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const wrap = useRef<HTMLDivElement>(null)
@@ -90,12 +92,12 @@ export function MenuButton({ label, title, items, icon }: MenuButtonProps) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
-        aria-label={icon ? label : undefined}
+        aria-label={icon || lead ? label : undefined}
         title={title}
         onClick={() => (open ? setOpen(false) : show(0))}
         onKeyDown={onButtonKey}
       >
-        {icon ?? label}
+        {icon ?? (lead ? <>{lead}<span className="lbl">{label}</span></> : label)}
       </button>
       {open && (
         <div ref={menu} id={id} className="mb-list" role="menu" aria-label={label} onKeyDown={onMenuKey}>

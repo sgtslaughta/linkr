@@ -1,0 +1,188 @@
+import { useMemo, useRef, useState } from 'react'
+import { applyImport, defaultImportName, type DupStrategy, type ImportSummary, type ImportTarget } from '../import/apply'
+import { groupPaths } from '../model/tree'
+import type { Id } from '../model/types'
+import { useLibrary } from '../store/library'
+import { Dialog } from './kit/Dialog'
+import { EmptyState } from './kit/EmptyState'
+import { toast } from './kit/toast'
+import { basePlan, calmError, forStrategy, MAX_IMPORT_BYTES, previewParts, readImportFile, TOO_BIG, type Plan } from './importPreview'
+import { useImportBlocked } from './readOnly'
+import { plural } from './trashFormat'
+
+interface Props {
+  open: boolean
+  onClose(): void
+  initialFile?: { name: string; text: string }
+  targetGroupId?: Id
+  /** Opened right after Welcome made a fresh library. */
+  fromWelcome?: boolean
+}
+type Picked = { name: string; text: string }
+
+const STRATEGIES: { id: DupStrategy; label: string; desc: string }[] = [
+  { id: 'skip', label: 'Skip', desc: 'Leave the existing link as it is' },
+  { id: 'merge', label: 'Merge', desc: 'Add tags and missing details to the existing link' },
+  { id: 'keep', label: 'Keep both', desc: 'Add a second copy' },
+]
+const BROWSERS = [
+  'Chrome, Edge, Brave: Bookmark manager ▸ ⋮ ▸ Export bookmarks',
+  'Firefox: Bookmarks ▸ Manage bookmarks ▸ Import and Backup ▸ Export Bookmarks to HTML',
+  'Safari: File ▸ Export ▸ Bookmarks',
+]
+
+export function ImportDialog(p: Props) {
+  return p.open ? <ImportBody {...p} /> : null
+}
+
+function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props) {
+  const collection = useLibrary((s) => s.collection)
+  const blocked = useImportBlocked()
+  const [file, setFile] = useState<Picked | null>(initialFile ?? null)
+  const [readError, setReadError] = useState('')
+  const [reading, setReading] = useState(false)
+  const [target, setTarget] = useState<string>(targetGroupId ?? 'new')
+  const [strategy, setStrategy] = useState<DupStrategy>('skip')
+  const input = useRef<HTMLInputElement>(null)
+  const newName = defaultImportName(new Date())
+
+  const result = useMemo(() => (file ? readImportFile(file.name, file.text) : null), [file])
+  const paths = useMemo(() => groupPaths(collection.groups), [collection])
+  const dest = useMemo<ImportTarget>(
+    () => (target !== 'new' && paths.has(target) ? { kind: 'group', groupId: target } : { kind: 'new', name: newName }),
+    [target, paths, newName],
+  )
+  const ok = result && !('error' in result) ? result : null
+  const base = useMemo(() => (ok ? basePlan(collection, ok, dest) : null), [collection, ok, dest])
+  const picked = useMemo(
+    () => (ok && base && !('error' in base) ? forStrategy(collection, ok, dest, base, strategy) : null),
+    [collection, ok, dest, base, strategy],
+  )
+  const plan = picked && !('error' in picked) ? picked : null
+  const error = readError || (result && 'error' in result ? result.error : '') || (base && 'error' in base ? base.error : '') || (picked && 'error' in picked ? picked.error : '')
+  const nothing = !!plan && !plan.s.added && !plan.s.merged
+  const destName = dest.kind === 'new' ? `the new group “${newName}”` : `“${paths.get(dest.groupId)}”`
+
+  const pick = async (f: File) => {
+    setReadError('')
+    if (f.size > MAX_IMPORT_BYTES) {
+      setFile(null)
+      return setReadError(TOO_BIG)
+    }
+    setReading(true)
+    try {
+      setFile({ name: f.name, text: await f.text() })
+    } catch {
+      setFile(null)
+      setReadError('Could not read that file. Try again, or choose another.')
+    } finally {
+      setReading(false)
+    }
+  }
+
+  const run = () => {
+    if (!ok || blocked) return
+    let s: ImportSummary | undefined
+    try {
+      useLibrary.getState().edit((c) => {
+        s = applyImport(c, ok, dest, strategy)
+      })
+    } catch (e) {
+      return setReadError(calmError(e))
+    }
+    const { collection: c, select } = useLibrary.getState()
+    select({ groupId: dest.kind === 'new' ? (c.groups.at(-1)?.id ?? null) : dest.groupId, linkId: null })
+    const merged = s?.merged ? `, merged ${plural(s.merged, 'duplicate')}` : ''
+    toast(`Imported ${plural(s?.added ?? 0, 'link')}${merged}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+    onClose()
+  }
+
+  const footer = (
+    <button
+      type="button"
+      className="btn pri"
+      disabled={!plan || nothing || !!blocked}
+      onClick={run}
+      title={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : 'Add these links. One Undo (Ctrl+Z) removes the whole import.')}
+    >
+      Import
+    </button>
+  )
+
+  return (
+    <Dialog open title="Import bookmarks" onClose={onClose} footer={footer}>
+      <div className="stack">
+        <div className="form-acts">
+          <button type="button" className="btn" disabled={reading} onClick={() => input.current?.click()} title="Pick a bookmarks HTML file, or a Linkr .yaml or .json file">
+            {reading ? 'Reading…' : file ? 'Choose another file…' : 'Choose file…'}
+          </button>
+          {file && <span className="imp-file" title={file.name}>{file.name}</span>}
+          <input
+            ref={input}
+            type="file"
+            accept=".html,.htm,.yaml,.yml,.json"
+            hidden
+            aria-label="Bookmarks file"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              e.target.value = '' // choosing the same file again still fires change
+              if (f) void pick(f)
+            }}
+          />
+        </div>
+        {!file && !error && (
+          <EmptyState level={3} title="No file chosen" helper="Export bookmarks from your browser as an HTML file, then choose it here.">
+            <ul className="imp-how">
+              {BROWSERS.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          </EmptyState>
+        )}
+        {error && (
+          <p className="form-err" role="alert">
+            {error}
+          </p>
+        )}
+        {plan && (
+          <>
+            <div className="field">
+              <label htmlFor="imp-target">Put into</label>
+              <select id="imp-target" value={dest.kind === 'new' ? 'new' : target} onChange={(e) => setTarget(e.target.value)} title="The group that receives the imported folders and links">
+                <option value="new">New group “{newName}”</option>
+                {[...paths].map(([id, path]) => (
+                  <option key={id} value={id}>
+                    {path}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <fieldset className="choice">
+              <legend>Duplicates</legend>
+              {STRATEGIES.map((s) => (
+                <label key={s.id} className="choice-row" title={s.desc}>
+                  <input type="radio" name="imp-dup" checked={strategy === s.id} onChange={() => setStrategy(s.id)} aria-description={s.desc} />
+                  <span>{s.label}</span>
+                </label>
+              ))}
+            </fieldset>
+            <Preview plan={plan} strategy={strategy} destName={destName} fromWelcome={fromWelcome} />
+          </>
+        )}
+      </div>
+    </Dialog>
+  )
+}
+
+function Preview({ plan, strategy, destName, fromWelcome }: { plan: Plan; strategy: DupStrategy; destName: string; fromWelcome?: boolean }) {
+  const [head, rest] = previewParts(plan, strategy)
+  return (
+    <div className="imp-preview" role="status" aria-label="Import preview">
+      <p>
+        <strong>{head}</strong> will go into {destName}.{fromWelcome && ' Your new library lives in this browser.'}
+      </p>
+      {rest.length > 0 && <p>{rest.join(' · ')}</p>}
+      <p className="note">Nothing changes until you choose Import. One Undo removes the whole import.</p>
+    </div>
+  )
+}

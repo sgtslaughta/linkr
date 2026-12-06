@@ -5,22 +5,13 @@ import { toast } from './kit/toast'
 import { useLibrary } from '../store/library'
 import { findDuplicates, mergeLinkInto, type DupCluster } from '../model/dedup'
 import { trashItem } from '../model/trash'
+import { groupPaths } from '../model/tree'
 import type { Collection, Group, Id, Link } from '../model/types'
 
 const MERGE_TITLE = 'Copies tags and missing details into the kept link, moves the others to Trash'
-const READ_ONLY = 'This file was made by a newer Linkr. Read-only.'
+import { READ_ONLY_NEWER as READ_ONLY } from './readOnly'
 /** Rendering every cluster of a huge library would freeze the page; actions still cover all of them. */
 const SHOW_MAX = 100
-
-/** Group id -> "Parent / Child", built once. */
-function groupPaths(groups: Group[], prefix = '', out = new Map<Id, string>()) {
-  for (const g of groups) {
-    const p = prefix ? `${prefix} / ${g.name}` : g.name
-    out.set(g.id, p)
-    groupPaths(g.groups, p, out)
-  }
-  return out
-}
 
 /** Chosen Keep id if it is still in this cluster, else the first non-archived link (or the first). */
 const keptId = (cl: DupCluster, keep: Record<string, Id>): Id =>

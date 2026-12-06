@@ -21,7 +21,10 @@ import { linkCount, plural } from './trashFormat'
 import { useSearchView } from './useSearchView'
 import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
+import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
 import { addToken } from '../search/query'
+import { Palette } from './Palette'
+import { usePalette } from './usePalette'
 import type { SaveStatus } from '../store/library'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
@@ -68,6 +71,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [navOpen, setNavOpen] = useState(false)
   const [view, setView] = useState<'library' | 'trash'>('library')
   const [askGroup, setAskGroup] = useState<Id | null>(null)
+  const [dialog, setDialog] = useState<LibraryDialog>(null)
   const { trash } = useTrashActions()
   const focusList = useRef(false)
 
@@ -180,7 +184,15 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     select({ linkId: id })
     setMoveId(id)
   }
+  const showTrash = () => (setView('trash'), setNavOpen(false), (focusList.current = true))
   const plainGroup = group && !searching ? group : undefined
+  const palette = usePalette({
+    newLink: () => group && setForm({ kind: 'link', groupId: group.id }),
+    newGroup: () => setForm({ kind: 'group' }),
+    trash: () => (setView('trash'), setNavOpen(false)),
+    toggleYaml: () => setYamlOpen((o) => !o),
+    dialog: setDialog,
+  })
   const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
@@ -199,6 +211,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onToggleYaml={() => setYamlOpen((o) => !o)}
             onSources={onSources}
             onStatus={onStatus}
+            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash }}
           />
           {banner}
           <GroupTree
@@ -215,7 +228,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onSmart={(s) => runQuery(s.query)}
             trashCount={collection.trash.length}
             trashActive={view === 'trash'}
-            onTrash={() => (setView('trash'), setNavOpen(false), (focusList.current = true))}
+            onTrash={showTrash}
           />
           <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
           {view === 'trash' ? <TrashView /> : <LinkList
@@ -278,6 +291,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         />
       )}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
+      <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
+      <Palette {...palette} onGroup={pickGroup} />
       <Toaster />
     </>
   )

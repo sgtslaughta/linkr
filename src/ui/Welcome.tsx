@@ -4,6 +4,7 @@ import { openDraft, openFileCopy, startFresh } from '../storage/connect'
 import type { FileHandle } from '../storage/file'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
+import { MAX_IMPORT_BYTES, TOO_BIG } from './importPreview'
 import { EncryptFields, KindFields, useSourceForm } from './SourceFields'
 import { toDraft } from './sourceForm'
 
@@ -107,6 +108,7 @@ function OpenForm() {
 
   /** With a handle the file itself is the source (saves go back to it); without, a browser copy. */
   const openFile = async (file: File, handle?: FileHandle) => {
+    if (file.size > MAX_IMPORT_BYTES) return setError(TOO_BIG)
     setReading(true)
     setError('')
     try {
@@ -159,18 +161,20 @@ function OpenForm() {
 }
 
 /** First run: four ways to give the library a home. The labeled sample stays visible behind. */
-export function Welcome({ onClose }: { onClose(): void }) {
+export function Welcome({ onClose, onImport }: { onClose(): void; /** After the fresh library exists. */ onImport?: () => void }) {
   const [path, setPath] = useState<Path>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const toggle = (p: Path) => setPath((x) => (x === p ? null : p))
 
-  const fresh = async () => {
+  /** Start an empty library in this browser; `then` replaces the welcome toast (Import goes on to its dialog). */
+  const fresh = async (then?: () => void) => {
     setBusy(true)
     setError('')
     try {
       await startFresh()
-      toast('Your library lives in this browser. Add a group to begin.')
+      if (then) then()
+      else toast('Your library lives in this browser. Add a group to begin.')
     } catch {
       setError('This browser would not let Linkr store data. Private windows can block it. Try a normal window.')
       setBusy(false)
@@ -228,8 +232,8 @@ export function Welcome({ onClose }: { onClose(): void }) {
           no="04"
           title="Import browser bookmarks"
           desc="Bring in the bookmarks file your browser exports."
-          tip="Importing browser bookmarks is coming in the next update"
-          disabledNote="Coming in the next update"
+          tip="Start a library in this browser, then choose your browser's bookmarks HTML file"
+          onClick={busy ? undefined : () => void fresh(onImport)}
         />
       </ol>
       <Err msg={error} />
