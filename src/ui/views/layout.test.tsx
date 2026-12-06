@@ -49,9 +49,10 @@ test('icon style: glyph and title only', () => {
   expect(tile.querySelector('.fav')).not.toBeNull()
 })
 
-test('preview style: https and data: previews as lazy decorative images; others and failed ones show none', () => {
+test('preview style: own-origin and data: previews as lazy decorative images; others and failed ones show none', () => {
   const c = structuredClone(dev)
-  c.links[0].preview = 'https://example.com/shot.png'
+  c.links[0].preview = 'https://github.com/shot.png'
+  c.links[3].preview = 'https://example.com/shot.png' // off-origin
   c.links[1].preview = 'javascript:alert(1)'
   c.links[2].preview = 'data:image/png;base64,AAAA'
   const s = structuredClone(SAMPLE)
@@ -64,7 +65,7 @@ test('preview style: https and data: previews as lazy decorative images; others 
   render(<Shell />)
   const imgs = screen.getByRole('listbox').querySelectorAll('img.tile-preview')
   expect(imgs).toHaveLength(2)
-  expect(imgs[0]).toHaveAttribute('src', 'https://example.com/shot.png')
+  expect(imgs[0]).toHaveAttribute('src', 'https://github.com/shot.png')
   expect(imgs[1]).toHaveAttribute('src', 'data:image/png;base64,AAAA')
   expect(imgs[0]).toHaveAttribute('loading', 'lazy')
   expect(imgs[0]).toHaveAttribute('alt', '')

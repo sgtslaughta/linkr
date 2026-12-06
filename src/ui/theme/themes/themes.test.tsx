@@ -36,8 +36,8 @@ describe('catalog-number', () => {
     expect(document.documentElement.dataset.theme).toBe('catalog-number')
     expect(within(detail).queryByRole('region', { name: 'Library stats' })).toBeNull()
   })
-  test('rows dim to --fg-3 except the selected one', () => {
-    expect(themeCss('catalog-number')).toMatch(/\.row:not\(\[aria-selected='true'\]\)\s*\{[^}]*color:\s*var\(--fg-3\)/)
+  test('card meta (domain, type, dates) dims to --fg-3 except on the selected card', () => {
+    expect(themeCss('catalog-number')).toMatch(/\.tile:not\(\[aria-selected='true'\]\) :is\(\.tile-dom, \.tile-ty, \.tile-dates\)\s*\{[^}]*color:\s*var\(--fg-3\)/)
   })
   test('YAML and Trash shells keep their own columns', () => {
     // every catalog-number rule that sets the shell's columns must skip the YAML and Trash states
@@ -88,18 +88,20 @@ describe('terminal-yellow', () => {
     expect(opens.length).toBeGreaterThan(1)
     for (const b of opens) expect(b.tabIndex).toBe(b.closest('[aria-selected="true"]') ? 0 : -1)
   })
-  test('rows bleed edge to edge in both modes; the brand strip is opaque over the scrolling nav', () => {
+  test('white sheet, yellow-rule cards in both modes; the brand strip is opaque over the scrolling nav', () => {
     expect(css()).not.toMatch(/data-mode/)
-    expect(css()).toMatch(/\.main \.rows\s*\{[^}]*margin-inline:\s*calc\(-1 \* var\(--main-x\)\)/)
+    expect(css()).toMatch(/\.main\s*\{[^}]*background:\s*var\(--surface\)/)
+    expect(css()).toMatch(/\.tile\s*\{[^}]*border-top:\s*6px solid var\(--accent\)/)
     expect(css()).toMatch(/\.brand\s*\{[^}]*background:\s*var\(--nav\)/)
   })
   test('nav paints --nav full height, its text re-mapped to --on-nav', () => {
     expect(css()).toMatch(/\.nav\s*\{[^}]*--bg:\s*var\(--nav\)[^}]*--fg:\s*var\(--on-nav\)/)
     expect(css()).toMatch(/\.nav\s*\{[^}]*grid-area:\s*1\s*\/\s*1\s*\/\s*-1/)
   })
-  test('gate codes are 34px/900; selected rows keep the black pictogram; rows carry an Open button', () => {
+  test('gate codes are 34px/900; selected cards and table rows keep the black pictogram; cards carry an Open button', () => {
     expect(css()).toMatch(/\.short-gate-code[^{]*\{[^}]*font:\s*900 34px/)
-    expect(css()).toMatch(/\.row\[aria-selected='true'\] \.fav\.picto\s*\{[^}]*background:\s*var\(--picto-bg\)/)
+    expect(css()).toMatch(/\.dt-row\[aria-selected='true'\] \.fav\.picto\s*\{[^}]*background:\s*var\(--picto-bg\)/)
+    expect(css()).toMatch(/\.tile\[aria-selected='true'\] \.fav\.picto\s*\{[^}]*background:\s*var\(--picto-bg\)/)
     expect(css()).toMatch(/\.row-open::after\s*\{[^}]*content:\s*'Open'/)
   })
   test('::selection reads --fg on --bg (the shared --focus ground is ~3.9:1 in light)', () => {
@@ -213,10 +215,11 @@ describe('index-grid', () => {
     expect(current.map((e) => e.querySelector('.name')?.textContent)).toEqual(['Dev'])
     expect(detail.querySelector('.short-detail')?.textContent).toBe('RS')
   })
-  test('css: rows veil the dots, 44px mono detail number', () => {
+  test('css: cards and table rows veil the dots, 44px mono detail number', () => {
     const css = themeCss('index-grid')
     expect(css).toMatch(/--row-veil:\s*color-mix\(in srgb, var\(--bg\) 86%, transparent\)/)
-    expect(css).toMatch(/\.row\s*\{[^}]*background-color:\s*var\(--row-veil\)/)
+    expect(css).toMatch(/\.tile\s*\{[^}]*background-color:\s*var\(--row-veil\)/)
+    expect(css).toMatch(/\.dt-row\s*\{[^}]*background-color:\s*var\(--row-veil\)/)
     expect(css).toMatch(/\.short-detail\s*\{[^}]*font:\s*700 44px\/1 var\(--mono\)/)
     // orange fails 3:1 on light paper (2.9:1): the light detail number is --fg, accent stays its underline
     expect(css).toMatch(/\[data-mode='light'\]\s*\.short-detail\s*\{[^}]*color:\s*var\(--fg\)/)

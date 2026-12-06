@@ -33,8 +33,6 @@
 .vs-opt:focus-visible { outline-offset: -2px; }
 
 /* Lens buckets: a sticky label strip per bucket, inside the one listbox */
-.rows-lens, .bucket-l { list-style: none; }
-.bucket-l { margin: 0; padding: 0; }
 .bucket-h {
   position: sticky;
   top: 0;

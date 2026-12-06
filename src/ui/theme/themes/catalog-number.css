@@ -9,12 +9,6 @@
 @media (min-width: 768px) {
   [data-theme='catalog-number'] .brand { width: 200px; }
 }
-@container (min-width: 721px) {
-  [data-theme='catalog-number'] :is(.row, .cols) { grid-template-columns: 132px minmax(0, 1fr) 190px 190px; }
-}
-
-/* Rows recede to --fg-3 (>=4.5:1, themes.test.tsx); the selected row keeps --fg / --on-sel. */
-[data-theme='catalog-number'] .row:not([aria-selected='true']) { color: var(--fg-3); }
 
 /* Cards: library catalog cards. The catalog number heads the card in mono over a double rule; type in
    small mono caps at the right; title and the rest below. Unselected text recedes like rows. */
@@ -31,3 +25,5 @@
 [data-theme='catalog-number'] .tile-dom { font: 400 12px var(--mono); }
 [data-theme='catalog-number'] .tile:not([aria-selected='true']) :is(.tile-dom, .tile-ty, .tile-dates) { color: var(--fg-3); }
 [data-theme='catalog-number'] .tiles[data-density='compact'] .tile-h { padding: 0; margin: 0; border: 0; }
+/* the media slot is a plate on the card: chip tint over a hairline, the catalog icon centred */
+[data-theme='catalog-number'] .tile-media { border-bottom: 3px double var(--line); }

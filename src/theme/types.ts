@@ -25,8 +25,8 @@ export type CardField = (typeof CARD_FIELDS)[number]
 export interface Layout {
   sidebar: 'left' | 'right' | 'floating' | 'hidden'
   columns: number | 'auto'
-  /** 'list' is legacy: the Cards view always draws cards (the Table view has the rows), so it reads as 'tile'. */
-  cardStyle: 'list' | 'tile' | 'icon' | 'preview'
+  /** A stored legacy 'list' normalizes to 'tile' (normalize.ts): the Cards view always draws cards. */
+  cardStyle: 'tile' | 'icon' | 'preview'
   cardFields: CardField[]
   density: 'compact' | 'comfortable' | 'spacious'
 }

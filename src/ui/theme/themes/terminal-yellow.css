@@ -81,32 +81,9 @@
   :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .nav { padding-top: 20px; }
 }
 
-/* List: white sheet under a --bg column bar */
+/* List: white sheet */
 [data-theme='terminal-yellow'] .main { --main-x: 24px; background: var(--surface); }
-[data-theme='terminal-yellow'] .main .cols {
-  height: 34px;
-  margin-inline: calc(-1 * var(--main-x));
-  padding-inline: var(--main-x);
-  background: var(--bg);
-  border-block: 1px solid var(--line);
-}
 [data-theme='terminal-yellow'] .mh.gh { border-bottom: 0; }
-[data-theme='terminal-yellow'] .cols .cap { font-size: 12.5px; letter-spacing: 0; text-transform: none; }
-[data-theme='terminal-yellow'] .cols .cap:first-child { font-size: 0; }
-[data-theme='terminal-yellow'] .cols .cap:first-child::after { content: 'Shortname'; font-size: 12.5px; }
-[data-theme='terminal-yellow'] :is(.row, .main .cols) {
-  grid-template-columns: 120px minmax(0, 1fr) 78px 138px 32px 74px;
-  column-gap: 14px;
-  padding-inline: var(--main-x);
-}
-/* rows bleed to the list edges (the selection fills edge to edge); the grip sits in the row's left padding */
-[data-theme='terminal-yellow'] .main .rows { margin-inline: calc(-1 * var(--main-x)); padding: 0; }
-[data-theme='terminal-yellow'] .rows-lens .bucket-h { padding-inline: var(--main-x); }
-[data-theme='terminal-yellow'] .grip { left: 0; width: var(--main-x); }
-[data-theme='terminal-yellow'] .row .tags { flex-flow: row wrap; gap: 4px 6px; }
-[data-theme='terminal-yellow'] .row { border-top: 0; border-bottom: 1px solid var(--line); color: var(--fg); }
-[data-theme='terminal-yellow'] .row[aria-selected='true'] { border-bottom-color: var(--sel); }
-[data-theme='terminal-yellow'] .no { overflow: hidden; text-overflow: ellipsis; }
 /* gate codes read as typed (`lr rs`), the DOM keeps the slot's upper case */
 [data-theme='terminal-yellow'] .short-gate-code,
 [data-theme='terminal-yellow'] .short-detail.short-gate-code {
@@ -119,50 +96,23 @@
 [data-theme='terminal-yellow'] .detail .short { text-decoration: none; }
 /* the dense table keeps the gate code's voice at a size its 32px rows hold */
 [data-theme='terminal-yellow'] .dt .short-gate-code { font-size: 20px; }
-[data-theme='terminal-yellow'] .row .t { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 14px; row-gap: 1px; }
-[data-theme='terminal-yellow'] .row .t .fav { grid-row: 1 / 3; }
-[data-theme='terminal-yellow'] .row .t .title { font-size: 15.5px; font-weight: 700; }
-[data-theme='terminal-yellow'] .row .t small { font-size: 13px; }
-[data-theme='terminal-yellow'] .row .ty { font: 500 14px var(--sans); text-transform: capitalize; }
-[data-theme='terminal-yellow'] .row .fav.picto { width: 38px; height: 38px; border-radius: 4px; }
-[data-theme='terminal-yellow'] .row .fav.picto svg { width: 21px; height: 21px; }
 /* the --sel ground is solid yellow: the pictogram stays a black square */
-[data-theme='terminal-yellow'] .row[aria-selected='true'] .fav.picto { background: var(--picto-bg); color: var(--picto-fg); box-shadow: none; }
 [data-theme='terminal-yellow'] .dt-row[aria-selected='true'] .fav.picto { background: var(--picto-bg); color: var(--picto-fg); box-shadow: none; }
 
 /* Tag chips: outlined, no fill */
 [data-theme='terminal-yellow'] .tags .chip { height: 22px; padding: 0 6px; border: 1px solid var(--line-3); background: var(--surface); font-weight: 600; }
-[data-theme='terminal-yellow'] .row[aria-selected='true'] .chip,
-[data-theme='terminal-yellow'] .dt-row[aria-selected='true'] .chip { border-color: var(--on-sel); background: none; box-shadow: none; }
+[data-theme='terminal-yellow'] :is(.tile, .dt-row)[aria-selected='true'] .chip { border-color: var(--on-sel); background: none; box-shadow: none; }
 
-/* Row buttons sit in the grid: Move (hover/selection) then a labelled Open on every row */
-[data-theme='terminal-yellow'] :is(.row-move, .row-open) { position: static; grid-row: 1; transform: none; }
-[data-theme='terminal-yellow'] .row-move { grid-column: -3; }
+/* Open is a labelled button (cards: tiles.css places it; compact cards keep the icon below) */
 [data-theme='terminal-yellow'] .row-open {
-  grid-column: -2;
   display: inline-flex;
   justify-content: center;
-  width: auto;
   border: var(--border-w) solid var(--fg);
   background: var(--surface);
   font-weight: 700;
 }
 [data-theme='terminal-yellow'] .row-open svg { display: none; }
 [data-theme='terminal-yellow'] .row-open::after { content: 'Open'; }
-[data-theme='terminal-yellow'] .row[aria-selected='true'] .row-open { border-color: var(--on-sel); background: var(--on-sel); color: var(--sel); }
-
-@container (max-width: 720px) {
-  [data-theme='terminal-yellow'] :is(.row, .main .cols) { grid-template-columns: 120px minmax(0, 1fr) 78px 32px 74px; }
-}
-@container (max-width: 520px) {
-  [data-theme='terminal-yellow'] :is(.row, .main .cols) { grid-template-columns: 76px minmax(0, 1fr) 32px 32px; column-gap: 10px; }
-  [data-theme='terminal-yellow'] .row .short-gate-code { font-size: 24px; }
-  [data-theme='terminal-yellow'] .row .t { grid-template-columns: 32px minmax(0, 1fr); column-gap: 10px; }
-  [data-theme='terminal-yellow'] .row .fav.picto { width: 32px; height: 32px; }
-  [data-theme='terminal-yellow'] .row-open { padding: 0; }
-  [data-theme='terminal-yellow'] .row-open svg { display: block; }
-  [data-theme='terminal-yellow'] .row-open::after { content: none; }
-}
 
 /* Sign band, narrow: channels stack as signboard lines, each ruled off (a wrapped row-start divider read as a stray bar) */
 @container (max-width: 560px) {
@@ -196,3 +146,6 @@
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-acts .btn.row-open { width: 24px; padding: 0; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open svg { display: block; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open::after { content: none; }
+/* the media slot: the pictogram square as the sign's symbol, on the chip tint */
+[data-theme='terminal-yellow'] .tile-ph .fav.picto { width: 56px; height: 56px; border-radius: 6px; }
+[data-theme='terminal-yellow'] .tile-ph .fav.picto svg { width: 32px; height: 32px; }

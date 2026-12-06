@@ -160,7 +160,6 @@ body {
 .nav-item[aria-pressed='true'],
 .nav-item.drop,
 .drop-ext,
-.row[aria-selected='true'],
 .dt-row[aria-selected='true'],
 .tile[aria-selected='true'],
 .move-tree li[aria-selected='true'],
@@ -190,8 +189,7 @@ body {
   .nav-item[aria-pressed='true'],
   .nav-item.drop,
   .drop-ext,
-  .row[aria-selected='true'],
-  .dt-row[aria-selected='true'],
+    .dt-row[aria-selected='true'],
   .tile[aria-selected='true'],
   .move-tree li[aria-selected='true'],
   .pal-o[aria-selected='true'],
@@ -218,8 +216,7 @@ body {
   .nav-item[aria-pressed='true'],
   .nav-item.drop,
   .drop-ext,
-  .row[aria-selected='true'],
-  .dt-row[aria-selected='true'],
+    .dt-row[aria-selected='true'],
   .tile[aria-selected='true'],
   .move-tree li[aria-selected='true'],
   .pal-o[aria-selected='true'],
@@ -234,10 +231,10 @@ body {
   .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
   .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
 ) :focus-visible { outline-color: var(--on-sel); }
-/* Opaque buttons over a selected row / nav item paint that --sel ground, so --on-sel stays on --sel. */
-.row[aria-selected='true'] .row-move,
-.row[aria-selected='true'] .row-open,
-.tile[aria-selected='true'] :is(.row-open, .row-move, .grip),
+/* Opaque buttons over a selected card / nav item paint that --sel ground, so --on-sel stays on --sel. */
+.tile[aria-selected='true'] .row-open,
+.tile[aria-selected='true'] .row-move,
+.tile[aria-selected='true'] .grip,
 .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
 .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
 .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,

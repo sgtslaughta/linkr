@@ -69,8 +69,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const layout = useLayout()
   const gridCell = slots.gridCell
   const table = view === 'table'
-  // the Cards view always draws cards; a legacy cardStyle 'list' reads as 'tile' (the Table view has the rows)
-  const cards = layout.cardStyle === 'list' ? 'tile' : layout.cardStyle
+  const cards = layout.cardStyle
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0

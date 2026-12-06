@@ -97,21 +97,28 @@
 .tile-notes { -webkit-line-clamp: 2; font-size: 12px; line-height: 16px; font-style: italic; }
 .tile-dates { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; }
 .tile-dates small { font: inherit; }
-.tile-preview {
-  display: block;
+/* Media slot (spacious, preview style): a fixed 2:1 box, so every card in a row has the same anatomy and
+   height. The preview fills it; with none, the link's icon sits centred on the chip tint (themes restyle it). */
+.tile-media {
+  display: grid;
+  place-items: center;
   width: calc(100% + 2 * var(--tile-pad));
   max-width: none;
   margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 4px;
   aspect-ratio: 2 / 1;
-  object-fit: cover;
+  overflow: hidden;
   background: var(--chip);
   border-bottom: 1px solid var(--line-2);
 }
+.tile-preview { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tile-ph { display: grid; place-items: center; color: var(--fg-2); }
+.tile-ph .fav { width: 40px; height: 40px; }
 
 /* Footer: tags left, actions right, pinned to the bottom so a row of cards lines up */
 .tile-f { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: auto; }
-.tile .tags { display: flex; flex: 1; flex-flow: row nowrap; align-items: center; gap: 4px 10px; min-width: 0; overflow: hidden; }
-.tile .tags > * { flex-shrink: 0; }
+/* one line of whole chips: the ones that don't fit wrap onto a hidden second line (never cut mid-word) */
+.tile .tags { display: flex; flex: 1; flex-flow: row wrap; align-items: center; align-content: flex-start; gap: 4px 10px; min-width: 0; max-height: 24px; overflow: hidden; }
+.tile .tags > * { flex-shrink: 0; max-width: 100%; }
 .tile-dots { display: inline-flex; flex: 1; gap: 4px; }
 .tile-dots i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }
 .tile-acts { display: inline-flex; gap: 4px; margin-left: auto; }

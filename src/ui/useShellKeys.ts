@@ -6,7 +6,7 @@ import { grantFileAccess, needsFileAccess, saveNow } from '../storage/sync'
 import { isDragging } from './Dnd'
 import { isTextTarget, listOrBody, navGroup } from './dom'
 import { openLink } from './LinkList'
-import { gridStep, optionBoxes } from './views/gridStep'
+import { gridStep, gridsOf } from './views/gridStep'
 
 interface ShellKeys {
   /** The links the list shows, in order (in a lens: every copy, bucket by bucket). */
@@ -89,7 +89,10 @@ export function useShellKeys(a: ShellKeys): void {
       // (by the columns on screen, row-major); m opens Move to.
       const tiles = inList && (e.target as HTMLElement).matches('.tiles, .tiles-lens')
       const vertical = e.key === 'ArrowDown' || e.key === 'ArrowUp'
-      if (tiles && vertical) next = gridStep(optionBoxes(e.target as HTMLElement), i, e.key === 'ArrowDown' ? 1 : -1)
+      if (tiles && vertical) {
+        const { sizes, cols } = gridsOf(e.target as HTMLElement)
+        next = gridStep(sizes, cols, i, e.key === 'ArrowDown' ? 1 : -1)
+      }
       else if (inList && (e.key === 'ArrowDown' || (tiles && e.key === 'ArrowRight'))) next = Math.min(i + 1, links.length - 1)
       else if (inList && (e.key === 'ArrowUp' || (tiles && e.key === 'ArrowLeft'))) next = i < 0 ? 0 : Math.max(i - 1, 0)
       // the table grid: Home / End pick the first / last row (they would only scroll it)

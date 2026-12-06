@@ -45,8 +45,8 @@ describe('topographic texture', () => {
     const media = /@media ([^{]+)\{\s*\[data-texture='topo'\] \.main::before\s*\{\s*content:\s*none;?\s*\}/.exec(slots)?.[1] ?? ''
     for (const q of ['prefers-reduced-transparency: reduce', 'prefers-contrast: more', 'forced-colors: active', 'print']) expect(media).toContain(q)
   })
-  test('selected rows, tiles and table rows keep a solid ground over it', () => {
-    for (const el of ['.row', '.tile', '.dt-row']) {
+  test('selected cards and table rows keep a solid ground over it', () => {
+    for (const el of ['.tile', '.dt-row']) {
       const sel = `[data-texture='topo'] ${el}[aria-selected='true']`
       expect(slots).toMatch(new RegExp(`${sel.replace(/[.[\]'-]/g, '\\$&')}[^{]*\\{[^}]*background:\\s*linear-gradient\\(var\\(--sel\\), var\\(--sel\\)\\) var\\(--surface\\)`))
     }

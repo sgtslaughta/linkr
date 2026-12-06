@@ -26,61 +26,8 @@
 }
 .mh:not(.gh) .n { font: 400 13px var(--mono); color: var(--fg-3); }
 .mh:not(.gh) .btn { margin-left: auto; }
-.row,
-.cols {
-  display: grid;
-  grid-template-columns: 132px minmax(0, 1fr) 120px 190px;
-  align-items: center;
-  padding-right: 8px;
-}
-.cols { height: 44px; }
-.rows {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  margin: 0 -8px;
-  padding: 0 8px;
-  list-style: none;
-}
-.row {
-  position: relative;
-  height: var(--row-h);
-  border-top: 1px solid var(--line-2);
-  color: var(--fg-2);
-  cursor: default; /* a click selects; the title link opens */
-}
-.row:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
-.row[aria-selected='true'] {
-  color: var(--fg);
-  background: var(--sel);
-  border-top-color: var(--fg);
-  border-bottom: 1px solid var(--fg);
-}
-.rows:focus-visible:has([aria-selected='true']) { outline: none; box-shadow: none; }
-[data-mode='light'] .rows:focus-visible .row[aria-selected='true'] { box-shadow: inset 0 0 0 4px var(--fg); }
-.rows:focus-visible .row[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
-.row[aria-selected='true'] + .row { border-top-color: transparent; }
-/* the short name never reaches the icon: it truncates inside its column (ShortName carries the full name as a tooltip) */
-.no { min-width: 0; padding-right: 12px; font: 700 18px var(--mono); letter-spacing: 0.02em; }
+/* short names truncate in their cell (ShortName carries the full name as a tooltip) */
 .short-row { display: inline-block; box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
-.t {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 600;
-  min-width: 0;
-}
-.t .title,
-.t small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.t small {
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--fg-3);
-}
 .fav {
   width: 22px;
   height: 22px;
@@ -98,7 +45,6 @@
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--fg) 24%, transparent);
 }
-.ty { font: 400 12px var(--mono); }
 .ft {
   display: flex;
   justify-content: space-between;
@@ -107,30 +53,10 @@
   color: var(--fg-3);
   border-top: 1px solid var(--line-2);
 }
-@container (max-width: 720px) {
-  .row,
-  .cols {
-    grid-template-columns: 112px minmax(0, 1fr) 96px;
-  }
-  .col-tags {
-    display: none;
-  }
-}
 @container (max-width: 520px) {
-  .row,
-  .cols {
-    grid-template-columns: 92px minmax(0, 1fr);
-  }
-  .no {
-    font-size: 14px;
-  }
-  .col-type,
-  .cols,
-  .ft-hint {
-    display: none;
-  }
+  .ft-hint { display: none; }
 }
-/* Title links (rows, tiles, table): the row's text colour, underlined on hover; the rest of the row selects */
+/* Title links (cards, table): the card's text colour, underlined on hover; the rest of the row selects */
 .title-link {
   color: inherit;
   text-decoration: none;
@@ -141,22 +67,11 @@
 .tile .title-link { align-self: flex-start; max-width: 100%; }
 .tiles-icon .tile .title-link { align-self: center; width: auto; }
 
-/* Launch: on hover and on the selected row (rows and tiles), always on touch */
-.row-open {
-  display: inline-flex;
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--bg);
-  opacity: 0;
-}
-:is(.row, .tile):hover .row-open,
-:is(.row, .tile)[aria-selected='true'] .row-open,
+/* Launch (cards; the table has .dt-open): on hover and on the selected card, always on touch */
+.row-open { display: inline-flex; background: var(--bg); opacity: 0; }
+.tile:hover .row-open,
+.tile[aria-selected='true'] .row-open,
 .row-open:focus-visible { opacity: 1; }
 @media (pointer: coarse) {
   .row-open { opacity: 1; }
-}
-@media (max-width: 1099px), (pointer: coarse) {
-  .row { padding-right: 44px; }
 }

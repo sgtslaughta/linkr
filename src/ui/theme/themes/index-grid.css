@@ -1,23 +1,13 @@
 /* Index Grid: dot grid under veiled rows, monumental count (header.css), orange only on the active path.
    Scoped so nothing leaks into other themes. Reference: docs/design/themes/index-grid.html */
 
-/* Rows veil the dots at 86% of the ground: dots read between rows and in the header, faintly through rows. */
+/* Cards and table rows veil the dots at 86% of the ground: dots read between them and in the header, faintly through them. */
 [data-theme='index-grid'] { --row-veil: color-mix(in srgb, var(--bg) 86%, transparent); }
-[data-theme='index-grid'] .row { background-color: var(--row-veil); color: var(--fg); }
 [data-theme='index-grid'] .dt-row { background-color: var(--row-veil); }
-[data-theme='index-grid'] :is(.cols, .ft) { background-color: var(--row-veil); }
+[data-theme='index-grid'] .ft { background-color: var(--row-veil); }
 [data-theme='index-grid'] .mh { background-color: transparent; }
 [data-theme='index-grid'] .gh-acts { background: var(--bg); }
-[data-theme='index-grid'] .row .short { font-size: 16px; }
-/* the selected row is a solid orange block: inset its text like the mockup */
-@container (min-width: 521px) {
-  [data-theme='index-grid'] :is(.row, .cols) { padding-left: 12px; }
-}
-@container (max-width: 520px) {
-  [data-theme='index-grid'] .row .short { font-size: 14px; } /* CRATES (or a short user prefix) fits the 112px column */
-}
-/* tag strips on the orange row turn --on-sel like the mockup (red on orange is 1.2:1); !important beats the inline tag colour */
-[data-theme='index-grid'] .row[aria-selected='true'] .swatch,
+/* tag strips on the orange table row turn --on-sel (red on orange is 1.2:1); !important beats the inline tag colour */
 [data-theme='index-grid'] .dt-row[aria-selected='true'] .swatch { background: var(--on-sel) !important; }
 
 /* Brand: Archivo Black beside the LogoMark. Below 768px forms.css hides the brand (the menu stands in). */
@@ -69,3 +59,8 @@
 [data-theme='index-grid'] .tiles[data-density='compact'] .tile-t { font-size: 14px; line-height: 18px; }
 /* colour strips on the orange card turn --on-sel like the selected row */
 [data-theme='index-grid'] .tile[aria-selected='true'] :is(.swatch, .tile-dots i) { background: var(--on-sel) !important; }
+/* the media slot carries the dot grid, so an image-less card still reads as an index cell */
+[data-theme='index-grid'] .tile-media {
+  border-bottom: 0;
+  background: radial-gradient(circle, var(--grid-line) 1.2px, transparent 1.4px) 0 0 / var(--grid-cell, 24px) var(--grid-cell, 24px), var(--chip);
+}

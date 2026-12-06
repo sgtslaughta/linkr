@@ -62,6 +62,16 @@ test('sign-band: channels are buttons', async () => {
   expect(onSelectGroup).toHaveBeenCalledWith(rust.id)
 })
 
+test('sign-band: the arrow is bound to the title\'s last word, so it follows a wrapped title', () => {
+  boot('sign-band')
+  show(findGroup(useLibrary.getState().collection, dev.id)!, 'Projekt 7.4.3 Café quarterly planning archive')
+  const h1 = screen.getByRole('heading', { level: 1, name: 'Projekt 7.4.3 Café quarterly planning archive' })
+  const last = h1.querySelector('.gh-last')!
+  expect(last).toHaveTextContent(/^archive$/)
+  expect(last.querySelector('svg.gh-arrow')).not.toBeNull()
+  expect(h1).toHaveAttribute('title', 'Projekt 7.4.3 Café quarterly planning archive')
+})
+
 test('header-plane: grid numeral of the total', () => {
   boot('header-plane')
   show()

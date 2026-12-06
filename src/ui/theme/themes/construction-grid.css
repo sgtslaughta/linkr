@@ -125,7 +125,16 @@
 }
 [data-theme='construction-grid'] .tile-acts { gap: 0; align-self: stretch; }
 [data-theme='construction-grid'] .tile-acts .btn { height: auto; min-height: 23px; border-width: 0 0 0 1px; border-color: var(--line); }
-[data-theme='construction-grid'] .tile-preview { margin-top: 0; margin-bottom: 0; border-bottom-color: var(--line); }
+/* the media slot is a drawing panel: the sheet's own grid lines behind the icon */
+[data-theme='construction-grid'] .tile-media {
+  margin: 0 -10px;
+  width: calc(100% + 20px);
+  border-bottom-color: var(--line);
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / var(--grid-cell, 24px) var(--grid-cell, 24px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / var(--grid-cell, 24px) var(--grid-cell, 24px),
+    var(--surface);
+}
 /* compact: no header strip; the title block still runs along the foot */
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-top: 8px; }
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile-h { margin: 0; padding: 0; border: 0; min-height: 16px; }

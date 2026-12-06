@@ -66,12 +66,9 @@
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: var(--grid-cell, 24px) var(--grid-cell, 24px);
 }
-:is([data-grid='faint'], [data-grid='visible']) :is(.row, .mh, .cols, .ft) { background-color: var(--surface); }
-:is([data-grid='faint'], [data-grid='visible']) .row[aria-selected='true'] {
-  background: linear-gradient(var(--sel), var(--sel)) var(--surface);
-}
+:is([data-grid='faint'], [data-grid='visible']) :is(.mh, .ft) { background-color: var(--surface); }
 
-/* Shortname. catalog-number keeps the .no / .cat type (list.css, layout.css). */
+/* Shortname. catalog-number keeps the .cat type (layout.css). */
 .short { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
 .short-gate-code {
   display: inline-block;
@@ -128,10 +125,10 @@
   box-shadow: inset 0 0 0 1px var(--line-3); /* the square's edge, >=3:1 on dark grounds */
 }
 
-/* Inside a selected row the gate-code bar joins --on-sel. */
-:is(.row, .tile)[aria-selected='true'] .short-gate-code { border-left-color: var(--on-sel); }
-/* Inside a selected row the --sel ground can be dark or translucent: outline in --on-sel instead of a fill. */
-:is(.row, .tile)[aria-selected='true'] :is(.short-pill, .chip, .fav.picto) {
+/* Inside a selected card the gate-code bar joins --on-sel. */
+.tile[aria-selected='true'] .short-gate-code { border-left-color: var(--on-sel); }
+/* Inside a selected card the --sel ground can be dark or translucent: outline in --on-sel instead of a fill. */
+.tile[aria-selected='true'] :is(.short-pill, .chip, .fav.picto) {
   background: none;
   color: var(--on-sel);
   box-shadow: inset 0 0 0 1px var(--on-sel);
@@ -158,12 +155,11 @@
    surfaceFloor.ts, so text, focus rings and control borders pass over any image); .main and .yaml are
    grounded too, so loose text (empty states, footers, tile labels, header planes) never sits on the raw image.
    Selected grounds stay opaque. */
-:root[data-bg] :is(.top, .banner, .nav, .detail, .main, .yaml, .mh, .row, .cols, .ft, .tile):not([aria-selected='true']) {
+:root[data-bg] :is(.top, .banner, .nav, .detail, .main, .yaml, .mh, .ft, .tile):not([aria-selected='true']) {
   background-color: color-mix(in srgb, var(--surface) calc(var(--surface-alpha) * 100%), transparent);
 }
 /* Blur once per panel container (never per row: rows and tiles sit in the blurred .main). */
 :root[data-bg] :is(.top, .banner, .nav, .detail, .main, .yaml) { backdrop-filter: blur(var(--surface-blur)); }
-:root[data-bg] .row[aria-selected='true'],
 :root[data-bg] .tile[aria-selected='true'] {
   background: linear-gradient(var(--sel), var(--sel)) var(--surface);
 }
@@ -203,7 +199,6 @@
   mask-composite: intersect;
 }
 /* selected grounds stay solid over the lines (a translucent --sel would let them through) */
-[data-texture='topo'] .row[aria-selected='true'],
 [data-texture='topo'] .tile[aria-selected='true'],
 [data-texture='topo'] .dt-row[aria-selected='true'] { background: linear-gradient(var(--sel), var(--sel)) var(--surface); }
 :root[data-bg][data-texture='topo'] .main::before { content: none; }

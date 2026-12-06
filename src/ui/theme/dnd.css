@@ -1,12 +1,7 @@
 /* Drag and drop, Move to dialog */
 
-/* Rows: a gutter left of the list holds each row's grip */
-.rows.sortable { margin-left: -32px; padding-left: 32px; }
+/* The drag grip (cards: in .tile-acts, tiles.css) */
 .grip {
-  position: absolute;
-  left: -28px;
-  top: 50%;
-  transform: translateY(-50%);
   display: grid;
   place-items: center;
   width: 24px;
@@ -18,13 +13,8 @@
   cursor: grab;
   opacity: 0;
 }
-.row:hover .grip,
-.row[aria-selected='true'] .grip,
-.grip:focus-visible { opacity: 1; }
 .grip:hover { color: var(--fg); }
 .grip:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.row { -webkit-touch-callout: none; }
-.row.dragging,
 .nav-item.dragging { opacity: 0.4; }
 .nav-item.drop { background: var(--sel); box-shadow: inset 3px 0 0 var(--on-sel); }
 .drag-chip {
@@ -42,7 +32,6 @@
 }
 @media (max-width: 767px), (pointer: coarse) {
   /* touch uses long-press Move to instead */
-  .rows.sortable { margin-left: -8px; padding-left: 8px; }
   .grip { display: none; }
 }
 
@@ -112,18 +101,7 @@
   .move-tree li { padding: 0 16px 0 calc(4px + var(--d, 0) * 16px); }
 }
 
-/* Per-row and per-group Move to: on hover/selection with a mouse, always on touch or narrow screens */
-.row-move {
-  position: absolute;
-  right: 44px; /* beside the launch button (list.css) */
-  top: 50%;
-  transform: translateY(-50%);
-  background: var(--bg);
-  opacity: 0;
-}
-.row:hover .row-move,
-.row[aria-selected='true'] .row-move,
-.row-move:focus-visible { opacity: 1; }
+/* Per-group Move to (cards keep theirs in .tile-acts, tiles.css): on hover/focus with a mouse, always on touch */
 .nav-row { position: relative; }
 .nav-move {
   position: absolute;
@@ -139,11 +117,6 @@
 .nav-row:focus-within .nav-move { opacity: 1; }
 .nav-row:hover .count,
 .nav-row:focus-within .count { visibility: hidden; }
-@media (max-width: 1099px) {
-  .row-move { opacity: 1; }
-  .row:has(.row-move),
-  .main:has(.row-move) .cols { padding-right: 84px; }
-}
 @media (max-width: 767px), (pointer: coarse) {
   .nav-move { opacity: 1; }
   .nav-row .count { visibility: visible; }

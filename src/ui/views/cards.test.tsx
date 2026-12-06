@@ -1,12 +1,12 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Collection } from '../../model/types'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import type { Layout, ThemeId } from '../../theme/types'
 import { Shell } from '../Shell'
-import { gridStep } from './gridStep'
+import { columnsOf, gridStep } from './gridStep'
 import { notesSnippet } from './cardText'
 
 const DEV = 'g_00000002'
@@ -41,7 +41,7 @@ describe('the Cards view always renders cards', () => {
   })
 
   test("an old cardStyle 'list' still means cards", () => {
-    shell(withLayout({ cardStyle: 'list' }))
+    shell(withLayout({ cardStyle: 'list' } as unknown as Partial<Layout>))
     expect(screen.getByRole('listbox')).toHaveClass('tiles')
   })
 })
@@ -78,26 +78,59 @@ describe('density drives what a card shows', () => {
     expect(within(card()).queryByRole('img', { name: 'Pinned' })).toBeNull()
   })
 
-  test('spacious: + preview image (https or data: only), notes snippet, dates', () => {
+  test('spacious: previews follow the icon rule (data: or the link\'s own origin); others are absent', () => {
     shell((c) => {
       withLayout({ density: 'spacious' })(c)
       const ls = c.groups[1].links
-      ls[0].preview = 'https://example.com/shot.png'
+      ls[0].preview = 'https://github.com/og/card.png' // GitHub's own origin
       ls[1].preview = 'data:image/png;base64,AAAA'
-      ls[2].preview = 'http://example.com/plain.png'
+      ls[2].preview = 'https://cdn.example.com/shot.png' // off-origin: a tracker or CDN off the airgap
       ls[3].preview = 'javascript:alert(1)'
+      ls[4].preview = 'data:image/svg+xml;base64,PHN2Zz4=' // SVG can carry script
     })
     const img = (id: string) => card(id).querySelector('img.tile-preview')
-    expect(img(GH)).toHaveAttribute('src', 'https://example.com/shot.png')
+    expect(img(GH)).toHaveAttribute('src', 'https://github.com/og/card.png')
     expect(img(GH)).toHaveAttribute('loading', 'lazy')
     expect(img(GH)).toHaveAttribute('alt', '')
     expect(img(RS)).toHaveAttribute('src', 'data:image/png;base64,AAAA')
-    expect(img('l_00000003')).toBeNull()
-    expect(img('l_00000004')).toBeNull()
+    for (const id of ['l_00000003', 'l_00000004', 'l_00000005']) expect(img(id)).toBeNull()
+    expect(document.querySelectorAll('img[src*="cdn.example.com"], img[src^="javascript"], img[src*="svg+xml"]')).toHaveLength(0)
+  })
+
+  test('spacious: every card reserves the media slot; with no usable preview it shows the icon placeholder', () => {
+    shell((c) => {
+      withLayout({ density: 'spacious' })(c)
+      c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png'
+    })
+    const cards = [...screen.getByRole('listbox').querySelectorAll('li.tile')]
+    for (const c of cards) expect(c.querySelector(':scope > .tile-media')).not.toBeNull()
+    const ph = card(GH).querySelector('.tile-media .tile-ph')!
+    expect(ph).not.toBeNull()
+    expect(ph.querySelector('.fav')).not.toBeNull()
+    expect(ph).toHaveAttribute('aria-hidden', 'true')
+  })
+
+  test('spacious: a preview that fails to load turns into the placeholder', () => {
+    shell((c) => {
+      withLayout({ density: 'spacious' })(c)
+      c.groups[1].links[0].preview = 'https://github.com/og/card.png'
+    })
+    fireEvent.error(card(GH).querySelector('img.tile-preview')!)
+    expect(card(GH).querySelector('img.tile-preview')).toBeNull()
+    expect(card(GH).querySelector('.tile-media .tile-ph')).not.toBeNull()
+  })
+
+  test('spacious: notes snippet and dates', () => {
+    shell(withLayout({ density: 'spacious' }))
     expect(card().querySelector('.tile-notes')).toHaveTextContent('Use ?search= to jump straight to a type.')
     const dates = card().querySelector('.tile-dates')!
     expect(dates).toHaveTextContent('Added 2026-03-02')
     expect(dates).toHaveTextContent('Updated 2026-11-18')
+  })
+
+  test('comfortable: no media slot', () => {
+    shell()
+    expect(document.querySelector('.tile-media')).toBeNull()
   })
 
   test('the theme cardFields filter what the density allows', () => {
@@ -127,40 +160,63 @@ describe('notesSnippet', () => {
   })
 })
 
-describe('gridStep: Up/Down by the laid-out column count', () => {
-  // 3 columns, 7 cards: rows [0 1 2] [3 4 5] [6]
-  const grid = Array.from({ length: 7 }, (_, i) => ({ x: (i % 3) * 100, y: Math.floor(i / 3) * 80 }))
+describe('gridStep: Up/Down by the column count on screen', () => {
+  // one grid, 3 columns, 7 cards: rows [0 1 2] [3 4 5] [6]
+  const one = (i: number, dir: 1 | -1) => gridStep([7], [3], i, dir)
   test('down and up move a whole row', () => {
-    expect(gridStep(grid, 1, 1)).toBe(4)
-    expect(gridStep(grid, 4, -1)).toBe(1)
+    expect(one(1, 1)).toBe(4)
+    expect(one(4, -1)).toBe(1)
   })
-  test('into a short last row: the nearest card; past the edges: stays', () => {
-    expect(gridStep(grid, 5, 1)).toBe(6)
-    expect(gridStep(grid, 6, 1)).toBe(6)
-    expect(gridStep(grid, 0, -1)).toBe(0)
+  test('into a short last row: its last card; past the edges: stays', () => {
+    expect(one(5, 1)).toBe(6)
+    expect(one(6, 1)).toBe(6)
+    expect(one(0, -1)).toBe(0)
   })
-  test('nothing selected: down picks the first card', () => expect(gridStep(grid, -1, 1)).toBe(0))
-  test('no layout (every box at 0,0): one step', () => {
-    const flat = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }]
-    expect(gridStep(flat, 0, 1)).toBe(1)
-    expect(gridStep(flat, 2, 1)).toBe(2)
-    expect(gridStep(flat, 1, -1)).toBe(0)
+  test('nothing selected: the first card; no cards: none', () => {
+    expect(one(-1, 1)).toBe(0)
+    expect(gridStep([], [], -1, 1)).toBe(-1)
   })
-  test('lens buckets: down from a bucket\'s last row lands in the next bucket', () => {
-    // bucket A: [0 1 2] [3], bucket B: [4 5]
-    const boxes = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }, { x: 0, y: 80 }, { x: 0, y: 200 }, { x: 100, y: 200 }]
-    expect(gridStep(boxes, 1, 1)).toBe(3)
-    expect(gridStep(boxes, 3, 1)).toBe(4)
-    expect(gridStep(boxes, 5, -1)).toBe(3)
+  test('one column (no layout, as in jsdom): one step', () => {
+    expect(gridStep([3], [1], 0, 1)).toBe(1)
+    expect(gridStep([3], [1], 2, 1)).toBe(2)
+    expect(gridStep([3], [1], 1, -1)).toBe(0)
+  })
+  test("lens buckets: down from a bucket's last row lands in the next bucket, same column", () => {
+    // bucket A (3 cols): [0 1 2] [3]; bucket B: [4 5]; bucket C empty; D: [6 7 8]
+    const s = [4, 2, 0, 3]
+    const c = [3, 3, 3, 3]
+    expect(gridStep(s, c, 1, 1)).toBe(3) // short row: its last card
+    expect(gridStep(s, c, 3, 1)).toBe(4)
+    expect(gridStep(s, c, 5, 1)).toBe(7) // skips the empty bucket
+    expect(gridStep(s, c, 7, -1)).toBe(5)
+    expect(gridStep(s, c, 5, -1)).toBe(3) // into A's last row, column 1: only card 3 there
+    expect(gridStep(s, c, 4, -1)).toBe(3)
+  })
+})
+
+describe('columnsOf: measured once, then cached until the layout changes', () => {
+  test('reads the grid columns; a new density re-measures', () => {
+    const ul = document.createElement('ul')
+    ul.dataset.density = 'compact'
+    ul.style.gridTemplateColumns = '10px 10px 10px'
+    document.body.append(ul)
+    const spy = vi.spyOn(window, 'getComputedStyle')
+    expect(columnsOf(ul)).toBe(3)
+    expect(columnsOf(ul)).toBe(3)
+    expect(spy).toHaveBeenCalledTimes(1)
+    ul.dataset.density = 'spacious'
+    ul.style.gridTemplateColumns = '10px 10px'
+    expect(columnsOf(ul)).toBe(2)
+    expect(spy).toHaveBeenCalledTimes(2)
+    spy.mockRestore()
+    ul.remove()
   })
 })
 
 test('ArrowDown in the cards moves by the column count on screen', async () => {
   const user = shell()
   const list = screen.getByRole('listbox')
-  list.querySelectorAll<HTMLElement>('[role=option]').forEach((el, i) => {
-    el.getBoundingClientRect = () => ({ left: (i % 4) * 200, top: Math.floor(i / 4) * 120, x: 0, y: 0, width: 180, height: 100, right: 0, bottom: 0, toJSON() {} })
-  })
+  list.style.gridTemplateColumns = '1px 1px 1px 1px' // jsdom has no layout: 4 columns
   act(() => useLibrary.getState().select({ linkId: visible[1].id }))
   list.focus()
   await user.keyboard('{ArrowDown}')

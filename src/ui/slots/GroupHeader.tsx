@@ -62,6 +62,20 @@ function Actions({ title, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, t
   )
 }
 
+/** Sign-band title: the arrow is bound to the last word (nowrap), so it stays beside a wrapped title. */
+function SignTitle({ title }: { title: string }) {
+  const cut = title.trimEnd().lastIndexOf(' ')
+  return (
+    <h1 id="list-title" className="gh-h1" title={title}>
+      {cut > 0 && title.slice(0, cut + 1)}
+      <span className="gh-last">
+        {title.slice(cut + 1)}
+        <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />
+      </span>
+    </h1>
+  )
+}
+
 export function GroupHeader({ group, title, links, total = links.length, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, tools }: Props) {
   const variant = useSlots().header
   const groups = useLibrary((s) => s.collection.groups)
@@ -119,11 +133,7 @@ export function GroupHeader({ group, title, links, total = links.length, openCou
         <div className="gh-band sign-band">
           <div className="gh-sign">
             <span className="fav picto gh-sq" aria-hidden><Glyph value={group?.icon ?? ''} size={26} strokeWidth={2} ground="var(--picto-bg)" fallback={<Icon size={26} strokeWidth={2} />} /></span>
-            {/* the arrow stays with the title when a long title wraps */}
-            <span className="gh-sign-t">
-              {h1}
-              {subs.length > 0 && <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />}
-            </span>
+            {subs.length > 0 ? <SignTitle title={title} /> : h1}
             {subs.length > 0 && (
               <div className="gh-chs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (

@@ -1,4 +1,4 @@
-/* View D: dense table (TableView). Own classes (.dt*), so theme .row / .cols grid rules never reach it.
+/* View D: dense table (TableView). Own classes (.dt*), so card rules never reach it.
    Rows are a fixed --dt-h, written inline by TableView from TABLE_ROW_H (src/ui/views/density.ts), which it windows on. */
 .dt-wrap {
   flex: 1;

@@ -34,6 +34,12 @@ test('density is one of three levels; old values keep working, unknown ones are 
   expect(r.issues.join()).toMatch(/density/)
 })
 
+test("a legacy cardStyle 'list' is read as 'tile', with no issue", () => {
+  const r = normalizeThemeSettings({ layout: { cardStyle: 'list' } })
+  expect(r.theme.layout?.cardStyle).toBe('tile')
+  expect(r.issues).toEqual([])
+})
+
 test('the top-bar control is a labelled three-step radiogroup; a click writes one undo step', async () => {
   const user = shell()
   const group = screen.getByRole('radiogroup', { name: 'Density' })

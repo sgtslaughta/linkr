@@ -24,7 +24,7 @@ const SLOT_ENUMS: Record<string, readonly string[]> = {
 }
 const LAYOUT_ENUMS: Record<string, readonly string[]> = {
   sidebar: ['left', 'right', 'floating', 'hidden'],
-  cardStyle: ['list', 'tile', 'icon', 'preview'],
+  cardStyle: ['tile', 'icon', 'preview'],
   density: ['compact', 'comfortable', 'spacious'],
 }
 const MODES = ['light', 'dark', 'system']
@@ -114,7 +114,9 @@ function norm(raw: Raw, imported: boolean, presetIds: string[] | null, issues: s
   // Legacy: the 'pulse' plot became the library stats card.
   const slots = isObj(raw.slots) && raw.slots.detailPlot === 'pulse' ? { ...raw.slots, detailPlot: 'stats' } : raw.slots
   if (slots !== undefined) theme.slots = enums(slots, 'slots', SLOT_ENUMS, slotExtra, issues) as Partial<ThemeSlots>
-  if (raw.layout !== undefined) theme.layout = enums(raw.layout, 'layout', LAYOUT_ENUMS, layoutExtra, issues) as Partial<Layout>
+  // Legacy: cardStyle 'list' (rows in the Cards view) became cards; the Table view has the rows.
+  const layout = isObj(raw.layout) && raw.layout.cardStyle === 'list' ? { ...raw.layout, cardStyle: 'tile' } : raw.layout
+  if (layout !== undefined) theme.layout = enums(layout, 'layout', LAYOUT_ENUMS, layoutExtra, issues) as Partial<Layout>
   if (raw.background !== undefined) theme.background = background(raw.background, imported, library, issues)
   if (raw.customCss !== undefined) {
     if (typeof raw.customCss === 'string') theme.customCss = raw.customCss

@@ -4,7 +4,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
-import { isSafeImageUrl } from '../../theme/background'
+import { DATA_IMAGE_MAX, isSafeIcon } from '../../model/iconUrl'
 import type { CardField, Layout } from '../../theme/types'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { ShortName } from '../slots/ShortName'
@@ -15,7 +15,7 @@ import type { Density } from './density'
 import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
 import { TitleLink } from './TitleLink'
 
-export type CardStyle = Exclude<Layout['cardStyle'], 'list'>
+export type CardStyle = Layout['cardStyle']
 
 /** Option id: `row-<id>`, or `row-b<bucket>-<id>` in a lens, where a link can show twice. */
 export const optionId = (id: Id, bucket?: number) => (bucket === undefined ? `row-${id}` : `row-b${bucket}-${id}`)
@@ -26,11 +26,23 @@ export const typeLabel = (l: Link, s: Settings) => {
   return t ? typeName(t, s) : ''
 }
 
-/** A lazy preview with a fixed aspect ratio (no layout shift): https or data: images only; hidden if it fails. */
-function Preview({ src }: { src: string }) {
+/**
+ * The 2:1 media slot (spacious, and the preview style): the preview when it passes the icon rule (a data:
+ * raster within the cap, or the link's own origin, so nothing is fetched off the airgap), lazy, no
+ * referrer. With none, or when it fails, a placeholder: the link's icon on a tinted ground.
+ */
+function Media({ l, iconSize }: { l: Link; iconSize: number }) {
+  const src = l.preview && isSafeIcon(l.preview, l.url, DATA_IMAGE_MAX) ? l.preview : null
   const [failed, setFailed] = useState<string | null>(null)
-  if (failed === src) return null
-  return <img className="tile-preview" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+  return (
+    <div className="tile-media">
+      {src && failed !== src ? (
+        <img className="tile-preview" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
+      ) : (
+        <span className="tile-ph" aria-hidden="true"><LinkGlyph link={l} size={iconSize} /></span>
+      )}
+    </div>
+  )
 }
 
 /** Compact cards show tags as colour dots; the names stay in the accessible name and the tooltip. */
@@ -73,7 +85,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const rp = useRowPointer(l, select, onMenu)
   const icon = style === 'icon'
   const ty = !icon && has('type') ? typeLabel(l, settings) : ''
-  const preview = !icon && (style === 'preview' || has('preview')) && l.preview && isSafeImageUrl(l.preview) ? l.preview : null
+  const media = !icon && (style === 'preview' || has('preview'))
   const notes = !icon && has('notes') ? notesSnippet(l.notes) : ''
   const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
   const dates = !icon && (has('added') || has('updated'))
@@ -88,7 +100,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
       aria-selected={selected}
       className={`tile${isDragging ? ' dragging' : ''}`}
     >
-      {preview && <Preview src={preview} />}
+      {media && <Media l={l} iconSize={40} />}
       <div className="tile-h">
         {(icon || has('icon')) && <LinkGlyph link={l} size={icon ? 32 : density === 'compact' ? 20 : 24} />}
         {!icon && has('short') && l.short && <span className="tile-sh"><ShortName link={l} /></span>}
