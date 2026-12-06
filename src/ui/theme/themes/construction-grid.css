@@ -1,0 +1,128 @@
+/* Construction Grid: hairline grid, 1px --line borders, cobalt plane and selection, red markers.
+   Scoped so nothing leaks into other themes. Reference: docs/design/themes/construction-grid.html */
+
+/* Columns 240 | main | 408. YAML (forms.css) and Trash (trash.css) keep their own columns. */
+@media (min-width: 1100px) {
+  [data-theme='construction-grid'] .shell:not(.with-yaml):not(.no-detail) { grid-template-columns: 240px minmax(0, 1fr) 408px; }
+}
+[data-theme='construction-grid'] .brand { font-size: 20px; font-weight: 800; letter-spacing: 0; }
+
+/* Labels: bold sentence case, no tracking. */
+[data-theme='construction-grid'] .cap {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+}
+[data-theme='construction-grid'] .empty-state-t { letter-spacing: 0; text-transform: none; }
+[data-theme='construction-grid'] .nav .cap {
+  display: flex;
+  align-items: center;
+  height: var(--grid-cell, 24px);
+  margin: 24px 24px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+/* Nav: active item in accent text with an 8px marker square, no fill. Dark mode lifts the
+   cobalt toward --fg: #3D5AFF is 3.8:1 on #0A0C1A, the mix ~6.9:1 (themes.test.tsx). */
+[data-theme='construction-grid'] .nav-item[aria-current='true'],
+[data-theme='construction-grid'] .nav-item[aria-pressed='true'] {
+  position: relative;
+  background: none;
+  color: var(--cg-active, var(--accent));
+  font-weight: 800;
+}
+[data-theme='construction-grid'][data-mode='dark'] .nav { --cg-active: color-mix(in srgb, var(--accent) 60%, var(--fg)); }
+[data-theme='construction-grid'] .nav-item:is([aria-current='true'], [aria-pressed='true'])::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: var(--marker);
+}
+[data-theme='construction-grid'] .nav-item:is([aria-current='true'], [aria-pressed='true']):hover { background: var(--hover); }
+/* No --sel ground any more: the shared inset --on-sel ring would vanish on --bg. */
+[data-theme='construction-grid'] .nav .nav-row > .nav-item.nav-item:is([aria-current='true'], [aria-pressed='true']):focus-visible {
+  outline-color: var(--focus);
+}
+
+/* Controls: primary in accent; shortnames and tags as 1px boxes. */
+[data-theme='construction-grid'] .btn.pri { background: var(--accent); color: var(--on-accent); }
+[data-theme='construction-grid'] :is(.short-pill, .detail dd code) {
+  padding: 0 6px;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-size: 11px;
+  line-height: 16px;
+}
+[data-theme='construction-grid'] .short-pill.short-detail { padding: 0 8px; font-size: 22px; line-height: 32px; }
+[data-theme='construction-grid'] .tags .chip { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Footer: one cell tall on a solid ground. */
+[data-theme='construction-grid'] .ft { padding: 4px 0; border-top-color: var(--line); color: var(--fg); }
+
+/* Detail: 96px label column, 48px rows with hairlines. */
+[data-theme='construction-grid'] .detail dl {
+  grid-template-columns: 96px minmax(0, 1fr);
+  row-gap: 0;
+  border-top: 1px solid var(--line);
+}
+[data-theme='construction-grid'] .detail :is(dt, dd) {
+  min-height: 48px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+[data-theme='construction-grid'] .detail dt { color: var(--fg); font-size: 12px; font-weight: 800; }
+
+/* Tiles (LinkTiles, cardStyle 'tile'): 7×4 cells, gap and padding one cell, solid over the grid. */
+[data-theme='construction-grid'] .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(7 * var(--grid-cell, 24px)));
+  grid-auto-rows: calc(4 * var(--grid-cell, 24px));
+  gap: var(--grid-cell, 24px);
+  padding: var(--grid-cell, 24px);
+  margin: 0;
+  list-style: none;
+}
+[data-theme='construction-grid'] .tile {
+  box-sizing: border-box;
+  width: calc(7 * var(--grid-cell, 24px));
+  height: calc(4 * var(--grid-cell, 24px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  overflow: hidden;
+}
+[data-theme='construction-grid'] .tile:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
+[data-theme='construction-grid'] .tile[aria-selected='true'] {
+  background: var(--sel);
+  color: var(--on-sel);
+}
+[data-theme='construction-grid'] .tiles .sub {
+  grid-column: 1 / -1;
+  align-self: center;
+  justify-self: start;
+  height: var(--grid-cell, 24px);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 800;
+}
+/* 390px: two tiles fit at 16px padding; a narrower main falls back to fluid columns. */
+@container (max-width: 400px) {
+  [data-theme='construction-grid'] .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); padding: 16px 0; gap: 16px; }
+  [data-theme='construction-grid'] .tile { width: auto; }
+}

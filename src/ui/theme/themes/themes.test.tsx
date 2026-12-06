@@ -54,3 +54,49 @@ describe('catalog-number', () => {
     })
   }
 })
+
+describe('construction-grid', () => {
+  const live = (g: typeof dev): number => g.links.filter((l) => !l.archived).length + g.groups.reduce((n, s) => n + live(s), 0)
+  const css = () => themeCss('construction-grid')
+  /** color-mix(in srgb, a w, b) */
+  const mix = (a: string, b: string, w: number) =>
+    '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * w + parseInt(b.slice(i, i + 2), 16) * (1 - w)).toString(16).padStart(2, '0')).join('')
+
+  test('visible grid, tile cards, header plane counts the group in cells', () => {
+    renderShell('construction-grid', 'light')
+    const html = document.documentElement
+    expect([html.dataset.grid, html.dataset.cardStyle]).toEqual(['visible', 'tile'])
+    expect(document.querySelector(`.gh-plane [role="img"][aria-label="${live(dev)}"]`)).not.toBeNull()
+  })
+  // Needs LinkTiles (plan Task 10): LinkList still renders .row for cardStyle 'tile'.
+  test.todo('list renders li.tile elements, not .row')
+  test.todo('subgroup labels render as .sub boxes between tile groups')
+
+  test('tiles snap to the grid: 7×4 cells, gap and padding one cell', () => {
+    expect(css()).toMatch(/\.tile\s*\{[^}]*width:\s*calc\(7 \* var\(--grid-cell[^}]*height:\s*calc\(4 \* var\(--grid-cell/)
+    expect(css()).toMatch(/\.tiles\s*\{[^}]*gap:\s*var\(--grid-cell[^}]*padding:\s*var\(--grid-cell/)
+  })
+  test('selected tile is --sel; active nav item is accent text with an 8px marker', () => {
+    expect(css()).toMatch(/\.tile\[aria-selected='true'\]\s*\{[^}]*background:\s*var\(--sel\)/)
+    expect(css()).toMatch(/\.nav-item\[aria-current='true'\][^{]*\{[^}]*color:\s*var\(--cg-active, var\(--accent\)\)/)
+    expect(css()).toMatch(/\[data-mode='dark'\] \.nav\s*\{\s*--cg-active:\s*color-mix\(in srgb, var\(--accent\) 60%, var\(--fg\)\)/)
+    expect(css()).toMatch(/::before\s*\{[^}]*width:\s*8px;[^}]*height:\s*8px;[^}]*background:\s*var\(--marker\)/)
+  })
+  test('detail rows are 48px with hairlines', () => {
+    expect(css()).toMatch(/\.detail :is\(dt, dd\)\s*\{[^}]*min-height:\s*48px[^}]*border-bottom:\s*1px solid var\(--line\)/)
+  })
+  test('shell columns leave the YAML and Trash layouts alone', () => {
+    for (const m of css().matchAll(/([^{}]*\.shell[^{}]*)\{[^}]*grid-template-columns/g)) expect(m[1]).toContain(':not(.with-yaml):not(.no-detail)')
+  })
+  for (const mode of ['light', 'dark'] as const) {
+    test(`${mode}: accent text and on-sel/on-accent 4.5:1; hairlines, marker, focus 3:1`, () => {
+      const t = BUILTINS['construction-grid'][mode]
+      const active = mode === 'dark' ? mix(t.accent, t.fg, 0.6) : t.accent
+      expect(contrast(active, t.bg)).toBeGreaterThanOrEqual(4.5) // active nav item
+      expect(contrast(t.onSel, t.sel)).toBeGreaterThanOrEqual(4.5) // selected tile
+      expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5) // plane, primary button
+      for (const c of [t.fg2, t.fg3]) expect(contrast(c, t.bg)).toBeGreaterThanOrEqual(4.5)
+      for (const c of [t.line, t.marker, t.focus]) expect(contrast(c, t.bg)).toBeGreaterThanOrEqual(3)
+    })
+  }
+})

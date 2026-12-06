@@ -17,5 +17,6 @@
 @import './theme/header.css';
 @import './theme/keys.css';
 @import './theme/themes/catalog-number.css';
+@import './theme/themes/construction-grid.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';
