@@ -38,6 +38,8 @@ function useColorMode() {
 
 const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
 
+const OPS = ['tag:', 'type:', 'domain:', 'in:', 'is:', 'added:', 'updated:']
+
 /** The group id of a focused nav item, if any. */
 const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
 
@@ -89,8 +91,14 @@ export function Shell() {
   }, [searching, smart, sv.title, sv.links, group])
 
   // A plain group view opens the group and its subgroups; a search opens what it lists.
-  const openSet = useMemo(() => (!searching && group ? collectLinks(group, true) : links).filter((l) => isSafeUrl(l.url)), [searching, group, links])
-  const [openAll, guide] = useOpenTabs(useMemo(() => openSet.map((l) => l.url), [openSet]), collection.settings.openTabsConfirmAbove)
+  // A search opens every match, even past the rendered rows: gathered at click time.
+  const { everyLink } = sv
+  const groupUrls = useMemo(() => (group ? collectLinks(group, true) : links).map((l) => l.url).filter(isSafeUrl), [group, links])
+  const openCount = searching ? sv.total : groupUrls.length
+  const [openAll, guide] = useOpenTabs(
+    useMemo(() => (searching ? () => everyLink().map((l) => l.url) : groupUrls), [searching, everyLink, groupUrls]),
+    collection.settings.openTabsConfirmAbove,
+  )
 
   const found = linkId ? findLink(collection, linkId) : undefined
 
@@ -131,7 +139,7 @@ export function Shell() {
       if (e.key === 'j' || (inList && e.key === 'ArrowDown')) next = Math.min(i + 1, links.length - 1)
       else if (e.key === 'k' || (inList && e.key === 'ArrowUp')) next = i < 0 ? 0 : Math.max(i - 1, 0)
       else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
-      else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
+      else if (e.key === 'o' && !e.repeat && openCount) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
       else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) setMoveId(navGroup(e.target) ?? linkId)
       else if ((e.key === 'Delete' || e.key === 'Backspace') && !readOnly && (navGroup(e.target) || (found && (inList || e.target === document.body))))
@@ -142,7 +150,7 @@ export function Shell() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [links, linkId, found, readOnly, select, undo, redo, openSet, openAll, view, askTrash])
+  }, [links, linkId, found, readOnly, select, undo, redo, openCount, openAll, view, askTrash])
 
   const onQuery = useCallback((v: string) => (setQuery(v), setView('library')), [])
   /** Run a search from the nav (tag or smart collection) and hand focus to the results. */
@@ -205,16 +213,17 @@ export function Shell() {
             hidden={hidden}
             settings={collection.settings}
             selectedId={linkId}
-            openCount={openSet.length}
+            openCount={openCount}
+            openTitle={searching ? `Open all ${openCount} matching links in new tabs (o)` : undefined}
             canDrag={canDrag}
             onOpenAll={openAll}
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
-            filters={<FilterChips query={query} onQuery={onQuery} />}
+            filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} />}
             total={searching ? sv.total : undefined}
             empty={searching ? (
-              <EmptyState title="No links match" helper="Try fewer filters or check the spelling. Operators: tag: type: domain: in: is: added: updated:">
+              <EmptyState title="No links match" helper={<>Try fewer filters or check the spelling. Operators: {OPS.map((o) => <code key={o}>{o}</code>)}</>}>
                 <button className="btn" onClick={() => runQuery('')} title="Clear the search and show the group again">
                   Clear search
                 </button>

@@ -98,6 +98,15 @@ describe('fix round 1', () => {
     expect(t.collection.settings.types[0].icon).toBeUndefined()
     expect(msgs(t)).toContain('Unsafe icon removed')
   })
+  it('coerces a malformed smart list', () => {
+    expect(ok('settings: {smart: null}\n').collection.settings.smart).toEqual([])
+    expect(ok('settings: {smart: {}}\n').collection.settings.smart).toEqual([])
+    const r = ok('settings:\n  smart:\n  - {id: s_1, name: Dev, query: "tag:dev"}\n  - {name: Bad, query: [1]}\n  - {query: "x"}\n  - {name: NoId, query: "is:pinned"}\n  - 7\n')
+    const smart = r.collection.settings.smart
+    expect(smart.map((s) => s.name)).toEqual(['Dev', 'NoId'])
+    expect(smart[1].id).toMatch(/^s_/)
+    expect(r.issues.map((i) => i.path)).toEqual(['settings.smart[1]', 'settings.smart[2]', 'settings.smart[4]'])
+  })
   it('validates iconService', () => {
     const r = ok('settings: {iconService: evil}\n')
     expect(r.collection.settings.iconService).toBe('duckduckgo')

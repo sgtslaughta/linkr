@@ -31,6 +31,8 @@ interface Props {
   settings: Settings
   selectedId: Id | null
   openCount: number
+  /** tooltip for Open all; defaults to the group wording */
+  openTitle?: string
   /** manual order in a plain, editable group view */
   canDrag: boolean
   onOpenAll(): void
@@ -108,7 +110,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty }: Props) {
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
@@ -122,7 +124,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         <h1 id="list-title">{title}</h1>
         <span className="n" role="status">{count}</span>
         {openCount > 0 && (
-          <button className="btn pri" onClick={onOpenAll} title="Open every link in this group and its subgroups in new tabs (o)">
+          <button className="btn pri" onClick={onOpenAll} title={openTitle ?? 'Open every link in this group and its subgroups in new tabs (o)'}>
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
             Open all {openCount} in tabs
           </button>
@@ -153,7 +155,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       )}
       <div className="ft">
         <span>
-          {total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}` : count}
+          {total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : count}
           {hidden > 0 && ` · ${hidden} archived hidden`}
         </span>
         <span className="ft-hint">j / k to move · Enter to open</span>

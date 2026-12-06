@@ -69,3 +69,13 @@
 @media (max-width: 767px), (pointer: coarse) {
   .nav-opts { opacity: 1; }
 }
+.chips .btn[aria-disabled='true'] { color: var(--fg-3); border-color: var(--line-3); background: none; cursor: default; }
+.empty-state code {
+  display: inline-block;
+  margin: 2px 4px 0 0;
+  padding: 0 5px;
+  border: 1px solid var(--line-3);
+  background: var(--chip);
+  color: var(--fg-2);
+  font: 500 12px/1.5 var(--mono);
+}

@@ -125,3 +125,43 @@ test('archived links never show for a plain text search', async () => {
   await waitFor(() => expect(titles()).toContain('The Rust Book'))
   expect(titles()).not.toContain('Old Rust book')
 })
+
+test('Open all in search mode opens every match, not just the rendered rows', async () => {
+  act(() =>
+    useLibrary.getState().edit((d) => {
+      for (let i = 0; i < 350; i++)
+        d.groups[0].links.push({ id: `l_bulk${i}`, url: `https://bulk${i}.example.com/`, title: `Bulk ${i}`, tags: ['bulk'], added: '2026-01-01T00:00:00Z', updated: '2026-01-01T00:00:00Z' })
+    }),
+  )
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window)
+  const user = setup()
+  await user.type(box(), 'tag:bulk')
+  const btn = await screen.findByRole('button', { name: 'Open all 350 in tabs' })
+  expect(btn).toHaveAttribute('title', 'Open all 350 matching links in new tabs (o)')
+  expect(screen.getByText(/Showing the first 300 of 350 links\. Refine the search to see more\./)).toBeInTheDocument()
+  await user.click(btn)
+  expect(open).toHaveBeenCalledTimes(350)
+  vi.restoreAllMocks()
+})
+
+test('clearing and quickly retyping never shows stale results', async () => {
+  const user = setup()
+  await user.type(box(), 'tag:work')
+  await waitFor(() => expect(heading()).toHaveTextContent('Search: tag:work'))
+  await user.clear(box())
+  await user.type(box(), 'vite')
+  expect(titles()).toEqual(['Vite'])
+})
+
+test('a duplicate smart collection name is flagged', async () => {
+  const user = setup()
+  await saveDevLinks(user)
+  await user.clear(box())
+  await user.type(box(), 'tag:work')
+  await user.click(screen.getByRole('button', { name: 'Save search' }))
+  const dlg = screen.getByRole('dialog', { name: 'Save search' })
+  await user.type(within(dlg).getByLabelText('Name'), 'Dev links{Enter}')
+  expect(within(dlg).getByText('A smart collection with this name exists')).toBeInTheDocument()
+  expect(useLibrary.getState().collection.settings.smart).toHaveLength(1)
+})

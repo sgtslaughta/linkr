@@ -8,7 +8,6 @@ import { newId } from '../model/ids'
 import type { Collection } from '../model/types'
 import { MenuButton, type MenuItem } from './kit/Menu'
 import { NameDialog, editSmart } from './SmartList'
-import { useDebounced } from './useSearchView'
 import { READ_ONLY } from './TopBar'
 
 const searchBox = () => document.getElementById('search') as HTMLInputElement | null
@@ -33,15 +32,20 @@ const STATES: [string, string, string][] = [
 const chipError = (c: Chip) => parseQuery(c.raw, new Date()).errors[0]
 
 /** Removable chips for the operators in `query`, an Add filter menu, Save search, and parse errors. */
-export function FilterChips({ query, onQuery }: { query: string; onQuery(q: string): void }) {
+interface Props {
+  query: string
+  onQuery(q: string): void
+  /** parse errors from the search, once typing pauses */
+  errors?: string[]
+}
+
+export function FilterChips({ query, onQuery, errors = [] }: Props) {
   const collection = useLibrary((s) => s.collection)
   const readOnly = useLibrary((s) => s.readOnly)
   const [focused, setFocused] = useState(false)
   const [saving, setSaving] = useState(false)
   const row = useRef<HTMLDivElement>(null)
   const parsed = useMemo(() => parseQuery(query, new Date()), [query])
-  const settled = useDebounced(query, 300) // don't flag `added:3` while `added:30d` is being typed
-  const errors = useMemo(() => (settled === query ? parsed.errors : []), [settled, query, parsed])
   const active = query.trim() !== ''
 
   // Shown while searching, or while the search box (or this row) has focus.
@@ -50,8 +54,14 @@ export function FilterChips({ query, onQuery }: { query: string; onQuery(q: stri
       const t = e.target as Node | null
       setFocused(!!t && (t === searchBox() || !!row.current?.contains(t)))
     }
+    // Focus left the page or went nowhere (e.g. a click on blank space): hide unless searching.
+    const off = (e: FocusEvent) => e.relatedTarget === null && setFocused(false)
     document.addEventListener('focusin', on)
-    return () => document.removeEventListener('focusin', on)
+    document.addEventListener('focusout', off)
+    return () => {
+      document.removeEventListener('focusin', on)
+      document.removeEventListener('focusout', off)
+    }
   }, [])
 
   // Backspace right after a finished chip ("tag:dev ⎵") removes the whole chip.
@@ -69,19 +79,19 @@ export function FilterChips({ query, onQuery }: { query: string; onQuery(q: stri
     return () => document.removeEventListener('keydown', on)
   }, [parsed, onQuery])
 
+  const tags = useMemo(() => tagsOf(collection), [collection])
   const items = useMemo((): MenuItem[] => {
-    if (!active && !focused) return []
     const item = (label: string, key: string, value: string): MenuItem => ({
       label,
       title: `Adds ${addToken('', key, value)}`,
       onSelect: () => onQuery(addToken(query, key, value)),
     })
     return [
-      ...tagsOf(collection).map((t) => item(`Tag ${t}`, 'tag', t)),
+      ...tags.map((t) => item(`Tag ${t}`, 'tag', t)),
       ...allTypes(collection.settings).map((t) => item(`Type ${t.name}`, 'type', t.id)),
       ...STATES.map(([label, key, value]) => item(label, key, value)),
     ]
-  }, [active, focused, collection, query, onQuery])
+  }, [tags, collection.settings, query, onQuery])
 
   if (!active && !focused) return null
 
@@ -122,17 +132,17 @@ export function FilterChips({ query, onQuery }: { query: string; onQuery(q: stri
         <button
           type="button"
           className="btn"
-          disabled={!active || readOnly}
-          title={readOnly ? READ_ONLY : 'Keep this search in Smart collections'}
+          aria-disabled={!active || readOnly || undefined}
+          title={readOnly ? READ_ONLY : active ? 'Keep this search in Smart collections' : 'Type a search first, then keep it in Smart collections'}
           aria-description="Adds this search to Smart collections in the nav"
-          onClick={() => setSaving(true)}
+          onClick={() => active && !readOnly && setSaving(true)}
         >
           Save search
         </button>
       </div>
       <ul className="filter-errs" aria-live="polite">
         {errors.map((e) => (
-          <li key={e}>{e}</li>
+          <li key={e}>{e} — ignored; showing results without it</li>
         ))}
       </ul>
       {saving && (

@@ -32,12 +32,15 @@ export function NameDialog({ title, initial, confirm, confirmTitle, helper, onSa
   const [name, setName] = useState(initial)
   const [tried, setTried] = useState(false)
   const form = useId()
-  const error = name.trim() ? '' : 'Give it a name to find it in the nav'
+  const smart = useLibrary((s) => s.collection.settings.smart)
+  const n = name.trim()
+  const taken = n.toLowerCase() !== initial.toLowerCase() && smart.some((s) => s.name.toLowerCase() === n.toLowerCase())
+  const error = !n ? 'Give it a name to find it in the nav' : taken ? 'A smart collection with this name exists' : ''
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setTried(true)
     if (error) return
-    onSave(name.trim())
+    if (n !== initial) onSave(n)
     onClose()
   }
   return (
@@ -58,7 +61,7 @@ export function NameDialog({ title, initial, confirm, confirmTitle, helper, onSa
     >
       {helper && <p>{helper}</p>}
       <form id={form} onSubmit={submit} noValidate>
-        <Field label="Name" value={name} onChange={setName} error={tried ? error : ''} />
+        <Field label="Name" value={name} onChange={setName} error={tried || taken ? error : ''} />
       </form>
     </Dialog>
   )
