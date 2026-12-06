@@ -204,8 +204,10 @@
    The SVG is only a mask (a url() image can't read vars): the stroke colour is --topo, faint slate per mode,
    tuned for Terminal Yellow's warm neutral grounds (the only theme with it on) and held well below its yellow,
    so the sign band and the selection stay the only colour. Text over its strongest line keeps AA (topo.test.ts). */
-[data-mode='dark'] { --topo: rgba(148, 163, 184, 0.22); }
-[data-mode='light'] { --topo: rgba(71, 85, 105, 0.15); }
+[data-texture='topo'][data-mode='dark'] { --topo: rgba(148, 163, 184, 0.22); }
+[data-texture='topo'][data-mode='light'] { --topo: rgba(71, 85, 105, 0.15); }
+/* Terminal Yellow light reads stronger, at its AA ceiling: --fg-3 over an index line on its --bg is 4.59:1 */
+[data-texture='topo'][data-theme='terminal-yellow'][data-mode='light'] { --topo: rgba(64, 82, 110, 0.26); }
 [data-texture='topo'] .main { position: relative; isolation: isolate; }
 [data-texture='topo'] .main::before {
   content: '';
