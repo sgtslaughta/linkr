@@ -79,7 +79,7 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  padding: 0 24px 0 calc(16px + var(--d, 0) * 20px);
+  padding: 0 24px 0 calc(12px + var(--d, 0) * 20px);
   color: var(--fg-2);
   cursor: pointer;
   user-select: none;
@@ -89,19 +89,27 @@
 .move-tree li:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; box-shadow: none; }
 .move-tree li[aria-selected='true'] { background: var(--sel); color: var(--fg); font-weight: 700; }
 .move-tree li[aria-disabled='true'] { color: var(--fg-3); cursor: not-allowed; }
+.move-tree li[aria-disabled='true'] > svg { opacity: 0.6; }
 .move-tree li > svg { flex: none; }
 .move-tree .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .move-tree small { flex: none; font: 400 11px var(--mono); color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
-.mt-chev { flex: none; display: grid; place-items: center; width: 20px; height: 28px; margin-right: -4px; color: var(--fg-3); }
+/* 28px hit target (44 on touch), pulled in by negative margins so rows stay aligned */
+.mt-chev { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-inline: -4px -8px; color: var(--fg-3); }
 .mt-chev svg { transition: transform 120ms ease-out; }
 .move-tree li[aria-expanded='true'] .mt-chev svg { transform: rotate(90deg); }
+.move-tree small { padding: 1px 6px; border: 1px solid var(--line-3); }
+.modal.move .move-why { flex: none; box-sizing: border-box; min-height: 34px; margin: 0 -24px; padding: 8px 24px; border-top: 1px solid var(--line-2); font-size: 12px; color: var(--fg-2); }
 .modal-b .move-empty { margin-inline: -24px; padding: 24px; color: var(--fg-3); border-top: 1px solid var(--line-2); }
 .move-trash { margin-right: auto; }
 @media (prefers-reduced-motion: reduce) { .mt-chev svg { transition: none; } }
-@media (pointer: coarse) { .move-tree li { min-height: 44px; } }
+@media (pointer: coarse) {
+  .move-tree li { min-height: 44px; }
+  .mt-chev { width: 44px; height: 44px; margin-inline: -12px -16px; }
+}
 @media (max-width: 767px) {
-  .move-tree, .modal-b .move-empty { margin-inline: -16px; }
-  .move-tree li { padding: 0 16px 0 calc(8px + var(--d, 0) * 16px); }
+  .move-tree, .modal-b .move-empty, .modal.move .move-why { margin-inline: -16px; }
+  .modal.move .move-why { padding-inline: 16px; }
+  .move-tree li { padding: 0 16px 0 calc(4px + var(--d, 0) * 16px); }
 }
 
 /* Per-row and per-group Move to: on hover/selection with a mouse, always on touch or narrow screens */

@@ -28,13 +28,15 @@ export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose()
   const i = Math.max(0, shown.findIndex((n) => n.id === active))
   const cur = shown[i] as MoveNode | undefined
   const target = cur && !cur.reason ? cur : undefined
-  const expanded = (n: MoveNode) => (n.kids ? !!query.trim() || open.has(n.id) : undefined)
+  // what is shown: while searching, a parent is open only if a filtered child is on screen
+  const expanded = (n: MoveNode) => (!n.kids ? undefined : query.trim() ? shown.some((s) => s.anc.at(-1) === n.id) : open.has(n.id))
   const domId = (n: MoveNode) => `${id}-${n.id ?? 'top'}`
 
   // Keep focus on the active row while the tree has it (arrows, typeahead, collapse)
+  const curId = cur && domId(cur)
   useEffect(() => {
-    if (cur && tree.current?.contains(document.activeElement)) document.getElementById(domId(cur))?.focus()
-  })
+    if (curId && tree.current?.contains(document.activeElement)) document.getElementById(curId)?.focus()
+  }, [curId, query])
 
   const move = () => {
     if (!target) return
@@ -44,6 +46,8 @@ export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose()
   const toggle = (n: MoveNode, to = !open.has(n.id)) => setOpen((o) => new Set([...o].filter((x) => x !== n.id).concat(to ? [n.id] : [])))
   const search = (v: string) => {
     setQuery(v)
+    // cleared: reopen the branch holding the active row, so it stays the one Enter moves to
+    if (!v.trim()) return setOpen((o) => new Set([...o, ...(nodes.find((n) => n.id === active)?.anc ?? [])]))
     const hits = visible(nodes, open, v).filter((n) => v.trim() && matches(n, v))
     setActive((hits.find((n) => !n.reason) ?? hits[0] ?? { id: active }).id)
   }
@@ -91,7 +95,7 @@ export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose()
       footer={
         <>
           {onTrash && (
-            <button type="button" className="btn move-trash" onClick={onTrash} title={`Move ${nodes.some((n) => n.id === itemId) ? 'this group and its links' : 'this link'} to Trash for 30 days (Delete)`}>
+            <button type="button" className="btn move-trash" onClick={onTrash} title={`Move ${nodes.some((n) => n.id === itemId) ? 'this group and its links' : 'this link'} to Trash for 30 days`}>
               <Trash2 size={16} strokeWidth={1.5} aria-hidden />
               Move to Trash
             </button>
@@ -109,7 +113,7 @@ export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose()
         type="search"
         className="move-q"
         aria-label="Find a group"
-        aria-controls={`${id}-tree`}
+        aria-controls={shown.length ? `${id}-tree` : undefined}
         placeholder="Find a group"
         title="Type to filter · ↓ to the tree · Enter to move · Esc to close"
         autoComplete="off"
@@ -118,7 +122,7 @@ export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose()
         onChange={(e) => search(e.target.value)}
         onKeyDown={onSearchKey}
       />
-      {shown.length > 0 ? (
+      {shown.length > 0 && (
         <ul ref={tree} id={`${id}-tree`} role="tree" aria-label="Groups" className="move-tree" onKeyDown={onTreeKey}>
           {shown.map((n) => {
             const Icon = n.id === null ? Library : Folder
@@ -146,14 +150,15 @@ export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose()
                 </span>
                 <Icon size={16} strokeWidth={1.5} aria-hidden />
                 <span className="name">{n.name}</span>
-                {n.id === here && <small aria-hidden>Current</small>}
+                {n.reason && <small aria-hidden>{n.id === here ? 'Current' : "Can't move here"}</small>}
               </li>
             )
           })}
         </ul>
-      ) : (
-        <p className="move-empty" role="status">No groups match “{query.trim()}”</p>
       )}
+      <p className={shown.length ? 'move-why' : 'move-empty'} role="status">
+        {!shown.length ? `No groups match “${query.trim()}”` : target ? `Enter moves it to ${target.name}` : cur?.reason}
+      </p>
     </Dialog>
   )
 }
