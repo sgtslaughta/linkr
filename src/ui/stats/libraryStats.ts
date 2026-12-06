@@ -105,13 +105,12 @@ export function libraryStats(c: Collection, now: Date = new Date()): LibraryStat
   }
 }
 
-export interface Delta { dir: 'up' | 'down' | 'flat'; now: number; prev: number; pct: number | null }
-/** Added this month vs last month; `pct` is null when last month had none (no base to grow from). */
-export function monthDelta(months: number[]): Delta {
-  const now = months.at(-1) ?? 0
-  const prev = months.at(-2) ?? 0
-  const dir = now > prev ? 'up' : now < prev ? 'down' : 'flat'
-  return { dir, now, prev, pct: prev ? ((now - prev) / prev) * 100 : now ? null : 0 }
+/**
+ * Added this month and last month, as counts. No percentage: counts are small and this month is
+ * partial, so a ratio would exaggerate and read "down" most of every month.
+ */
+export function monthDelta(months: number[]): { now: number; prev: number } {
+  return { now: months.at(-1) ?? 0, prev: months.at(-2) ?? 0 }
 }
 
 /** Library size at the end of each month in `months`, ending at `links`. */

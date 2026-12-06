@@ -50,16 +50,16 @@ html[data-density='compact'] .stats .st-low { display: none; }
   align-self: center;
   margin-left: auto;
   padding: 2px 8px 2px 6px;
-  border: 1px solid var(--line-2);
+  border: 1px solid color-mix(in srgb, var(--ok) 55%, var(--line-2));
   border-radius: 999px;
-  background: var(--chip);
+  background: color-mix(in srgb, var(--ok) var(--st-tint), var(--surface));
   color: var(--fg);
   font: 600 11px/16px var(--mono);
   white-space: nowrap;
 }
-.st-delta[data-dir='up'] { border-color: color-mix(in srgb, var(--ok) 55%, var(--line-2)); background: color-mix(in srgb, var(--ok) var(--st-tint), var(--surface)); }
-.st-delta[data-dir='down'] { border-color: color-mix(in srgb, var(--bad) 55%, var(--line-2)); background: color-mix(in srgb, var(--bad) var(--st-tint), var(--surface)); }
 .st-vs { color: var(--fg-2); font-weight: 500; }
+.st-empty { margin: 0; color: var(--fg-2); }
+.st-hero > .cap + .st-fig { margin-top: 4px; }
 
 .st-area { margin: 0; }
 .st-plot { position: relative; height: 88px; margin-right: 32px; }
@@ -68,6 +68,9 @@ html[data-density='compact'] .stats .st-low { display: none; }
 .st-grid:last-of-type { stroke: var(--line); }
 .st-stop0 { stop-color: var(--accent); stop-opacity: 0.32; }
 .st-stop1 { stop-color: var(--accent); stop-opacity: 0; }
+/* The line draws twice: a --line-3 casing (3:1 on the surface in every builtin), then the accent on top,
+   so a light accent (Terminal Yellow on white) still reads. */
+.st-case,
 .st-line {
   fill: none;
   stroke: var(--accent);
@@ -76,6 +79,7 @@ html[data-density='compact'] .stats .st-low { display: none; }
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
+.st-case { stroke: var(--line-3); stroke-width: 4; }
 .st-dot {
   position: absolute;
   width: 8px;

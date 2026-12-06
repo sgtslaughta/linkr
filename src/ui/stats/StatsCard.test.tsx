@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { emptyCollection } from '../../model/types'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { normalizeThemeSettings } from '../../theme/normalize'
@@ -27,6 +28,30 @@ test.each<ThemeId>(['catalog-number', 'index-grid', 'construction-grid', 'termin
   expect(within(within(c).getByRole('list', { name: 'Links added per month' })).getAllByRole('listitem')).toHaveLength(12)
   expect(within(c).getByRole('list', { name: 'Top tags' })).toBeInTheDocument()
   expect(within(c).getByRole('list', { name: 'Top domains' })).toBeInTheDocument()
+})
+
+test('empty library: the figure and one line, no chart or cells', () => {
+  act(() => useLibrary.getState().load(emptyCollection()))
+  render(<Shell />)
+  const c = card()!
+  expect(c).toHaveTextContent(/^Library0linksStats appear here once you add links\.$/)
+  expect(within(c).queryByRole('img')).toBeNull()
+})
+
+test('delta chip: added this month as a count, last month in the title', () => {
+  const c = structuredClone(SAMPLE)
+  const now = new Date().toISOString()
+  c.groups[0].links.slice(0, 2).forEach((l) => { l.added = now })
+  act(() => useLibrary.getState().load(c))
+  render(<Shell />)
+  const chip = within(card()!).getByText(/this month/).closest('.st-delta')!
+  expect(chip).toHaveTextContent('+2 this month')
+  expect(chip.getAttribute('title')).toMatch(/^vs \d+ in \w+$/)
+})
+
+test('no chip when nothing was added this month', () => {
+  render(<Shell />)
+  expect(within(card()!).queryByText(/this month/)).toBeNull()
 })
 
 test('group actions come before the card', () => {

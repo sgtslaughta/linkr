@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import type { Id } from '../../model/types'
 import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
@@ -36,25 +36,15 @@ function Block({ title, aside, low, children }: { title: string; aside?: ReactNo
   )
 }
 
-/** This month vs last: arrow and words, so direction never rests on colour. */
+/** Added this month, as a count; last month only in the title. Nothing when none were added. */
 function DeltaChip({ s }: { s: LibraryStats }) {
   const d = monthDelta(s.months)
+  if (!d.now) return null
   const prev = monthName(s.monthStarts[s.monthStarts.length - 2], 'short')
-  const Icon = d.dir === 'up' ? ArrowUpRight : d.dir === 'down' ? ArrowDownRight : Minus
-  const pct = Math.abs(d.pct ?? 0)
-  const value = d.pct === null ? `+${fmt(d.now)}` : `${pct < 10 && pct % 1 ? pct.toFixed(1) : Math.round(pct)}%`
   return (
-    <span className="st-delta" data-dir={d.dir} title={`${fmt(d.now)} added this month, ${fmt(d.prev)} in ${prev}`}>
-      <Icon size={12} strokeWidth={2.25} aria-hidden />
-      {d.dir === 'flat' ? (
-        <span>Same as {prev}</span>
-      ) : (
-        <span>
-          <span className="sr-only">{d.dir === 'up' ? 'Up' : 'Down'} </span>
-          {value}
-          <span className="st-vs"> vs {prev}</span>
-        </span>
-      )}
+    <span className="st-delta" title={`vs ${fmt(d.prev)} in ${prev}`}>
+      <ArrowUpRight size={12} strokeWidth={2.25} aria-hidden />
+      <span>+{fmt(d.now)}<span className="st-vs"> this month</span></span>
     </span>
   )
 }
@@ -169,6 +159,17 @@ export function StatsCard({ onPick }: Props) {
   const collection = useLibrary((x) => x.collection)
   const s = cachedStats(collection)
   const last = s.last
+  if (!s.links && !s.archived && !s.trashed) {
+    return (
+      <section className="stats" aria-label="Library stats">
+        <div className="st-hero">
+          <span className="cap">Library</span>
+          <p className="st-fig"><span className="st-big">0</span><span className="st-unit">links</span></p>
+          <p className="st-empty">Stats appear here once you add links.</p>
+        </div>
+      </section>
+    )
+  }
   return (
     <section className="stats" aria-label="Library stats">
       <Hero s={s} />

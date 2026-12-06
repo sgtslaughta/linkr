@@ -47,13 +47,13 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
                 </button>
               )}
               {onMoveGroup && (
-                <button className="btn" onClick={onMoveGroup} disabled={readOnly} aria-label="Move group…" title={readOnly ? READ_ONLY : 'Move the current group into another group or to the top level'}>
+                <button className="btn" onClick={onMoveGroup} disabled={readOnly} title={readOnly ? READ_ONLY : 'Move the current group into another group or to the top level'}>
                   <FolderInput size={14} strokeWidth={1.5} aria-hidden />
                   Move…
                 </button>
               )}
               {onTrashGroup && (
-                <button className="btn icon g-trash" onClick={onTrashGroup} disabled={readOnly} aria-label="Move group to Trash" title={readOnly ? READ_ONLY : 'Move this group and its links to Trash for 30 days'}>
+                <button className="btn icon danger-o" onClick={onTrashGroup} disabled={readOnly} aria-label="Move group to Trash" title={readOnly ? READ_ONLY : 'Move this group and its links to Trash for 30 days'}>
                   <Trash2 size={14} strokeWidth={1.5} aria-hidden />
                 </button>
               )}

@@ -39,6 +39,7 @@ export function AreaChart({ values, from, to, label, format }: Props) {
           </defs>
           {ticks.map((t) => <line key={t} className="st-grid" x1="0" x2={W} y1={H - (t / top) * H} y2={H - (t / top) * H} />)}
           {line && n > 1 && <path className="st-fill" d={`${line}L${W},${H}L0,${H}Z`} fill={`url(#${fill})`} />}
+          {line && <path className="st-case" d={line} />}
           {line && <path className="st-line" d={line} />}
         </svg>
         {end && <i className="st-dot" style={{ left: `${(end[0] / W) * 100}%`, top: `${(end[1] / H) * 100}%` }} />}
