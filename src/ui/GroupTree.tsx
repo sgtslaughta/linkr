@@ -6,7 +6,9 @@ import type { Group, Id, Settings } from '../model/types'
 import { useLibrary } from '../store/library'
 import { GROUP } from './Dnd'
 import { useLongPress } from './longPress'
+import { NavSection } from './NavSection'
 import { SmartList } from './SmartList'
+import { TagList } from './TagList'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 
 interface Props {
@@ -88,20 +90,9 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
     <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
       <Branch groups={groups} depth={0} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} />
       {tagCounts.length > 0 && (
-        <>
-          <span className="cap">Tags</span>
-          <ul>
-            {tagCounts.map(([t, n]) => (
-              <li key={t}>
-                <button className="nav-item" aria-pressed={t === tag} aria-label={`Tag ${t}, ${n} links`} title={`Search tag:${t}`} onClick={() => onTag(t)}>
-                  <i className="swatch" style={{ width: 12, height: 6, background: settings.tags[t]?.color }} aria-hidden />
-                  <span className="name">{t}</span>
-                  <span className="count">{n}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+        <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>
+          <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} />
+        </NavSection>
       )}
       <SmartList activeId={smartId} onRun={onSmart} />
       <ul className="nav-end">

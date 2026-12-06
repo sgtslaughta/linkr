@@ -7,6 +7,7 @@ import { MenuButton } from './kit/Menu'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
 import { Field } from './Sheet'
+import { NavSection } from './NavSection'
 
 type Smart = Collection['settings']['smart'][number]
 
@@ -77,16 +78,14 @@ export function SmartList({ activeId, onRun }: Props) {
   const smart = useLibrary((s) => s.collection.settings.smart)
   const readOnly = useLibrary((s) => s.readOnly)
   const [renaming, setRenaming] = useState<Smart | null>(null)
-  const cap = useId()
   return (
-    <>
-      <span className="cap" id={cap}>Smart collections</span>
+    <NavSection id="nav-smart" title="Smart collections" count={smart.length}>
       {smart.length === 0 ? (
         <div className="nav-empty">
           <EmptyState level={3} title="No smart collections" helper="Search, then choose Save search to keep it here." />
         </div>
       ) : (
-        <ul aria-labelledby={cap}>
+        <ul aria-labelledby="nav-smart-label">
           {smart.map((s) => (
             <li key={s.id}>
               <div className="nav-row">
@@ -131,6 +130,6 @@ export function SmartList({ activeId, onRun }: Props) {
           onClose={() => setRenaming(null)}
         />
       )}
-    </>
+    </NavSection>
   )
 }
