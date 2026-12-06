@@ -12,6 +12,16 @@ interface Props {
   onClose(refocus: boolean): void
 }
 
+const SCROLL_GRACE_MS = 150
+
+/** Swallow the click that ends the current press (once); dropped after that press ends without one. */
+function swallowNextClick() {
+  const swallow = (e: Event) => (e.stopPropagation(), e.preventDefault())
+  const drop = () => setTimeout(() => document.removeEventListener('click', swallow, true), 0)
+  document.addEventListener('click', swallow, { capture: true, once: true })
+  document.addEventListener('pointerup', drop, { capture: true, once: true })
+}
+
 /** WAI-ARIA context menu at a point: arrows/Home/End move, Enter/Space choose, Esc and Tab close (focus goes back). */
 export function ContextMenu({ label, items, x, y, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
@@ -29,15 +39,26 @@ export function ContextMenu({ label, items, x, y, onClose }: Props) {
     m.style.top = `${Math.max(8, y + height > innerHeight - 8 ? y - height : y)}px`
   }, [x, y])
 
-  // A click anywhere else, or the window losing focus or size, closes it without moving focus.
+  // the list may scroll its newly selected row into view as the menu opens: only later scrolls close it
+  const opened = useRef(0)
+  useEffect(() => void (opened.current = performance.now()), [x, y])
+
+  // A press anywhere else, a scroll, or the window losing focus or size closes it without moving focus.
   useEffect(() => {
-    const away = (e: PointerEvent) => ref.current?.contains(e.target as Node) || onClose(false)
+    const away = (e: PointerEvent) => {
+      if (ref.current?.contains(e.target as Node)) return
+      if (e.button === 0) swallowNextClick() // like a native menu: the dismissing click opens nothing
+      onClose(false)
+    }
     const gone = () => onClose(false)
+    const scrolled = () => performance.now() - opened.current > SCROLL_GRACE_MS && onClose(false)
     document.addEventListener('pointerdown', away)
+    window.addEventListener('scroll', scrolled, true)
     window.addEventListener('resize', gone)
     window.addEventListener('blur', gone)
     return () => {
       document.removeEventListener('pointerdown', away)
+      window.removeEventListener('scroll', scrolled, true)
       window.removeEventListener('resize', gone)
       window.removeEventListener('blur', gone)
     }

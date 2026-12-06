@@ -96,7 +96,7 @@ test.each([['list', undefined], ['table', asTable], ['tiles', asTiles]] as const
   expect(linkId()).toBe(RS)
   expect(menu()).toHaveAccessibleName('Rust std docs')
   const items = within(menu()).getAllByRole('menuitem').map((i) => i.textContent)
-  expect(items).toEqual(['Open', 'Open in new window', 'Copy URL', 'Edit…', 'Move to…M', 'Pin', 'Delete'])
+  expect(items).toEqual(['OpenEnter', 'Open in new window', 'Copy URL', 'Edit…E', 'Move to…M', 'Pin', 'DeleteDelete'])
   expect(within(menu()).getAllByRole('menuitem')[0]).toHaveFocus()
 })
 
@@ -155,7 +155,7 @@ test('menu: delete moves the link to Trash; edit opens the form', async () => {
 test('read-only: the menu only opens and copies', async () => {
   const user = shell(undefined, true)
   await user.pointer({ keys: '[MouseRight]', target: within(row()).getByText('Rust std docs') })
-  expect(within(menu()).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Open', 'Open in new window', 'Copy URL'])
+  expect(within(menu()).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['OpenEnter', 'Open in new window', 'Copy URL'])
 })
 
 test('rows drop the theme prefix and carry the full short name as a tooltip', () => {
@@ -163,4 +163,55 @@ test('rows drop the theme prefix and carry the full short name as a tooltip', ()
   const short = row().querySelector('.short')!
   expect(short).toHaveTextContent(/^RS$/)
   expect(short).toHaveAttribute('title', 'RS')
+})
+
+const GH = 'l_00000001'
+const rightClick = (user: ReturnType<typeof shell>) => user.pointer({ keys: '[MouseRight]', target: within(row()).getByText('Rust std docs') })
+const ghTitle = () => within(document.getElementById(`row-${GH}`)!).getByText('GitHub')
+
+test('a click away from the menu closes it without opening the row it lands on (I1)', async () => {
+  const user = shell()
+  await rightClick(user)
+  await user.click(ghTitle())
+  expect(screen.queryByRole('menu')).toBeNull()
+  expect(open).not.toHaveBeenCalled()
+  await user.click(ghTitle()) // the next click opens again
+  expect(open).toHaveBeenCalledTimes(1)
+})
+
+test('only text selected during the press stops the open (M1)', () => {
+  shell()
+  const title = within(row()).getByText('Rust std docs')
+  getSelection()!.selectAllChildren(title) // left over, e.g. from a double click
+  fireEvent.pointerDown(title)
+  fireEvent.click(title)
+  expect(open).toHaveBeenCalledTimes(1)
+  getSelection()!.removeAllRanges()
+  fireEvent.pointerDown(title)
+  getSelection()!.selectAllChildren(title) // dragged out during this press
+  fireEvent.click(title)
+  expect(open).toHaveBeenCalledTimes(1)
+  getSelection()!.removeAllRanges()
+})
+
+test.each(['scroll', 'resize'])('the menu closes on %s (M3)', async (ev) => {
+  const user = shell()
+  await rightClick(user)
+  await new Promise((r) => setTimeout(r, 160)) // past the grace for the row's own scroll into view
+  fireEvent(ev === 'scroll' ? screen.getByRole('listbox') : window, new Event(ev))
+  expect(screen.queryByRole('menu')).toBeNull()
+})
+
+test('a rebound shortcut shows in the menu (M4)', async () => {
+  const user = shell((c) => void (c.settings.shortcuts = { edit: 'shift+e' }))
+  await rightClick(user)
+  expect(within(menu()).getByRole('menuitem', { name: 'Edit…' })).toHaveTextContent('Shift+E')
+})
+
+test('a middle click on the Move button or the grip does not open the link (M5)', () => {
+  shell()
+  for (const name of ['Move Rust std docs to…', 'Drag Rust std docs']) {
+    fireEvent(screen.getByRole('button', { name }), new MouseEvent('auxclick', { bubbles: true, button: 1 }))
+  }
+  expect(open).not.toHaveBeenCalled()
 })
