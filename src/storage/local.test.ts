@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fileAdapter, idbAdapter, urlAdapter } from './local'
+import { idbAdapter, urlAdapter } from './local'
 import { StorageError } from './types'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -47,30 +47,5 @@ describe('urlAdapter', () => {
     expect(err).toBeInstanceOf(StorageError)
     expect(err.code).toBe('readonly')
     expect(err.name).toBe('StorageError')
-  })
-})
-
-describe('fileAdapter', () => {
-  it('uses handle', async () => {
-    const write = vi.fn()
-    const close = vi.fn()
-    const handle = {
-      getFile: async () => ({ text: async () => 'data' }),
-      createWritable: async () => ({ write, close }),
-    } as unknown as FileSystemFileHandle
-    const a = fileAdapter(handle)
-    expect(await a.load()).toEqual({ text: 'data', version: null })
-    expect(await a.save('new', null)).toEqual({ version: null })
-    expect(write).toHaveBeenCalledWith('new')
-    expect(close).toHaveBeenCalled()
-  })
-  it('no handle: load unsupported, save downloads', async () => {
-    const a = fileAdapter(null)
-    await expect(a.load()).rejects.toMatchObject({ code: 'unsupported' })
-    URL.createObjectURL = vi.fn(() => 'blob:x')
-    URL.revokeObjectURL = vi.fn()
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    await a.save('t', null)
-    expect(click).toHaveBeenCalled()
   })
 })

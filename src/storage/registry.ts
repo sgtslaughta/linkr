@@ -1,6 +1,7 @@
 import { gistAdapter, githubFileAdapter } from './github'
 import { gitlabFileAdapter, gitlabSnippetAdapter } from './gitlab'
-import { fileAdapter, idbAdapter, urlAdapter } from './local'
+import { fileAdapter } from './file'
+import { idbAdapter, urlAdapter } from './local'
 import type { SourceConfig, StorageAdapter } from './types'
 
 export function createAdapter(cfg: SourceConfig, token: string | null): StorageAdapter {
@@ -9,7 +10,7 @@ export function createAdapter(cfg: SourceConfig, token: string | null): StorageA
     case 'idb':
       return idbAdapter(cfg.id)
     case 'file':
-      return fileAdapter(null) // ponytail: file handles aren't persisted yet; download fallback
+      return fileAdapter(cfg.id)
     case 'url':
       return urlAdapter(cfg.url)
     case 'gist':
