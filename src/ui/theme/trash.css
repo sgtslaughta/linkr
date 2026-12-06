@@ -19,8 +19,6 @@
   padding-top: 8px;
   border-top: 1px solid var(--line-2);
 }
-.move-f { padding-top: 12px; border-top: 1px solid var(--line-2); }
-.move-f .btn { width: 100%; justify-content: center; }
 
 /* No detail column in the Trash view */
 .shell.no-detail { grid-template-columns: 240px minmax(0, 1fr); }

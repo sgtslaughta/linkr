@@ -1,111 +1,159 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Trash2, X } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { ChevronRight, Folder, Library, Trash2 } from 'lucide-react'
 import { useLibrary } from '../store/library'
-import { findGroup, findLink, parentOf } from '../model/tree'
-import type { Group, Id } from '../model/types'
+import type { Id } from '../model/types'
+import { Dialog } from './kit/Dialog'
 import { moveItem } from './Dnd'
+import { moveTree, visible, type MoveNode } from './moveTree'
 
-type Target = { id: Id | null; path: string }
+const matches = (n: MoveNode, q: string) => n.name.toLowerCase().includes(q.trim().toLowerCase())
 
-function targets(groups: Group[], skip: Id, prefix = ''): Target[] {
-  return groups
-    .filter((g) => g.id !== skip) // a group can't go inside itself or its children
-    .flatMap((g) => [{ id: g.id, path: prefix + g.name }, ...targets(g.groups, skip, `${prefix}${g.name} / `)])
-}
-
-/** Searchable "Move to…" dialog: type to filter, arrows pick, Enter moves, Esc closes. */
-/** `onTrash` offers Move to Trash too: on touch this menu (long-press) is the only way to delete. */
+/**
+ * "Move <name> to…" dialog: a search field over a tree of groups (APG tree, selection follows focus).
+ * Invalid targets stay visible but disabled, with the reason as their tooltip. Also the keyboard
+ * alternative to drag and drop. `onTrash` offers Move to Trash too: on touch this (long-press) is the only way to delete.
+ */
 export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose(): void; onTrash?: () => void }) {
   const c = useLibrary((s) => s.collection)
   const id = useId()
-  const input = useRef<HTMLInputElement>(null)
+  const tree = useRef<HTMLUListElement>(null)
+  const typed = useRef({ s: '', t: 0 })
+  const { name, here, nodes } = useMemo(() => moveTree(c, itemId), [c, itemId])
   const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
+  // Open the branch holding the item, so its current place shows
+  const [open, setOpen] = useState(() => new Set(nodes.find((n) => n.id === here)?.anc ?? [null]))
+  const [active, setActive] = useState<Id | null | undefined>(here)
 
-  const group = findGroup(c, itemId)
-  const name = group?.name ?? findLink(c, itemId)?.link.title ?? ''
-  const here = group ? (parentOf(c, itemId)?.id ?? null) : findLink(c, itemId)?.group.id
-  const all = useMemo(() => [...(group ? [{ id: null, path: 'Top level' }] : []), ...targets(c.groups, itemId)], [c, group, itemId])
-  const shown = all.filter((t) => t.path.toLowerCase().includes(query.trim().toLowerCase()))
-  const cur = Math.min(active, shown.length - 1)
+  const shown = useMemo(() => visible(nodes, open, query), [nodes, open, query])
+  const i = Math.max(0, shown.findIndex((n) => n.id === active))
+  const cur = shown[i] as MoveNode | undefined
+  const target = cur && !cur.reason ? cur : undefined
+  const expanded = (n: MoveNode) => (n.kids ? !!query.trim() || open.has(n.id) : undefined)
+  const domId = (n: MoveNode) => `${id}-${n.id ?? 'top'}`
 
+  // Keep focus on the active row while the tree has it (arrows, typeahead, collapse)
   useEffect(() => {
-    const back = document.activeElement as HTMLElement | null
-    input.current?.focus()
-    // after the shell drops `inert`
-    return () => void setTimeout(() => back?.isConnected && back.focus())
-  }, [])
-  // braces: newer browsers return a Promise from scrollIntoView, which React would take as cleanup
-  useEffect(() => {
-    document.getElementById(`${id}-${cur}`)?.scrollIntoView?.({ block: 'nearest' })
-  }, [id, cur])
+    if (cur && tree.current?.contains(document.activeElement)) document.getElementById(domId(cur))?.focus()
+  })
 
-  const choose = (t?: Target) => {
-    if (!t) return
-    if (t.id !== here) moveItem(itemId, t.id)
+  const move = () => {
+    if (!target) return
+    moveItem(itemId, target.id)
     onClose()
   }
-  const onKey = (e: KeyboardEvent) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
-    if (step) setActive((cur + step + shown.length) % Math.max(shown.length, 1))
-    else if (e.key === 'Home' || e.key === 'End') setActive(e.key === 'Home' ? 0 : shown.length - 1)
-    else if (e.key === 'Enter') choose(shown[cur])
-    else if (e.key === 'Escape') onClose()
+  const toggle = (n: MoveNode, to = !open.has(n.id)) => setOpen((o) => new Set([...o].filter((x) => x !== n.id).concat(to ? [n.id] : [])))
+  const search = (v: string) => {
+    setQuery(v)
+    const hits = visible(nodes, open, v).filter((n) => v.trim() && matches(n, v))
+    setActive((hits.find((n) => !n.reason) ?? hits[0] ?? { id: active }).id)
+  }
+  const typeahead = (key: string) => {
+    const now = Date.now()
+    const s = (typed.current = { s: now - typed.current.t > 700 ? key : typed.current.s + key, t: now }).s.toLowerCase()
+    // a fresh letter starts after the current row; a longer prefix may still match it
+    const from = s.length === 1 ? i + 1 : i
+    const hit = [...shown.slice(from), ...shown.slice(0, from)].find((n) => n.name.toLowerCase().startsWith(s))
+    if (hit) setActive(hit.id)
+  }
+  const onTreeKey = (e: KeyboardEvent) => {
+    if (!cur) return
+    const go = (j: number) => setActive(shown[Math.min(Math.max(j, 0), shown.length - 1)].id)
+    const isOpen = expanded(cur)
+    if (e.key === 'ArrowDown') go(i + 1)
+    else if (e.key === 'ArrowUp') go(i - 1)
+    else if (e.key === 'Home') go(0)
+    else if (e.key === 'End') go(shown.length - 1)
+    else if (e.key === 'ArrowRight') {
+      if (isOpen === false) toggle(cur, true)
+      else if (isOpen) go(i + 1)
+    } else if (e.key === 'ArrowLeft') {
+      if (isOpen && !query.trim()) toggle(cur, false)
+      else if (cur.anc.length) setActive(cur.anc.at(-1))
+    } else if (e.key === 'Enter') move()
+    else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) typeahead(e.key)
     else return
     e.preventDefault()
     e.stopPropagation()
   }
+  const onSearchKey = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowDown' && cur) document.getElementById(domId(cur))?.focus()
+    else if (e.key === 'Enter') move()
+    else return
+    e.preventDefault()
+  }
 
   return (
-    <div className="dlg-scrim" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dlg move" role="dialog" aria-modal="true" aria-labelledby={`${id}-h`} onKeyDown={onKey}>
-        <div className="move-h">
-          <h2 id={`${id}-h`}>Move {name} to…</h2>
-          <button type="button" className="btn icon" onClick={onClose} aria-label="Close" title="Close (Esc)">
-            <X size={16} strokeWidth={1.5} aria-hidden />
-          </button>
-        </div>
-        <input
-          ref={input}
-          type="text"
-          role="combobox"
-          aria-label="Find a group"
-          aria-expanded="true"
-          aria-controls={`${id}-list`}
-          aria-autocomplete="list"
-          aria-activedescendant={shown.length ? `${id}-${cur}` : undefined}
-          placeholder="Find a group"
-          title="Type to filter · ↑ ↓ to pick · Enter to move · Esc to close"
-          autoComplete="off"
-          value={query}
-          onChange={(e) => (setQuery(e.target.value), setActive(0))}
-        />
-        <ul id={`${id}-list`} role="listbox" aria-label="Groups" className="move-list">
-          {shown.map((t, i) => (
-            <li
-              key={t.id ?? 'top'}
-              id={`${id}-${i}`}
-              role="option"
-              aria-selected={i === cur}
-              title={t.id === here ? `${t.path} (current)` : `Move to ${t.path}`}
-              onMouseMove={() => setActive(i)}
-              onClick={() => choose(t)}
-            >
-              <span>{t.path}</span>
-              {t.id === here && <small>current</small>}
-            </li>
-          ))}
-        </ul>
-        {shown.length === 0 && <p className="move-empty" role="status">No groups match</p>}
-        {onTrash && (
-          <div className="move-f">
-            <button type="button" className="btn" onClick={onTrash} title={`Move ${group ? 'this group and its links' : 'this link'} to Trash for 30 days (Delete)`}>
+    <Dialog
+      open
+      title={`Move ${name} to…`}
+      className="move"
+      onClose={onClose}
+      footer={
+        <>
+          {onTrash && (
+            <button type="button" className="btn move-trash" onClick={onTrash} title={`Move ${nodes.some((n) => n.id === itemId) ? 'this group and its links' : 'this link'} to Trash for 30 days (Delete)`}>
               <Trash2 size={16} strokeWidth={1.5} aria-hidden />
               Move to Trash
             </button>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+          <button type="button" className="btn" onClick={onClose} title="Keep it where it is (Esc)">
+            Cancel
+          </button>
+          <button type="button" className="btn pri" disabled={!target} onClick={move} title={target ? `Move to ${target.name} (Enter)` : 'Pick a group first'}>
+            Move
+          </button>
+        </>
+      }
+    >
+      <input
+        type="search"
+        className="move-q"
+        aria-label="Find a group"
+        aria-controls={`${id}-tree`}
+        placeholder="Find a group"
+        title="Type to filter · ↓ to the tree · Enter to move · Esc to close"
+        autoComplete="off"
+        spellCheck={false}
+        value={query}
+        onChange={(e) => search(e.target.value)}
+        onKeyDown={onSearchKey}
+      />
+      {shown.length > 0 ? (
+        <ul ref={tree} id={`${id}-tree`} role="tree" aria-label="Groups" className="move-tree" onKeyDown={onTreeKey}>
+          {shown.map((n) => {
+            const Icon = n.id === null ? Library : Folder
+            return (
+              <li
+                key={n.id ?? 'top'}
+                id={domId(n)}
+                role="treeitem"
+                aria-level={n.depth + 1}
+                aria-expanded={expanded(n)}
+                aria-selected={n === target}
+                aria-disabled={n.reason ? true : undefined}
+                tabIndex={n === cur ? 0 : -1}
+                title={n.reason}
+                style={{ '--d': n.depth } as CSSProperties}
+                onClick={() => setActive(n.id)}
+                onDoubleClick={move}
+              >
+                <span
+                  className="mt-chev"
+                  aria-hidden
+                  onClick={(e) => n.kids && !query.trim() && (e.stopPropagation(), setActive(n.id), toggle(n))}
+                >
+                  {n.kids && <ChevronRight size={14} strokeWidth={1.5} />}
+                </span>
+                <Icon size={16} strokeWidth={1.5} aria-hidden />
+                <span className="name">{n.name}</span>
+                {n.id === here && <small aria-hidden>Current</small>}
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <p className="move-empty" role="status">No groups match “{query.trim()}”</p>
+      )}
+    </Dialog>
   )
 }
