@@ -29,7 +29,7 @@ describe('parseRoute', () => {
     const r = p('', '#/add?url=javascript%3Aalert(1)&preview=data%3Aimage%2Fpng%3Bbase64%2CAA&icon=javascript%3Ax')
     expect(r).toMatchObject({ kind: 'add', draft: { url: '', rejected: true, preview: '', icon: '' } })
   })
-  it('icon: https or small raster data: only', () => {
+  it('icon: http(s) or small raster data: only', () => {
     const icon = (v: string) => {
       const r = p('', '#/add?' + new URLSearchParams({ url: 'https://a.com', icon: v }))
       return r.kind === 'add' ? r.draft.icon : null
@@ -37,7 +37,7 @@ describe('parseRoute', () => {
     const png = 'data:image/png;base64,iVBORw0KGgo+/='
     expect(icon(png)).toBe(png)
     expect(icon('https://a.com/f.ico')).toBe('https://a.com/f.ico')
-    expect(icon('http://a.com/f.ico')).toBe('')
+    expect(icon('http://a.com:8080/f.ico')).toBe('http://a.com:8080/f.ico')
     expect(icon('data:image/svg+xml;base64,PHN2Zz4=')).toBe('')
     expect(icon('data:text/html;base64,PHNjcmlwdD4=')).toBe('')
     expect(icon('data:image/png;base64,' + 'A'.repeat(20_000))).toBe('')

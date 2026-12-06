@@ -2,13 +2,33 @@ import type { Link, Settings } from '../model/types'
 import { hostOf } from '../model/url'
 import { isSafeImageUrl } from '../theme/background'
 
-/** Longest data: icon accepted from capture or import (~8 KB of image). */
+/** Longest data: icon accepted from the bookmarklet (~8 KB of image). */
 export const ICON_DATA_MAX = 11_000
+const URL_BREAK = /["'\\\s<>]/
 
-/** An image a link may show: https, or raster data: within ICON_DATA_MAX. Never http, SVG, blob or script. */
-export function isSafeIcon(u: string): boolean {
-  if (!isSafeImageUrl(u) || u.startsWith('blob:')) return false
-  return !u.startsWith('data:') || u.length < ICON_DATA_MAX
+/**
+ * The one icon-image check (add route, YAML, renderer): an http(s) URL, or a base64 raster data: URL
+ * shorter than maxData. Never SVG, blob:, javascript: or any other scheme.
+ */
+export function isSafeIcon(u: string, maxData = ICON_DATA_MAX): boolean {
+  if (typeof u !== 'string') return false
+  if (/^data:/i.test(u)) return u.length < maxData && isSafeImageUrl(u)
+  if (!/^https?:\/\//i.test(u) || URL_BREAK.test(u)) return false
+  try {
+    return /^https?:$/.test(new URL(u).protocol)
+  } catch {
+    return false
+  }
+}
+
+/** The link's own http(s) origin (scheme, host and port kept), or '' for other schemes. */
+function originOf(url: string): string {
+  try {
+    const u = new URL(url)
+    return /^https?:$/.test(u.protocol) ? u.origin : ''
+  } catch {
+    return ''
+  }
 }
 
 export type IconSpec =
@@ -73,15 +93,17 @@ export function resolveIcon(link: Link, iconService: Settings['iconService'], on
     const brand = brandByHost(host)
     if (brand) return brand
     const letter = letterIcon(host, link)
-    if (!online || !host || iconService === 'none') return letter
+    const origin = originOf(link.url)
+    if (!online || !origin) return letter
     const svc = serviceUrl(iconService, host)
     const fallback: IconSpec = svc ? { kind: 'img', src: svc, fallback: letter } : letter
-    return { kind: 'img', src: `https://${host}/favicon.ico`, fallback }
+    return { kind: 'img', src: `${origin}/favicon.ico`, fallback }
   }
   const icon = link.icon?.trim()
   if (!icon) return auto()
   if (icon.startsWith('lucide:')) return { kind: 'lucide', name: icon.slice(7) }
   if (icon.startsWith('simple:')) return brands.get(norm(icon.slice(7))) ?? auto()
-  if (/^[a-z][a-z0-9+.-]*:/i.test(icon)) return isSafeImageUrl(icon) && !icon.startsWith('blob:') ? { kind: 'img', src: icon, fallback: auto() } : auto()
+  // Stored icons may exceed a fresh capture; isSafeImageUrl still caps data: at 3 MB.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(icon)) return isSafeIcon(icon, Infinity) ? { kind: 'img', src: icon, fallback: auto() } : auto()
   return { kind: 'emoji', value: icon }
 }

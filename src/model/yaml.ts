@@ -1,7 +1,8 @@
 import { parse, stringify } from 'yaml'
-import { DEFAULT_SETTINGS, type Collection, type Group, type Link, type Settings, type TrashEntry } from './types'
+import { DEFAULT_SETTINGS, FORMAT_VERSION, type Collection, type Group, type Link, type Settings, type TrashEntry } from './types'
 import { newId } from './ids'
 import { isSafeUrl } from './url'
+import { isSafeIcon } from '../icons/resolve'
 
 export interface Issue {
   path: string
@@ -16,9 +17,10 @@ const isObj = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !
 const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' || typeof v === 'boolean' ? String(v) : '')
 const isHttp = (u: string) => isSafeUrl(u) && /^https?:/i.test(u.trim())
 function iconOk(i: string): boolean {
-  if (/^(lucide|simple):/.test(i) || isHttp(i)) return true
-  if (/^data:image\//i.test(i)) return !/^data:image\/svg/i.test(i)
-  return i.length <= 8 && !/^[a-z][a-z0-9+.-]*:/i.test(i)
+  if (/^(lucide|simple):/.test(i)) return true
+  // Stored icons keep any size; isSafeIcon is the same check the add route and renderer use.
+  if (/^[a-z][a-z0-9+.-]*:/i.test(i)) return isSafeIcon(i, Infinity)
+  return i.length <= 8
 }
 function checkIcon(o: Raw, path: string, ctx: Ctx): void {
   if (typeof o.icon === 'string' && o.icon && !iconOk(o.icon.trim())) {
@@ -125,16 +127,22 @@ export function parseCollection(text: string): ParseResult {
     }
     return [{ ...s, id: typeof s.id === 'string' && s.id ? s.id : newId('smart'), name: s.name as string, query: s.query as string }]
   })
+  // v1 files wrote every default, so their duckduckgo was never a choice (see FORMAT_VERSION).
+  if (version < 2 && settings.iconService === 'duckduckgo') settings.iconService = 'direct'
   if (!['direct', 'duckduckgo', 'google', 'none'].includes(settings.iconService)) {
     ctx.issues.push({ path: 'settings.iconService', message: 'Invalid iconService, using direct' })
     settings.iconService = 'direct'
   }
   const groups = normGroups(arr(raw.groups), 'groups', ctx)
   const trash = arr(raw.trash).flatMap((t, i) => normTrash(t, i, ctx))
-  return { ok: true, collection: { ...raw, version, settings, groups, trash }, issues: ctx.issues, readOnly: version > 1 }
+  const readOnly = version > FORMAT_VERSION
+  return { ok: true, collection: { ...raw, version: Math.max(version, FORMAT_VERSION), settings, groups, trash }, issues: ctx.issues, readOnly }
 }
 
 export function serializeCollection(c: Collection): string {
   const { version, settings, groups, trash, ...rest } = c
-  return stringify({ version, settings, groups, trash, ...rest }, { lineWidth: 0 })
+  // Only changed settings are stored, so a later default change reaches every file.
+  const defaults: Record<string, unknown> = DEFAULT_SETTINGS
+  const changed = Object.fromEntries(Object.entries(settings).filter(([k, v]) => !(k in defaults) || JSON.stringify(v) !== JSON.stringify(defaults[k])))
+  return stringify({ version, settings: changed, groups, trash, ...rest }, { lineWidth: 0 })
 }

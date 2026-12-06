@@ -150,7 +150,7 @@ test('unsafe url in YAML is refused, store unchanged', () =>
 
 test('deleting everything is refused, store unchanged', () => refused(() => '', /Document must be a mapping with groups/))
 
-test('version 2 is refused in the editor', () => refused((s) => s.replace('version: 1', 'version: 2'), /newer/))
+test('a newer version is refused in the editor', () => refused((s) => s.replace(/version: \d+/, 'version: 99'), /newer/))
 
 test('load() after blur refreshes the editor and later edits keep the synced data', async () => {
   await openYaml()

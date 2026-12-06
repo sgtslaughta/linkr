@@ -1,3 +1,4 @@
+import { FORMAT_VERSION } from '../model/types'
 import { useState } from 'react'
 import { create } from 'zustand'
 import { navigate } from '../app/route'
@@ -34,7 +35,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
     setState({ open: true, query: request.query })
   }
   const readOnly = useLibrary((s) => s.readOnly)
-  const newer = useLibrary((s) => s.collection.version > 1)
+  const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
   const noGroups = useLibrary((s) => s.collection.groups.length === 0)
   const shortcuts = useLibrary((s) => s.collection.settings.shortcuts)
   const importBlocked = useImportBlocked()

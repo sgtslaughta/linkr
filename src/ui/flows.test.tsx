@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { clear, get } from 'idb-keyval'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
-import { emptyCollection } from '../model/types'
+import { emptyCollection, FORMAT_VERSION } from '../model/types'
 import { serializeCollection } from '../model/yaml'
 import { idbAdapter } from '../storage/local'
 import { useLibrary } from '../store/library'
@@ -102,7 +102,7 @@ test('a newer file opens read-only with a banner', async () => {
   await withSource()
   render(<App />)
   await screen.findByText('Saved · This browser')
-  act(() => useLibrary.getState().load({ ...emptyCollection(), version: 2 }, true))
+  act(() => useLibrary.getState().load({ ...emptyCollection(), version: FORMAT_VERSION + 1 }, true))
   expect(await screen.findByText('This file was made by a newer Linkr. Read-only.')).toBeInTheDocument()
 })
 

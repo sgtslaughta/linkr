@@ -4,6 +4,8 @@ test:
   script:
     - npm ci
     - npm run check
+    - npm run build
+    - npm run check:offline:dist
 
 pages:
   needs: [test]

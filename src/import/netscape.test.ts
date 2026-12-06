@@ -52,12 +52,8 @@ describe('parseNetscape', () => {
     expect(x.root.groups[0].links[0].updated).toBe('2023-11-14T22:13:20.000Z')
     expect(x.root.groups[1].updated).toBe('2023-11-14T22:13:20.000Z')
   })
-  it('keeps a small raster data: ICON, drops the rest', () => {
-    const png = 'data:image/png;base64,iVBORw0KGgo='
-    const one = (icon: string) => parseNetscape(`<DL><DT><H3>G</H3><DL><DT><A HREF="https://a.test" ICON="${icon}">a</A></DL></DL>`).root.groups[0].links[0].icon
-    expect(one(png)).toBe(png)
-    expect(one('data:image/svg+xml;base64,PHN2Zz4=')).toBeUndefined()
-    expect(one('https://a.test/f.ico')).toBeUndefined()
-    expect(one('data:image/png;base64,' + 'A'.repeat(20_000))).toBeUndefined()
+  it('never imports ICON or ICON_URI: imported links use the site favicon (iconService direct)', () => {
+    const x = parseNetscape('<DL><DT><A HREF="https://a.test" ICON="data:image/png;base64,iVBORw0KGgo=" ICON_URI="https://a.test/f.ico">a</A></DL>')
+    expect(x.root.groups[0].links[0].icon).toBeUndefined()
   })
 })

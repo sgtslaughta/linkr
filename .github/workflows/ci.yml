@@ -19,6 +19,7 @@ jobs:
       - run: npm run build
         env:
           LINKR_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      - run: npm run check:offline:dist
       - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: actions/upload-pages-artifact@v3
         with:

@@ -79,6 +79,13 @@ export interface Collection {
   [k: string]: unknown
 }
 
+/**
+ * File format version. 2: settings equal to their default are no longer written, and the iconService
+ * default became `direct` (v1 files wrote `duckduckgo` for everyone, so it is migrated on load).
+ * Files with a higher version open read-only.
+ */
+export const FORMAT_VERSION = 2
+
 export const DEFAULT_SETTINGS: Settings = {
   openTabsConfirmAbove: 3,
   autosave: true,
@@ -92,7 +99,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export function emptyCollection(): Collection {
   return {
-    version: 1,
+    version: FORMAT_VERSION,
     settings: structuredClone(DEFAULT_SETTINGS),
     groups: [],
     trash: [],

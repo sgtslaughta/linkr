@@ -94,7 +94,7 @@ Linkr only receives what the bookmarklet reads from the page you chose. Unsafe U
 
 Linkr imports:
 
-- A bookmarks HTML file exported from any browser (Chrome, Edge, Firefox, Safari). Icons saved inside the file are kept; icons that would need a download are not.
+- A bookmarks HTML file exported from any browser (Chrome, Edge, Firefox, Safari). Icons stored in the file are not imported; each link shows its site's own favicon.
 - A Linkr \`.yaml\` or \`.json\` file.
 
 You choose the group to import into. Before anything changes, Linkr looks for duplicates. URLs are compared after removing tracking parameters (\`utm_*\`, \`fbclid\`, \`gclid\`), a trailing slash, \`www.\` and letter case in the host. For each duplicate, choose skip, merge or keep both. The whole import can be undone in one step.

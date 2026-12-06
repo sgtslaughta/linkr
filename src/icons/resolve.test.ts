@@ -39,18 +39,29 @@ describe('resolveIcon', () => {
     if (s.kind !== 'img') throw new Error()
     expect(s.fallback.kind).toBe('letter')
   })
-  it('service none: no requests at all', () => {
-    expect(resolveIcon(mk('https://zzqq-unknown.test'), 'none', true).kind).toBe('letter')
+  it('direct keeps the link origin: scheme, port and www', () => {
+    expect(resolveIcon(mk('http://zzqq-ci.corp:8080/job/x'), 'direct', true)).toMatchObject({ kind: 'img', src: 'http://zzqq-ci.corp:8080/favicon.ico' }) // not the Jenkins brand
+    expect(resolveIcon(mk('https://www.zzqq-unknown.test/a'), 'direct', true)).toMatchObject({ kind: 'img', src: 'https://www.zzqq-unknown.test/favicon.ico' })
+  })
+  it('non-http links get no favicon request', () => {
+    expect(resolveIcon(mk('ftp://zzqq-unknown.test/f'), 'direct', true).kind).toBe('letter')
+  })
+  it('service none: site favicon, then letter (never a third-party service)', () => {
+    const s = resolveIcon(mk('https://zzqq-unknown.test'), 'none', true)
+    if (s.kind !== 'img') throw new Error()
+    expect(s.fallback.kind).toBe('letter')
   })
   it('google stays opt-in second source', () => {
     const s = resolveIcon(mk('https://zzqq-unknown.test'), 'google', true)
     if (s.kind !== 'img') throw new Error()
     expect(s.fallback).toMatchObject({ kind: 'img', src: expect.stringContaining('google.com/s2') })
   })
-  it('only https or raster data: icons render as images', () => {
+  it('http(s) or raster data: icons render as images, others fall back', () => {
     expect(resolveIcon(mk('https://x.test', 'https://x.test/i.png'), 'direct', false)).toMatchObject({ kind: 'img', src: 'https://x.test/i.png' })
-    expect(resolveIcon(mk('https://zzqq-unknown.test', 'http://x.test/i.png'), 'direct', false).kind).toBe('letter')
+    expect(resolveIcon(mk('https://x.test', 'http://x.test/i.png'), 'direct', false)).toMatchObject({ kind: 'img', src: 'http://x.test/i.png' })
+    expect(resolveIcon(mk('https://x.test', 'data:image/png;base64,' + 'A'.repeat(20_000)), 'direct', false).kind).toBe('img')
     expect(resolveIcon(mk('https://zzqq-unknown.test', 'data:image/svg+xml,<svg/>'), 'direct', false).kind).toBe('letter')
+    expect(resolveIcon(mk('https://zzqq-unknown.test', 'javascript:alert(1)'), 'direct', false).kind).toBe('letter')
   })
   it('offline unknown host is letter', () => {
     expect(resolveIcon(mk('https://zzqq-unknown.test'), 'duckduckgo', false)).toMatchObject({ kind: 'letter', letter: 'Z' })
@@ -64,12 +75,14 @@ describe('resolveIcon', () => {
 
 describe('isSafeIcon', () => {
   const png = (n: number) => 'data:image/png;base64,' + 'A'.repeat(n)
-  it('accepts https and small raster data:', () => {
-    expect(isSafeIcon('https://x.test/f.ico')).toBe(true)
-    expect(isSafeIcon(png(100))).toBe(true)
+  it('accepts http(s) and small raster data:', () => {
+    for (const v of ['https://x.test/f.ico', 'http://jenkins.corp:8080/f.ico', png(100)]) expect(isSafeIcon(v), v).toBe(true)
   })
-  it('rejects http, svg, script, oversize data:', () => {
-    for (const v of ['http://x.test/f.ico', 'data:image/svg+xml;base64,AAAA', 'javascript:alert(1)', 'data:text/html;base64,AAAA', png(ICON_DATA_MAX), ''])
+  it('rejects svg, script, blob, url breakouts, oversize data:', () => {
+    for (const v of ['data:image/svg+xml;base64,AAAA', 'javascript:alert(1)', 'data:text/html;base64,AAAA', 'blob:https://x.test/1', 'https://x.test/a"b', 'https://x.test/a b', 'ftp://x.test/f.ico', png(ICON_DATA_MAX), ''])
       expect(isSafeIcon(v), v.slice(0, 30)).toBe(false)
+  })
+  it('maxData lifts the size cap for stored icons', () => {
+    expect(isSafeIcon(png(ICON_DATA_MAX), Infinity)).toBe(true)
   })
 })

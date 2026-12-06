@@ -4,7 +4,6 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { opensearchXml } from './src/app/opensearch'
 
-declare const process: { env: Record<string, string | undefined> }
 
 /** Emits `opensearch.xml` so browsers can add Linkr as a go-link search engine. Self-hosters set LINKR_SITE_URL. */
 const opensearch = (): Plugin => ({

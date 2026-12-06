@@ -9,7 +9,7 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { useSources } from '../storage/connect'
 import { serializeCollection } from '../model/yaml'
-import { emptyCollection } from '../model/types'
+import { emptyCollection, FORMAT_VERSION } from '../model/types'
 import { ExportDialog } from './ExportDialog'
 import { LibraryMenu } from './LibraryMenu'
 import { Shell } from './Shell'
@@ -111,7 +111,7 @@ test('export downloads HTML and JSON', async () => {
   await user.click(screen.getByRole('button', { name: 'Download' }))
   const [jname, json, jmime] = vi.mocked(downloadText).mock.calls[1]
   expect(jname).toBe('linkr-2026-12-05.json')
-  expect(JSON.parse(json).version).toBe(1)
+  expect(JSON.parse(json).version).toBe(FORMAT_VERSION)
   expect(jmime).toBe('application/json')
 })
 

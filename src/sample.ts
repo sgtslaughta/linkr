@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type Collection, type Group, type Link } from './model/types'
+import { DEFAULT_SETTINGS, FORMAT_VERSION, type Collection, type Group, type Link } from './model/types'
 
 const T0 = '2026-03-02T10:00:00.000Z'
 
@@ -31,7 +31,7 @@ const dev = [
 ]
 
 export const SAMPLE: Collection = {
-  version: 1,
+  version: FORMAT_VERSION,
   settings: {
     ...structuredClone(DEFAULT_SETTINGS),
     tags: {

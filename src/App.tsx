@@ -1,3 +1,4 @@
+import { FORMAT_VERSION } from './model/types'
 import { useEffect, useState } from 'react'
 import { useRoute } from './app/route'
 import { boot, useSources } from './storage/connect'
@@ -22,7 +23,7 @@ function useBanner(onStart: () => void, demo: boolean) {
   const ready = useSources((s) => s.ready) || demo
   const hasSource = useSources((s) => !!s.activeId)
   const readOnly = useLibrary((s) => s.readOnly)
-  const newer = useLibrary((s) => s.collection.version > 1)
+  const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
   if (!ready) return null
   if (!hasSource)
     return (

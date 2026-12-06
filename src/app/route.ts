@@ -34,7 +34,7 @@ const imgUrl = (s: string | null) => {
   return HTTP.test(v) && isSafeUrl(v) ? v : ''
 }
 
-/** https or a small raster data: icon (captured by the bookmarklet, which is untrusted too). */
+/** An http(s) or small raster data: icon (captured by the bookmarklet, which is untrusted too). */
 const iconUrl = (s: string | null) => {
   const v = (s ?? '').trim()
   return isSafeIcon(v) ? v : ''

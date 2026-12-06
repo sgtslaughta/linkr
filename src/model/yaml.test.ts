@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseCollection, serializeCollection } from './yaml'
-import { DEFAULT_SETTINGS, type Collection } from './types'
+import { DEFAULT_SETTINGS, emptyCollection, FORMAT_VERSION, type Collection } from './types'
 
 function ok(text: string) {
   const r = parseCollection(text)
@@ -47,7 +47,8 @@ describe('parseCollection', () => {
   })
 
   it('flags newer versions read-only', () => {
-    expect(ok('version: 2\n').readOnly).toBe(true)
+    expect(ok(`version: ${FORMAT_VERSION + 1}\n`).readOnly).toBe(true)
+    expect(ok(`version: ${FORMAT_VERSION}\n`).readOnly).toBe(false)
   })
 
   it('fills missing timestamps and ids', () => {
@@ -112,13 +113,43 @@ describe('fix round 1', () => {
     expect(r.collection.settings.iconService).toBe('direct')
     expect(r.issues).toEqual([{ path: 'settings.iconService', message: 'Invalid iconService, using direct' }])
   })
-  it('iconService defaults to direct; an explicit choice is kept', () => {
+  it('iconService defaults to direct; an explicit choice in a v2 file is kept', () => {
     expect(ok('groups: []\n').collection.settings.iconService).toBe('direct')
-    for (const v of ['direct', 'duckduckgo', 'google', 'none']) expect(ok(`settings: {iconService: ${v}}\n`).collection.settings.iconService).toBe(v)
+    for (const v of ['direct', 'duckduckgo', 'google', 'none'])
+      expect(ok(`version: 2\nsettings: {iconService: ${v}}\n`).collection.settings.iconService).toBe(v)
+  })
+  it('migrates v1 files: their duckduckgo was the written-out old default, not a choice', () => {
+    for (const head of ['version: 1\n', '']) {
+      const r = ok(`${head}settings: {iconService: duckduckgo}\n`)
+      expect(r.collection.settings.iconService).toBe('direct')
+      expect(r.collection.version).toBe(FORMAT_VERSION)
+      expect(r.readOnly).toBe(false)
+    }
+    expect(ok('version: 1\nsettings: {iconService: google}\n').collection.settings.iconService).toBe('google')
+  })
+  it('files newer than FORMAT_VERSION stay read-only and unmigrated', () => {
+    const r = ok(`version: ${FORMAT_VERSION + 1}\nsettings: {iconService: duckduckgo}\n`)
+    expect(r.readOnly).toBe(true)
+    expect(r.collection.version).toBe(FORMAT_VERSION + 1)
+  })
+  it('icons: http(s) and raster data: kept, svg and script removed', () => {
+    const r = ok('groups:\n- name: G\n  links:\n  - {url: "https://a.com", icon: "http://a.com:8080/f.ico"}\n  - {url: "https://b.com", icon: "data:image/svg+xml;base64,PHN2Zz4="}\n  - {url: "https://c.com", icon: "javascript:x"}\n')
+    expect(r.collection.groups[0].links.map((l) => l.icon)).toEqual(['http://a.com:8080/f.ico', undefined, undefined])
   })
 })
 
 describe('serializeCollection', () => {
+  it('writes only settings that differ from the defaults, and the format version', () => {
+    const c = emptyCollection()
+    expect(serializeCollection(c)).toBe(`version: ${FORMAT_VERSION}\nsettings: {}\ngroups: []\ntrash: []\n`)
+    c.settings.iconService = 'duckduckgo'
+    c.settings.tags = { a: { color: 'red' } }
+    const out = serializeCollection(c)
+    expect(out).toContain('iconService: duckduckgo')
+    expect(out).toContain('tags:')
+    expect(out).not.toMatch(/openTabsConfirmAbove|autosave|smart/)
+    expect(ok(out).collection.settings).toEqual(c.settings)
+  })
   it('keeps unknown keys at all levels', () => {
     const text = 'x: 1\nsettings:\n  s: 2\ngroups:\n- name: G\n  custom: 7\n  links:\n  - {id: a, url: "https://a.com", title: a, extra: 9}\n'
     const out = serializeCollection(ok(text).collection)
@@ -134,7 +165,7 @@ describe('serializeCollection', () => {
 
   it('round-trips', () => {
     const c: Collection = {
-      version: 1,
+      version: FORMAT_VERSION,
       settings: structuredClone(DEFAULT_SETTINGS),
       groups: [
         { id: 'g_00000001', name: 'A', added: T, updated: T, groups: [], links: [link('l_00000001', 'https://a.com', { tags: ['x'], short: 'a' })] },
@@ -146,7 +177,7 @@ describe('serializeCollection', () => {
   })
   it('round-trips settings.view and group.view, unknown values included', () => {
     const c: Collection = {
-      version: 1,
+      version: FORMAT_VERSION,
       settings: { ...structuredClone(DEFAULT_SETTINGS), view: 'table' },
       groups: [
         { id: 'g_00000001', name: 'A', view: 'miller', added: T, updated: T, groups: [], links: [] },

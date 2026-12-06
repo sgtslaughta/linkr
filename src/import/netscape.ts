@@ -1,4 +1,3 @@
-import { isSafeIcon } from '../icons/resolve'
 import { isSafeUrl } from '../model/url'
 import type { ImportGroup, ImportLink, ImportResult } from './types'
 
@@ -18,14 +17,11 @@ function parseLink(dt: Element, a: Element): ImportLink | null {
   const updated = iso(a.getAttribute('LAST_MODIFIED'))
   const tags = (a.getAttribute('TAGS') ?? '').split(',').map((t) => t.trim()).filter(Boolean)
   const short = a.getAttribute('SHORTCUTURL')?.trim()
-  // Only an inline raster icon: an ICON_URI would be a request off the (possibly airgapped) network.
-  const icon = a.getAttribute('ICON')?.trim()
   const dd = dt.nextElementSibling
   const desc = dd?.tagName === 'DD' ? dd.textContent?.trim() : undefined
   if (desc) link.desc = desc
   if (tags.length) link.tags = tags
   if (short) link.short = short
-  if (icon?.startsWith('data:') && isSafeIcon(icon)) link.icon = icon
   if (added) link.added = added
   if (updated) link.updated = updated
   return link
