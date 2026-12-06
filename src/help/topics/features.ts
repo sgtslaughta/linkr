@@ -1,0 +1,191 @@
+import type { HelpTopic } from '../types'
+
+export const FEATURES: HelpTopic[] = [
+  {
+    id: 'search-operators',
+    title: 'Search operators',
+    keywords: ['search', 'filter', 'find', 'query', 'operators', 'date', 'chips'],
+    related: ['smart-collections', 'trash-and-archive', 'keyboard-shortcuts'],
+    body: `Press \`/\` to search. Plain words match titles, descriptions, notes, shortnames, tags and URLs, and small typos are forgiven. Add operators to narrow the results. Every operator becomes a chip you can remove.
+
+## Operators
+
+- \`tag:dev\` links with that tag or any tag below it, such as \`dev/rust\`.
+- \`type:docs\` links of one type.
+- \`domain:github.com\` links on that site and its subdomains. \`www.\` is ignored.
+- \`in:Dev\` links inside a group (by name or id), including its subgroups.
+- \`is:pinned\` pinned links only. \`is:archived\` archived links only; they are hidden from every other search.
+- \`added:30d\` links added in the last 30 days.
+- \`updated:<1y\` links last updated more than a year ago.
+
+## Dates
+
+\`added:\` and \`updated:\` take a date (\`2026-12-01\`) or a relative age: a number followed by \`d\` (days), \`w\` (weeks), \`m\` (30 days) or \`y\` (365 days).
+
+- \`added:2026-12-01\` added on that day (UTC).
+- \`added:>2026-12-01\` after that day. \`added:<2026-12-01\` before it.
+- \`added:7d\` or \`added:>7d\` within the last 7 days. \`added:<7d\` longer ago than that.
+
+## Combine
+
+Operators combine with each other and with words: \`tag:work type:tool deploy\`. Quote values with spaces: \`in:"Side projects"\`.`,
+  },
+  {
+    id: 'smart-collections',
+    title: 'Smart collections',
+    keywords: ['smart', 'collection', 'saved search', 'saved query', 'filter'],
+    related: ['search-operators', 'yaml-schema'],
+    body: `A smart collection is a saved search. It appears in the sidebar and always shows the links that match right now, wherever they live.
+
+- Type a search with any [operators](#/help/search-operators), then save it as a smart collection.
+- Archived links stay out unless the query has \`is:archived\`.
+
+Smart collections are stored in your file under \`settings.smart\`:
+
+\`\`\`
+settings:
+  smart:
+    - { id: s1, name: Work tools, query: "tag:work type:tool" }
+\`\`\``,
+  },
+  {
+    id: 'go-links',
+    title: 'Go-links',
+    keywords: ['go', 'shortname', 'address bar', 'search engine', 'keyword', 'lr'],
+    related: ['groups-and-links', 'offline', 'bookmarklet'],
+    body: `Go-links let you type a shortname in the browser address bar, such as \`lr gh\`, and land on the link.
+
+## Set up
+
+1. Open the go-links setup page in Linkr and copy the search URL. It ends in \`#/go?q=%s\`.
+2. In your browser settings, add a site search (custom search engine) with that URL and the keyword \`lr\`.
+3. Give your links shortnames, such as \`gh\` for GitHub.
+
+## Use
+
+- \`lr gh\` opens the link with shortname \`gh\` straight away.
+- Anything else opens the command palette with your text already typed in.
+
+Go-links read the copy of your file cached on this device, so they are fast and work offline. Safari does not support custom search engines.`,
+  },
+  {
+    id: 'bookmarklet',
+    title: 'Bookmarklet',
+    keywords: ['bookmarklet', 'capture', 'save page', 'add', 'clip'],
+    related: ['groups-and-links', 'go-links'],
+    body: `The bookmarklet saves the page you are on with one click.
+
+1. Open the bookmarklet setup in Linkr and drag the Add to Linkr button to your bookmarks bar.
+2. On any page, click it. Linkr opens with the title, description, preview image and icon filled in.
+3. Pick a group, adjust anything you like, and save.
+
+Linkr only receives what the bookmarklet reads from the page you chose. Unsafe URLs, such as \`javascript:\` links, are refused.`,
+  },
+  {
+    id: 'import-export',
+    title: 'Import and export',
+    keywords: ['import', 'export', 'backup', 'browser', 'netscape', 'html', 'json', 'chrome', 'firefox', 'duplicates'],
+    related: ['getting-started', 'yaml-schema', 'storage-device'],
+    body: `## Import
+
+Linkr imports:
+
+- A bookmarks HTML file exported from any browser (Chrome, Edge, Firefox, Safari).
+- A Linkr \`.yaml\` or \`.json\` file.
+
+You choose the group to import into. Before anything changes, Linkr looks for duplicates. URLs are compared after removing tracking parameters (\`utm_*\`, \`fbclid\`, \`gclid\`), a trailing slash, \`www.\` and letter case in the host. For each duplicate, choose skip, merge or keep both. The whole import can be undone in one step.
+
+## Export
+
+- Bookmarks HTML: the whole collection or one group. Import this file into any browser.
+- YAML or JSON: a full copy of your file, good for backups.
+
+Web pages cannot write browser bookmarks directly, so export and import is how links move into a browser.`,
+  },
+  {
+    id: 'trash-and-archive',
+    title: 'Trash and archive',
+    keywords: ['trash', 'delete', 'restore', 'archive', 'hide', 'undo', 'recover'],
+    related: ['search-operators', 'groups-and-links'],
+    body: `## Trash
+
+Deleting a link or group moves it to Trash. Items stay there for 30 days, then are removed for good.
+
+- Open the Trash view to restore an item. It goes back to the group it came from.
+- Undo with \`mod+z\` right after deleting.
+- Trashed items never show up in searches, views or tabs.
+
+## Archive
+
+Archive a link you want to keep but not see. Archived links are hidden from views, the palette, smart collections and open-in-tabs. Search with \`is:archived\` to find them.`,
+  },
+  {
+    id: 'auto-group',
+    title: 'Auto-group',
+    keywords: ['auto', 'group', 'organize', 'domain', 'type', 'sort', 'tidy', 'cleanup'],
+    related: ['groups-and-links', 'views'],
+    body: `Auto-group tidies a messy group by creating subgroups and moving links into them.
+
+1. Choose the scope: everything, this group, or this group and its subgroups.
+2. Choose how to split: by domain or by type.
+3. Linkr creates one subgroup per domain or type that has at least 2 links, and moves those links in. Links that don't fit stay where they are.
+
+The whole change is a single undo step, so \`mod+z\` puts everything back.`,
+  },
+  {
+    id: 'themes',
+    title: 'Themes',
+    keywords: ['theme', 'appearance', 'dark', 'light', 'colors', 'fonts', 'background', 'preset', 'customize'],
+    related: ['custom-css', 'views', 'yaml-schema'],
+    body: `Linkr has four built-in themes, each with a light and a dark mode:
+
+- Catalog Number (default): catalog numbers lead each row, tags as colored strips.
+- Index Grid: faint dot grid, large link counts, orange only on the active path.
+- Construction Grid: visible line grid, cobalt header, links as tiles.
+- Terminal Yellow: airport-sign style, shortnames shown as gate codes.
+
+Mode can be light, dark or system (follows your device).
+
+## Customize
+
+Every part of a theme can be changed: background (color, gradient, image, blur, dim, tint), surfaces, colors, fonts, corner radius, spacing, sidebar position, card style and which card fields show. Each group can have its own background, accent, view and layout.
+
+Theme settings are saved in your file under \`settings.theme\`, so they follow you. You can also set a different theme on one device only.
+
+## Presets
+
+Save a look as a preset and share it as a small YAML file. Importing someone else's preset never brings in custom CSS unless you allow it.`,
+  },
+  {
+    id: 'custom-css',
+    title: 'Custom CSS',
+    keywords: ['css', 'style', 'custom', 'stylesheet', 'override'],
+    related: ['themes', 'storage-url', 'privacy-security'],
+    body: `Custom CSS is applied after the theme, so it can change anything. It is stored in \`settings.theme.customCss\`.
+
+\`\`\`
+settings:
+  theme:
+    customCss: |
+      :root { --radius: 6px; }
+\`\`\`
+
+## When it is off
+
+CSS from a file you don't control could hide or disguise parts of the page. So custom CSS is off for files opened from a URL source, and for imported presets, until you allow it. Allow it only for files you trust.`,
+  },
+  {
+    id: 'yaml-editor',
+    title: 'YAML editor',
+    keywords: ['yaml', 'editor', 'code', 'raw', 'text', 'edit file', 'comments'],
+    related: ['yaml-schema', 'groups-and-links'],
+    body: `The YAML editor shows your whole file next to the visual editor. Edits in either one appear in the other straight away.
+
+- Invalid YAML is never applied. The error shows next to the line, and the app keeps the last valid version until you fix it.
+- Problems such as a duplicate shortname or an unsafe URL are listed with their place in the file.
+- Keys Linkr doesn't know are kept on every save.
+- Comments are kept on a best-effort basis: edits in the visual editor may drop them.
+
+See [YAML schema](#/help/yaml-schema) for every key.`,
+  },
+]

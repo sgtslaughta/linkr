@@ -1,0 +1,129 @@
+import { ACTIONS, ACTION_LABELS, DEFAULT_SHORTCUTS, formatCombo } from '../../keys/keymap'
+import type { HelpTopic } from '../types'
+
+const keys = (combo: string, mac: boolean) =>
+  combo.trim().split(/\s+/).map((c) => `\`${formatCombo(c, mac)}\``).join(' or ')
+
+function shortcutList(): string {
+  return ACTIONS.map((a) => {
+    const pc = keys(DEFAULT_SHORTCUTS[a], false)
+    const mac = keys(DEFAULT_SHORTCUTS[a], true)
+    return `- ${ACTION_LABELS[a]}: ${pc}${mac === pc ? '' : ` (Mac: ${mac})`}`
+  }).join('\n')
+}
+
+export const BASICS: HelpTopic[] = [
+  {
+    id: 'getting-started',
+    title: 'Getting started',
+    keywords: ['welcome', 'first run', 'start', 'setup', 'new', 'begin'],
+    related: ['tour', 'storage-overview', 'import-export', 'groups-and-links'],
+    body: `Linkr keeps all your bookmarks in one plain YAML file that you own. The file lives in a place you choose (a source), and you can open it from any device.
+
+## Choose where your links live
+
+The welcome screen offers four ways in:
+
+- Start fresh: keep links in this browser only. Good for trying Linkr out. See [Device storage](#/help/storage-device).
+- Connect GitHub Gist: sync across devices through a secret Gist. See [GitHub](#/help/storage-github).
+- Open URL or file: load an existing \`linkr.yaml\`. See [Local file](#/help/storage-file) and [URL](#/help/storage-url).
+- Import browser bookmarks: bring in a bookmarks HTML file exported from your browser. See [Import and export](#/help/import-export).
+
+Until you choose, a sample collection shows what Linkr looks like. It is sample data, not yours.
+
+## Next steps
+
+- Create groups and add links. See [Groups and links](#/help/groups-and-links).
+- Press \`?\` at any time to open help.
+- Find any link from the keyboard. See [Search operators](#/help/search-operators).`,
+  },
+  {
+    id: 'tour',
+    title: 'Take the tour',
+    keywords: ['tour', 'onboarding', 'walkthrough', 'intro', 'replay'],
+    related: ['getting-started', 'keyboard-shortcuts'],
+    body: `The tour points out the main parts of the screen one step at a time: the group sidebar, the link list, search, the detail panel and help.
+
+- Move with Next and Back.
+- Press \`Esc\` to leave the tour at any step.
+- On a small screen, steps for hidden panels show in the middle of the screen.
+
+The tour runs once on first visit. Use Replay tour to see it again.`,
+  },
+  {
+    id: 'keyboard-shortcuts',
+    title: 'Keyboard shortcuts',
+    keywords: ['keyboard', 'keys', 'hotkeys', 'shortcuts', 'rebind', 'keymap'],
+    related: ['search-operators', 'yaml-schema'],
+    body: `Every action in Linkr works from the keyboard. Shortcuts are ignored while you type in a text field or the YAML editor.
+
+## Default shortcuts
+
+${shortcutList()}
+
+\`Esc\` closes the topmost dialog, menu or panel and returns focus to where you were.
+
+## Change a shortcut
+
+Shortcuts are stored in \`settings.shortcuts\` in your file, so they follow you to every device. Use the action name as the key. \`mod\` means ⌘ on Mac and Ctrl elsewhere. Separate alternatives with a space.
+
+\`\`\`
+settings:
+  shortcuts:
+    palette: "mod+k"
+    openGroup: "o shift+o"
+\`\`\``,
+  },
+  {
+    id: 'groups-and-links',
+    title: 'Groups and links',
+    keywords: ['group', 'link', 'add', 'edit', 'move', 'drag', 'drop', 'tags', 'shortname', 'nest', 'tabs'],
+    related: ['views', 'trash-and-archive', 'auto-group', 'go-links'],
+    body: `A group holds links and other groups, nested as deep as you like. Each link has a URL and a title, and can also have a shortname, description, markdown notes, tags, a type, an icon, a color, and pinned or archived flags.
+
+## Add and edit
+
+- Use Add link or Add group in the sidebar or list.
+- Select a link and press \`e\` to edit it.
+- Changes save automatically unless you turned autosave off.
+- Undo with \`mod+z\`, redo with \`mod+shift+z\`.
+
+## Move things
+
+- Drag links and groups to reorder them, or drop them on a group in the sidebar.
+- Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press an item to get Move to…
+- Drop a URL or a bookmarks HTML file from outside onto a group to add it there.
+
+## Tags, types and shortnames
+
+- Tags are hierarchical: \`dev/rust\` is found by \`tag:dev\` and \`tag:dev/rust\`.
+- Types (article, video, repo, docs, tool, forum, social, shop, music, plus your own) are detected from the domain. Set one yourself to override.
+- A shortname such as \`rs\` must be unique. It powers [go-links](#/help/go-links).
+
+## Open a group in tabs
+
+Press \`o\` to open every link in the group and its subgroups, in display order. Linkr asks first when there are more than 15 (change this with \`settings.openTabsConfirmAbove\`). If only one tab opens, your browser blocked pop-ups. See [Troubleshooting](#/help/troubleshooting).`,
+  },
+  {
+    id: 'views',
+    title: 'Views and sorting',
+    keywords: ['view', 'cards', 'table', 'density', 'sort', 'layout', 'domain', 'tag', 'type', 'flat'],
+    related: ['groups-and-links', 'themes', 'search-operators'],
+    body: `A view decides how links are laid out. The data is the same in every view.
+
+## Views
+
+- Cards: sidebar tree with a card grid. This is the default.
+- Table: a dense table with a detail panel for the selected link.
+
+Set the default with \`settings.view\`. Each group can override it with its own \`view\`, and Linkr remembers the view you last used per group.
+
+## Arrange by
+
+Show links as a tree, by domain, by tag, by type, or as one flat list. Density can be compact or comfortable.
+
+## Sort
+
+Each group sorts by manual (your drag order), title, added, updated or domain.`,
+  },
+]

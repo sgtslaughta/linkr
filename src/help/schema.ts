@@ -1,0 +1,96 @@
+import type { SchemaField } from './types'
+
+const ICON = 'Emoji, `lucide:name`, `simple:name`, an https URL or a `data:image/…` URI (not SVG)'
+const DATE = 'ISO 8601 date-time'
+
+/** Every key of linkr.yaml. Source for the yaml-schema help topic. */
+export const SCHEMA_FIELDS: SchemaField[] = [
+  { path: 'version', type: 'number', default: '1', desc: 'File format version. A file newer than this app opens read-only.', example: 'version: 1' },
+
+  { path: 'settings.view', type: 'string', default: 'cards', desc: 'Default view for every group: `cards` (sidebar tree and card grid) or `table` (dense table with detail panel).' },
+  { path: 'settings.openTabsConfirmAbove', type: 'number', default: '15', desc: 'Ask before opening more than this many tabs at once.', example: 'openTabsConfirmAbove: 25' },
+  { path: 'settings.autosave', type: 'boolean', default: 'true', desc: 'Save to the source 2 seconds after each change.' },
+  { path: 'settings.iconService', type: 'duckduckgo | google | none', default: 'duckduckgo', desc: 'Where missing favicons come from. `none` never contacts an icon service. Any other value falls back to `duckduckgo`.' },
+  { path: 'settings.types[]', type: 'list', default: '[]', desc: 'Your own link types, added to the built-in ones.' },
+  { path: 'settings.types[].id', type: 'string', desc: 'Type id, used in `type:` on links and in searches.', example: 'id: games' },
+  { path: 'settings.types[].name', type: 'string', desc: 'Display name.' },
+  { path: 'settings.types[].icon', type: 'icon', desc: ICON },
+  { path: 'settings.types[].color', type: 'color', desc: 'CSS color for this type.', example: 'color: "#9146ff"' },
+  { path: 'settings.types[].domains', type: 'list of strings', desc: 'Links on these domains get this type automatically, unless the link sets its own.', example: 'domains: [itch.io]' },
+  { path: 'settings.tags.<tag>.color', type: 'color', desc: 'Color for one tag.', example: 'dev/rust: { color: "#f74c00" }' },
+  { path: 'settings.shortcuts', type: 'map', default: '{}', desc: 'Rebind keys by action name (`palette`, `search`, `next`, `prev`, `open`, `openGroup`, `edit`, `trash`, `help`, `undo`, `redo`). `mod` is ⌘ on Mac and Ctrl elsewhere; separate alternatives with a space.', example: 'shortcuts: { palette: "mod+k", openGroup: "o" }' },
+  { path: 'settings.theme', type: 'map', default: '{}', desc: 'Theme settings, synced with the file.' },
+  { path: 'settings.theme.base', type: 'string', default: 'catalog-number', desc: 'Built-in theme: `catalog-number`, `index-grid`, `construction-grid` or `terminal-yellow`.' },
+  { path: 'settings.theme.mode', type: 'light | dark | system', default: 'system', desc: 'Color mode.' },
+  { path: 'settings.theme.tokens', type: 'map', desc: 'Design token overrides for both modes (colors, fonts, radius, spacing).', example: 'tokens: { accent: "#ff6a00" }' },
+  { path: 'settings.theme.light', type: 'map', desc: 'Token overrides for light mode only.' },
+  { path: 'settings.theme.dark', type: 'map', desc: 'Token overrides for dark mode only.' },
+  { path: 'settings.theme.slots', type: 'map', desc: 'Theme structure: group header, shortname style, background grid, tag display, type icons, accent rule.' },
+  { path: 'settings.theme.layout', type: 'map', desc: 'Sidebar position, columns, card style, card fields and density.' },
+  { path: 'settings.theme.background', type: 'map', desc: 'Background `kind` (`none`, `solid`, `gradient`, `image`, `local`), `value`, `blur`, `dim`, `tint`.' },
+  { path: 'settings.theme.customCss', type: 'string', desc: 'Your own CSS, applied last. Off for files opened from a URL until you allow it.' },
+  { path: 'settings.theme.presets', type: 'list', desc: 'Saved theme presets, each with `id`, `name` and `theme`.' },
+  { path: 'settings.smart[]', type: 'list', default: '[]', desc: 'Smart collections (saved searches).' },
+  { path: 'settings.smart[].id', type: 'string', desc: 'Collection id.' },
+  { path: 'settings.smart[].name', type: 'string', desc: 'Display name.' },
+  { path: 'settings.smart[].query', type: 'string', desc: 'Search query with operators.', example: 'query: "tag:work type:tool"' },
+
+  { path: 'groups[]', type: 'list', default: '[]', desc: 'Top-level groups.' },
+  { path: 'groups[].id', type: 'string', desc: 'Stable id. Optional: assigned on load if missing.' },
+  { path: 'groups[].name', type: 'string', default: 'Untitled', desc: 'Group name.' },
+  { path: 'groups[].icon', type: 'icon', desc: ICON },
+  { path: 'groups[].color', type: 'color', desc: 'Group color.' },
+  { path: 'groups[].desc', type: 'string', desc: 'Short description.' },
+  { path: 'groups[].view', type: 'string', desc: 'View for this group, overriding `settings.view`.' },
+  { path: 'groups[].sort', type: 'manual | title | added | updated | domain', default: 'manual', desc: 'Link order in this group. `manual` keeps your drag order.' },
+  { path: 'groups[].added', type: 'date', default: 'load time', desc: DATE },
+  { path: 'groups[].updated', type: 'date', default: 'load time', desc: DATE },
+  { path: 'groups[].links', type: 'list', default: '[]', desc: 'Links in this group.' },
+  { path: 'groups[].groups', type: 'list', default: '[]', desc: 'Subgroups, same shape as `groups[]`. Nest as deep as you like.' },
+  { path: 'groups[].theme', type: 'map', desc: 'Theme overrides for this group (background, accent, view, layout).' },
+
+  { path: 'groups[].links[].id', type: 'string', desc: 'Stable id. Optional: assigned on load if missing.' },
+  { path: 'groups[].links[].url', type: 'string', desc: 'Required. `javascript:`, `data:` and `vbscript:` links are removed on load.', example: 'url: https://doc.rust-lang.org/std/' },
+  { path: 'groups[].links[].title', type: 'string', default: 'the URL', desc: 'Link title.' },
+  { path: 'groups[].links[].short', type: 'string', desc: 'Shortname for go-links. Must be unique across the whole file.', example: 'short: rs' },
+  { path: 'groups[].links[].desc', type: 'string', desc: 'One-line description.' },
+  { path: 'groups[].links[].notes', type: 'string', desc: 'Longer notes in markdown. Raw HTML is shown as text.' },
+  { path: 'groups[].links[].tags', type: 'list of strings', desc: 'Tags. Use `/` for hierarchy: `dev/rust` also matches `tag:dev`.', example: 'tags: [dev/rust]' },
+  { path: 'groups[].links[].type', type: 'string', desc: 'Type id. Detected from the domain when missing.', example: 'type: docs' },
+  { path: 'groups[].links[].icon', type: 'icon', desc: ICON, example: 'icon: simple:rust' },
+  { path: 'groups[].links[].color', type: 'color | null', desc: 'Link color.' },
+  { path: 'groups[].links[].pinned', type: 'boolean', default: 'false', desc: 'Show first.' },
+  { path: 'groups[].links[].archived', type: 'boolean', default: 'false', desc: 'Hide everywhere except searches with `is:archived`.' },
+  { path: 'groups[].links[].preview', type: 'https URL | null', desc: 'Preview image (og:image).' },
+  { path: 'groups[].links[].source', type: 'string', desc: 'Where the link came from, such as an import.', example: 'source: chrome-import-2026-12-05' },
+  { path: 'groups[].links[].added', type: 'date', default: 'load time', desc: DATE },
+  { path: 'groups[].links[].updated', type: 'date', default: 'load time', desc: DATE },
+
+  { path: 'trash[]', type: 'list', default: '[]', desc: 'Deleted links and groups, kept 30 days.' },
+  { path: 'trash[].item', type: 'link or group', desc: 'The deleted item, unchanged.' },
+  { path: 'trash[].from', type: 'string', desc: 'Id of the group it was in (`__root__` for a top-level group). Restore puts it back there.' },
+  { path: 'trash[].deleted', type: 'date', desc: 'When it was deleted. Purged 30 days later.' },
+]
+
+const SECTIONS: [string, (p: string) => boolean][] = [
+  ['Top level', (p) => p === 'version'],
+  ['Settings', (p) => p.startsWith('settings.') && !p.startsWith('settings.theme.')],
+  ['Theme', (p) => p.startsWith('settings.theme.')],
+  ['Groups', (p) => p.startsWith('groups[]') && !p.startsWith('groups[].links[]')],
+  ['Links', (p) => p.startsWith('groups[].links[]')],
+  ['Trash', (p) => p.startsWith('trash[]')],
+]
+
+function line(f: SchemaField): string {
+  const meta = [f.type, f.default !== undefined && `default \`${f.default}\``].filter(Boolean).join(', ')
+  const ex = f.example ? ` Example: \`${f.example}\`` : ''
+  return `- \`${f.path}\` (${meta}): ${f.desc}${ex}`
+}
+
+/** Field reference, one section per area of the file. */
+export function schemaMarkdown(): string {
+  return SECTIONS.map(([title, match]) => {
+    const rows = SCHEMA_FIELDS.filter((f) => match(f.path)).map(line)
+    return `### ${title}\n\n${rows.join('\n')}`
+  }).join('\n\n')
+}

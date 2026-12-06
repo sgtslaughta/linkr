@@ -1,0 +1,190 @@
+import type { HelpTopic } from '../types'
+
+export const STORAGE: HelpTopic[] = [
+  {
+    id: 'storage-overview',
+    title: 'Where your links are stored',
+    keywords: ['storage', 'source', 'sources', 'sync', 'save', 'devices', 'switch'],
+    related: ['storage-device', 'storage-file', 'storage-url', 'storage-github', 'storage-gitlab', 'encryption'],
+    body: `Linkr has no server and no account. Your links are one file, \`linkr.yaml\`, stored in a source you choose.
+
+## Sources
+
+- [This device](#/help/storage-device): browser storage. No setup, no sync.
+- [Local file](#/help/storage-file): a file on your computer.
+- [URL](#/help/storage-url): any web address. Read-only.
+- [GitHub](#/help/storage-github): a secret Gist or a file in a repository. Syncs across devices.
+- [GitLab](#/help/storage-gitlab): a private snippet or a file in a project, on gitlab.com or your own instance. Syncs across devices.
+
+## Working with sources
+
+- Save several sources and switch between them in Sources. One is active at a time.
+- Save to… copies your collection to another saved source, or to a new one.
+- On startup Linkr shows the copy cached on this device at once, then fetches the latest from the source.
+
+## What stays on this device
+
+Never written to your file: your list of sources, the active source, access tokens, a device-only theme, local background images and the cached copy.`,
+  },
+  {
+    id: 'storage-device',
+    title: 'This device (browser storage)',
+    keywords: ['device', 'browser', 'indexeddb', 'local', 'start fresh', 'storage'],
+    related: ['storage-overview', 'import-export'],
+    body: `Start fresh keeps your file in this browser's storage. It needs no setup and works offline, but it does not sync.
+
+- Only this browser, on this device, can see it. Other browsers and private windows can't.
+- Clearing site data for Linkr deletes it.
+- Export a YAML backup now and then. See [Import and export](#/help/import-export).
+
+To sync later, use Save to… and pick GitHub or GitLab.`,
+  },
+  {
+    id: 'storage-file',
+    title: 'Local file',
+    keywords: ['file', 'local', 'disk', 'open', 'download', 'upload', 'yaml'],
+    related: ['storage-overview', 'yaml-editor'],
+    body: `Open a \`linkr.yaml\` file from your computer. You can keep it in a folder that another tool syncs, such as a cloud drive.
+
+- In Chrome, Edge and Brave, Linkr asks for permission to save back to the same file.
+- In Firefox and Safari, browsers can't write to files. Saving downloads an updated copy. Replace the old file with it.
+- After reloading the page, open the file again.`,
+  },
+  {
+    id: 'storage-url',
+    title: 'URL (read-only)',
+    keywords: ['url', 'link', 'web', 'read only', 'share', 'raw'],
+    related: ['storage-overview', 'custom-css', 'troubleshooting'],
+    body: `Open a \`linkr.yaml\` from any https address, such as a raw file on GitHub or your own website. Use it to share a collection with others.
+
+- It is read-only. To make changes, use Save to… and pick a source you can write to.
+- The server must allow other sites to read the file (CORS). GitHub raw URLs and Gist raw URLs do.
+- Custom CSS in the file is off until you allow it. See [Custom CSS](#/help/custom-css).`,
+  },
+  {
+    id: 'storage-github',
+    title: 'GitHub Gist or repository',
+    keywords: ['github', 'gist', 'repo', 'repository', 'token', 'pat', 'access token', 'scope', 'permissions'],
+    related: ['storage-overview', 'encryption', 'privacy-security', 'troubleshooting'],
+    body: `Linkr can keep your file in a secret Gist (easiest) or in a file in a repository. Both need a personal access token. Linkr talks to GitHub directly from your browser.
+
+## Create a token
+
+Make a token just for Linkr and give it an expiry date.
+
+For a Gist:
+
+1. On GitHub, open [Fine-grained tokens](https://github.com/settings/personal-access-tokens/new).
+2. Name it Linkr and choose an expiration.
+3. Under Account permissions, set Gists to Read and write. Nothing else is needed.
+4. Generate the token and copy it.
+
+A classic token with only the \`gist\` scope also works.
+
+For a repository file:
+
+1. Open [Fine-grained tokens](https://github.com/settings/personal-access-tokens/new), name it and choose an expiration.
+2. Under Repository access, choose Only select repositories and pick the one repository.
+3. Under Repository permissions, set Contents to Read and write. Metadata: Read is added automatically.
+4. Generate the token and copy it.
+
+A classic token with \`repo\` (private repositories) or \`public_repo\` (public ones) also works, but it reaches every repository you own.
+
+## Connect
+
+- Gist: choose Connect GitHub Gist and paste the token into Linkr. Linkr creates a secret Gist with \`linkr.yaml\`, or enter the id of an existing one (the last part of its URL).
+- Repository: enter the owner, repository, branch and file path, such as \`linkr.yaml\`.
+
+Paste your token only into Linkr. Never share it in an issue, chat or email.
+
+## Is it private?
+
+Secret Gists are unlisted, not private: anyone who has the link can read them. To keep links private, turn on [encryption](#/help/encryption). Saving unencrypted to a public repository shows a warning first.
+
+## Where the token goes
+
+Tokens stay on this device. They are encrypted when encryption is on, and sent only to api.github.com.
+
+## Revoke a token
+
+Open [Fine-grained tokens](https://github.com/settings/personal-access-tokens) (or [classic tokens](https://github.com/settings/tokens)) and delete it. Then remove the source from Linkr on each device.`,
+  },
+  {
+    id: 'storage-gitlab',
+    title: 'GitLab snippet or repository',
+    keywords: ['gitlab', 'snippet', 'project', 'repository', 'token', 'access token', 'scope', 'self-managed', 'self-hosted'],
+    related: ['storage-overview', 'encryption', 'privacy-security', 'troubleshooting'],
+    body: `Linkr can keep your file in a private snippet or in a file in a project, on gitlab.com or a self-managed GitLab. Linkr talks to GitLab directly from your browser.
+
+## Create a token
+
+1. In GitLab, open your avatar, then Edit profile, then Access tokens (\`/-/user_settings/personal_access_tokens\`).
+2. Name it Linkr and set an expiry date.
+3. Select the \`api\` scope. It is needed to write snippets and repository files. If you only read, \`read_api\` is enough.
+4. Create the token and copy it.
+
+For a project file you can use a project access token instead (the project's Settings, then Access tokens) with the \`api\` scope and a role that can push to the branch. Snippets need a personal access token.
+
+## Connect
+
+- Instance: leave it as \`https://gitlab.com\`, or enter your own, such as \`https://gitlab.example.com\`. The address must start with https.
+- Snippet: Linkr creates a private snippet with \`linkr.yaml\`, or enter the number from an existing snippet's URL.
+- Project file: enter the numeric project ID, branch and file path. The project ID is on the project's overview page, under its name (or in the ⋮ menu, Copy project ID).
+
+Paste your token only into Linkr. Never share it in an issue, chat or email.
+
+## Where the token goes
+
+Tokens stay on this device. They are encrypted when encryption is on, and sent only to the GitLab instance you entered.
+
+## Revoke a token
+
+Open Access tokens in GitLab and select Revoke next to it. Then remove the source from Linkr on each device.`,
+  },
+  {
+    id: 'encryption',
+    title: 'Encryption',
+    keywords: ['encryption', 'encrypt', 'passphrase', 'password', 'private', 'lock', 'secure'],
+    related: ['privacy-security', 'storage-github', 'storage-gitlab'],
+    body: `Turn on encryption to make your file unreadable to anyone without your passphrase, including whoever hosts it.
+
+- Your file is encrypted in the browser before it is saved, with AES-256-GCM and a key derived from your passphrase (PBKDF2-SHA256, 600,000 iterations).
+- Access tokens saved on this device are encrypted with the same passphrase.
+- Linkr asks for the passphrase once per session. You can choose to remember it on this device.
+
+## Keep your passphrase safe
+
+Your passphrase cannot be recovered. Linkr never sees or stores it anywhere else, so if you lose it, the encrypted file can't be opened by anyone. Store it in a password manager.
+
+The saved file is a small envelope starting with \`linkr-encrypted: 1\`. It can't be edited by hand.`,
+  },
+  {
+    id: 'sync-and-conflicts',
+    title: 'Sync and conflicts',
+    keywords: ['sync', 'conflict', 'merge', 'autosave', 'save', 'status', 'devices', 'version'],
+    related: ['storage-overview', 'offline', 'troubleshooting'],
+    body: `With autosave on, Linkr saves 2 seconds after your last change. The status chip shows saved, syncing, offline or conflict. Turn autosave off with \`settings.autosave: false\` and save yourself.
+
+## When two devices change the file
+
+Before saving, Linkr checks whether the file changed since you loaded it. If it did, Linkr merges the two versions item by item:
+
+- Changes to different links or groups merge on their own.
+- A move and an edit to the same item both apply.
+- The same field changed on both devices, or an item edited on one and deleted on the other, is a conflict.
+
+For conflicts, a dialog lets you keep mine, take theirs, or pick per item. A group deleted on one device while a link was added to it on another is kept, so nothing is lost.`,
+  },
+  {
+    id: 'offline',
+    title: 'Working offline',
+    keywords: ['offline', 'network', 'install', 'app', 'pwa', 'cache'],
+    related: ['sync-and-conflicts', 'go-links'],
+    body: `After the first visit, Linkr works without a network connection. You can install it as an app from your browser's menu.
+
+- Your collection loads from the copy cached on this device.
+- Icons keep working: brand icons and glyphs are built in, and favicons you've seen are cached.
+- You can keep editing. The status chip shows offline, and Linkr saves when you're back online. Keep the tab open until it shows saved.
+- Help works offline too.`,
+  },
+]

@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import { HELP_TOPICS } from './topics'
+import { SCHEMA_FIELDS, schemaMarkdown } from './schema'
+import { searchHelp } from './search'
+import { parseCollection } from '../model/yaml'
+
+const IDS = [
+  'getting-started', 'tour', 'keyboard-shortcuts', 'groups-and-links', 'views', 'search-operators',
+  'smart-collections', 'go-links', 'bookmarklet', 'import-export', 'trash-and-archive', 'auto-group',
+  'themes', 'custom-css', 'yaml-editor', 'yaml-schema', 'storage-overview', 'storage-device', 'storage-file',
+  'storage-url', 'storage-github', 'storage-gitlab', 'encryption', 'sync-and-conflicts', 'offline',
+  'privacy-security', 'troubleshooting',
+]
+const byId = (id: string) => HELP_TOPICS.find((t) => t.id === id)!
+
+describe('help topics', () => {
+  it('has exactly the listed ids, in order, unique', () => {
+    expect(HELP_TOPICS.map((t) => t.id)).toEqual(IDS)
+    expect(new Set(IDS).size).toBe(IDS.length)
+  })
+
+  it('related and in-body links target existing topics', () => {
+    const ids = new Set(IDS)
+    for (const t of HELP_TOPICS) {
+      for (const r of t.related ?? []) expect(ids, `${t.id} related ${r}`).toContain(r)
+      for (const m of t.body.matchAll(/\]\(#\/help\/([^)]+)\)/g)) expect(ids, `${t.id} links ${m[1]}`).toContain(m[1])
+    }
+  })
+
+  it('every topic has a title, keywords and a body', () => {
+    for (const t of HELP_TOPICS) {
+      expect(t.title).toBeTruthy()
+      expect(t.keywords.length).toBeGreaterThan(0)
+      expect(t.body.length).toBeGreaterThan(40)
+    }
+  })
+
+  it('schema covers required paths and renders into yaml-schema', () => {
+    const paths = SCHEMA_FIELDS.map((f) => f.path)
+    for (const p of [
+      'version', 'settings.openTabsConfirmAbove', 'settings.iconService', 'settings.theme.customCss',
+      'groups[].links[].short', 'groups[].links[].archived', 'trash[].deleted',
+    ]) expect(paths).toContain(p)
+    expect(new Set(paths).size).toBe(paths.length)
+    expect(byId('yaml-schema').body).toContain(schemaMarkdown())
+  })
+
+  it('yaml-schema example parses cleanly', () => {
+    const yaml = /```\n([\s\S]*?)```/.exec(byId('yaml-schema').body)![1]
+    const r = parseCollection(yaml)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.issues.filter((i) => i.message !== 'Missing id')).toEqual([])
+    expect(r.collection.groups[0].groups[0].links[0].short).toBe('gh')
+  })
+
+  it('keyboard topic is generated from the keymap', () => {
+    expect(byId('keyboard-shortcuts').body).toContain('Command palette')
+    expect(byId('keyboard-shortcuts').body).toContain('Open group in tabs')
+  })
+
+  it('storage guides name the token permissions', () => {
+    const gh = byId('storage-github').body
+    expect(gh).toContain('Gists')
+    expect(gh).toContain('Contents')
+    expect(gh).toContain('unlisted, not private')
+    expect(byId('storage-gitlab').body).toContain('`api`')
+    expect(byId('encryption').body).toMatch(/cannot be recovered/)
+  })
+})
+
+describe('searchHelp', () => {
+  it('ranks storage guides for "token"', () => {
+    const top = searchHelp('token').slice(0, 3).map((t) => t.id)
+    expect(['storage-github', 'storage-gitlab']).toContain(top[0])
+    expect(top).toContain('storage-github')
+    expect(top).toContain('storage-gitlab')
+  })
+  it('finds search operators', () => {
+    expect(searchHelp('operators')[0].id).toBe('search-operators')
+  })
+  it('empty query returns all topics in order', () => {
+    expect(searchHelp('')).toEqual(HELP_TOPICS)
+    expect(searchHelp('   ')).toHaveLength(HELP_TOPICS.length)
+  })
+  it('no match returns empty', () => {
+    expect(searchHelp('zzqxv')).toEqual([])
+  })
+})
