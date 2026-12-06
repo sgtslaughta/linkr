@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -39,6 +39,12 @@ interface Props {
   onMove?: (id: Id) => void
   /** offered by the empty state; undefined when links can't be added here */
   onAddLink?: () => void
+  /** shown above the title, e.g. search filter chips */
+  filters?: ReactNode
+  /** every match when `links` is a capped search result */
+  total?: number
+  /** replaces the default empty state */
+  empty?: ReactNode
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
@@ -102,7 +108,8 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove, onAddLink }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty }: Props) {
+  const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
@@ -110,9 +117,10 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const active = links.some((l) => l.id === selectedId) ? `row-${selectedId}` : undefined
   return (
     <main className="main" aria-labelledby="list-title" tabIndex={-1}>
+      {filters}
       <div className="mh">
         <h1 id="list-title">{title}</h1>
-        <span className="n">{links.length} {links.length === 1 ? 'link' : 'links'}</span>
+        <span className="n" role="status">{count}</span>
         {openCount > 0 && (
           <button className="btn pri" onClick={onOpenAll} title="Open every link in this group and its subgroups in new tabs (o)">
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
@@ -127,7 +135,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         <span className="cap col-tags">Tags</span>
       </div>
       {links.length === 0 ? (
-        <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
+        empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
           {onAddLink && (
             <button className="btn" onClick={onAddLink} title="Add a link to this group">
               + Link
@@ -144,7 +152,10 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         </ul>
       )}
       <div className="ft">
-        <span>{links.length} {links.length === 1 ? 'link' : 'links'}{hidden > 0 && ` · ${hidden} archived hidden`}</span>
+        <span>
+          {total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}` : count}
+          {hidden > 0 && ` · ${hidden} archived hidden`}
+        </span>
         <span className="ft-hint">j / k to move · Enter to open</span>
       </div>
     </main>
