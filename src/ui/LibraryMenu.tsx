@@ -1,4 +1,5 @@
 import { Library } from 'lucide-react'
+import { navigate } from '../app/route'
 import { MenuButton } from './kit/Menu'
 import { useImportBlocked } from './readOnly'
 
@@ -9,7 +10,7 @@ export interface LibraryMenuProps {
   onTrash(): void
 }
 
-/** Top-bar menu for whole-library chores: import, export, duplicates, trash. */
+/** Top-bar menu for whole-library chores: import, export, duplicates, trash, capture setup. */
 export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash }: LibraryMenuProps) {
   const blocked = useImportBlocked()
   return (
@@ -27,6 +28,7 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash }: Libra
         { label: 'Export…', title: 'Download the library as browser bookmarks, YAML or JSON', onSelect: onExport },
         { label: 'Find duplicates…', title: 'Find links saved more than once and merge them', onSelect: onDuplicates },
         { label: 'Trash', title: 'Deleted links and groups, kept for 30 days', onSelect: onTrash },
+        { label: 'Capture and go-links…', title: 'Set up the bookmarklet and address-bar go-links', onSelect: () => navigate('#/setup') },
       ]}
     />
   )

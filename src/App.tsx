@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
+import { useRoute } from './app/route'
 import { boot, useSources } from './storage/connect'
 import { scheduleSave } from './storage/sync'
 import { useLibrary, type SaveStatus } from './store/library'
+import { AddFromPage } from './ui/AddFromPage'
 import { ConflictDialog } from './ui/ConflictDialog'
 import { ImportDialog } from './ui/ImportDialog'
 import { PassphraseDialog } from './ui/PassphraseDialog'
+import { SetupPage } from './ui/SetupPage'
 import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
 import { Welcome } from './ui/Welcome'
@@ -41,6 +44,7 @@ export default function App() {
   const ready = useSources((s) => s.ready)
   const hasSource = useSources((s) => !!s.activeId)
   const status = useLibrary((s) => s.status)
+  const route = useRoute()
   const message = useLibrary((s) => s.statusMessage)
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
@@ -66,7 +70,9 @@ export default function App() {
 
   return (
     <>
-      <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />
+      {route.kind === 'setup' ? <SetupPage /> : <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />}
+      {/* The add route waits behind Welcome / passphrase, and shows once the library is loaded. */}
+      {route.kind === 'add' && ready && !open && status !== 'locked' && <AddFromPage key={JSON.stringify(route.draft)} draft={route.draft} onStart={() => setOpen('welcome')} />}
       {open === 'welcome' && <Welcome onClose={close} onImport={() => setOpen('import')} />}
       <SourceDialog open={open === 'sources'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />

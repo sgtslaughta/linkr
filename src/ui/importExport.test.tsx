@@ -41,12 +41,12 @@ async function openImport() {
   return { user, dlg: screen.getByRole('dialog', { name: 'Import bookmarks' }) }
 }
 
-test('Library menu lists its four items in order', async () => {
+test('Library menu lists its items in order', async () => {
   const user = userEvent.setup()
   render(<LibraryMenu onImport={() => {}} onExport={() => {}} onDuplicates={() => {}} onTrash={() => {}} />)
   await user.click(screen.getByRole('button', { name: 'Library' }))
   const items = screen.getAllByRole('menuitem')
-  expect(items.map((i) => i.textContent)).toEqual(['Import bookmarks…', 'Export…', 'Find duplicates…', 'Trash'])
+  expect(items.map((i) => i.textContent)).toEqual(['Import bookmarks…', 'Export…', 'Find duplicates…', 'Trash', 'Capture and go-links…'])
   items.forEach((i) => expect(i).toHaveAttribute('title'))
 })
 

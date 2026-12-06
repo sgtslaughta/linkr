@@ -12,5 +12,6 @@
 @import './theme/flows.css';
 @import './theme/importExport.css';
 @import './theme/palette.css';
+@import './theme/capture.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

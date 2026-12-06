@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { navigate } from '../app/route'
 import { useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
 import { buildCommands, type Command } from './commands'
@@ -32,6 +33,7 @@ export function usePalette(a: Actions): { open: boolean; commands: Command[]; on
       duplicates: () => a.dialog('duplicates'),
       trash: a.trash,
       toggleYaml: a.toggleYaml,
+      setup: () => navigate('#/setup'),
       undo,
       redo,
     },
