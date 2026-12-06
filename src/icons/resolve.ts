@@ -34,11 +34,16 @@ function brandByHost(host: string): Brand | undefined {
   }
 }
 
-function letterIcon(host: string, link: Link): IconSpec {
+/** Stable 0..n-1 bucket for a string: letter avatars and tag colours share it. */
+export function hueIndex(s: string, n = HUES.length): number {
   let h = 0
-  for (const c of host) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return h % n
+}
+
+function letterIcon(host: string, link: Link): IconSpec {
   const src = host || link.title || '?'
-  return { kind: 'letter', letter: (src.match(/[a-z0-9]/i)?.[0] ?? '?').toUpperCase(), color: HUES[h % HUES.length] }
+  return { kind: 'letter', letter: (src.match(/[a-z0-9]/i)?.[0] ?? '?').toUpperCase(), color: HUES[hueIndex(host)] }
 }
 
 function serviceUrl(service: Settings['iconService'], host: string): string | undefined {

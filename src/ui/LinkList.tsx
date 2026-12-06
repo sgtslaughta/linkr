@@ -1,29 +1,20 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type CSSProperties, type ReactNode } from 'react'
 import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../model/types'
 import { hostOf, isSafeUrl } from '../model/url'
-import { LinkIcon } from '../icons/LinkIcon'
+import { useSlots } from '../theme/useTheme'
+import { LinkGlyph } from './slots/LinkGlyph'
+import { ShortName } from './slots/ShortName'
+import { TagDisplay } from './slots/TagDisplay'
 import { useLongPress } from './longPress'
 import { EmptyState } from './kit/EmptyState'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 
-export const catalogNo = (l: Link) => (l.short ? `LR-${l.short.toUpperCase()}` : '')
-
 export function openLink(url: string) {
   if (isSafeUrl(url)) window.open(url, '_blank', 'noopener,noreferrer')
-}
-
-export function TagChip({ tag, settings }: { tag: string; settings: Settings }) {
-  const color = settings.tags[tag]?.color
-  return (
-    <span className="tag">
-      <i className="swatch" style={color ? { background: color } : undefined} />
-      {tag}
-    </span>
-  )
 }
 
 interface Props {
@@ -84,17 +75,15 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
           <GripVertical size={16} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      <span className="no">{catalogNo(l)}</span>
+      <span className="no"><ShortName link={l} /></span>
       <span className="t">
-        <span className="fav">
-          <LinkIcon key={l.id + l.url} link={l} size={20} iconService={settings.iconService} />
-        </span>
+        <LinkGlyph link={l} />
         <span className="title">{l.title}</span>
         <small>{hostOf(l.url)}</small>
       </span>
       <span className="ty col-type">{l.type}</span>
       <span className="tags col-tags">
-        {l.tags?.slice(0, 2).map((t) => <TagChip key={t} tag={t} settings={settings} />)}
+        {l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}
       </span>
       {onMove && (
         <button
@@ -116,6 +105,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
 
 export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
+  const gridCell = useSlots().gridCell
   const openKey = useShortcutHint('openGroup')
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   useEffect(() => {
@@ -124,7 +114,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
 
   const active = links.some((l) => l.id === selectedId) ? `row-${selectedId}` : undefined
   return (
-    <main className={`main${ext.isOver ? ' drop-ext' : ''}`} aria-labelledby="list-title" tabIndex={-1} {...ext.handlers}>
+    <main className={`main${ext.isOver ? ' drop-ext' : ''}`} aria-labelledby="list-title" tabIndex={-1} style={{ '--grid-cell': `${gridCell}px` } as CSSProperties} {...ext.handlers}>
       {filters}
       <div className="mh">
         <h1 id="list-title">{title}</h1>

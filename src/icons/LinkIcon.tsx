@@ -1,16 +1,21 @@
-import { useState } from 'react'
-import { icons } from 'lucide-react'
+import { createElement, useState } from 'react'
+import { icons, type LucideIcon } from 'lucide-react'
 import type { Link, Settings } from '../model/types'
 import { resolveIcon, type IconSpec } from './resolve'
+
+/** 'book-open' -> BookOpen component, undefined when lucide has no such icon. */
+export function lucideIcon(name: string): LucideIcon | undefined {
+  const key = name.replace(/(^|[-_ ])(\w)/g, (_, __, c: string) => c.toUpperCase())
+  return Object.hasOwn(icons, key) ? (icons as Record<string, LucideIcon>)[key] : undefined
+}
 
 function Spec({ spec, size, onImgError }: { spec: IconSpec; size: number; onImgError: () => void }) {
   switch (spec.kind) {
     case 'emoji':
       return <span style={{ fontSize: size * 0.8, lineHeight: 1 }}>{spec.value}</span>
     case 'lucide': {
-      const key = spec.name.replace(/(^|[-_ ])(\w)/g, (_, __, c: string) => c.toUpperCase())
-      const Cmp = (icons as Record<string, typeof icons.Book>)[key]
-      if (Cmp) return <Cmp size={size} aria-hidden />
+      const Cmp = lucideIcon(spec.name)
+      if (Cmp) return createElement(Cmp, { size, 'aria-hidden': true })
       return <Letter letter={spec.name[0]?.toUpperCase() ?? '?'} color="#00A3E0" size={size} />
     }
     case 'brand':

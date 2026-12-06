@@ -41,12 +41,12 @@
 }
 .row {
   position: relative;
-  height: 48px;
+  height: var(--row-h);
   border-top: 1px solid var(--line-2);
   color: var(--fg-2);
   cursor: default;
 }
-.row:hover { background: var(--hover); }
+.row:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .row[aria-selected='true'] {
   color: var(--fg);
   background: var(--sel);

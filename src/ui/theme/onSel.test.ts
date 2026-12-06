@@ -13,10 +13,15 @@ const covered = group.sel.split(',').map((s) => s.trim())
 // `.btn:hover` is covered as `.btn:not(.pri, …):hover`; `.mb-i:hover` as `.mb-i:hover:not(:focus)` (focus paints --fg).
 const alias: Record<string, string> = { '.btn:hover': '.btn:not(.pri):not(.danger):not(.danger-o):hover', '.mb-i:hover': '.mb-i:hover:not(:focus)' }
 
+/** Split a selector list on top-level commas only (not inside :is(…)). */
+const topLevel = (sel: string) => sel.split(/,(?![^(]*\))/).map((s) => s.trim())
+
 test('text on --sel grounds uses --on-sel', () => {
-  const painted = rules.filter((r) => /background:\s*var\(--sel\)/.test(r.body)).flatMap((r) => r.sel.split(',').map((s) => s.trim()))
+  // plain `var(--sel)` and opaque `linear-gradient(var(--sel), …) …` grounds
+  const painted = rules.filter((r) => /background:\s*(linear-gradient\(\s*)?var\(--sel\)/.test(r.body)).flatMap((r) => topLevel(r.sel))
   expect(painted.length).toBeGreaterThan(5)
-  for (const s of painted) expect(covered, s).toContain(alias[s] ?? s)
+  // listed itself, or painted inside a listed element (its --on-sel cascades down)
+  for (const s of painted) expect(covered.some((c) => c === (alias[s] ?? s) || s.includes(c + ' ') || s.endsWith(' ' + c)), s).toBe(true)
 })
 
 test('selected elements draw their own focus ring inset in --on-sel; children use --on-sel', () => {
