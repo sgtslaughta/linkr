@@ -1,7 +1,7 @@
 import { HELP_TOPICS } from './topics'
 import type { HelpTopic } from './types'
 
-const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean)
 
 function score(t: HelpTopic, terms: string[]): number {
   const title = words(t.title)
@@ -11,7 +11,7 @@ function score(t: HelpTopic, terms: string[]): number {
   for (const q of terms) {
     if (title.some((w) => w.startsWith(q))) s += 3
     if (keys.some((w) => w.startsWith(q))) s += 2
-    if (body.includes(q)) s += 1
+    if (q.length > 1 && body.includes(q)) s += 1
   }
   return s
 }

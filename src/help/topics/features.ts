@@ -112,7 +112,7 @@ Web pages cannot write browser bookmarks directly, so export and import is how l
 Deleting a link or group moves it to Trash. Items stay there for 30 days, then are removed for good.
 
 - Open the Trash view to restore an item. It goes back to the group it came from.
-- Undo with \`mod+z\` right after deleting.
+- Undo with Ctrl+Z (⌘Z on Mac) right after deleting.
 - Trashed items never show up in searches, views or tabs.
 
 ## Archive
@@ -130,7 +130,7 @@ Archive a link you want to keep but not see. Archived links are hidden from view
 2. Choose how to split: by domain or by type.
 3. Linkr creates one subgroup per domain or type that has at least 2 links, and moves those links in. Links that don't fit stay where they are.
 
-The whole change is a single undo step, so \`mod+z\` puts everything back.`,
+The whole change is a single undo step, so Ctrl+Z (⌘Z on Mac) puts everything back.`,
   },
   {
     id: 'themes',

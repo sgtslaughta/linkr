@@ -86,7 +86,7 @@ settings:
 - Use Add link or Add group in the sidebar or list.
 - Select a link and press \`e\` to edit it.
 - Changes save automatically unless you turned autosave off.
-- Undo with \`mod+z\`, redo with \`mod+shift+z\`.
+- Undo with Ctrl+Z (⌘Z on Mac), redo with Ctrl+Shift+Z (⌘⇧Z on Mac).
 
 ## Move things
 

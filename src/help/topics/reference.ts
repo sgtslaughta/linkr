@@ -41,8 +41,8 @@ export const REFERENCE: HelpTopic[] = [
 - Comments are kept on a best-effort basis. Edits in the visual editor may drop them.
 - Shortnames must be unique across the whole file.
 - Tags are hierarchical by \`/\`: \`dev/rust\` is found by \`tag:dev\`.
-- Icons can be an emoji (\`🦀\`), a Lucide glyph (\`lucide:code\`), a brand icon (\`simple:rust\`), an https image URL, or a \`data:image/…\` URI. SVG data URIs are removed for safety.
-- Links with \`javascript:\`, \`data:\` or \`vbscript:\` URLs are removed when the file loads.
+- Icons can be an emoji (\`🦀\`), a Lucide glyph (\`lucide:code\`), a brand icon (\`simple:rust\`), an http or https image URL, or a \`data:image/…\` URI. SVG data URIs are removed for safety.
+- Links whose URL isn't http, https, ftp, mailto or file are removed on load.
 - A file with a newer \`version\` than this app knows opens read-only.
 
 ## Minimal example
@@ -76,7 +76,7 @@ ${schemaMarkdown()}`,
 
 ## Built-in protections
 
-- Links with \`javascript:\`, \`data:\` or \`vbscript:\` URLs are refused.
+- Links whose URL isn't http, https, ftp, mailto or file are removed on load.
 - Notes are shown as markdown with any HTML displayed as text.
 - Custom CSS from a URL source or an imported preset is off until you allow it.`,
   },

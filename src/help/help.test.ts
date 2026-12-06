@@ -83,6 +83,10 @@ describe('searchHelp', () => {
     expect(searchHelp('')).toEqual(HELP_TOPICS)
     expect(searchHelp('   ')).toHaveLength(HELP_TOPICS.length)
   })
+  it('handles unicode terms and ignores 1-char body matches', () => {
+    expect(searchHelp('passphrase')[0].id).toBe('encryption')
+    expect(searchHelp('é')).toEqual([])
+  })
   it('no match returns empty', () => {
     expect(searchHelp('zzqxv')).toEqual([])
   })

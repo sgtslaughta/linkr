@@ -1,6 +1,6 @@
 import type { SchemaField } from './types'
 
-const ICON = 'Emoji, `lucide:name`, `simple:name`, an https URL or a `data:image/…` URI (not SVG)'
+const ICON = 'Emoji, `lucide:name`, `simple:name`, an http or https image URL or a `data:image/…` URI (not SVG)'
 const DATE = 'ISO 8601 date-time'
 
 /** Every key of linkr.yaml. Source for the yaml-schema help topic. */
@@ -50,7 +50,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'groups[].theme', type: 'map', desc: 'Theme overrides for this group (background, accent, view, layout).' },
 
   { path: 'groups[].links[].id', type: 'string', desc: 'Stable id. Optional: assigned on load if missing.' },
-  { path: 'groups[].links[].url', type: 'string', desc: 'Required. `javascript:`, `data:` and `vbscript:` links are removed on load.', example: 'url: https://doc.rust-lang.org/std/' },
+  { path: 'groups[].links[].url', type: 'string', desc: "Required. Links whose URL isn't http, https, ftp, mailto or file are removed on load.", example: 'url: https://doc.rust-lang.org/std/' },
   { path: 'groups[].links[].title', type: 'string', default: 'the URL', desc: 'Link title.' },
   { path: 'groups[].links[].short', type: 'string', desc: 'Shortname for go-links. Must be unique across the whole file.', example: 'short: rs' },
   { path: 'groups[].links[].desc', type: 'string', desc: 'One-line description.' },
@@ -61,7 +61,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'groups[].links[].color', type: 'color | null', desc: 'Link color.' },
   { path: 'groups[].links[].pinned', type: 'boolean', default: 'false', desc: 'Show first.' },
   { path: 'groups[].links[].archived', type: 'boolean', default: 'false', desc: 'Hide everywhere except searches with `is:archived`.' },
-  { path: 'groups[].links[].preview', type: 'https URL | null', desc: 'Preview image (og:image).' },
+  { path: 'groups[].links[].preview', type: 'http or https URL | null', desc: 'Preview image (og:image).' },
   { path: 'groups[].links[].source', type: 'string', desc: 'Where the link came from, such as an import.', example: 'source: chrome-import-2026-12-05' },
   { path: 'groups[].links[].added', type: 'date', default: 'load time', desc: DATE },
   { path: 'groups[].links[].updated', type: 'date', default: 'load time', desc: DATE },

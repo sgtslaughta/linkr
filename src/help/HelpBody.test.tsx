@@ -19,7 +19,25 @@ describe('HelpBody', () => {
   it('drops unsafe link schemes to text', () => {
     const c = r('[x](javascript:alert(1))')
     expect(c.querySelector('a')).toBeNull()
-    expect(c.textContent).toContain('x')
+    expect(c.textContent).toBe('x')
+  })
+  it('drops data: links to text', () => {
+    const c = r('[y](data:text/html,hi)')
+    expect(c.querySelector('a')).toBeNull()
+    expect(c.textContent).toBe('y')
+  })
+  it('renders mailto links safely', () => {
+    const a = r('[Mail](mailto:a@b.c)').querySelector('a')
+    expect(a).toHaveAttribute('href', 'mailto:a@b.c')
+    expect(a).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+  it('keeps nested parentheses in URLs', () => {
+    const a = r('[Wiki](https://en.wikipedia.org/wiki/Foo_(bar))').querySelector('a')
+    expect(a).toHaveAttribute('href', 'https://en.wikipedia.org/wiki/Foo_(bar)')
+  })
+  it('renders an unclosed code fence without throwing', () => {
+    const c = r('```\nkey: v')
+    expect(c.querySelector('pre code')).toHaveTextContent('key: v')
   })
   it('renders numbered steps as an ordered list', () => {
     const c = r('Intro\n\n1. First\n2. Second\n\n- bullet')
