@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { navigate, parseRoute, useRoute } from './route'
+import { navigate, parseRoute, sanitizeDraft, useRoute } from './route'
 
 const p = (search: string, hash = '') => parseRoute({ search, hash })
 
@@ -96,4 +96,11 @@ describe('navigate and useRoute', () => {
     expect(result.current).not.toBe(first)
     expect(result.current).toEqual({ kind: 'home' })
   })
+})
+
+test('long trailing closers in text stay fast (cap before trim)', () => {
+  const text = 'https://x.com/a' + ')'.repeat(200_000)
+  const t = performance.now()
+  sanitizeDraft(new URLSearchParams({ text }))
+  expect(performance.now() - t).toBeLessThan(500)
 })

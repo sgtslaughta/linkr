@@ -55,7 +55,7 @@ export function sanitizeDraft(p: URLSearchParams): AddDraft {
   let raw = (p.get('url') ?? '').trim()
   if (!raw) {
     const m = /https?:\/\/\S+/i.exec(p.get('text') ?? '')?.[0] ?? ''
-    raw = trimTrail(m)
+    raw = trimTrail(cap(m, 2048)) // cap first: trimTrail is O(n²) on closers
   }
   raw = cap(raw, 2048)
   const ok = raw !== '' && isSafeUrl(raw)
