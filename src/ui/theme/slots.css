@@ -173,16 +173,27 @@
   background: linear-gradient(rgb(0 0 0 / var(--bg-dim, 0)), rgb(0 0 0 / var(--bg-dim, 0))), var(--bg-tint, transparent);
 }
 :root[data-bg] body { background: transparent; }
-/* Panel and row grounds turn translucent (alpha floored at 0.6 in resolve.ts); selected grounds stay opaque. */
-:root[data-bg] :is(.top, .banner, .nav, .detail, .mh, .row, .cols, .ft, .tile):not([aria-selected='true']) {
+/* Every ground over the image turns translucent at --surface-alpha (floored per theme and mode in
+   surfaceFloor.ts, so text, focus rings and control borders pass over any image); .main and .yaml are
+   grounded too, so loose text (empty states, footers, tile labels, header planes) never sits on the raw image.
+   Selected grounds stay opaque. */
+:root[data-bg] :is(.top, .banner, .nav, .detail, .main, .yaml, .mh, .row, .cols, .ft, .tile):not([aria-selected='true']) {
   background-color: color-mix(in srgb, var(--surface) calc(var(--surface-alpha) * 100%), transparent);
 }
 /* Blur once per panel container (never per row: rows and tiles sit in the blurred .main). */
-:root[data-bg] :is(.top, .banner, .nav, .detail, .main, .mh) { backdrop-filter: blur(var(--surface-blur)); }
+:root[data-bg] :is(.top, .banner, .nav, .detail, .main, .yaml) { backdrop-filter: blur(var(--surface-blur)); }
 :root[data-bg] .row[aria-selected='true'],
 :root[data-bg] .tile[aria-selected='true'] {
   background: linear-gradient(var(--sel), var(--sel)) var(--surface);
 }
+/* The floating sidebar floats over the list: keep at least its own 88% ground and 12px blur. */
+@media (min-width: 768px) {
+  :root[data-bg][data-sidebar='floating'] .shell > .nav {
+    background-color: color-mix(in srgb, var(--surface) max(88%, calc(var(--surface-alpha) * 100%)), transparent);
+    backdrop-filter: blur(max(12px, var(--surface-blur)));
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
   :root[data-bg] { --surface-alpha: 1 !important; --surface-blur: 0px !important; }
+  :root[data-bg][data-sidebar='floating'] .shell > .nav { backdrop-filter: none; }
 }

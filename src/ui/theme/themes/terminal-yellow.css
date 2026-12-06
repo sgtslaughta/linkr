@@ -19,6 +19,7 @@
 /* Nav: --nav ground, every colour re-mapped from --on-nav (>=4.5:1 text, >=3:1 lines). */
 [data-theme='terminal-yellow'] .nav {
   --bg: var(--nav);
+  --surface: var(--nav); /* translucent panel ground under a background (slots.css) */
   --fg: var(--on-nav);
   --fg-2: color-mix(in srgb, var(--on-nav) 85%, var(--nav));
   --fg-3: color-mix(in srgb, var(--on-nav) 70%, var(--nav));
@@ -46,6 +47,8 @@
   [data-theme='terminal-yellow'] .shell { position: relative; }
   [data-theme='terminal-yellow'] .shell > * { grid-row: -2; }
   [data-theme='terminal-yellow'] .shell > .top { grid-area: 1 / 2 / 2 / -1; }
+  /* .brand is placed against .shell: a backdrop-filter (slots.css, under a background) would re-anchor it to .top */
+  :root[data-bg][data-theme='terminal-yellow'] .shell > .top { backdrop-filter: none; }
   [data-theme='terminal-yellow'] .shell > .banner { grid-area: 2 / 2 / 3 / -1; }
   [data-theme='terminal-yellow'] .shell > .banner ~ .banner { grid-row: 3 / 4; }
   [data-theme='terminal-yellow'] .shell > .nav { grid-area: 1 / 1 / -1 / 2; padding-top: 64px; }

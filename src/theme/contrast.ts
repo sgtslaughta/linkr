@@ -48,3 +48,12 @@ export function flatten(top: string, bottom: string): string {
   const [r, g, bl] = [0, 1, 2].map((i) => Math.round(t[i] * t[3] + b[i] * (1 - t[3])))
   return `rgb(${r},${g},${bl})`
 }
+
+/** Opaque `top` at opacity `a` over an opaque `bottom`, as rgb(); null if either is unparsable. */
+export function mixOver(top: string, bottom: string, a: number): string | null {
+  const t = parse(top)
+  const b = parse(bottom)
+  if (!t || !b) return null
+  const [r, g, bl] = [0, 1, 2].map((i) => Math.round(t[i] * a + b[i] * (1 - a)))
+  return `rgb(${r},${g},${bl})`
+}

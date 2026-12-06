@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { backgroundVars, checkBackground, clampSurfaceAlpha, isSafeImageUrl, loadLocalBackground, saveLocalBackground } from './background'
+import { backgroundVars, checkBackground, isSafeImageUrl, loadLocalBackground, saveLocalBackground } from './background'
 import { normalizeThemeSettings, resolveTheme } from './resolve'
 
 describe('normalize: image backgrounds', () => {
@@ -67,6 +67,9 @@ describe('backgroundVars', () => {
     expect(backgroundVars({ kind: 'solid', value: '#123456', tint: 'rgba(0,0,0,0.2)' })).toMatchObject({ '--bg-layer': '#123456', '--bg-tint': 'rgba(0,0,0,0.2)' })
     expect(backgroundVars({ kind: 'solid', value: 'red; x: url(y)', tint: 'url(x)' })).toMatchObject({ '--bg-layer': 'none', '--bg-tint': 'transparent' })
   })
+  it('solid and tint take colours only (no quoted strings or image functions)', () => {
+    expect(backgroundVars({ kind: 'solid', value: 'image("https://x.test/a.png")', tint: "'x'" })).toMatchObject({ '--bg-layer': 'none', '--bg-tint': 'transparent' })
+  })
   it('local shows only with a loaded object url', () => {
     expect(backgroundVars({ kind: 'local', value: 'bg_abcdefgh' })['--bg-layer']).toBe('none')
   })
@@ -82,22 +85,6 @@ describe('checkBackground', () => {
     const t = resolveTheme({ settings: { background: { kind: 'gradient', value: 'linear-gradient(red, url(x))' } }, device: null, url: null, systemDark: true })
     expect(t.background).toEqual({ kind: 'none' })
     expect(t.issues.some((i) => i.startsWith('Background ignored: '))).toBe(true)
-  })
-})
-
-describe('surface alpha floor', () => {
-  it('clamps below 0.6 with an issue, leaves 1 alone', () => {
-    const issues: string[] = []
-    expect(clampSurfaceAlpha('0.2', issues)).toBe('0.6')
-    expect(issues).toHaveLength(1)
-    expect(clampSurfaceAlpha('1', issues)).toBe('1')
-    expect(clampSurfaceAlpha('0.8', issues)).toBe('0.8')
-    expect(issues).toHaveLength(1)
-  })
-  it('resolveTheme enforces it; defaults stay 1 / 0px', () => {
-    const r = (tokens: object) => resolveTheme({ settings: { tokens }, device: null, url: null, systemDark: true })
-    expect([r({}).tokens.surfaceAlpha, r({}).tokens.surfaceBlur]).toEqual(['1', '0px'])
-    expect(r({ surfaceAlpha: '0.1' }).tokens.surfaceAlpha).toBe('0.6')
   })
 })
 

@@ -31,6 +31,9 @@ export function isSafeImageUrl(u: string): boolean {
 }
 
 const safeGradient = (v: string): boolean => v.length <= 500 && GRADIENT.test(v) && !GRADIENT_BAD.test(v) && v.endsWith(')')
+/** A colour value only: no strings or image functions (image(), cross-fade(), …), where the engine can say. */
+const isColor = (v: string): boolean =>
+  isSafeTokenValue(v) && !/["']|image|fade\(|element\(|paint\(/i.test(v) && (globalThis.CSS?.supports?.('color', v) ?? true)
 const clamp = (n: unknown, min: number, max: number): number =>
   typeof n === 'number' && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min
 
@@ -39,7 +42,7 @@ function layerOf(bg: Background, localUrl?: string): string {
   const v = bg.value ?? ''
   switch (bg.kind) {
     case 'solid':
-      return v && isSafeTokenValue(v) ? v : 'none'
+      return v && isColor(v) ? v : 'none'
     case 'gradient':
       return safeGradient(v) ? v : 'none'
     case 'image':
@@ -57,7 +60,7 @@ export function backgroundVars(bg: Background, localUrl?: string): BgVars {
     '--bg-layer': layerOf(bg, localUrl),
     '--bg-blur': `${clamp(bg.blur, 0, 40)}px`,
     '--bg-dim': String(clamp(bg.dim, 0, 0.9)),
-    '--bg-tint': bg.tint && isSafeTokenValue(bg.tint) ? bg.tint : 'transparent',
+    '--bg-tint': bg.tint && isColor(bg.tint) ? bg.tint : 'transparent',
   }
 }
 
@@ -71,23 +74,13 @@ export function checkBackground(bg: Background): { bg: Background; issue?: strin
   return ok ? { bg } : { bg: { kind: 'none' }, issue: `Background ignored: unsafe or invalid ${bg.kind}` }
 }
 
-/** Panels over a background stay at least 60% opaque, so text keeps its contrast. */
-export function clampSurfaceAlpha(v: string, issues: string[]): string {
-  const n = Number(v)
-  if (!Number.isFinite(n) || n > 1) {
-    issues.push('Surface opacity invalid, using 100%')
-    return '1'
-  }
-  if (n >= 0.6) return v
-  issues.push('Surface opacity below 60%, using 60% so text stays readable')
-  return '0.6'
-}
-
 /** Store an image on this device only (idb `bg:<id>`); its id belongs in the device theme, never the library. */
 export async function saveLocalBackground(file: File): Promise<string> {
   if (file.size > MAX_LOCAL) throw new Error('Image is larger than 8 MB')
   if (!RASTER.test(file.type)) throw new Error('Use a PNG, JPEG, GIF, WebP or AVIF image')
-  const id = 'bg_' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => (b % 36).toString(36)).join('')
+  // 252 = 7 * 36: drop the top bytes so every base36 digit is equally likely.
+  let id = 'bg_'
+  while (id.length < 11) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 252 && id.length < 11) id += (b % 36).toString(36)
   // Bytes + type rather than a Blob: plain data survives every structured-clone implementation.
   await set(`bg:${id}`, { type: file.type, data: await file.arrayBuffer() })
   return id

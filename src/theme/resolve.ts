@@ -1,4 +1,5 @@
-import { checkBackground, clampSurfaceAlpha } from './background'
+import { checkBackground } from './background'
+import { clampSurfaceAlpha } from './surfaceFloor'
 import { BUILTINS, DEFAULT_THEME_ID } from './builtins'
 import { normalizeThemeSettings } from './normalize'
 import type { Tokens } from './tokens'
@@ -45,7 +46,7 @@ export function resolveTheme({ settings, device, url, systemDark }: ResolveInput
   const mode = want === 'system' ? (systemDark ? 'dark' : 'light') : want
   const tokens: Tokens = { ...def[mode] }
   for (const l of layers) Object.assign(tokens, l.tokens, l[mode])
-  tokens.surfaceAlpha = clampSurfaceAlpha(tokens.surfaceAlpha, issues)
+  tokens.surfaceAlpha = clampSurfaceAlpha(tokens, issues)
   const bg = checkBackground(last('background') ?? { kind: 'none' })
   if (bg.issue) issues.push(bg.issue)
 
