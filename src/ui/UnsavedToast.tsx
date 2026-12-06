@@ -45,6 +45,9 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
   const [dismissed, setDismissed] = useState(-1)
   // Closed by its own action: stays away while that works, and comes back if nothing was fixed.
   const [held, setHeld] = useState(false)
+  // Bumped by an action: the 10 s clock starts over, so a save it starts doesn't flash a "Still saving" toast.
+  const [round, setRound] = useState(0)
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const id = useRef<number | null>(null)
   const acted = useRef(false)
   const go = useRef(onStatus)
@@ -54,13 +57,13 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
     if (!unsaved) return
     const t = setTimeout(() => setLate(true), LATE_MS)
     return () => (clearTimeout(t), setLate(false))
-  }, [unsaved])
+  }, [unsaved, round])
 
   useEffect(() => {
-    const free = () => setHeld(false)
+    const free = () => (clearTimeout(hold.current), setHeld(false))
     const offLib = useLibrary.subscribe((s, p) => (s.status !== p.status || s.statusMessage !== p.statusMessage || s.rev !== p.rev) && free())
     const offModal = useModalStack.subscribe((s, p) => p.stack.length > 0 && s.stack.length === 0 && free()) // its dialog closed
-    return () => (offLib(), offModal())
+    return () => (offLib(), offModal(), clearTimeout(hold.current))
   }, [])
 
   // The user closed it (X, Esc, swipe): quiet until the next edit. An action click also closes it, but is not a dismissal.
@@ -89,7 +92,9 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
             run: () => {
               acted.current = true
               setHeld(true)
-              if (mode === 'save') setTimeout(() => setHeld(false), HOLD_MS) // e.g. access refused: no status change to wait for
+              setRound((n) => n + 1)
+              clearTimeout(hold.current)
+              if (mode === 'save') hold.current = setTimeout(() => setHeld(false), HOLD_MS) // e.g. access refused: no status change to wait for
               if (mode === 'status') go.current(useLibrary.getState().status)
               else void grantFileAccess()
             },

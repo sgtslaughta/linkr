@@ -161,3 +161,42 @@ test('it is a warning toast, and the 3-toast cap never evicts it for a passing o
   })
   expect(toasts().some((t) => t.dataset.kind === 'warn')).toBe(true)
 })
+
+test('a Retry that is still saving does not flash a label-less "Still saving" toast', async () => {
+  mount()
+  dirty()
+  status('unsaved')
+  edit()
+  act(() => void vi.advanceTimersByTime(10_100)) // late
+  status('error', 'boom')
+  await clickAction('Retry')
+  status('saving')
+  expect(toasts()).toHaveLength(0)
+  act(() => void vi.advanceTimersByTime(10_100))
+  expect(toasts()[0]).toHaveTextContent('Still saving')
+})
+
+test('the hold timer is cleared: a status change frees it, a second click restarts it, unmount drops it', async () => {
+  const clear = vi.spyOn(globalThis, 'clearTimeout')
+  const { unmount } = mount()
+  dirty()
+  status('error', 'boom')
+  edit()
+  await clickAction('Retry')
+  status('saving') // frees: the pending hold timer is cleared
+  expect(clear).toHaveBeenCalled()
+  status('error', 'boom2')
+  await clickAction('Retry')
+  act(() => void vi.advanceTimersByTime(2_000))
+  status('error', 'boom3') // a new status; toast back
+  await clickAction('Retry')
+  act(() => void vi.advanceTimersByTime(2_000)) // the first click's timer would fire here, if it were still armed
+  expect(toasts()).toHaveLength(0)
+  act(() => void vi.advanceTimersByTime(1_100))
+  expect(toasts()).toHaveLength(1)
+  clear.mockClear()
+  await clickAction('Retry')
+  unmount()
+  expect(clear).toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
+})
