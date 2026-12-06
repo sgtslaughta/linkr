@@ -6,6 +6,8 @@ import { useLibrary } from '../store/library'
 import { useToasts } from './kit/toast'
 import type { Collection, Group } from '../model/types'
 import { collapseKey } from './groupCollapse'
+import { DndShell } from './Dnd'
+import { GroupList } from './GroupList'
 
 function load(c: Collection = structuredClone(SAMPLE)) {
   act(() => {
@@ -128,6 +130,72 @@ test('a selection change reveals its path and saves that', () => {
   expect(item('Leaf 4.1')).toHaveAttribute('aria-current', 'true')
   expect(stored()).not.toContain('r4-1')
   expect(stored()).toContain('r0-0')
+})
+
+async function pickFromPalette(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.keyboard('{Control>}k{/Control}')
+  await user.keyboard(name)
+  const dialog = screen.getByRole('dialog', { name: 'Command palette' })
+  await user.click(within(within(dialog).getByRole('group', { name: 'Groups' })).getByRole('option', { name: new RegExp(`(^| / )${name}$`) }))
+}
+
+test('from a tag filter (no group shown), a palette pick under a collapsed branch is revealed and saved', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(chev('Dev'))
+  const dev = idOf('Dev')
+  await user.click(within(nav()).getByRole('button', { name: /^Tag work/ }))
+  expect(within(tree()).queryAllByRole('treeitem', { current: true })).toEqual([])
+  await pickFromPalette(user, 'Rust')
+  expect(item('Rust')).toHaveAttribute('aria-current', 'true')
+  expect(stored()).not.toContain(dev)
+})
+
+test('mounted with no group shown, the first pick still reveals (null is not a library load)', () => {
+  const groups = () => useLibrary.getState().collection.groups
+  const rust = groups()[1].groups[0].id
+  localStorage.setItem(collapseKey('sample'), JSON.stringify([groups()[1].id]))
+  const view = (groupId: string | null) => (
+    <DndShell>
+      <nav aria-label="Library">
+        <GroupList groups={groups()} groupId={groupId} onGroup={() => {}} onSearch={() => {}} />
+      </nav>
+    </DndShell>
+  )
+  const { rerender } = render(view(null))
+  expect(names()).not.toContain('Rust')
+  rerender(view(rust))
+  expect(item('Rust')).toHaveAttribute('aria-current', 'true')
+  expect(stored()).toEqual([])
+})
+
+test('from Trash, a palette pick under a collapsed branch is revealed', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(chev('Dev'))
+  await user.click(within(nav()).getByRole('button', { name: /^Trash/ }))
+  await pickFromPalette(user, 'Rust')
+  expect(item('Rust')).toHaveAttribute('aria-current', 'true')
+})
+
+test('a library load that brings a selection writes nothing; a pick before the load lands is revealed', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(chev('Dev'))
+  const before = stored()
+  const rust = useLibrary.getState().collection.groups[1].groups[0].id
+  act(() => {
+    useLibrary.getState().load(structuredClone(SAMPLE))
+    useLibrary.getState().select({ groupId: rust, linkId: null })
+  })
+  expect(stored()).toEqual(before)
+  expect(item('Dev')).toHaveAttribute('aria-expanded', 'false')
+  // in flight: the pick lands on the old library, the load follows
+  act(() => useLibrary.getState().select({ groupId: useLibrary.getState().collection.groups[0].id, linkId: null }))
+  act(() => useLibrary.getState().select({ groupId: rust, linkId: null }))
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
+  expect(item('Rust')).toHaveAttribute('aria-current', 'true')
+  expect(stored()).toEqual([])
 })
 
 test('collapsing an ancestor of the selection is kept, marked, and survives a remount', async () => {
