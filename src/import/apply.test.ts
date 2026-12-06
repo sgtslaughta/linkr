@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+const forced = vi.hoisted(() => ({ queue: [] as string[] }))
+vi.mock('../model/ids', async (orig) => {
+  const real = await orig<typeof import('../model/ids')>()
+  return { newId: (k: 'link' | 'group') => forced.queue.shift() ?? real.newId(k) }
+})
 import { emptyCollection, type Collection, type Group, type Link } from '../model/types'
 import type { ImportResult } from './types'
 import { fromCollection } from './file'
@@ -118,6 +124,31 @@ describe('applyImport', () => {
       })
     walk(c.groups)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+  it('counts a short dropped during merge', () => {
+    const c = col([link({}), link({ id: 'l_00000002', url: 'https://other.test', short: 'rs' })])
+    const r = result()
+    r.root.groups = [
+      { name: 'U', links: [{ url: 'https://example.com', title: 'x', short: 'rs' }], groups: [] },
+    ]
+    const s = applyImport(c, r, target, 'merge', now)
+    expect(s.merged).toBe(1)
+    expect(s.shortsDropped).toBe(1)
+    expect(c.groups[0].links[0].short).toBeUndefined()
+  })
+  it('retries newId on live and trash collisions', () => {
+    const c = col([link({ id: 'l_aaaaaaaa' })])
+    c.trash.push({ item: link({ id: 'l_bbbbbbbb', url: 'https://t.test' }), from: 'G1', deleted: 'd' })
+    const r = result()
+    r.root.groups = [{ name: 'U', links: [{ url: 'https://new.test', title: 'N' }], groups: [] }]
+    // new root group, subgroup, then the link: collide with live, trash, then fresh
+    forced.queue.push('g_cccccccc', 'g_dddddddd', 'l_aaaaaaaa', 'l_bbbbbbbb', 'l_cccccccc')
+    applyImport(c, r, target, 'keep', now)
+    const added = c.groups[1].groups[0].links[0]
+    expect(added.id).toBe('l_cccccccc')
+    const ids = all(c).map((l) => l.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(c.trash[0].item.id).toBe('l_bbbbbbbb')
   })
   it('keeps provided dates', () => {
     const c = emptyCollection()

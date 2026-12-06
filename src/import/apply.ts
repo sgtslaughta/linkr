@@ -84,6 +84,7 @@ export function applyImport(
         continue
       }
       if (existing && strategy === 'merge') {
+        if (il.short && !existing.short && shorts.has(il.short)) summary.shortsDropped++
         const had = existing.short
         mergeLinkInto(existing, il as Partial<Link>, shortFree)
         if (!had && existing.short) shorts.add(existing.short)
@@ -140,6 +141,7 @@ export function applyImport(
   return summary
 }
 
+/** Must be called on a snapshot, not an immer draft (structuredClone cannot clone a Proxy). */
 export function planImport(
   c: Collection,
   r: ImportResult,
