@@ -83,3 +83,19 @@ export const deleteCache = (id: string): Promise<void> => del(`cache:${id}`)
 
 export const writeCache = (id: string, text: string, version: string | null, base?: string): Promise<void> =>
   set(`cache:${id}`, base === undefined ? { text, version } : { text, version, dirty: true, base })
+
+/** Hashes of third-party custom CSS this device allowed. Device-only: never in the synced library. */
+const CSS_ALLOWED = 'device:css-allowed'
+const CSS_ALLOWED_MAX = 50
+
+export async function getCssAllowed(): Promise<string[]> {
+  const l = await get<unknown>(CSS_ALLOWED)
+  return Array.isArray(l) ? l.filter((h): h is string => typeof h === 'string') : []
+}
+
+/** Newest last; past the cap the oldest go first. */
+export async function allowCss(hash: string): Promise<void> {
+  const l = (await getCssAllowed()).filter((h) => h !== hash)
+  l.push(hash)
+  await set(CSS_ALLOWED, l.slice(-CSS_ALLOWED_MAX))
+}

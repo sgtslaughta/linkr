@@ -1,5 +1,6 @@
 /* Catalog Number: shell layout, nav, detail, breakpoints */
 /* Layout: nav 240 | main | detail 360 */
+.lr-root { display: contents; }
 .shell {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr) 360px;

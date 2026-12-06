@@ -137,7 +137,8 @@ button.sync span { overflow: hidden; text-overflow: ellipsis; }
 button.sync:hover { border-color: var(--line-3); }
 
 /* Banner under the top bar */
-.shell.has-banner { grid-template-rows: 56px auto minmax(0, 1fr); }
+.shell:has(> .banner) { grid-template-rows: 56px auto minmax(0, 1fr); }
+.shell:has(> .banner ~ .banner) { grid-template-rows: 56px auto auto minmax(0, 1fr); }
 .banner {
   grid-column: 1 / -1;
   display: flex;
@@ -149,6 +150,7 @@ button.sync:hover { border-color: var(--line-3); }
   color: var(--fg-2);
 }
 .banner .btn { height: 28px; margin-left: auto; }
+.banner .btn + .btn { margin-left: 0; }
 .banner-tag {
   font: 700 11px/1 var(--mono);
   letter-spacing: 0.12em;

@@ -30,6 +30,7 @@ import { Palette } from './Palette'
 import { usePalette } from './usePalette'
 import type { SaveStatus } from '../store/library'
 import { useThemeController } from '../theme/useTheme'
+import { CustomCssStyle } from './CustomCssStyle'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -180,8 +181,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
   return (
-    <>
-      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}${banner ? ' has-banner' : ''}`} inert={!!form || !!moveId}>
+    // data-lr-root: custom CSS is scoped to it (display: contents, so the layout is unchanged)
+    <div className="lr-root" data-lr-root>
+      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId}>
         <DndShell>
           <TopBar
             query={query}
@@ -197,6 +199,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openHelp }}
           />
           {banner}
+          <CustomCssStyle />
           <GroupTree
             groups={collection.groups}
             settings={collection.settings}
@@ -284,6 +287,6 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <Palette {...palette} onGroup={pickGroup} />
       <KeyboardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <Toaster />
-    </>
+    </div>
   )
 }

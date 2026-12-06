@@ -20,3 +20,17 @@ if (typeof Range !== 'undefined') {
   Range.prototype.getClientRects ??= () => ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as unknown as DOMRectList
   Range.prototype.getBoundingClientRect ??= rect
 }
+
+// jsdom has constructable CSSStyleSheet but no document.adoptedStyleSheets.
+if (typeof Document !== 'undefined' && !('adoptedStyleSheets' in Document.prototype)) {
+  const sheets = new WeakMap<Document, CSSStyleSheet[]>()
+  Object.defineProperty(Document.prototype, 'adoptedStyleSheets', {
+    configurable: true,
+    get(this: Document) {
+      return sheets.get(this) ?? []
+    },
+    set(this: Document, v: CSSStyleSheet[]) {
+      sheets.set(this, [...v])
+    },
+  })
+}
