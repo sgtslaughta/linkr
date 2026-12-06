@@ -1,6 +1,7 @@
 import { Code, Database, FolderPlus, Menu, Plus, Redo2, Search, Undo2 } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { SaveStatus } from './SaveStatus'
+import { LibraryMenu, type LibraryMenuProps } from './LibraryMenu'
 
 interface Props {
   query: string
@@ -15,13 +16,16 @@ interface Props {
   onSources(): void
   /** The sync chip was clicked in this state. */
   onStatus(s: Status): void
+  menu: LibraryMenuProps
 }
 
 export const READ_ONLY = 'Read-only library'
+/** Keep in step with the collapsed-search breakpoint in layout.css. */
+const NARROW = '(max-width: 520px)'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
-export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml, onSources, onStatus }: Props) {
+export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml, onSources, onStatus, menu }: Props) {
   const { undo, redo } = useLibrary.getState()
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
@@ -41,6 +45,12 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
           type="search"
           value={query}
           onChange={(e) => onQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Phones: the field spreads over the tools while focused; Escape folds it back and keeps the query.
+            if (e.key !== 'Escape' || !window.matchMedia?.(NARROW).matches) return
+            e.preventDefault()
+            e.currentTarget.blur()
+          }}
           placeholder="Search links, tags, shortnames…"
           autoComplete="off"
         />
@@ -65,6 +75,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
           <Code {...I} />
           <span className="lbl">YAML</span>
         </button>
+        <LibraryMenu {...menu} />
         <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
           <Database {...I} />
           <span className="lbl">Sources</span>

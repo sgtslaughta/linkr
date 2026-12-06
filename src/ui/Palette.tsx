@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { useLibrary } from '../store/library'
 import { hostOf } from '../model/url'
 import { search } from '../search/engine'
+import { isMac, matchesCombo, resolveShortcuts } from '../keys/keymap'
+import { LinkIcon } from '../icons/LinkIcon'
 import type { Id } from '../model/types'
 import { Dialog } from './kit/Dialog'
 import { EmptyState } from './kit/EmptyState'
@@ -21,7 +23,7 @@ interface PaletteProps {
 /** ⌘K / Ctrl+K: one box over links, groups and commands (WAI-ARIA combobox + listbox). */
 export function Palette({ open, ...rest }: PaletteProps) {
   return (
-    <Dialog open={open} title="Command palette" onClose={rest.onClose} className="palette">
+    <Dialog open={open} title="Command palette" onClose={rest.onClose} className="palette" hideTitle>
       <PaletteBody {...rest} />
     </Dialog>
   )
@@ -32,6 +34,7 @@ const optionTitle = (o: Option) =>
 
 function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<PaletteProps, 'open'>) {
   const collection = useLibrary((s) => s.collection)
+  const { iconService, shortcuts } = collection.settings
   const [query, setQuery] = useState(initialQuery)
   const { sections, best } = useMemo(() => paletteResults(collection, query, commands), [collection, query, commands])
   const flat = useMemo(() => sections.flatMap((s) => s.options), [sections])
@@ -50,7 +53,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
   }, [collection])
   useEffect(() => {
     listRef.current?.querySelector(`[data-i="${active}"]`)?.scrollIntoView?.({ block: 'nearest' })
-  }, [active])
+  }, [active, flat])
 
   const run = (i: number) => {
     const o = flat[i]
@@ -63,6 +66,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing || e.keyCode === 229) return // IME composition owns these keys
+    if (matchesCombo(e, resolveShortcuts(shortcuts ?? {}).palette, isMac())) return e.preventDefault(), onClose()
     const n = flat.length
     let next: number
     if (e.key === 'ArrowDown') next = (active + 1) % n
@@ -84,7 +88,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
         className="pal-input"
         role="combobox"
         aria-expanded={expanded}
-        aria-controls={`${id}-list`}
+        aria-controls={expanded ? `${id}-list` : undefined}
         aria-autocomplete="list"
         aria-activedescendant={expanded ? optId(active) : undefined}
         aria-label="Search links, groups and commands"
@@ -96,7 +100,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
         autoComplete="off"
         spellCheck={false}
       />
-      <div role="status" className="vh">
+      <div role="status" className="sr-only">
         {q ? (flat.length ? plural(flat.length, 'result') : 'No results') : ''}
       </div>
       {expanded ? (
@@ -123,6 +127,9 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
                   >
                     {o.kind === 'link' ? (
                       <>
+                        <span className="pal-fav">
+                          <LinkIcon key={o.link.id + o.link.url} link={o.link} size={16} iconService={iconService} />
+                        </span>
                         <span className="pal-t">{o.link.title}</span>
                         <small className="pal-m">{hostOf(o.link.url)}</small>
                         <span className="pal-no">{catalogNo(o.link)}</span>
@@ -142,7 +149,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
           ))}
         </div>
       ) : (
-        <div id={`${id}-list`} className="pal-empty">
+        <div className="pal-empty">
           <EmptyState
             level={3}
             title={`Nothing matches “${q}”`}
@@ -151,7 +158,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
         </div>
       )}
       <p className="pal-hint">
-        {!q && <span>Type to search links, groups and commands.</span>}
+        {!q && <span>Type to search links, groups and commands. ↵ runs the top match: shortname, then group, then command.</span>}
         <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
         <span><kbd>↵</kbd> open</span>
         <span><kbd>Esc</kbd> close</span>

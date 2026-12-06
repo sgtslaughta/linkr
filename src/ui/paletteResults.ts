@@ -43,8 +43,8 @@ const firstEnabled = (sections: Section[]) =>
 const wordStarts = (label: string, q: string) => label.toLowerCase().split(/\s+/).some((w) => w.startsWith(q))
 
 /**
- * Palette results by section, plus the option Enter should run first: an exact shortname,
- * then an exact group name, then a command whose word starts with the query, else the first.
+ * Palette results by section, plus the option Enter runs: an exact shortname, then an exact
+ * group name, then a command whose word starts with the query, else the first enabled option.
  */
 export function paletteResults(c: Collection, query: string, commands: Command[], now = new Date()) {
   const q = query.trim()
@@ -66,15 +66,20 @@ export function paletteResults(c: Collection, query: string, commands: Command[]
   add('Groups', groups.map((g) => ({ kind: 'group', key: g.id, groupId: g.id, path: g.path })))
   add('Commands', cmds.map((command) => ({ kind: 'command', key: command.id, command })))
 
+  // The default leads: its section moves to the top and it heads that section, so the highlight
+  // is always the first row on screen (no scrolling to find what Enter will run).
   const exactShort = hits[0]?.link.short?.trim().toLowerCase() === lq
-  let best = firstEnabled(sections)
   if (!exactShort) {
-    const flat = sections.flatMap((s) => s.options)
     const g = groups.find((x) => x.name.toLowerCase() === lq)
     const cmd = cmds.find((x) => !x.disabled && wordStarts(x.label, lq))
     const target = g ? `group:${g.id}` : cmd ? `command:${cmd.id}` : ''
-    const i = flat.findIndex((o) => `${o.kind}:${o.key}` === target)
-    if (i >= 0) best = i
+    const si = sections.findIndex((s) => s.options.some((o) => `${o.kind}:${o.key}` === target))
+    if (si >= 0) {
+      const [s] = sections.splice(si, 1)
+      const oi = s.options.findIndex((o) => `${o.kind}:${o.key}` === target)
+      s.options.unshift(...s.options.splice(oi, 1))
+      sections.unshift(s)
+    }
   }
-  return { sections, best }
+  return { sections, best: firstEnabled(sections) }
 }

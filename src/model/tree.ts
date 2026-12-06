@@ -117,3 +117,13 @@ export function collectLinks(g: Group, recursive: boolean): Link[] {
   if (recursive) for (const sub of g.groups) out.push(...collectLinks(sub, true))
   return out
 }
+
+/** Group id -> "Parent / Child", depth-first in tree order. */
+export function groupPaths(groups: Group[], prefix = '', out = new Map<Id, string>()): Map<Id, string> {
+  for (const g of groups) {
+    const p = prefix ? `${prefix} / ${g.name}` : g.name
+    out.set(g.id, p)
+    groupPaths(g.groups, p, out)
+  }
+  return out
+}

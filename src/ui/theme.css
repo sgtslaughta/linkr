@@ -10,6 +10,7 @@
 @import './theme/search.css';
 @import './tooltip/tooltip.css';
 @import './theme/flows.css';
+@import './theme/importExport.css';
 @import './theme/palette.css';
 /* last: holds the breakpoint overrides */
 @import './theme/layout.css';

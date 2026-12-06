@@ -11,30 +11,37 @@ export interface Command {
   disabled?: boolean
 }
 
+/**
+ * Interface deviation from the Task 8 brief: every action is optional (a command with no handler is
+ * hidden, so help/setup stay out until their tasks wire them), and buildCommands takes a second
+ * `Options` argument for disabled reasons and shortcut overrides.
+ */
 export interface CommandActions {
-  newLink(): void
-  newGroup(): void
-  /** Optional until their dialogs land; a missing action shows the command disabled. */
+  newLink?(): void
+  newGroup?(): void
   importFile?(): void
   exportFile?(): void
-  duplicates(): void
-  trash(): void
-  toggleYaml(): void
+  duplicates?(): void
+  trash?(): void
+  toggleYaml?(): void
   help?(): void
   setup?(): void
-  undo(): void
-  redo(): void
+  undo?(): void
+  redo?(): void
 }
 
 interface Options {
-  readOnly?: boolean
+  /** Why editing is off, or null/undefined when the library can be edited. */
+  readOnly?: string | null
+  /** Why importing is off (may differ from readOnly). */
+  importBlocked?: string | null
+  /** No groups yet: a link needs one. */
+  noGroups?: boolean
   /** `settings.shortcuts` overrides. */
   shortcuts?: Record<string, string>
 }
 
-const READ_ONLY = 'Read-only: this file was made by a newer Linkr'
-const LATER = 'Not available in this version yet'
-const noop = () => {}
+const NO_GROUP = 'Add a group first'
 
 type Spec = [id: keyof CommandActions, label: string, title: string, edits?: boolean, key?: Action]
 
@@ -56,16 +63,11 @@ const SPECS: Spec[] = [
 export function buildCommands(a: CommandActions, o: Options = {}): Command[] {
   const keys = resolveShortcuts(o.shortcuts ?? {})
   const mac = isMac()
-  return SPECS.map(([id, label, title, edits, key]) => {
+  return SPECS.flatMap(([id, label, title, edits, key]) => {
     const run = a[id]
-    const why = !run ? LATER : edits && o.readOnly ? READ_ONLY : ''
-    return {
-      id,
-      label,
-      title: why || title,
-      shortcut: key && formatCombo(keys[key], mac),
-      run: run ?? noop,
-      disabled: !!why,
-    }
+    if (!run) return []
+    const why =
+      (id === 'importFile' ? o.importBlocked : edits && o.readOnly) || (id === 'newLink' && o.noGroups && NO_GROUP) || ''
+    return [{ id, label, title: why || title, shortcut: key && formatCombo(keys[key], mac), run, disabled: !!why }]
   })
 }

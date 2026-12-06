@@ -39,7 +39,7 @@ test('Ctrl+K opens the palette with the combobox focused', async () => {
 
 test('empty query lists the commands with their shortcuts', async () => {
   await openPalette()
-  expect(within(dialog()).getByRole('option', { name: /Keyboard shortcuts/ })).toHaveTextContent('?')
+  expect(within(dialog()).queryByRole('option', { name: /Keyboard shortcuts/ })).toBeNull()
   expect(within(dialog()).getByRole('option', { name: /^Undo/ })).toHaveTextContent('Ctrl+Z')
 })
 
@@ -118,14 +118,38 @@ test('the result count is announced', async () => {
   expect(live).toHaveLength(1)
 })
 
+const noop = () => {}
+const ALL = { newLink: noop, newGroup: noop, importFile: noop, exportFile: noop, duplicates: noop, trash: noop, toggleYaml: noop, help: noop, setup: noop, undo: noop, redo: noop }
+
 test('read-only disables editing commands with a reason', () => {
-  const noop = () => {}
-  const cmds = buildCommands(
-    { newLink: noop, newGroup: noop, importFile: noop, exportFile: noop, duplicates: noop, trash: noop, toggleYaml: noop, help: noop, setup: noop, undo: noop, redo: noop },
-    { readOnly: true },
-  )
+  const cmds = buildCommands(ALL, { readOnly: 'Read-only library: editing is off.' })
   const add = cmds.find((c) => c.label === 'New link')!
   expect(add.disabled).toBe(true)
   expect(add.title).toMatch(/read-only/i)
   expect(cmds.find((c) => c.label === 'Open Trash')!.disabled).toBeFalsy()
+})
+
+test('an unwired command is absent', () => {
+  const labels = buildCommands({ ...ALL, help: undefined, setup: undefined }).map((c) => c.label)
+  expect(labels).not.toContain('Keyboard shortcuts')
+  expect(labels).not.toContain('Capture and go-links')
+  expect(labels).toContain('Import bookmarks…')
+})
+
+test('New link needs a group', () => {
+  const add = buildCommands(ALL, { noGroups: true }).find((c) => c.label === 'New link')!
+  expect(add).toMatchObject({ disabled: true, title: 'Add a group first' })
+})
+
+test('Ctrl+K inside the palette is swallowed and closes it', async () => {
+  await openPalette()
+  const notPrevented = fireEvent.keyDown(screen.getByRole('combobox'), { key: 'k', ctrlKey: true })
+  expect(notPrevented).toBe(false)
+  expect(screen.queryByRole('combobox')).toBeNull()
+})
+
+test('the import command opens the import dialog', async () => {
+  const user = await openPalette('import')
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('dialog', { name: /Import/ })).toBeInTheDocument()
 })

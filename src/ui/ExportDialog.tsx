@@ -1,0 +1,86 @@
+import { useState } from 'react'
+import { downloadText, exportFileName } from '../export/download'
+import { toJson, toNetscape } from '../export/netscape'
+import { findGroup } from '../model/tree'
+import type { Id } from '../model/types'
+import { serializeCollection } from '../model/yaml'
+import { useLibrary } from '../store/library'
+import { useSources } from '../storage/connect'
+import { Dialog } from './kit/Dialog'
+import { EmptyState } from './kit/EmptyState'
+import { toast } from './kit/toast'
+
+type Format = 'html' | 'yaml' | 'json'
+
+const FORMATS: { id: Format; label: string; desc: string; mime: string }[] = [
+  { id: 'html', label: 'Browser bookmarks (HTML)', desc: 'Import into Chrome, Edge, Firefox or Safari. Keeps folders, tags and shortnames.', mime: 'text/html' },
+  { id: 'yaml', label: 'Linkr YAML', desc: 'A full copy of your library file, including Trash and settings. The best backup.', mime: 'application/yaml' },
+  { id: 'json', label: 'JSON', desc: 'The same full copy as JSON, for scripts and other tools.', mime: 'application/json' },
+]
+
+export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClose(): void; groupId?: Id }) {
+  const collection = useLibrary((s) => s.collection)
+  const [format, setFormat] = useState<Format>('html')
+  const [scope, setScope] = useState<'all' | 'group'>('all')
+  const group = groupId ? findGroup(collection, groupId) : undefined
+  const oneGroup = format === 'html' && scope === 'group' && !!group
+  const encrypted = useSources((s) => !!s.sources.find((x) => x.id === s.activeId)?.encrypted)
+  const empty = !collection.groups.length && !collection.trash.length
+  // Browser bookmarks carry live groups only; YAML and JSON also carry Trash and settings.
+  const noHtml = format === 'html' && !collection.groups.length
+
+  const download = () => {
+    const f = FORMATS.find((x) => x.id === format)!
+    const text = format === 'yaml' ? serializeCollection(collection) : format === 'json' ? toJson(collection) : toNetscape(oneGroup ? [group] : collection.groups)
+    const name = exportFileName(format, new Date())
+    downloadText(name, text, f.mime)
+    toast(`Downloaded ${name}`)
+    onClose()
+  }
+
+  const footer = (
+    <div className="exp-f">
+      <button type="button" className="btn pri" disabled={empty || noHtml} onClick={download} title={empty || noHtml ? 'Nothing to export in this format yet' : 'Save the file to your Downloads folder'}>
+        Download
+      </button>
+      <p className="note">Exported files are plain text, not encrypted.</p>
+      {encrypted && <p className="note warn">Your library is encrypted; this export is not.</p>}
+    </div>
+  )
+
+  return (
+    <Dialog open={open} title="Export" onClose={onClose} footer={footer}>
+      {empty ? (
+        <EmptyState level={3} title="Nothing to export yet" helper="Add a group and some links, or import bookmarks, then export them here." />
+      ) : (
+        <div className="stack">
+          <fieldset className="choice">
+            <legend>Format</legend>
+            {FORMATS.map((f) => (
+              <label key={f.id} className="choice-row" title={f.desc}>
+                <input type="radio" name="exp-format" checked={format === f.id} onChange={() => setFormat(f.id)} aria-labelledby={`exp-${f.id}-l`} aria-describedby={`exp-${f.id}`} />
+                <span id={`exp-${f.id}-l`}>{f.label}</span>
+                <small id={`exp-${f.id}`}>{f.desc}</small>
+              </label>
+            ))}
+          </fieldset>
+          {format === 'html' && (
+            <fieldset className="choice">
+              <legend>Scope</legend>
+              <label className="choice-row" title="Every group and link, without Trash">
+                <input type="radio" name="exp-scope" checked={!oneGroup} onChange={() => setScope('all')} />
+                <span>Whole library</span>
+              </label>
+              {group && (
+                <label className="choice-row" title="This group and its subgroups only">
+                  <input type="radio" name="exp-scope" checked={oneGroup} onChange={() => setScope('group')} />
+                  <span>Current group “{group.name}”</span>
+                </label>
+              )}
+            </fieldset>
+          )}
+        </div>
+      )}
+    </Dialog>
+  )
+}

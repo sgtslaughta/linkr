@@ -215,3 +215,27 @@
     transition: none;
   }
 }
+
+/* Phones: the tools leave no room for a usable field, so search collapses to its icon and,
+   once focused (tap, Tab or /), spreads over the tools. */
+.search svg { flex-shrink: 0; }
+@media (max-width: 520px) {
+  .shell .top { --top-x: 16px; --top-gap: 8px; --menu-w: 32px; position: relative; padding-inline: var(--top-x); gap: var(--top-gap); }
+  .top .menu { width: var(--menu-w); }
+  .search { flex: 0 0 32px; width: 32px; height: 32px; padding: 0; justify-content: center; gap: 0; cursor: text; }
+  .search input { flex: 0 0 0; width: 0; }
+  .search:has(input:not(:placeholder-shown)) { border-color: var(--fg); }
+  .search:focus-within {
+    position: absolute;
+    z-index: 5;
+    left: calc(var(--top-x) + var(--menu-w) + var(--top-gap));
+    right: var(--top-x);
+    width: auto;
+    height: 34px;
+    padding: 0 12px;
+    gap: 10px;
+    justify-content: flex-start;
+    background: var(--bg);
+  }
+  .search:focus-within input { flex: 1; width: auto; }
+}

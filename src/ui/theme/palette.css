@@ -1,15 +1,4 @@
 /* Command palette (⌘K): a kit Dialog laid out as one search box over a listbox. */
-.vh {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
 
 .modal.palette {
   position: relative;
@@ -26,7 +15,6 @@
   padding: 0 12px;
   border: 0;
 }
-.palette .modal-h h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .palette .modal-b {
   display: flex;
   flex-direction: column;
@@ -70,6 +58,7 @@
 }
 .pal-o[aria-selected='true'] { background: var(--sel); box-shadow: inset 2px 0 0 var(--focus); }
 .pal-o[aria-disabled='true'] { color: var(--fg-3); cursor: not-allowed; }
+.pal-fav { flex: none; display: inline-flex; width: 16px; height: 16px; }
 .pal-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pal-m { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3); font-size: 12px; }
 .pal-no { flex: none; color: var(--fg-2); font: 700 12px var(--mono); letter-spacing: 0.02em; }
