@@ -1,3 +1,5 @@
+import { findGroup } from '../model/tree'
+import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
 import { getDeviceTheme, setDeviceTheme } from './device'
 import type { ThemeSettings } from './types'
@@ -54,3 +56,32 @@ export async function setThemeFields(entries: [path: string, value: unknown][], 
 
 /** One theme field (see setThemeFields). */
 export const setThemeField = (path: string, value: unknown, scope: 'synced' | 'device'): Promise<void> => setThemeFields([[path, value]], scope)
+
+/** Group override paths: the panel's token paths map to `accent`; per-mode clears are dropped (one accent). */
+const groupPath = (p: string): string | null => (/^(light|dark)\./.test(p) ? null : p.replace(/^tokens\.accent$/, 'accent'))
+
+/** Fields of group.theme, together: one store.edit (one undo step). An emptied override is removed. */
+export function setGroupThemeFields(groupId: Id, entries: [path: string, value: unknown][]): void {
+  const ops = entries.flatMap(([p, v]) => {
+    const gp = groupPath(p)
+    const keys = gp === null ? null : keysOf(gp)
+    return keys ? [{ keys, v }] : []
+  })
+  if (!ops.length) return
+  useLibrary.getState().edit((d) => {
+    const g = findGroup(d, groupId)
+    if (!g) return
+    const theme = (typeof g.theme === 'object' && g.theme !== null && !Array.isArray(g.theme) ? g.theme : {}) as Map
+    ops.forEach(({ keys, v }) => setPath(theme, keys, v))
+    if (Object.keys(theme).length) g.theme = theme
+    else delete g.theme
+  })
+}
+
+/** "Reset group appearance": delete group.theme (one undo step). */
+export function resetGroupTheme(groupId: Id): void {
+  useLibrary.getState().edit((d) => {
+    const g = findGroup(d, groupId)
+    if (g) delete g.theme
+  })
+}

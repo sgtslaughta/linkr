@@ -20,6 +20,12 @@ function lum([r, g, b]: number[]): number {
   return 0.2126 * R + 0.7152 * G + 0.0722 * B
 }
 
+/** A colour whose contrast can be computed and that has no transparency (#rgb, #rrggbb, rgb(), rgba(…,1)). */
+export function isOpaqueColor(c: string): boolean {
+  const p = parse(c)
+  return !!p && p[3] === 1 && p.slice(0, 3).every((v) => v <= 255)
+}
+
 export function luminance(c: string): number {
   const p = parse(c)
   return p ? lum(p) : 0

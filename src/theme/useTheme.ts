@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { useLibrary } from '../store/library'
 import { parseUrlParams } from '../urlParams'
@@ -7,7 +7,7 @@ import { readThemeCache, replayTheme, systemDark, writeThemeCache } from './cach
 import { DEVICE_THEME_EVENT, getDeviceTheme } from './device'
 import { familyThemes, loadThemeFonts } from './fonts'
 import { resolveTheme } from './resolve'
-import type { ResolvedTheme, ThemeSettings, ThemeSlots } from './types'
+import type { Layout, ResolvedTheme, ThemeSettings, ThemeSlots } from './types'
 
 const useThemeState = create<{ resolved: ResolvedTheme }>(() => ({
   resolved: resolveTheme({ settings: {}, device: null, url: null, systemDark: true }),
@@ -23,6 +23,15 @@ export function bootTheme(): void {
 /** Read-only selectors for components. */
 export const useResolvedTheme = (): ResolvedTheme => useThemeState((s) => s.resolved)
 export const useSlots = (): ThemeSlots => useThemeState((s) => s.resolved.slots)
+
+/** The selected group's layout override (Shell provides it around the list). */
+export const GroupLayoutCtx = createContext<Partial<Layout> | undefined>(undefined)
+/** The resolved layout with the selected group's override on top. */
+export function useLayout(): Layout {
+  const base = useThemeState((s) => s.resolved.layout)
+  const over = useContext(GroupLayoutCtx)
+  return useMemo(() => (over ? { ...base, ...over } : base), [base, over])
+}
 
 /** prefers-color-scheme, live. */
 function useSystemDark(): boolean {

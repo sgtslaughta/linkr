@@ -15,7 +15,12 @@ export interface PanelState {
   resolved: ResolvedTheme
   /** Colors write `tokens.` (both modes) instead of the current mode's map. */
   both: boolean
+  /** Commits instead of settings.theme / the device layer (a group's override): one call, one undo step. */
+  write?(entries: [path: string, value: unknown][]): void
 }
+
+/** Commit entries to the layer being edited. */
+const commitTo = (p: PanelState, entries: [string, unknown][]) => (p.write ? p.write(entries) : void setThemeFields(entries, p.scope))
 
 export const PanelCtx = createContext<PanelState | null>(null)
 export const usePanel = (): PanelState => {
@@ -55,9 +60,17 @@ const defined = (o: object) => Object.fromEntries(Object.entries(o).filter(([, v
  * whatever the scope, so it never enters the library.
  */
 export function useSet() {
-  const { scope, layer, resolved } = usePanel()
+  const p = usePanel()
+  const { scope, layer, resolved } = p
   return (path: string, value: unknown) => {
     const m = /^background(?:\.(\w+))?$/.exec(path)
+    if (p.write) {
+      // A group override never holds a device-only image (it syncs with the library).
+      const base = layer.background ?? (resolved.background.kind === 'local' ? { kind: 'none' } : resolved.background)
+      const next = (m?.[1] ? defined({ ...base, [m[1]]: value }) : value) as Background | undefined
+      if (m && next?.kind === 'local') return
+      return p.write([[m ? 'background' : path, m ? next : value]])
+    }
     if (!m) return void setThemeField(path, value, scope)
     const base = resolved.background.kind === 'local' ? resolved.background : (layer.background ?? resolved.background)
     const next = (m[1] ? defined({ ...base, [m[1]]: value }) : value) as Background | undefined
@@ -145,13 +158,14 @@ const HEX6 = /^#[0-9a-f]{6}$/i
 const toHex = (v: string) => (HEX6.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000')
 
 export function ColorField({ label, path, against, min = 4.5 }: { label: string; path: string; against?: string; min?: 4.5 | 3 }) {
-  const { resolved, both, scope } = usePanel()
+  const panel = usePanel()
+  const { resolved, both } = panel
   const id = useId()
   const key = path as TokenKey
   const target = `${both ? 'tokens' : resolved.mode}.${key}`
   // Both modes: per-mode values would still win in resolve, so they go in the same edit.
   const set = (_: string, v: string) =>
-    void setThemeFields(both ? [[target, v], [`light.${key}`, undefined], [`dark.${key}`, undefined]] : [[target, v]], scope)
+    commitTo(panel, both ? [[target, v], [`light.${key}`, undefined], [`dark.${key}`, undefined]] : [[target, v]])
   const value = resolved.tokens[key] ?? ''
   const pick = useNativeChange<HTMLInputElement>((v) => v.toLowerCase() !== value.toLowerCase() && set(target, v), toHex(value))
   const ratio = against ? contrast(value, resolved.tokens[against as TokenKey] ?? '') : 0

@@ -4,7 +4,7 @@ import type { Group, Id, Link, Settings } from '../../model/types'
 import { collectLinks } from '../../model/tree'
 import { hostOf, isSafeUrl } from '../../model/url'
 import type { CardField, Layout } from '../../theme/types'
-import { useResolvedTheme } from '../../theme/useTheme'
+import { useLayout, useResolvedTheme } from '../../theme/useTheme'
 import { useLongPress } from '../longPress'
 import { openLink } from '../openLink'
 import { LinkGlyph } from '../slots/LinkGlyph'
@@ -69,7 +69,8 @@ function Tile({ l, settings, selected, style, has, onSelect, onMove }: TileProps
 
 /** Links as cards: same listbox semantics as LinkList (aria-activedescendant, row-<id> options). */
 export function LinkTiles({ links, settings, selectedId, onSelect, style, fields, label = 'Links', onMove }: Props) {
-  const { layout, slots } = useResolvedTheme()
+  const { slots } = useResolvedTheme()
+  const layout = useLayout()
   // Construction Grid snaps tiles to its grid cells in its stylesheet: no inline columns there.
   const snapped = slots.grid === 'visible' && style === 'tile'
   const cols: CSSProperties | undefined =

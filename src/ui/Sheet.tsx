@@ -20,6 +20,18 @@ export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps
     // after the shell drops `inert`
     return () => void setTimeout(() => back?.isConnected && back.focus())
   }, [])
+  const close = useRef(onClose)
+  useEffect(() => void (close.current = onClose))
+  useEffect(() => {
+    // A control that disables itself (a field's Reset) drops focus to <body>: Esc still closes the sheet.
+    const lost = () => {
+      const a = document.activeElement
+      return !a || a === document.body || (a as HTMLButtonElement).disabled === true
+    }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && lost() && close.current()
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [])
   const submit = (e: FormEvent) => {
     e.preventDefault()
     onSubmit()

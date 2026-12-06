@@ -5,7 +5,7 @@ import { CSS } from '@dnd-kit/utilities'
 import type { Group, Id, Link, Settings } from '../model/types'
 import { hostOf } from '../model/url'
 import { collectLinks } from '../model/tree'
-import { useResolvedTheme } from '../theme/useTheme'
+import { useLayout, useResolvedTheme } from '../theme/useTheme'
 import { LinkGlyph } from './slots/LinkGlyph'
 import { ShortName } from './slots/ShortName'
 import { TagDisplay } from './slots/TagDisplay'
@@ -112,7 +112,8 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
 
 export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
-  const { slots, layout } = useResolvedTheme()
+  const { slots } = useResolvedTheme()
+  const layout = useLayout()
   const gridCell = slots.gridCell
   const cards = layout.cardStyle !== 'list' ? layout.cardStyle : null
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`

@@ -59,9 +59,23 @@ const VALUE_TIP: Record<string, string> = {
   gradient: 'A CSS gradient, e.g. linear-gradient(135deg, #1d3b6e, #e4a11b) · Enter applies',
   image: 'An https:// image address · Enter applies',
 }
+const GROUP_IMAGE_TIP = 'A data:image/… URI; remote images are not used in a group · Enter applies'
 const CLAMP = /^Surface transparency limited/
 
 export function BackgroundSection() {
+  const { resolved } = usePanel()
+  const clamp = resolved.issues.find((i) => CLAMP.test(i))
+  return (
+    <Section title="Background">
+      <BackgroundFields />
+      <RangeField label="Surface opacity" path="tokens.surfaceAlpha" min={0.3} max={1} step={0.05} hint={clamp && <p className="tp-hint" role="status">{clamp}</p>} />
+      <RangeField label="Surface blur" path="tokens.surfaceBlur" min={0} max={24} step={1} unit="px" />
+    </Section>
+  )
+}
+
+/** Background kind, value, blur, dim, tint. `group`: a synced group override, so no device-only images. */
+export function BackgroundFields({ group = false }: { group?: boolean }) {
   const { resolved } = usePanel()
   const set = useSet()
   const id = useId()
@@ -90,14 +104,13 @@ export function BackgroundSection() {
       setError(e instanceof Error ? e.message : 'Could not save that image on this device')
     }
   }
-  const clamp = resolved.issues.find((i) => CLAMP.test(i))
   return (
-    <Section title="Background">
+    <>
       <div className="tp-row">
         <label htmlFor={id}>Background</label>
         <div className="tp-ctl">
           <select id={id} value={kind} title="What sits behind the app" onChange={(e) => pickKind(e.target.value as Background['kind'])}>
-            {KINDS.map((o) => (
+            {(group ? KINDS.filter((o) => o.value !== 'local') : KINDS).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -115,14 +128,14 @@ export function BackgroundSection() {
               className="mono"
               value={bg.kind === kind ? (bg.value ?? '') : ''}
               label={kind === 'image' ? 'Image URL' : 'Background value'}
-              title={VALUE_TIP[kind]}
+              title={group && kind === 'image' ? GROUP_IMAGE_TIP : VALUE_TIP[kind]}
               valid={(v) => v.length <= 3000}
               onCommit={(value) => set('background', { ...extras, kind, value })}
             />
           </div>
         </div>
       )}
-      {kind === 'local' && (
+      {kind === 'local' && !group && (
         <div className="tp-row">
           <label htmlFor={`${id}-f`}>Image file</label>
           <div className="tp-ctl">
@@ -145,8 +158,6 @@ export function BackgroundSection() {
           </div>
         </>
       )}
-      <RangeField label="Surface opacity" path="tokens.surfaceAlpha" min={0.3} max={1} step={0.05} hint={clamp && <p className="tp-hint" role="status">{clamp}</p>} />
-      <RangeField label="Surface blur" path="tokens.surfaceBlur" min={0} max={24} step={1} unit="px" />
-    </Section>
+    </>
   )
 }

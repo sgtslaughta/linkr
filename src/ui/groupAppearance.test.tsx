@@ -1,0 +1,89 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, test } from 'vitest'
+import { findGroup } from '../model/tree'
+import type { Group } from '../model/types'
+import { SAMPLE } from '../sample'
+import { useLibrary } from '../store/library'
+import { Shell } from './Shell'
+
+const DEV = 'g_00000002'
+const dev = () => findGroup(useLibrary.getState().collection, DEV) as Group
+const nav = () => screen.getByRole('navigation', { name: 'Library' })
+const shell = () => document.querySelector('.shell') as HTMLElement
+
+beforeEach(() => {
+  const c = structuredClone(SAMPLE)
+  c.settings.theme = { base: 'index-grid', mode: 'dark' }
+  ;(findGroup(c, DEV) as Group).theme = { accent: '#00FF00', background: { kind: 'solid', value: '#102030' } }
+  act(() => {
+    useLibrary.getState().load(c)
+    useLibrary.getState().select({ groupId: null, linkId: null })
+  })
+})
+
+test('the selected group accent goes on .shell; another group removes it', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  expect(shell().style.getPropertyValue('--accent')).toBe('#00FF00')
+  expect(shell().style.getPropertyValue('--sel')).toBe('#00FF00')
+  expect(document.documentElement.style.getPropertyValue('--bg-layer')).toBe('#102030')
+  await user.click(within(nav()).getByRole('button', { name: /^Rust\b/ }))
+  expect(shell().style.getPropertyValue('--accent')).toBe('#00FF00') // inherited from Dev
+  await user.click(within(nav()).getByRole('button', { name: /^Games\b/ }))
+  expect(shell().style.getPropertyValue('--accent')).toBe('')
+  expect(document.documentElement.style.getPropertyValue('--bg-layer')).toBe('')
+})
+
+test('GroupAppearance: accent edit is one undo step, reset deletes group.theme, Esc closes', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(screen.getByRole('button', { name: 'Edit group' }))
+  const form = screen.getByRole('dialog', { name: 'Edit group' })
+  await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
+  expect(within(form).getByText('Saved with the collection.')).toBeInTheDocument()
+  const accent = within(form).getByRole('textbox', { name: 'Accent' })
+  expect(accent).toHaveAttribute('title')
+  await user.clear(accent)
+  await user.type(accent, '#00A86B{Enter}')
+  expect(dev().theme).toEqual({ accent: '#00A86B', background: { kind: 'solid', value: '#102030' } })
+  expect(screen.getByRole('dialog', { name: 'Edit group' })).toBeInTheDocument() // Enter commits, does not submit
+  await user.selectOptions(within(form).getByRole('combobox', { name: 'Card style' }), 'tile')
+  expect((dev().theme as { layout?: unknown }).layout).toEqual({ cardStyle: 'tile' })
+  act(() => useLibrary.getState().undo())
+  expect((dev().theme as { layout?: unknown }).layout).toBeUndefined()
+  await user.click(within(form).getByRole('button', { name: 'Reset group appearance' }))
+  expect('theme' in dev()).toBe(false)
+  // no local-image option in a group override
+  expect(within(form).queryByRole('option', { name: 'Image from this device' })).toBeNull()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog', { name: 'Edit group' })).toBeNull()
+})
+
+test('a field Reset that disables itself keeps Esc closing the form', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(screen.getByRole('button', { name: 'Edit group' }))
+  const form = screen.getByRole('dialog', { name: 'Edit group' })
+  await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
+  await user.click(within(form).getByRole('button', { name: 'Reset Accent to theme default' }))
+  expect(dev().theme).toEqual({ background: { kind: 'solid', value: '#102030' } })
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog', { name: 'Edit group' })).toBeNull()
+})
+
+test('ColorField warns when the accent is under 3:1 on the background', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(within(nav()).getByRole('button', { name: /^Dev\b/ }))
+  await user.click(screen.getByRole('button', { name: 'Edit group' }))
+  const form = screen.getByRole('dialog', { name: 'Edit group' })
+  await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
+  const accent = within(form).getByRole('textbox', { name: 'Accent' })
+  await user.clear(accent)
+  await user.type(accent, '#111111{Enter}')
+  expect(within(form).getByText(/below AA \(3:1\)/)).toBeInTheDocument()
+})

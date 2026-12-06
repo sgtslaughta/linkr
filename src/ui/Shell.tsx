@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
 import type { Collection, Id, Link } from '../model/types'
@@ -29,7 +29,8 @@ import { addToken } from '../search/query'
 import { Palette } from './Palette'
 import { usePalette } from './usePalette'
 import type { SaveStatus } from '../store/library'
-import { useThemeController } from '../theme/useTheme'
+import { GroupLayoutCtx, useThemeController } from '../theme/useTheme'
+import { groupOverride, groupVars } from '../theme/groupOverride'
 import { CustomCssStyle } from './CustomCssStyle'
 import { BackgroundLayer } from './BackgroundLayer'
 import { ThemePanel } from './theme-panel/ThemePanel'
@@ -140,6 +141,10 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     return () => document.removeEventListener('pointerdown', away)
   }, [sidebar, navOpen])
   const plainGroup = group && !searching ? group : undefined
+  // The shown group's appearance (nearest ancestor wins): vars on .shell, its background replaces the global one.
+  const shownId = view === 'library' ? (plainGroup?.id ?? null) : null
+  const over = useMemo(() => groupOverride(collection, shownId), [collection, shownId])
+  const shellVars = useMemo(() => groupVars(over, theme), [over, theme])
   const openHelp = useCallback(() => setHelpOpen(true), [])
   useShellKeys({
     links, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
@@ -187,8 +192,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   return (
     // data-lr-root: custom CSS is scoped to it (display: contents, so the layout is unchanged)
     <div className="lr-root" data-lr-root>
-      <BackgroundLayer bg={theme.background} />
-      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId}>
+      <BackgroundLayer bg={over.background ?? theme.background} />
+      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId} style={shellVars as CSSProperties}>
+        <GroupLayoutCtx.Provider value={over.layout}>
         <DndShell>
           <TopBar
             query={query}
@@ -257,6 +263,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             }
           />}
         </DndShell>
+        </GroupLayoutCtx.Provider>
         {yamlOpen ? (
           <YamlEditor onClose={() => setYamlOpen(false)} />
         ) : view === 'trash' ? null : (
