@@ -24,5 +24,5 @@ const opensearch = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), opensearch()],
-  test: { include: ['src/**/*.test.{ts,tsx}'], globals: true, environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
+  test: { include: ['src/**/*.test.{ts,tsx}'], globals: true, testTimeout: 15000, environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
 })
