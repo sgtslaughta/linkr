@@ -84,6 +84,21 @@ describe('terminal-yellow', () => {
     for (const name of ['Rust', 'Frontend', 'Infra']) expect(within(band).getByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument()
     expect(document.documentElement.getAttribute('style')?.replace(/\s/g, '')).toContain('--nav:#1E1E1E')
   })
+  test('dark: nav ground is #000', () => {
+    renderShell('terminal-yellow', 'dark')
+    expect(document.documentElement.getAttribute('style')?.replace(/\s/g, '')).toContain('--nav:#000000')
+  })
+  test('only the selected row\'s Open button is a Tab stop', () => {
+    renderShell('terminal-yellow', 'light')
+    const opens = [...document.querySelectorAll<HTMLButtonElement>('.row-open')]
+    expect(opens.length).toBeGreaterThan(1)
+    for (const b of opens) expect(b.tabIndex).toBe(b.closest('[aria-selected="true"]') ? 0 : -1)
+  })
+  test('rows bleed edge to edge in both modes; the brand strip is opaque over the scrolling nav', () => {
+    expect(css()).not.toMatch(/data-mode/)
+    expect(css()).toMatch(/\.main \.rows\s*\{[^}]*margin-inline:\s*calc\(-1 \* var\(--main-x\)\)/)
+    expect(css()).toMatch(/\.brand\s*\{[^}]*background:\s*var\(--nav\)/)
+  })
   test('nav paints --nav full height, its text re-mapped to --on-nav', () => {
     expect(css()).toMatch(/\.nav\s*\{[^}]*--bg:\s*var\(--nav\)[^}]*--fg:\s*var\(--on-nav\)/)
     expect(css()).toMatch(/\.nav\s*\{[^}]*grid-area:\s*1\s*\/\s*1\s*\/\s*-1/)

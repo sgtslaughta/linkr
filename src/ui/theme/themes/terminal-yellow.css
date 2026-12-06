@@ -59,6 +59,7 @@
     width: 240px;
     height: 56px;
     padding: 0 22px;
+    background: var(--nav); /* opaque strip: nav items scroll under it */
     color: var(--on-nav);
     font-size: 19px;
     font-weight: 800;

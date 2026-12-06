@@ -103,7 +103,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
           <FolderInput size={16} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      <button className="btn icon row-open" aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} onClick={() => openLink(l.url)}>
+      <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} onClick={() => openLink(l.url)}>
         <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
       </button>
     </li>
