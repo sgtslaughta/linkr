@@ -27,7 +27,7 @@ interface Props {
 
 export const READ_ONLY = 'Read-only library'
 /** Tooltip suffix for view settings that apply to this session only. */
-const NOT_SAVED = 'Not saved: read-only library'
+const NOT_SAVED = 'Read-only library: kept on this device'
 /** Keep in step with the collapsed-search breakpoint in layout.css. */
 const NARROW = '(max-width: 520px)'
 

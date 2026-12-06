@@ -7,7 +7,7 @@ const DATE = 'ISO 8601 date-time'
 export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'version', type: 'number', default: '1', desc: 'File format version. A file newer than this app opens read-only.', example: 'version: 1' },
 
-  { path: 'settings.view', type: 'string', default: 'cards', desc: 'Default view for every group: `cards` (sidebar tree and card grid) or `table` (dense table with detail panel).' },
+  { path: 'settings.view', type: 'string', default: 'cards', desc: 'View for every group, set by the view switcher: `cards` (sidebar tree and card grid) or `table` (dense table with detail panel).' },
   { path: 'settings.openTabsConfirmAbove', type: 'number', default: '3', desc: 'Ask before opening more than this many tabs at once.', example: 'openTabsConfirmAbove: 25' },
   { path: 'settings.autosave', type: 'boolean', default: 'true', desc: 'Save to the source 2 seconds after each change.' },
   { path: 'settings.iconService', type: 'direct | duckduckgo | google | none', default: 'direct', desc: 'Where link icons come from when a link has none. `direct` loads each site\'s own `/favicon.ico` (same scheme and port), so it works on an offline or airgapped network. `none` makes no icon requests: links show a letter, a bundled brand icon or an icon stored in the file. `duckduckgo` and `google` also ask that service, so the site\'s address leaves your network. Only settings you change are saved, and files from before version 2 that said `duckduckgo` are moved to `direct`. Any other value falls back to `direct`.' },
@@ -45,7 +45,6 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'groups[].icon', type: 'icon', desc: ICON },
   { path: 'groups[].color', type: 'color', desc: 'Group color.' },
   { path: 'groups[].desc', type: 'string', desc: 'Short description.' },
-  { path: 'groups[].view', type: 'string', desc: 'View for this group, overriding `settings.view`.' },
   { path: 'groups[].sort', type: 'manual | title | added | updated | domain', default: 'manual', desc: 'Link order in this group. `manual` keeps your drag order.' },
   { path: 'groups[].added', type: 'date', default: 'load time', desc: DATE },
   { path: 'groups[].updated', type: 'date', default: 'load time', desc: DATE },

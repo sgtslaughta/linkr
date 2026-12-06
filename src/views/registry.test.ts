@@ -5,7 +5,6 @@ import { SAMPLE } from '../sample'
 import { effectiveView, rememberView, VIEWS } from './registry'
 
 const DEV = 'g_00000002'
-const gamesId = () => SAMPLE.groups.find((g) => g.name === 'Games')!.id
 
 function lib(view: string | undefined, devView?: string) {
   const c = structuredClone(SAMPLE)
@@ -19,26 +18,18 @@ test('VIEWS lists the four views; cards and table are built', () => {
   expect(VIEWS.filter((v) => v.available).map((v) => v.id)).toEqual(['cards', 'table'])
 })
 
-test('effectiveView: group view, else settings view, else cards; unknown is cards', () => {
-  const c = lib('table', 'miller')
-  expect(effectiveView(c, DEV)).toBe('miller')
-  expect(effectiveView(c, gamesId())).toBe('table')
-  expect(effectiveView(c, null)).toBe('table')
-  expect(effectiveView(lib('bogus'), null)).toBe('cards')
-  expect(effectiveView(lib(undefined), DEV)).toBe('cards')
+test('effectiveView: the library view, else cards; unknown is cards; group.view is ignored', () => {
+  expect(effectiveView(lib('table', 'miller'))).toBe('table')
+  expect(effectiveView(lib('bogus'))).toBe('cards')
+  expect(effectiveView(lib(undefined, 'table'))).toBe('cards')
 })
 
-test('group.view is not inherited by subgroups', () => {
-  const c = lib('table', 'miller')
+test('rememberView sets settings.view and drops every group override', () => {
+  const c = lib(undefined, 'miller')
   const rust = (findGroup(c, DEV) as Group).groups[0]
-  expect(effectiveView(c, rust.id)).toBe('table')
-})
-
-test('rememberView writes the group, or settings with no group', () => {
-  const c = lib(undefined)
-  rememberView(c, DEV, 'table')
-  expect((findGroup(c, DEV) as Group).view).toBe('table')
-  expect(c.settings.view).toBeUndefined()
-  rememberView(c, null, 'start')
-  expect(c.settings.view).toBe('start')
+  rust.view = 'table'
+  rememberView(c, 'table')
+  expect(c.settings.view).toBe('table')
+  expect((findGroup(c, DEV) as Group).view).toBeUndefined()
+  expect('view' in rust).toBe(false)
 })

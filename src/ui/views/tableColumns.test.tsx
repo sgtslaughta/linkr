@@ -33,7 +33,7 @@ function setup(readOnly = false, n = 4) {
   return onSelect
 }
 
-beforeEach(() => useTableUi.setState({ open: false, draft: null, session: null }))
+beforeEach(() => useTableUi.setState({ open: false, draft: null }))
 afterEach(() => vi.useRealTimers())
 
 test('each sized column has a focusable separator; the title has none (it takes the rest)', () => {

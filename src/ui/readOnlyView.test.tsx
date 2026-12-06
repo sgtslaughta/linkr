@@ -1,9 +1,10 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { Shell } from './Shell'
+import { useViewPrefs } from '../views/viewPrefs'
 import { useToasts } from './kit/toast'
 import { SAMPLE_READ_ONLY } from './useExternalDrop'
 
@@ -13,13 +14,14 @@ const msgs = () => useToasts.getState().items.map((t) => t.message)
 
 beforeEach(() => {
   localStorage.clear()
+  useViewPrefs.setState({ cache: {} })
   act(() => {
     useLibrary.getState().load(structuredClone(SAMPLE), true)
     useToasts.setState({ items: [] })
   })
 })
 
-test('read-only: density is choosable for the session, never saved, and resets on another library', async () => {
+test('read-only: density is choosable, kept on this device, never saved, and survives a reload', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   expect(radio('Spacious')).toBeEnabled()
@@ -28,9 +30,12 @@ test('read-only: density is choosable for the session, never saved, and resets o
   expect(radio('Spacious')).toHaveAttribute('aria-checked', 'true')
   expect(document.documentElement.dataset.density).toBe('spacious')
   expect(useLibrary.getState().collection).toBe(before)
-  act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
-  expect(radio('Comfortable')).toHaveAttribute('aria-checked', 'true')
-  expect(document.documentElement.dataset.density).toBe('comfortable')
+  expect(JSON.parse(localStorage.getItem('linkr:view-prefs:sample')!)).toEqual({ density: 'spacious' })
+  cleanup()
+  act(() => useViewPrefs.setState({ cache: {} })) // a reload: only localStorage is left
+  render(<Shell />)
+  expect(radio('Spacious')).toHaveAttribute('aria-checked', 'true')
+  expect(document.documentElement.dataset.density).toBe('spacious')
 })
 
 test('read-only: Save search explains why, with Get started on the sample', async () => {

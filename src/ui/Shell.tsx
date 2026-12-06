@@ -107,7 +107,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const sv = useSearchView(query)
   const searching = sv.active
   const plainGroup = group && !searching ? group : undefined
-  const views = useViewMode(plainGroup?.id ?? null)
+  const views = useViewMode()
   const table = view === 'library' && views.shown === 'table'
   const smart = searching ? collection.settings.smart.find((s) => s.query === query.trim()) : undefined
   const tag = (searching && tagCounts.find(([t]) => addToken('', 'tag', t) === query.trim())?.[0]) || null

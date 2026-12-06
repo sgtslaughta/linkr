@@ -33,7 +33,7 @@ export interface Group {
   icon?: string
   color?: string
   desc?: string
-  /** This group's own view (not inherited). Unknown values show as cards. */
+  /** Older files only: the view is library-wide (settings.view); this is kept in the file but ignored. */
   view?: ViewId
   sort?: SortKey
   added: string
@@ -60,7 +60,7 @@ export interface Settings {
   tags: Record<string, { color?: string }>
   shortcuts: Record<string, string>
   theme: ThemeSettings
-  /** Default main view; groups may override (Group.view). Unknown values show as cards. */
+  /** The view for every group, set by the view switcher. Unknown values show as cards. */
   view?: ViewId
   smart: { id: string; name: string; query: string }[]
   /** Table view columns: widths, sort, filters. Global (all groups share it); absent until changed. */

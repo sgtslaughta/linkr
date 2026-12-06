@@ -1,9 +1,9 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { Rows2, Rows3, Rows4, type LucideIcon } from 'lucide-react'
 import { setThemeField } from '../theme/edit'
-import { useSessionDensity } from '../theme/sessionDensity'
 import { useResolvedTheme } from '../theme/useTheme'
 import { useLibrary } from '../store/library'
+import { currentLib, setViewPrefs } from '../views/viewPrefs'
 import { DENSITIES, type Density } from './views/density'
 
 const ICONS: Record<Density, LucideIcon> = { compact: Rows4, comfortable: Rows3, spacious: Rows2 }
@@ -13,13 +13,13 @@ const HINT: Record<Density, string> = {
   spacious: 'large cards with previews and notes, 44px rows with descriptions',
 }
 
-/** Saved in the library; a read-only library keeps it for this session only. */
+/** Saved in the library; a read-only library keeps it on this device. */
 export const setDensity = (d: Density) =>
-  useLibrary.getState().readOnly ? useSessionDensity.setState({ density: d }) : void setThemeField('layout.density', d, 'synced')
+  useLibrary.getState().readOnly ? setViewPrefs(currentLib(), { density: d }) : void setThemeField('layout.density', d, 'synced')
 
 /**
  * Top-bar density: a three-step segmented radiogroup (roving focus, arrows move and choose like native
- * radios). Each choice is one synced store.edit (session only when read-only). The "Density" label folds away below 1500px (forms.css);
+ * radios). Each choice is one synced store.edit (kept on this device when read-only). The "Density" label folds away below 1500px (forms.css);
  * below 1280px the whole control moves into More (topFold.ts).
  */
 export function DensityControl({ readOnly, readOnlyTip }: { readOnly: boolean; readOnlyTip: string }) {

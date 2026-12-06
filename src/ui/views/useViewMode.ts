@@ -1,28 +1,21 @@
-import { useCallback, useMemo, useState } from 'react'
-import { produce } from 'immer'
-import type { Id } from '../../model/types'
+import { useCallback } from 'react'
 import { useLibrary } from '../../store/library'
-import { effectiveView, rememberView, routeView, type ViewId } from '../../views/registry'
+import { effectiveView, isViewId, rememberView, routeView, type ViewId } from '../../views/registry'
+import { currentLib, setViewPrefs, useCurrentPrefs } from '../../views/viewPrefs'
 
 /**
- * The view for a group (or the library with none): the stored choice, else cards.
- * Choosing writes one store.edit (one undo step); a read-only library keeps the choice
- * for this session only, so it is never marked dirty.
+ * The library-wide view: the stored choice, else cards. Choosing writes one store.edit (one undo step) and
+ * clears older per-group views; a read-only library keeps the choice on this device (viewPrefs) and is never
+ * marked dirty.
  */
-export function useViewMode(groupId: Id | null) {
+export function useViewMode() {
   const collection = useLibrary((s) => s.collection)
   const readOnly = useLibrary((s) => s.readOnly)
-  const [session, setSession] = useState<[Id | null, ViewId][]>([])
-  const view = useMemo(() => {
-    const c = session.length ? produce(collection, (d) => void session.forEach(([g, v]) => rememberView(d, g, v))) : collection
-    return effectiveView(c, groupId)
-  }, [collection, session, groupId])
-  const choose = useCallback(
-    (v: ViewId) => {
-      if (readOnly) setSession((s) => [...s, [groupId, v]])
-      else useLibrary.getState().edit((d) => rememberView(d, groupId, v))
-    },
-    [readOnly, groupId],
-  )
+  const prefs = useCurrentPrefs()
+  const view: ViewId = readOnly && isViewId(prefs.view) ? prefs.view : effectiveView(collection)
+  const choose = useCallback((v: ViewId) => {
+    if (useLibrary.getState().readOnly) setViewPrefs(currentLib(), { view: v })
+    else useLibrary.getState().edit((d) => rememberView(d, v))
+  }, [])
   return { view, shown: routeView(view), choose }
 }

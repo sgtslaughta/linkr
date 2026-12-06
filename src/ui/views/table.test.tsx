@@ -27,7 +27,7 @@ afterEach(() => vi.restoreAllMocks())
 // the table state is global (settings.table): each test starts from none
 beforeEach(() => {
   act(() => useLibrary.getState().load(emptyCollection()))
-  useTableUi.setState({ open: false, draft: null, session: null })
+  useTableUi.setState({ open: false, draft: null })
 })
 
 test('windowRange: a slice around the viewport with overscan, all rows when small', () => {

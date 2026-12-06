@@ -1,6 +1,5 @@
 import { Columns3, LayoutGrid, PanelsTopLeft, Table2, type LucideIcon } from 'lucide-react'
-import { findGroup } from '../model/tree'
-import type { Collection, Id } from '../model/types'
+import type { Collection, Group } from '../model/types'
 
 export type ViewId = 'cards' | 'table' | 'start' | 'miller'
 
@@ -19,20 +18,20 @@ export const VIEWS: ViewDef[] = [
   { id: 'miller', label: 'Columns', icon: Columns3, available: false },
 ]
 
-const isViewId = (v: unknown): v is ViewId => VIEWS.some((d) => d.id === v)
+export const isViewId = (v: unknown): v is ViewId => VIEWS.some((d) => d.id === v)
 
-/** The group's own view (never inherited), else the library's, else cards. Unknown values are cards. */
-export function effectiveView(c: Collection, groupId: Id | null): ViewId {
-  const g = groupId ? findGroup(c, groupId) : undefined
-  const v = g?.view ?? c.settings.view ?? 'cards'
-  return isViewId(v) ? v : 'cards'
-}
+/** The library's view, else cards. Unknown values are cards. A group's old `view` is ignored. */
+export const effectiveView = (c: Collection): ViewId => (isViewId(c.settings.view) ? c.settings.view : 'cards')
 
-/** Store the choice on the selected group, or on settings with no group. Call inside one store.edit. */
-export function rememberView(draft: Collection, groupId: Id | null, v: ViewId): void {
-  const g = groupId ? findGroup(draft, groupId) : undefined
-  if (g) g.view = v
-  else draft.settings.view = v
+/** Store the choice on settings and drop every per-group override (older files). Call inside one store.edit. */
+export function rememberView(draft: Collection, v: ViewId): void {
+  draft.settings.view = v
+  const clear = (gs: Group[]) =>
+    gs.forEach((g) => {
+      delete g.view
+      clear(g.groups)
+    })
+  clear(draft.groups)
 }
 
 /** The view to render: unbuilt views fall back to cards. */

@@ -7,9 +7,11 @@ import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import type { ThemeSettings } from '../../theme/types'
 import { VIEWS } from '../../views/registry'
+import { useViewPrefs } from '../../views/viewPrefs'
 import { Shell } from '../Shell'
 
 const DEV = 'g_00000002'
+const GAMES = SAMPLE.groups.find((g) => g.name === 'Games')!.id
 const RUST_STD = 'l_00000002' // tagged dev/rust and reference
 const dev = () => findGroup(useLibrary.getState().collection, DEV) as Group
 const lens = () => screen.getByRole('combobox', { name: 'Group by' })
@@ -26,7 +28,10 @@ function open(edit: (c: Collection) => void = () => {}, readOnly = false) {
 }
 
 const built = VIEWS.map((v) => v.available)
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  useViewPrefs.setState({ cache: {} })
+})
 const scrollIntoView = Element.prototype.scrollIntoView
 afterEach(() => {
   VIEWS.forEach((v, i) => (v.available = built[i]))
@@ -40,17 +45,19 @@ test('the switcher is hidden while only one view is built', () => {
   expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
 })
 
-test('ViewSwitcher: Table in Dev sets Dev.view in one undo step', async () => {
+test('ViewSwitcher: Table sets settings.view in one undo step and shows in every group', async () => {
   allAvailable()
-  const user = open()
+  const user = open((c) => ((findGroup(c, DEV) as Group).view = 'miller')) // an old per-group choice
   const sw = screen.getByRole('radiogroup', { name: 'View' })
-  expect(within(sw).getByRole('radio', { name: 'Cards' })).toHaveAttribute('aria-checked', 'true')
   await user.click(within(sw).getByRole('radio', { name: 'Table' }))
-  expect(dev().view).toBe('table')
-  expect(useLibrary.getState().collection.settings.view).toBeUndefined()
-  expect(within(sw).getByRole('radio', { name: 'Table' })).toHaveAttribute('aria-checked', 'true')
-  act(() => useLibrary.getState().undo())
+  expect(useLibrary.getState().collection.settings.view).toBe('table')
   expect(dev().view).toBeUndefined()
+  expect(within(sw).getByRole('radio', { name: 'Table' })).toHaveAttribute('aria-checked', 'true')
+  act(() => useLibrary.getState().select({ groupId: GAMES, linkId: null }))
+  expect(screen.getByRole('main')).toHaveAttribute('data-view', 'table')
+  act(() => useLibrary.getState().undo())
+  expect(useLibrary.getState().collection.settings.view).toBeUndefined()
+  expect(dev().view).toBe('miller')
   expect(useLibrary.getState().canUndo).toBe(false)
 })
 
@@ -59,23 +66,37 @@ test('arrow keys move the switcher choice', async () => {
   const user = open()
   await user.click(screen.getByRole('radio', { name: 'Cards' }))
   await user.keyboard('{ArrowRight}')
-  expect(dev().view).toBe('table')
+  expect(useLibrary.getState().collection.settings.view).toBe('table')
   expect(screen.getByRole('radio', { name: 'Table' })).toHaveFocus()
 })
 
-test('read-only: the choice stays in this session, nothing is edited', async () => {
+test('read-only: the choice is kept on this device, nothing is edited', async () => {
   allAvailable()
   const user = open(undefined, true)
   await user.click(screen.getByRole('radio', { name: 'Start' }))
-  expect(dev().view).toBeUndefined()
+  expect(useLibrary.getState().collection.settings.view).toBeUndefined()
   expect(useLibrary.getState().canUndo).toBe(false)
+  expect(screen.getByRole('radio', { name: 'Start' })).toHaveAttribute('aria-checked', 'true')
+  expect(JSON.parse(localStorage.getItem('linkr:view-prefs:sample')!)).toEqual({ view: 'start' })
+  act(() => useLibrary.getState().select({ groupId: GAMES, linkId: null }))
   expect(screen.getByRole('radio', { name: 'Start' })).toHaveAttribute('aria-checked', 'true')
 })
 
+test('read-only: a stored choice applies on load, a bad one is ignored', () => {
+  localStorage.setItem('linkr:view-prefs:sample', JSON.stringify({ view: 'table' }))
+  open(undefined, true)
+  expect(screen.getByRole('main')).toHaveAttribute('data-view', 'table')
+})
+
 test('an unbuilt stored view shows cards and keeps the stored value', () => {
-  open((c) => ((findGroup(c, DEV) as Group).view = 'miller'))
+  open((c) => (c.settings.view = 'miller'))
   expect(screen.getByRole('main')).toHaveAttribute('data-view', 'cards')
-  expect(dev().view).toBe('miller')
+  expect(useLibrary.getState().collection.settings.view).toBe('miller')
+})
+
+test('an old per-group view is ignored', () => {
+  open((c) => ((findGroup(c, DEV) as Group).view = 'table'))
+  expect(screen.getByRole('main')).toHaveAttribute('data-view', 'cards')
 })
 
 test('lens: domain buckets as labelled groups in one listbox; flat lists every live descendant', async () => {

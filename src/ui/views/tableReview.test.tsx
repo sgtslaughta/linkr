@@ -3,8 +3,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { emptyCollection, type Link } from '../../model/types'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
+import { useSources } from '../../storage/connect'
 import { Shell } from '../Shell'
 import { TableView } from './TableView'
+import { useViewPrefs } from '../../views/viewPrefs'
 import { IDLE_MS, setTable, useTableUi } from './tableState'
 
 const lib = () => useLibrary.getState()
@@ -14,7 +16,9 @@ const mk = (n: number): Link[] =>
 
 beforeEach(() => {
   act(() => lib().load(emptyCollection()))
-  useTableUi.setState({ open: false, draft: null, session: null })
+  localStorage.clear()
+  useViewPrefs.setState({ cache: {} })
+  useTableUi.setState({ open: false, draft: null })
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -70,12 +74,14 @@ test('undo inside the idle window drops the pending change instead of writing it
   expect(lib().canRedo).toBe(true)
 })
 
-test('a read-only session copy does not carry over to another library', () => {
+test('a read-only table state is kept on this device, per library', () => {
   act(() => lib().load(emptyCollection(), true))
   act(() => setTable(() => ({ widths: { domain: 300 } })))
-  expect(useTableUi.getState().session).toEqual({ widths: { domain: 300 } })
-  act(() => lib().load(emptyCollection(), true))
-  expect(useTableUi.getState().session).toBeNull()
+  expect(JSON.parse(localStorage.getItem('linkr:view-prefs:sample')!).table).toEqual({ widths: { domain: 300 } })
+  expect(lib().canUndo).toBe(false)
+  act(() => useSources.setState({ activeId: 's_other' }))
+  expect(localStorage.getItem('linkr:view-prefs:s_other')).toBeNull()
+  act(() => useSources.setState({ activeId: null }))
 })
 
 test('a lens that replaces a filtered column keeps that filter visible in its own column', () => {

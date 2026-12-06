@@ -126,7 +126,7 @@ Press \`o\` to open every link in the group and its subgroups, in display order.
 - Cards: sidebar tree with a card grid. This is the default.
 - Table: a dense table with a detail panel for the selected link.
 
-Set the default with \`settings.view\`. Each group can override it with its own \`view\`, and Linkr remembers the view you last used per group.
+The view you choose applies to every group and is remembered in \`settings.view\`, as are density and the table's columns. A read-only library (the sample, a URL source) remembers them on this device instead.
 
 ## Arrange by
 
