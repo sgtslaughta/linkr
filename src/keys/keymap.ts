@@ -13,7 +13,7 @@ export const DEFAULT_SHORTCUTS: Record<Action, string> = {
   open: 'enter',
   openGroup: 'o',
   edit: 'e',
-  trash: 'delete',
+  trash: 'delete backspace',
   help: '?',
   undo: 'mod+z',
   redo: 'mod+shift+z ctrl+y',
@@ -44,9 +44,9 @@ export function resolveShortcuts(user: Record<string, string>): Record<Action, s
 }
 
 const alts = (combo: string) => combo.trim().toLowerCase().split(/\s+/).filter(Boolean)
-const keyName = (k: string) => (k === ' ' ? 'space' : k.toLowerCase())
+const keyName = (k: string) => (k === ' ' ? 'space' : k === '+' ? 'plus' : k.toLowerCase())
 // Single printable non-letter keys (?, /) are produced with Shift on some layouts, so Shift is not compared.
-const shiftFree = (key: string) => key.length === 1 && !/[a-z]/.test(key)
+const shiftFree = (key: string) => key === 'plus' || (key.length === 1 && !/[a-z]/.test(key))
 
 export function matchesCombo(e: KeyLike, combo: string, mac: boolean): boolean {
   const key = keyName(e.key)
@@ -59,11 +59,11 @@ export function matchesCombo(e: KeyLike, combo: string, mac: boolean): boolean {
     if (e.metaKey !== (m.has('meta') || (mod && mac))) return false
     if (e.ctrlKey !== (m.has('ctrl') || (mod && !mac))) return false
     if (e.altKey !== m.has('alt')) return false
-    return shiftFree(want) || e.shiftKey === m.has('shift')
+    return (shiftFree(want) && !m.has('shift')) || e.shiftKey === m.has('shift')
   })
 }
 
-const MODIFIER_KEYS = ['shift', 'control', 'alt', 'meta', 'altgraph', 'os']
+const MODIFIER_KEYS = ['shift', 'control', 'alt', 'meta', 'altgraph', 'os', 'dead', 'process', 'unidentified']
 
 export function comboFromEvent(e: KeyLike, mac: boolean): string | null {
   const key = keyName(e.key)
@@ -79,7 +79,7 @@ export function comboFromEvent(e: KeyLike, mac: boolean): string | null {
 }
 
 const KEY_LABELS: Record<string, string> = {
-  enter: 'Enter', delete: 'Delete', backspace: 'Backspace', escape: 'Esc', space: 'Space',
+  enter: 'Enter', delete: 'Delete', backspace: 'Backspace', plus: '+', escape: 'Esc', space: 'Space',
   arrowdown: 'Down', arrowup: 'Up', arrowleft: 'Left', arrowright: 'Right',
 }
 
@@ -89,8 +89,9 @@ export function formatCombo(combo: string, mac: boolean): string {
   const m = new Set(parts)
   const label = KEY_LABELS[key] ?? key.toUpperCase()
   if (mac) {
+    const k = key === 'backspace' ? '⌫' : key === 'delete' ? '⌦' : label
     const cmd = m.has('mod') || m.has('meta')
-    return `${m.has('ctrl') ? '⌃' : ''}${m.has('alt') ? '⌥' : ''}${m.has('shift') ? '⇧' : ''}${cmd ? '⌘' : ''}${label}`
+    return `${m.has('ctrl') ? '⌃' : ''}${m.has('alt') ? '⌥' : ''}${m.has('shift') ? '⇧' : ''}${cmd ? '⌘' : ''}${k}`
   }
   const names = [
     (m.has('mod') || m.has('ctrl')) && 'Ctrl', m.has('alt') && 'Alt', m.has('shift') && 'Shift', m.has('meta') && 'Meta',
@@ -98,11 +99,20 @@ export function formatCombo(combo: string, mac: boolean): string {
   return [...names, label].join('+')
 }
 
-export function findConflicts(map: Record<Action, string>): [Action, Action][] {
+// Canonical form so modifier order and mod/ctrl/meta aliases compare equal.
+function normalize(alt: string, mac: boolean): string {
+  const parts = alt.split('+')
+  const key = parts.pop()
+  const m = new Set(parts.map((p) => (p === (mac ? 'meta' : 'ctrl') ? 'mod' : p)))
+  return [...['mod', 'ctrl', 'alt', 'shift', 'meta'].filter((x) => m.has(x)), key].join('+')
+}
+
+export function findConflicts(map: Record<Action, string>, mac = isMac()): [Action, Action][] {
   const out: [Action, Action][] = []
+  const norm = (a: Action) => alts(map[a]).map((c) => normalize(c, mac))
   ACTIONS.forEach((a, i) => {
-    const mine = alts(map[a])
-    for (const b of ACTIONS.slice(i + 1)) if (alts(map[b]).some((c) => mine.includes(c))) out.push([a, b])
+    const mine = norm(a)
+    for (const b of ACTIONS.slice(i + 1)) if (norm(b).some((c) => mine.includes(c))) out.push([a, b])
   })
   return out
 }

@@ -20,6 +20,7 @@ export function useShortcuts(handlers: Partial<Record<Action, () => void>>): voi
     const map = resolveShortcuts(overrides ?? {})
     const mac = isMac()
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return // IME composition
       if (document.querySelector('[aria-modal="true"]')) return // a modal owns the keyboard
       const inField = typing(e.target)
       for (const a of ACTIONS) {

@@ -75,3 +75,9 @@ test('user overrides rebind', async () => {
   await user.keyboard('n')
   expect(next).toHaveBeenCalledTimes(1)
 })
+
+test('ignores keys during IME composition', () => {
+  render(<Harness />)
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', isComposing: true, bubbles: true }))
+  expect(next).not.toHaveBeenCalled()
+})

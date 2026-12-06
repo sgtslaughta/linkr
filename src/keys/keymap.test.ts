@@ -40,7 +40,9 @@ test('formatCombo', () => {
   expect(formatCombo('mod+shift+z', true)).toBe('⇧⌘Z')
   expect(formatCombo('mod+shift+z', false)).toBe('Ctrl+Shift+Z')
   expect(formatCombo('enter', false)).toBe('Enter')
-  expect(formatCombo('delete', true)).toBe('Delete')
+  expect(formatCombo('delete', true)).toBe('⌦')
+  expect(formatCombo('backspace', true)).toBe('⌫')
+  expect(formatCombo('delete', false)).toBe('Delete')
   expect(formatCombo('mod+shift+z ctrl+y', false)).toBe('Ctrl+Shift+Z')
 })
 
@@ -50,4 +52,34 @@ test('comboFromEvent', () => {
   expect(comboFromEvent(ev('Shift', { shiftKey: true }), false)).toBeNull()
   expect(comboFromEvent(ev('Z', { ctrlKey: true, shiftKey: true }), false)).toBe('mod+shift+z')
   expect(comboFromEvent(ev('?', { shiftKey: true }), false)).toBe('?')
+})
+
+test('findConflicts normalizes order and mod aliases', () => {
+  const base = { ...DEFAULT_SHORTCUTS, redo: 'x' }
+  expect(findConflicts({ ...base, edit: 'ctrl+z' }, false)).toEqual([['edit', 'undo']])
+  expect(findConflicts({ ...base, edit: 'meta+z' }, true)).toEqual([['edit', 'undo']])
+  expect(findConflicts({ ...base, edit: 'meta+z' }, false)).toEqual([])
+  expect(findConflicts({ ...base, undo: 'mod+shift+z', edit: 'shift+mod+z' }, false)).toEqual([['edit', 'undo']])
+  expect(findConflicts({ ...DEFAULT_SHORTCUTS, edit: 'ctrl+y' }, false)).toEqual([['edit', 'redo']])
+})
+
+test('plus key', () => {
+  expect(matchesCombo(ev('+', { shiftKey: true }), 'plus', false)).toBe(true)
+  expect(matchesCombo(ev('+', { ctrlKey: true, shiftKey: true }), 'mod+plus', false)).toBe(true)
+  expect(comboFromEvent(ev('+', { ctrlKey: true, shiftKey: true }), false)).toBe('mod+plus')
+  expect(formatCombo('mod+plus', false)).toBe('Ctrl++')
+})
+
+test('shift is compared for non-letters when the combo mentions it', () => {
+  expect(matchesCombo(ev('/'), 'shift+/', false)).toBe(false)
+  expect(matchesCombo(ev('/', { shiftKey: true }), 'shift+/', false)).toBe(true)
+})
+
+test('comboFromEvent ignores dead/process/unidentified keys', () => {
+  for (const k of ['Dead', 'Process', 'Unidentified']) expect(comboFromEvent(ev(k), false)).toBeNull()
+})
+
+test('backspace triggers trash by default', () => {
+  expect(matchesCombo(ev('Backspace'), DEFAULT_SHORTCUTS.trash, true)).toBe(true)
+  expect(matchesCombo(ev('Delete'), DEFAULT_SHORTCUTS.trash, true)).toBe(true)
 })
