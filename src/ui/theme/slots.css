@@ -14,6 +14,45 @@
 /* Density: tokens sit inline on <html>, so the override goes one level down. */
 [data-density='compact'] body { --row-h: 36px; }
 
+/* Sidebar (layout.sidebar). Below 768px every placement keeps the drawer (layout.css). */
+@media (min-width: 768px) {
+  /* right: mirror the shell's columns, whatever the theme or view sets them to */
+  [data-sidebar='right'] .shell { direction: rtl; }
+  [data-sidebar='right'] .shell > * { direction: ltr; }
+  [data-sidebar='right'] .nav { border-right: 0; border-left: 1px solid var(--line); }
+  [data-sidebar='right'] .detail { border-left: 0; border-right: 1px solid var(--line); }
+  /* hidden / floating: the nav leaves the grid (main takes its column) and opens from the toggle */
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating']) .shell > :is(.top, .banner) { grid-column: 1 / -1; }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating']) .shell > .scrim + * { grid-column: 1 / span 2; }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating']) .top .menu { display: inline-flex; }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating']) .shell > .nav {
+    position: fixed;
+    z-index: 20;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    width: 280px;
+    max-width: 85vw;
+  }
+  [data-sidebar='hidden'] .scrim.open {
+    display: block;
+    position: fixed;
+    z-index: 10;
+    inset: 56px 0 0;
+    background: rgba(0, 0, 0, 0.5);
+  }
+  /* floating: a non-modal panel over the list, translucent surface + blur, no scrim */
+  :root[data-sidebar='floating'] .shell > .nav {
+    top: 64px;
+    left: 8px;
+    bottom: 8px;
+    border: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+}
+
 /* Grid: painted on the list's background layer only; rows and bars keep a solid ground over it. */
 [data-grid='faint'] .main {
   background-image: radial-gradient(circle, var(--grid-line) 1.2px, transparent 1.4px);

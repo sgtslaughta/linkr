@@ -226,6 +226,7 @@ body {
 /* Opaque buttons over a selected row / nav item paint that --sel ground, so --on-sel stays on --sel. */
 .row[aria-selected='true'] .row-move,
 .row[aria-selected='true'] .row-open,
+.tile[aria-selected='true'] .row-open,
 .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
 .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
 .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,

@@ -133,8 +133,18 @@
   font-size: 13px;
   font-weight: 800;
 }
+/* Subgroup boxes: a one-cell label row, then 7×4 group tiles with the count bottom right. */
+[data-theme='construction-grid'] .cards { padding-inline: 0; }
+[data-theme='construction-grid'] .tiles-subs { padding-top: 0; grid-template-rows: var(--grid-cell, 24px); }
+[data-theme='construction-grid'] .tile-r { gap: 8px; margin-bottom: 6px; }
+[data-theme='construction-grid'] .tile-t { font-size: 14px; line-height: 16px; }
+[data-theme='construction-grid'] .tile small { color: var(--fg-2); }
+[data-theme='construction-grid'] .tile-group { flex-direction: row; align-items: flex-start; justify-content: space-between; cursor: pointer; }
+[data-theme='construction-grid'] .tile-group .tile-t { font-size: 16px; }
+[data-theme='construction-grid'] .tile-n { font-size: 40px; line-height: 40px; }
 /* 390px: two tiles fit at 16px padding; a narrower main falls back to fluid columns. */
 @container (max-width: 400px) {
   [data-theme='construction-grid'] .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); padding: 16px 0; gap: 16px; }
   [data-theme='construction-grid'] .tile { width: auto; }
+  [data-theme='construction-grid'] .cards { padding-inline: var(--main-x); }
 }

@@ -76,6 +76,11 @@
     color: var(--nav);
     font-size: 15px;
   }
+  /* layout.sidebar: the brand strip follows the nav to the right; with no nav column it sits in the bar */
+  :root[data-sidebar='right'][data-theme='terminal-yellow'] .shell > .top .brand { left: auto; right: 0; }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .top .brand { position: static; width: auto; padding: 0; background: none; color: inherit; }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .top .brand::before { background: var(--fg); color: var(--bg); }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .nav { padding-top: 20px; }
 }
 
 /* List: white sheet under a --bg column bar */

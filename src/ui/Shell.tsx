@@ -45,7 +45,8 @@ interface ShellProps {
 const noop = () => {}
 
 export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps = {}) {
-  useThemeController()
+  const { sidebar } = useThemeController().layout
+  const navAside = sidebar === 'hidden' || sidebar === 'floating'
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
   const select = useLibrary((s) => s.select)
@@ -118,7 +119,11 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     if (linkId && !links.some((l) => l.id === linkId)) select({ linkId: null })
   }, [links, linkId, select])
 
-  const closeNav = useCallback(() => setNavOpen(false), [])
+  const closeNav = useCallback(() => {
+    // focus inside the closing nav goes back to its toggle
+    if (document.getElementById('nav')?.contains(document.activeElement)) document.querySelector<HTMLElement>('.top .menu')?.focus()
+    setNavOpen(false)
+  }, [])
   const plainGroup = group && !searching ? group : undefined
   const openHelp = useCallback(() => setHelpOpen(true), [])
   useShellKeys({
@@ -189,6 +194,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             groupId={view === 'trash' || searching ? null : (group?.id ?? null)}
             tag={view === 'trash' ? null : tag}
             open={navOpen}
+            hidden={navAside && !navOpen}
             onGroup={pickGroup}
             onTag={pickTag}
             onMove={readOnly ? undefined : setMoveId}

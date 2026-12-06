@@ -3,9 +3,9 @@ import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Group, Id, Link, Settings } from '../model/types'
-import { hostOf, isSafeUrl } from '../model/url'
+import { hostOf } from '../model/url'
 import { collectLinks } from '../model/tree'
-import { useSlots } from '../theme/useTheme'
+import { useResolvedTheme } from '../theme/useTheme'
 import { LinkGlyph } from './slots/LinkGlyph'
 import { ShortName } from './slots/ShortName'
 import { TagDisplay } from './slots/TagDisplay'
@@ -13,12 +13,12 @@ import { useLongPress } from './longPress'
 import { EmptyState } from './kit/EmptyState'
 import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
+import { openLink } from './openLink'
+import { LinkTiles, SubgroupTiles } from './views/LinkTiles'
+
+export { openLink }
 
 const noop = () => {}
-
-export function openLink(url: string) {
-  if (isSafeUrl(url)) window.open(url, '_blank', 'noopener,noreferrer')
-}
 
 interface Props {
   /** Replaces the plain "No links here." when the list is empty. */
@@ -112,7 +112,9 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
 
 export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
-  const gridCell = useSlots().gridCell
+  const { slots, layout } = useResolvedTheme()
+  const gridCell = slots.gridCell
+  const cards = layout.cardStyle !== 'list' ? layout.cardStyle : null
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
@@ -136,12 +138,12 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onAutoGroup={onAutoGroup}
         onSelectGroup={onSelectGroup}
       />
-      <div className="cols" aria-hidden>
+      {!cards && <div className="cols" aria-hidden>
         <span className="cap">Catalog no.</span>
         <span className="cap">Title</span>
         <span className="cap col-type">Type</span>
         <span className="cap col-tags">Tags</span>
-      </div>
+      </div>}
       {links.length === 0 ? (
         (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
           {onAddLink && (
@@ -150,6 +152,11 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
             </button>
           )}
         </EmptyState>)
+      ) : cards ? (
+        <div className="cards">
+          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMove={onMove} style={cards} fields={layout.cardFields} label={`${title} links`} />
+          {group && <SubgroupTiles group={group} onSelectGroup={onSelectGroup} />}
+        </div>
       ) : (
         <ul className={`rows${canDrag ? ' sortable' : ''}`} role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
           <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>

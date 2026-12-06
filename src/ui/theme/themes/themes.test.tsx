@@ -151,9 +151,26 @@ describe('construction-grid', () => {
     expect([html.dataset.grid, html.dataset.cardStyle]).toEqual(['visible', 'tile'])
     expect(document.querySelector(`.gh-plane [role="img"][aria-label="${live(dev)}"]`)).not.toBeNull()
   })
-  // Needs LinkTiles (plan Task 10): LinkList still renders .row for cardStyle 'tile'.
-  test.todo('list renders li.tile elements, not .row')
-  test.todo('subgroup labels render as .sub boxes between tile groups')
+  test('list renders li.tile elements, not .row; no inline columns (the stylesheet snaps them)', () => {
+    renderShell('construction-grid', 'light')
+    const list = screen.getByRole('listbox')
+    expect(list.tagName).toBe('UL')
+    expect(list).toHaveClass('tiles')
+    expect(list.querySelectorAll(':scope > li.tile[role="option"]')).toHaveLength(dev.links.filter((l) => !l.archived).length)
+    expect(list.querySelector('.row')).toBeNull()
+    expect(list.style.gridTemplateColumns).toBe('')
+    expect(document.getElementById(`row-${rustStd.id}`)).toHaveAttribute('aria-selected', 'true')
+    // the mockup's 7×4 tile: glyph, type, short, title, domain; tags stay in the detail panel
+    expect(list.querySelector('.tile .tags')).toBeNull()
+  })
+  test('subgroup labels render as .sub boxes between tile groups', () => {
+    renderShell('construction-grid', 'light')
+    const sub = document.querySelector('.tiles .sub')
+    expect(sub).toHaveTextContent('Subgroups')
+    const box = sub!.closest('.tiles')!
+    expect(box.getAttribute('role')).not.toBe('listbox') // subgroups aren't options of the link listbox
+    for (const name of ['Rust', 'Frontend', 'Infra']) expect(within(box as HTMLElement).getByRole('button', { name: new RegExp(`^${name}`) })).toHaveClass('tile')
+  })
 
   test('tiles snap to the grid: 7×4 cells, gap and padding one cell', () => {
     expect(css()).toMatch(/\.tile\s*\{[^}]*width:\s*calc\(7 \* var\(--grid-cell[^}]*height:\s*calc\(4 \* var\(--grid-cell/)

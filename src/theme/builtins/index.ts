@@ -1,4 +1,4 @@
-import type { Layout, ThemeDef, ThemeId, ThemeSlots } from '../types'
+import type { CardField, Layout, ThemeDef, ThemeId, ThemeSlots } from '../types'
 import type { Tokens } from '../tokens'
 import { catalogNumber } from './catalog-number'
 import { constructionGrid } from './construction-grid'
@@ -12,6 +12,8 @@ export interface ThemeSource {
   native: 'light' | 'dark'
   slots: ThemeSlots
   cardStyle: Layout['cardStyle']
+  /** defaults to short, icon, domain, type, tags */
+  cardFields?: CardField[]
   common: Partial<Tokens>
   light: Partial<Tokens>
   dark: Partial<Tokens>
@@ -25,8 +27,8 @@ const shared: Partial<Tokens> = {
   iconSize: '16px', cardW: '168px', borderW: '1px', shadow: 'none', surfaceAlpha: '1', surfaceBlur: '0px',
 }
 
-const layout = (cardStyle: Layout['cardStyle']): Layout => ({
-  sidebar: 'left', columns: 'auto', cardStyle, cardFields: ['short', 'icon', 'domain', 'type', 'tags'], density: 'comfortable',
+const layout = (cardStyle: Layout['cardStyle'], cardFields: CardField[] = ['short', 'icon', 'domain', 'type', 'tags']): Layout => ({
+  sidebar: 'left', columns: 'auto', cardStyle, cardFields, density: 'comfortable',
 })
 
 function alpha(hex: string, a: number): string {
@@ -50,7 +52,7 @@ function build(s: ThemeSource, mode: 'light' | 'dark'): Tokens {
 }
 
 const def = (s: ThemeSource): ThemeDef => ({
-  id: s.id, name: s.name, native: s.native, slots: s.slots, layout: layout(s.cardStyle),
+  id: s.id, name: s.name, native: s.native, slots: s.slots, layout: layout(s.cardStyle, s.cardFields),
   light: build(s, 'light'), dark: build(s, 'dark'),
 })
 

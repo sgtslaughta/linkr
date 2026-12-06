@@ -3,6 +3,8 @@ import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { SaveStatus } from './SaveStatus'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { LibraryMenu, type LibraryMenuProps } from './LibraryMenu'
+import { useResolvedTheme } from '../theme/useTheme'
+import { setThemeField } from '../theme/edit'
 
 interface Props {
   query: string
@@ -33,10 +35,11 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const readOnly = useLibrary((s) => s.readOnly)
   const undoKey = useShortcutHint('undo')
   const redoKey = useShortcutHint('redo')
+  const density = useResolvedTheme().layout.density
   const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
   return (
     <header className="top">
-      <button className="btn icon menu" aria-label="Groups" aria-expanded={navOpen} aria-controls="nav" onClick={onToggleNav}>
+      <button className="btn icon menu" aria-label="Show groups" title="Show or hide the groups · Esc closes" aria-expanded={navOpen} aria-controls="nav" onClick={onToggleNav}>
         <Menu size={16} strokeWidth={1.5} aria-hidden />
       </button>
       <div className="brand">Linkr</div>
@@ -78,6 +81,19 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
           <Code {...I} />
           <span className="lbl">YAML</span>
         </button>
+        <input
+          className="density"
+          type="range"
+          min={0}
+          max={1}
+          step={1}
+          value={density === 'compact' ? 0 : 1}
+          onChange={(e) => setThemeField('layout.density', e.target.value === '0' ? 'compact' : 'comfortable', 'synced')}
+          disabled={readOnly}
+          aria-label="Density"
+          aria-valuetext={density === 'compact' ? 'Compact' : 'Comfortable'}
+          title={readOnly ? READ_ONLY : `Density: ${density === 'compact' ? 'compact' : 'comfortable'} · slide for tighter or roomier rows`}
+        />
         <LibraryMenu {...menu} />
         <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
           <Database {...I} />

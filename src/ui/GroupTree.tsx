@@ -15,6 +15,8 @@ interface Props {
   groupId: Id | null
   tag: string | null
   open: boolean
+  /** sidebar hidden / floating and closed: out of the page until the toggle opens it */
+  hidden?: boolean
   onGroup(id: Id): void
   onTag(tag: string): void
   /** open Move to for a group; undefined when read-only */
@@ -80,9 +82,9 @@ function Branch({ groups, ...rest }: BranchProps) {
   )
 }
 
-export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onGroup, onTag, onMove, trashCount, trashActive, onTrash, smartId, onSmart }: Props) {
+export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hidden, onGroup, onTag, onMove, trashCount, trashActive, onTrash, smartId, onSmart }: Props) {
   return (
-    <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library">
+    <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
       <Branch groups={groups} depth={0} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} />
       {tagCounts.length > 0 && (
         <>

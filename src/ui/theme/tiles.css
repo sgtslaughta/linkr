@@ -1,0 +1,116 @@
+/* Card layouts (LinkTiles: layout.cardStyle tile | icon | preview). Themes restyle them (construction-grid.css). */
+.cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--main-x));
+  padding-inline: var(--main-x);
+}
+.tiles {
+  --tile-w: var(--card-w, 168px);
+  --tile-gap: 12px;
+  --tile-pad: 12px;
+  display: grid;
+  /* layout.columns 'auto'; a number writes repeat(n, minmax(0,1fr)) inline */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
+  gap: var(--tile-gap);
+  margin: 0;
+  padding: 16px 0;
+  list-style: none;
+}
+.tiles-icon { --tile-w: 96px; }
+.tiles-preview { --tile-w: calc(var(--card-w, 168px) + 48px); }
+.tiles-subs { padding-top: 0; }
+[data-density='compact'] .tiles { --tile-gap: 8px; --tile-pad: 8px; }
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: var(--tile-pad);
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+  color: var(--fg-2);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  overflow: hidden;
+}
+.tile > * { flex-shrink: 0; }
+.tile:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
+.tile[aria-selected='true'] {
+  color: var(--fg);
+  background: var(--sel);
+  border-color: var(--fg);
+}
+:is([data-grid='faint'], [data-grid='visible']) .tile { background-color: var(--surface); }
+:is([data-grid='faint'], [data-grid='visible']) .tile[aria-selected='true'] {
+  background: linear-gradient(var(--sel), var(--sel)) var(--surface);
+}
+/* Focus: like rows, the ring sits on the selected tile, inset in --on-sel. */
+.tiles:focus-visible:has([aria-selected='true']) { outline: none; box-shadow: none; }
+[data-mode='light'] .tiles:focus-visible .tile[aria-selected='true'] { box-shadow: inset 0 0 0 4px var(--fg); }
+.tiles:focus-visible .tile[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
+
+.tile-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+.tile-r .fav { width: 24px; height: 24px; }
+.tile-ty { font: 500 11px var(--mono); font-style: normal; }
+.tile-sh { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-t,
+.tile small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-t { color: var(--fg); font-size: 14px; font-weight: 700; line-height: 18px; }
+.tile small { font-size: 11px; font-weight: 500; color: var(--fg-2); }
+.tile .tags { display: flex; gap: 4px; overflow: hidden; }
+.tile-preview {
+  display: block;
+  width: calc(100% + 2 * var(--tile-pad));
+  max-width: none;
+  margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 4px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--chip);
+}
+.tiles-icon .tile {
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.tiles-icon .tile .fav { width: 40px; height: 40px; }
+.tiles-icon .tile-t { width: 100%; font-size: 12px; }
+/* Touch (no detail panel below 1100px): the open button (list.css) sits in the corner */
+.tile .row-open { top: auto; bottom: 4px; transform: none; }
+
+/* Subgroups under the links: a label, then one tile per subgroup that opens it. */
+.tiles .sub {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-2);
+}
+.tile-group {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 72px;
+  cursor: pointer;
+}
+.tile-n { align-self: flex-end; font-size: 28px; font-weight: 800; line-height: 1; color: var(--fg); }
+
+/* Density control (TopBar): a two-stop range, compact | comfortable. Phones keep the default. */
+.density { width: 56px; accent-color: var(--fg); cursor: pointer; }
+.density:disabled { cursor: not-allowed; }
+@media (max-width: 520px) { .density { display: none; } }
