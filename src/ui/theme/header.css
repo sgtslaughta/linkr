@@ -22,19 +22,21 @@
 .gh-plain .gh-acts { flex: none; margin-left: auto; }
 .gh-plain .n { flex: none; font: 400 13px var(--mono); color: var(--fg-3); }
 
-/* monumental-count (Index Grid) */
+/* monumental-count (Index Grid): the title and the count share one font token (--gh-big), so they match in size,
+   line-height and, top-aligned, baseline. */
+.gh-mono { --gh-big: 400 clamp(36px, 9cqi, 72px) / 0.95 var(--display); --gh-path-h: 16px; --gh-gap: 10px; }
 .gh-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px 24px;
   padding: 40px 0 24px;
   border-bottom: 1px solid var(--line);
 }
 .gh-main { flex: 1 1 280px; min-width: 0; }
-.gh-path { margin: 0; font: 500 12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
-.gh-mono .gh-h1 { margin: 10px 0 14px; font: 400 clamp(36px, 9cqi, 72px) / 0.95 var(--display); letter-spacing: -0.04em; }
+.gh-path { margin: 0; font: 500 12px / var(--gh-path-h) var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
+.gh-mono .gh-h1 { margin: var(--gh-gap) 0 14px; font: var(--gh-big); letter-spacing: -0.04em; }
 .gh-subs { display: flex; flex-wrap: wrap; gap: 6px; }
 .gh-chip {
   padding: 5px 10px;
@@ -49,8 +51,9 @@
 }
 .gh-chip:hover { border-color: var(--fg); }
 .gh-chip em { font-style: normal; color: var(--fg-3); }
-.gh-mono .gh-tally { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-.gh-count { font: 400 clamp(96px, 15vw, 216px) / 0.78 var(--display); letter-spacing: -0.06em; color: var(--fg); }
+.gh-mono .gh-tally { display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding-top: var(--gh-gap); }
+.gh-top:has(.gh-path) .gh-tally { padding-top: calc(var(--gh-path-h) + var(--gh-gap)); }
+.gh-count { font: var(--gh-big); letter-spacing: -0.04em; color: var(--fg); }
 .gh-cap { margin-top: 10px; font: 500 12px var(--mono); letter-spacing: 0.06em; color: var(--fg-3); }
 
 /* sign-band (Terminal Yellow) */
@@ -122,9 +125,8 @@
   .gh-plain .gh-acts { flex: 1 1 100%; }
 }
 @container (max-width: 560px) {
-  .gh-count { font-size: clamp(64px, 26cqi, 96px); }
   .gh-plane { --gn-cell: 12px; gap: 16px 24px; }
-  .gh-mono .gh-tally { align-items: flex-start; text-align: left; }
+  .gh-mono .gh-tally, .gh-top:has(.gh-path) .gh-tally { align-items: flex-start; text-align: left; padding-top: 0; }
   /* channels wrap: a row-start rule would read as a stray bar */
   .gh-chs { margin-left: 0; flex-basis: 100%; column-gap: 20px; }
   .gh-ch, .gh-ch:first-child { padding-left: 0; }
