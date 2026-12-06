@@ -8,6 +8,7 @@ import { FIXTURE } from '../import/fixtures'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { useSources } from '../storage/connect'
+import { serializeCollection } from '../model/yaml'
 import { emptyCollection } from '../model/types'
 import { ExportDialog } from './ExportDialog'
 import { LibraryMenu } from './LibraryMenu'
@@ -162,6 +163,63 @@ test('preview omits zero counts and separates unusable entries', async () => {
   expect(status).toHaveTextContent('1 unsafe link will be skipped')
   expect(status).toHaveTextContent('1 entry without a usable link skipped')
   expect(status).not.toHaveTextContent('duplicate')
+})
+
+test('Welcome: opening a file over 20 MB is refused with the same message', async () => {
+  vi.useRealTimers()
+  await clear()
+  const user = userEvent.setup()
+  render(<App />)
+  const welcome = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
+  await user.click(within(welcome).getByRole('button', { name: /Open URL or file/ }))
+  const big = new File(['x'], 'huge.yaml', { type: 'application/yaml' })
+  Object.defineProperty(big, 'size', { value: 21 * 1024 * 1024 })
+  await user.upload(fileInput(), big)
+  expect(await within(welcome).findByRole('alert')).toHaveTextContent('larger than 20 MB')
+})
+
+test('phone search: Escape folds the field and keeps the query', async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('520px'), addEventListener() {}, removeEventListener() {} }))
+  const user = userEvent.setup()
+  render(<Shell />)
+  const box = screen.getByRole('searchbox')
+  await user.click(box)
+  await user.keyboard('rust{Escape}')
+  expect(box).not.toHaveFocus()
+  expect(box).toHaveValue('rust')
+  vi.unstubAllGlobals()
+})
+
+function withShorts() {
+  const c = emptyCollection()
+  const l = (id: string, url: string, short?: string) => ({ id, url, title: id, added: '', updated: '', ...(short ? { short } : {}) })
+  c.groups = [{ id: 'g1', name: 'G', added: '', updated: '', groups: [], links: [l('l1', 'https://a.com', 'aa'), l('l2', 'https://b.com', 'bb'), l('l3', 'https://x.com'), l('l4', 'https://y.com')] }]
+  act(() => useLibrary.getState().load(c))
+  return c
+}
+
+test('Keep both: preview counts the shortnames that clash', async () => {
+  const c = withShorts()
+  const { user, dlg } = await openImport()
+  await user.upload(fileInput(), new File([serializeCollection(c)], 'lib.yaml', { type: 'application/yaml' }))
+  const status = await within(dlg).findByRole('status', { name: 'Import preview' })
+  expect(status).not.toHaveTextContent('shortname')
+  await user.click(within(dlg).getByRole('radio', { name: 'Keep both' }))
+  expect(status).toHaveTextContent('4 links in 1 folder')
+  expect(status).toHaveTextContent('4 duplicates added as second copies')
+  expect(status).toHaveTextContent('2 shortnames already in use will be dropped')
+})
+
+test('Merge: an incoming shortname taken elsewhere is counted as dropped', async () => {
+  withShorts()
+  const { user, dlg } = await openImport()
+  const html = '<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF="https://x.com" SHORTCUTURL="aa">x</A></DL><p>'
+  await user.upload(fileInput(), new File([html], 'b.html', { type: 'text/html' }))
+  const status = await within(dlg).findByRole('status', { name: 'Import preview' })
+  expect(status).not.toHaveTextContent('shortname')
+  await user.click(within(dlg).getByRole('radio', { name: 'Merge' }))
+  expect(status).toHaveTextContent('1 duplicate merged')
+  expect(status).toHaveTextContent('1 shortname already in use will be dropped')
 })
 
 test('export: encrypted source gets a warning; Trash alone still exports as YAML', async () => {

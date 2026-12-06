@@ -50,11 +50,14 @@ export function basePlan(c: Collection, r: ImportResult, dest: ImportTarget): Om
   }
 }
 
-/** Shortnames dropped by merged/kept duplicates aren't counted: the skip pass never sees them. */
-export function forStrategy(b: Omit<Plan, 's'> & { skip: ImportSummary }, st: DupStrategy): Plan {
-  const s =
-    st === 'skip' ? b.skip : st === 'merge' ? { ...b.skip, skipped: 0, merged: b.dups } : { ...b.skip, skipped: 0, added: b.skip.added + b.dups }
-  return { s, dups: b.dups, folders: b.folders, unsafe: b.unsafe, unusable: b.unusable }
+/** The selected strategy's own pass (exact shortname drops); skip reuses the base pass. Never throws. */
+export function forStrategy(c: Collection, r: ImportResult, dest: ImportTarget, b: Omit<Plan, 's'> & { skip: ImportSummary }, st: DupStrategy): Plan | { error: string } {
+  try {
+    const s = st === 'skip' ? b.skip : planImport(c, r, dest, st)
+    return { s, dups: b.dups, folders: b.folders, unsafe: b.unsafe, unusable: b.unusable }
+  } catch (e) {
+    return { error: calmError(e) }
+  }
 }
 
 const dupVerb = (st: DupStrategy, n: number) => (st === 'keep' ? (n === 1 ? 'added as a second copy' : 'added as second copies') : st === 'skip' ? 'skipped' : 'merged')

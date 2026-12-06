@@ -54,8 +54,12 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
   )
   const ok = result && !('error' in result) ? result : null
   const base = useMemo(() => (ok ? basePlan(collection, ok, dest) : null), [collection, ok, dest])
-  const plan = base && !('error' in base) ? forStrategy(base, strategy) : null
-  const error = readError || (result && 'error' in result ? result.error : '') || (base && 'error' in base ? base.error : '')
+  const picked = useMemo(
+    () => (ok && base && !('error' in base) ? forStrategy(collection, ok, dest, base, strategy) : null),
+    [collection, ok, dest, base, strategy],
+  )
+  const plan = picked && !('error' in picked) ? picked : null
+  const error = readError || (result && 'error' in result ? result.error : '') || (base && 'error' in base ? base.error : '') || (picked && 'error' in picked ? picked.error : '')
   const nothing = !!plan && !plan.s.added && !plan.s.merged
   const destName = dest.kind === 'new' ? `the new group “${newName}”` : `“${paths.get(dest.groupId)}”`
 

@@ -3,6 +3,7 @@ import { ArrowRight, ChevronDown } from 'lucide-react'
 import { openDraft, openFileCopy, startFresh } from '../storage/connect'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
+import { MAX_IMPORT_BYTES, TOO_BIG } from './importPreview'
 import { EncryptFields, KindFields, useSourceForm } from './SourceFields'
 import { toDraft } from './sourceForm'
 
@@ -105,6 +106,7 @@ function OpenForm() {
   const [reading, setReading] = useState(false)
 
   const openFile = async (file: File) => {
+    if (file.size > MAX_IMPORT_BYTES) return setError(TOO_BIG)
     setReading(true)
     setError('')
     try {
