@@ -124,6 +124,16 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     if (document.getElementById('nav')?.contains(document.activeElement)) document.querySelector<HTMLElement>('.top .menu')?.focus()
     setNavOpen(false)
   }, [])
+  // Floating nav is a non-modal overlay: a click anywhere else (bar toggle aside) closes it.
+  useEffect(() => {
+    if (sidebar !== 'floating' || !navOpen) return
+    const away = (e: PointerEvent) => {
+      const t = e.target as Element | null
+      if (!t?.closest?.('#nav, .top .menu')) setNavOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [sidebar, navOpen])
   const plainGroup = group && !searching ? group : undefined
   const openHelp = useCallback(() => setHelpOpen(true), [])
   useShellKeys({
@@ -204,7 +214,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             trashActive={view === 'trash'}
             onTrash={showTrash}
           />
-          <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
+          <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => (setNavOpen(false), document.querySelector<HTMLElement>('.top .menu')?.focus())} aria-hidden />
           {view === 'trash' ? <TrashView /> : <LinkList
             title={title}
             links={links}

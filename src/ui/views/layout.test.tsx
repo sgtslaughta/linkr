@@ -125,10 +125,57 @@ test('setThemeField: undefined deletes the key in one undo step; paths create th
   c.settings.theme = { tokens: { accent: '#ff0000', bg: '#ffffff' } }
   act(() => useLibrary.getState().load(c))
   const theme = () => useLibrary.getState().collection.settings.theme
-  act(() => setThemeField('tokens.accent', undefined, 'synced'))
+  act(() => void setThemeField('tokens.accent', undefined, 'synced'))
   expect(theme().tokens).toEqual({ bg: '#ffffff' })
   act(() => useLibrary.getState().undo())
   expect(theme().tokens).toEqual({ accent: '#ff0000', bg: '#ffffff' })
-  act(() => setThemeField('layout.columns', 4, 'synced'))
+  act(() => void setThemeField('layout.columns', 4, 'synced'))
   expect(theme().layout).toEqual({ columns: 4 })
+})
+
+test('tile mode: j / arrows stop at the last tile, k / arrows at the first', async () => {
+  const user = userEvent.setup()
+  renderWith(layout({ cardStyle: 'tile', columns: 3 })) // 10 links: a short last row of 1
+  screen.getByRole('listbox').focus()
+  const sel = () => useLibrary.getState().selection.linkId
+  const last = visible[visible.length - 1].id
+  act(() => useLibrary.getState().select({ linkId: visible[visible.length - 2].id }))
+  await user.keyboard('j')
+  expect(sel()).toBe(last)
+  await user.keyboard('j{ArrowRight}{ArrowDown}')
+  expect(sel()).toBe(last)
+  act(() => useLibrary.getState().select({ linkId: visible[0].id }))
+  await user.keyboard('k{ArrowLeft}{ArrowUp}')
+  expect(sel()).toBe(visible[0].id)
+})
+
+test('scrim click closes the hidden sidebar and refocuses its toggle', async () => {
+  const user = userEvent.setup()
+  renderWith(layout({ sidebar: 'hidden' }))
+  const toggle = screen.getByRole('button', { name: 'Show groups' })
+  await user.click(toggle)
+  await user.click(document.querySelector('.scrim')!)
+  expect(screen.queryByRole('navigation')).toBeNull()
+  expect(toggle).toHaveFocus()
+})
+
+test('floating sidebar closes on a click outside it, not inside', async () => {
+  const user = userEvent.setup()
+  renderWith(layout({ sidebar: 'floating' }))
+  await user.click(screen.getByRole('button', { name: 'Show groups' }))
+  await user.click(screen.getByRole('navigation', { name: 'Library' }))
+  expect(screen.getByRole('navigation', { name: 'Library' })).toBeInTheDocument()
+  await user.click(screen.getByRole('listbox'))
+  expect(screen.queryByRole('navigation')).toBeNull()
+})
+
+test('density control shows a visible label and its state', () => {
+  renderWith({})
+  const range = screen.getByRole('slider', { name: 'Density' })
+  const label = range.closest('label')!
+  expect(label).toHaveTextContent('Density')
+  expect(label).toHaveTextContent('Comfortable')
+  expect(range).toHaveAttribute('title')
+  fireEvent.change(range, { target: { value: '0' } })
+  expect(label).toHaveTextContent('Compact')
 })

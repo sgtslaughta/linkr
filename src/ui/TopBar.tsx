@@ -1,4 +1,4 @@
-import { Code, Database, FolderPlus, Menu, Plus, Redo2, Search, Undo2 } from 'lucide-react'
+import { Code, Database, FolderPlus, Menu, Plus, Redo2, Rows3, Search, Undo2 } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { SaveStatus } from './SaveStatus'
 import { useShortcutHint } from '../keys/useShortcutHint'
@@ -36,6 +36,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const undoKey = useShortcutHint('undo')
   const redoKey = useShortcutHint('redo')
   const density = useResolvedTheme().layout.density
+  const densityName = density === 'compact' ? 'Compact' : 'Comfortable'
   const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
   return (
     <header className="top">
@@ -81,19 +82,23 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
           <Code {...I} />
           <span className="lbl">YAML</span>
         </button>
-        <input
-          className="density"
-          type="range"
-          min={0}
-          max={1}
-          step={1}
-          value={density === 'compact' ? 0 : 1}
-          onChange={(e) => setThemeField('layout.density', e.target.value === '0' ? 'compact' : 'comfortable', 'synced')}
-          disabled={readOnly}
-          aria-label="Density"
-          aria-valuetext={density === 'compact' ? 'Compact' : 'Comfortable'}
-          title={readOnly ? READ_ONLY : `Density: ${density === 'compact' ? 'compact' : 'comfortable'} · slide for tighter or roomier rows`}
-        />
+        <label className="density" title={readOnly ? READ_ONLY : 'Row and card spacing: slide left for compact, right for comfortable'}>
+          <Rows3 {...I} />
+          <span className="lbl">Density</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={1}
+            value={density === 'compact' ? 0 : 1}
+            onChange={(e) => void setThemeField('layout.density', e.target.value === '0' ? 'compact' : 'comfortable', 'synced')}
+            disabled={readOnly}
+            aria-label="Density"
+            aria-valuetext={densityName}
+            title={readOnly ? READ_ONLY : `Density: ${densityName.toLowerCase()} · slide for tighter or roomier rows`}
+          />
+          <span className="lbl density-v" aria-hidden>{densityName}</span>
+        </label>
         <LibraryMenu {...menu} />
         <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
           <Database {...I} />

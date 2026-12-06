@@ -110,7 +110,19 @@
 }
 .tile-n { align-self: flex-end; font-size: 28px; font-weight: 800; line-height: 1; color: var(--fg); }
 
-/* Density control (TopBar): a two-stop range, compact | comfortable. Phones keep the default. */
-.density { width: 56px; accent-color: var(--fg); cursor: pointer; }
-.density:disabled { cursor: not-allowed; }
+/* Density control (TopBar): icon, label, a two-stop range (compact | comfortable) and its state.
+   Labels fold away with the other top-bar labels; phones keep the default density. */
+.density {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-3);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.density input { width: 44px; margin: 0; accent-color: var(--fg); cursor: pointer; }
+.density input:disabled { cursor: not-allowed; }
+.density-v { min-width: 10ch; color: var(--fg-2); font-size: 12px; }
 @media (max-width: 520px) { .density { display: none; } }
