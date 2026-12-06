@@ -4,7 +4,9 @@ import { emptyCollection, type Collection } from '../model/types'
 import { serializeCollection } from '../model/yaml'
 import { useLibrary, type SaveStatus } from '../store/library'
 import { decode, decodeCache, isLock, probeTarget, type Decoded } from './codec'
-import { DRAFT_FAILED, cacheSettled, cacheTask, closeCache, draftPending, flushEdits, trackEdits, writeDeviceCopy } from './draft'
+import {
+  DRAFT_FAILED, cacheSettled, cacheTask, closeCache, draftPending, flushEdits, sealDeviceCopies, trackEdits, writeDeviceCopy,
+} from './draft'
 import { createAdapter } from './registry'
 import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
@@ -17,6 +19,8 @@ const RETRY_MAX_MS = 5 * 60_000
 export const AT_RISK = "Unsaved edits aren't kept on this device — don't close this tab."
 /** Status message of a source that only saves when asked (a file that downloads). */
 export const SAVE_TO_DOWNLOAD = 'Save to download'
+export const PLAIN_LEFT =
+  "Couldn't remove the unencrypted copy of this library from this device, so it wasn't encrypted. Try again."
 
 interface Session {
   cfg: SourceConfig
@@ -105,7 +109,7 @@ async function persist(me: Session, edits = dirty(me) && !lib().readOnly ? lib()
 export function unloadRisk(): boolean {
   const me = session
   if (!me?.base || lib().readOnly || !dirty(me)) return false
-  return draftLost || draftPending() || (me.encrypted && !me.passphrase)
+  return draftLost || draftPending() || !!me.keepCache || (me.encrypted && !me.passphrase)
 }
 
 // once per page, even when this module is hot-reloaded
@@ -334,7 +338,7 @@ export async function flush(): Promise<void> {
 export async function closeSession(): Promise<void> {
   clearTimeout(timer)
   stopRetry()
-  closeCache()
+  closeCache(session?.cfg.id)
   ++opens
   session = null
   pending = null
@@ -397,10 +401,17 @@ export async function encryptSession(passphrase: string): Promise<void> {
   const me = session
   if (!me || !me.base) throw new Error('Open the source before encrypting it.')
   await queue
+  const id = me.cfg.id
+  // No plaintext of a source about to be encrypted may stay on this device: kept and set-aside entries first…
+  if (!(await sealDeviceCopies(id, passphrase, !!me.keepCache))) throw new Error(PLAIN_LEFT)
+  me.keepCache = false
   const was = { encrypted: me.encrypted, passphrase: me.passphrase }
   Object.assign(me, { encrypted: true, passphrase })
-  // re-seal the device copy first: no plaintext may sit under a source that is about to be encrypted
-  if (!me.keepCache && !(await persist(me))) await cacheTask(() => deleteCache(me.cfg.id))
+  // …then the device copy itself: re-sealed, or removed
+  if (!(await persist(me)) && !(await cacheTask(() => deleteCache(id)))) {
+    Object.assign(me, was)
+    throw new Error(PLAIN_LEFT)
+  }
   lastError = null
   me.syncedRev = lib().rev - 1 // force a write: the conflict path reloads and merges, never overwrites
   await saveNow()

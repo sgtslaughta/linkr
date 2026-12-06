@@ -69,6 +69,15 @@ export const corruptKeys = async (id: string): Promise<string[]> =>
     .filter((k) => k.startsWith(`cache-corrupt:${id}:`))
     .sort()
 
+/** Encrypt set-aside entries in place, as `{ sealed: <envelope of the entry's JSON> }`; already sealed ones stay. */
+export async function sealAside(id: string, seal: (text: string) => Promise<string>): Promise<void> {
+  for (const k of await corruptKeys(id)) {
+    const entry = await get<unknown>(k)
+    if (entry && typeof entry === 'object' && 'sealed' in entry) continue
+    await set(k, { sealed: await seal(JSON.stringify(entry)) })
+  }
+}
+
 /** Drop the device copy (e.g. plaintext that must not outlive encryption). */
 export const deleteCache = (id: string): Promise<void> => del(`cache:${id}`)
 

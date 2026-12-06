@@ -1,13 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { get, set } from 'idb-keyval'
+import { get, keys, set } from 'idb-keyval'
 import { isEncrypted } from '../crypto/crypto'
 import { useLibrary } from '../store/library'
 import { DRAFT_FAILED } from './draft'
-import { AT_RISK, encryptSession, openSource, saveNow, sessionEncrypted, unloadRisk } from './sync'
+import { AT_RISK, PLAIN_LEFT, encryptSession, openSource, saveNow, sessionEncrypted, unloadRisk } from './sync'
 import { StorageError, type SourceConfig, type StorageAdapter } from './types'
 import { base, closeTab, coll, draftSaved, editTitle, hold, link, mockAdapter, yaml } from './testkit'
 
-const fake = vi.hoisted(() => ({ adapter: null as unknown as StorageAdapter, failCache: false, failAside: false }))
+const fake = vi.hoisted(() => ({
+  adapter: null as unknown as StorageAdapter,
+  failCache: false,
+  failAside: false,
+  failDelete: false,
+}))
 vi.mock('./registry', () => ({ createAdapter: () => fake.adapter }))
 vi.mock('./sources', async (orig) => {
   const m = await orig<typeof import('./sources')>()
@@ -19,7 +24,11 @@ vi.mock('./sources', async (orig) => {
     if (fake.failAside) throw new Error('quota')
     return m.setAsideCache(id)
   }
-  return { ...m, writeCache, setAsideCache }
+  const deleteCache: typeof m.deleteCache = async (id) => {
+    if (fake.failDelete) throw new Error('quota')
+    return m.deleteCache(id)
+  }
+  return { ...m, writeCache, setAsideCache, deleteCache }
 })
 
 const adapter = () => mockAdapter(fake)
@@ -31,6 +40,7 @@ beforeEach(() => {
   closeTab()
   fake.failCache = false
   fake.failAside = false
+  fake.failDelete = false
 })
 afterEach(() => vi.useRealTimers())
 
@@ -200,4 +210,53 @@ describe('unload while a draft is pending', () => {
     expect(useLibrary.getState().status).toBe('conflict')
     expect(useLibrary.getState().statusMessage).toContain(AT_RISK)
   })
+
+  it('a session that cannot cache prompts on unload from the first edit', async () => {
+    await set(`cache:${cfg.id}`, { text: '[unclosed', version: 'v1', dirty: true, base: yaml(base) })
+    fake.failAside = true
+    await open()
+    editTitle(0, 'mine')
+    expect(unload()).toBe(true)
+    await new Promise((r) => setTimeout(r, 100))
+    expect(unloadRisk()).toBe(true)
+  })
+})
+
+describe('no plaintext at rest after encrypting', () => {
+  const open = async () => {
+    const a = adapter()
+    a.load.mockResolvedValue({ text: yaml(base), version: 'v1' })
+    await openSource(cfg)
+    return a
+  }
+  /** Everything this device keeps for the source, as one string. */
+  const atRest = async () => {
+    const ks = (await keys()).map(String).filter((k) => k === `cache:${cfg.id}` || k.startsWith(`cache-corrupt:${cfg.id}:`))
+    return JSON.stringify(await Promise.all(ks.map((k) => get(k))))
+  }
+
+  it('throws, and stays plain, when the unencrypted copy cannot be removed', async () => {
+    const a = await open()
+    editTitle(0, 'mine')
+    await draftSaved(cfg.id)
+    fake.failCache = true
+    fake.failDelete = true
+    await expect(encryptSession('pw')).rejects.toThrow(PLAIN_LEFT)
+    expect(sessionEncrypted()).toBe(false)
+    expect(a.save).not.toHaveBeenCalled()
+  }, 15000)
+
+  it('seals set-aside entries and a copy kept as found', async () => {
+    const secret = yaml(coll(link('l_aaaaaaa1', 'SECRETTITLE'), link('l_aaaaaaa2')))
+    await set(`cache-corrupt:${cfg.id}:1`, { text: secret, version: 'v0', dirty: true, base: secret })
+    await set(`cache:${cfg.id}`, { text: `${secret}\n[unclosed`, version: 'v1', dirty: true, base: yaml(base) })
+    fake.failAside = true
+    const a = await open() // the unreadable draft is kept as found
+    fake.failAside = false
+    a.save.mockResolvedValue({ version: 'v2' })
+    expect(await atRest()).toContain('SECRETTITLE')
+    await encryptSession('pw')
+    expect(await atRest()).not.toContain('SECRETTITLE')
+    expect((await keys()).map(String).filter((k) => k.startsWith(`cache-corrupt:${cfg.id}:`))).toHaveLength(2)
+  }, 30000)
 })

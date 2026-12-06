@@ -166,6 +166,26 @@ describe('device cache safety', () => {
     expect(await get(`cache:${cfg.id}`)).toBeUndefined()
   })
 
+  it("forgetting one source never undoes another source's in-flight write", async () => {
+    await open() // source A
+    let land!: () => void
+    fake.holdCache = new Promise((r) => (land = r))
+    editTitle(0, 'mine')
+    await new Promise((r) => setTimeout(r, 1200)) // A's draft write has started and is waiting
+    const c = adapter()
+    c.load.mockResolvedValue({ text: yaml(base), version: 'v1' })
+    const cId = `${cfg.id}-c`
+    void openSource({ ...cfg, id: cId })
+    await new Promise((r) => setTimeout(r, 50)) // C is the session now, waiting for A's write
+    const closing = closeSession() // forget C
+    await removeSource(cId)
+    land()
+    await closing
+    await new Promise((r) => setTimeout(r, 100))
+    expect(await readCache(cfg.id)).toMatchObject({ dirty: true })
+    expect((await readCache(cfg.id))!.text).toContain('title: mine')
+  })
+
   it('a failed draft write is reported', async () => {
     await open()
     fake.failCache = true

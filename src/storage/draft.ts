@@ -2,7 +2,7 @@ import { encrypt, isEncrypted } from '../crypto/crypto'
 import type { Collection } from '../model/types'
 import { serializeCollection } from '../model/yaml'
 import { useLibrary } from '../store/library'
-import { deleteCache, writeCache } from './sources'
+import { deleteCache, sealAside, setAsideCache, writeCache } from './sources'
 
 /** Unsaved edits reach the device cache this long after the last edit… */
 const DRAFT_MS = 1000
@@ -24,8 +24,9 @@ export interface CacheTarget {
 
 let chain: Promise<unknown> = Promise.resolve()
 let inflight = 0
-/** Bumped by closeCache: writes from before it must not leave anything behind. */
-let epoch = 0
+/** Bumped per source by closeCache: that source's writes from before it must not leave anything behind. */
+const epochs = new Map<string, number>()
+const epochOf = (id: string) => epochs.get(id) ?? 0
 /** Resolves once every queued cache write has landed (or failed). */
 export const cacheSettled = (): Promise<void> => chain.then(() => undefined)
 
@@ -39,15 +40,15 @@ export function writeDeviceCopy(t: CacheTarget, edits: Collection | null): Promi
   if (!base) return Promise.resolve(true)
   const { raw, version, encrypted, passphrase } = t
   const id = t.cfg.id
-  const at = epoch
+  const at = epochOf(id)
   const seal = async (plain: string) => {
     if (!encrypted || isEncrypted(plain)) return plain
     return passphrase ? encrypt(plain, passphrase) : null
   }
   const write = async (text: string, baseText?: string) => {
-    if (at !== epoch) return false
+    if (at !== epochOf(id)) return false
     await writeCache(id, text, version, baseText)
-    if (at === epoch) return true
+    if (at === epochOf(id)) return true
     await deleteCache(id) // the session closed (source forgotten) while this write was in flight: undo it
     return false
   }
@@ -107,9 +108,23 @@ export function flushEdits(): void {
   if (e) onFlush(e.owner, e.collection)
 }
 
-/** The session is gone (its source is being removed): drop unwritten edits, and undo writes still in flight. */
-export function closeCache(): void {
+/**
+ * The active session is gone (its source `id` is being removed): drop its unwritten edits, and undo that
+ * source's writes still queued or in flight. Other sources' writes are untouched.
+ */
+export function closeCache(id: string | undefined): void {
   clearTimeout(timer)
   unwritten = null
-  epoch++
+  if (id) epochs.set(id, epochOf(id) + 1)
+}
+
+/**
+ * Before a source is encrypted no plaintext of it may stay on this device: an entry kept as found
+ * (`kept`) is set aside, and set-aside entries are sealed with the passphrase. Resolves false on failure.
+ */
+export function sealDeviceCopies(id: string, passphrase: string, kept: boolean): Promise<boolean> {
+  return cacheTask(async () => {
+    if (kept) await setAsideCache(id).catch(() => deleteCache(id))
+    await sealAside(id, (text) => encrypt(text, passphrase))
+  })
 }
