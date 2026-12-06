@@ -1,14 +1,20 @@
 import { findGroup, findLink, parentOf } from '../model/tree'
 import type { Collection, Group, Id } from '../model/types'
+import { plural } from './trashFormat'
 
 /** One row of the Move to tree. `id: null` is the Top level root; `anc` lists ancestor ids, root first. */
 export type MoveNode = { id: Id | null; name: string; depth: number; kids: boolean; anc: (Id | null)[]; reason?: string }
 
-/** Every destination for `itemId` in tree order, each invalid one with the reason it can't be chosen. */
-export function moveTree(c: Collection, itemId: Id) {
-  const group = findGroup(c, itemId)
-  const name = group?.name ?? findLink(c, itemId)?.link.title ?? ''
-  const here = group ? (parentOf(c, itemId)?.id ?? null) : findLink(c, itemId)?.group.id
+/**
+ * Every destination for `itemId` in tree order, each invalid one with the reason it can't be chosen.
+ * `linkIds` (two or more links, a bulk move): any group takes them, but the one they all share already.
+ */
+export function moveTree(c: Collection, itemId: Id, linkIds?: Id[]) {
+  const bulk = !!linkIds && linkIds.length > 1
+  const group = bulk ? undefined : findGroup(c, itemId)
+  const name = bulk ? plural(linkIds.length, 'link') : (group?.name ?? findLink(c, itemId)?.link.title ?? '')
+  const homes = bulk ? new Set(linkIds.map((id) => findLink(c, id)?.group.id)) : null
+  const here = homes ? (homes.size === 1 ? [...homes][0] : undefined) : group ? (parentOf(c, itemId)?.id ?? null) : findLink(c, itemId)?.group.id
   const why = (id: Id | null, anc: (Id | null)[]) =>
     id === here ? (id === null ? 'Already at the top level' : 'Already in this group')
     : id === null ? (group ? undefined : 'Links must be in a group')

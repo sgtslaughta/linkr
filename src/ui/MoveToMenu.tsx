@@ -5,6 +5,7 @@ import type { Id } from '../model/types'
 import { Dialog } from './kit/Dialog'
 import { moveItem } from './Dnd'
 import { moveTree, visible, type MoveNode } from './moveTree'
+import { bulk } from './selection/bulk'
 
 const matches = (n: MoveNode, q: string) => n.name.toLowerCase().includes(q.trim().toLowerCase())
 
@@ -12,13 +13,14 @@ const matches = (n: MoveNode, q: string) => n.name.toLowerCase().includes(q.trim
  * "Move <name> to…" dialog: a search field over a tree of groups (APG tree, selection follows focus).
  * Invalid targets stay visible but disabled, with the reason as their tooltip. Also the keyboard
  * alternative to drag and drop. `onTrash` offers Move to Trash too: on touch this (long-press) is the only way to delete.
+ * `itemIds`: the selected links of a bulk move, moved in one undo step.
  */
-export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose(): void; onTrash?: () => void }) {
+export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; itemIds?: Id[]; onClose(): void; onTrash?: () => void }) {
   const c = useLibrary((s) => s.collection)
   const id = useId()
   const tree = useRef<HTMLUListElement>(null)
   const typed = useRef({ s: '', t: 0 })
-  const { name, here, nodes } = useMemo(() => moveTree(c, itemId), [c, itemId])
+  const { name, here, nodes } = useMemo(() => moveTree(c, itemId, itemIds), [c, itemId, itemIds])
   const [query, setQuery] = useState('')
   // Open the branch holding the item, so its current place shows
   const [open, setOpen] = useState(() => new Set(nodes.find((n) => n.id === here)?.anc ?? [null]))
@@ -40,7 +42,8 @@ export function MoveToMenu({ itemId, onClose, onTrash }: { itemId: Id; onClose()
 
   const move = () => {
     if (!target) return
-    moveItem(itemId, target.id)
+    if (itemIds && itemIds.length > 1) bulk.move(itemIds, target.id!)
+    else moveItem(itemId, target.id)
     onClose()
   }
   const toggle = (n: MoveNode, to = !open.has(n.id)) => setOpen((o) => new Set([...o].filter((x) => x !== n.id).concat(to ? [n.id] : [])))

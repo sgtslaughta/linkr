@@ -46,6 +46,9 @@ import { LensSelect } from './views/LensSelect'
 import type { GroupActions } from './navMenu'
 import { shown as shownOrder } from './selection/store'
 import { useSelectionKeys } from './selection/useSelectionKeys'
+import { BulkActions } from './selection/BulkActions'
+import { BulkDialogs } from './selection/BulkDialogs'
+import { SelectionDetail } from './selection/SelectionSummary'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id; parentId?: Id } | null
 
@@ -299,6 +302,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             lens={lens}
             onOrder={setTableRows}
             order={order}
+            bulk={<BulkActions openList={openList} />}
             tools={<div className="mh-tools">{views.shown === 'table' && <FilterToggle />}<LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}
@@ -330,6 +334,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         {yamlOpen ? (
           <YamlEditor onClose={() => setYamlOpen(false)} />
         ) : view === 'trash' ? null : (
+          <SelectionDetail settings={collection.settings} openList={openList}>
           <DetailPanel
             link={found?.link}
             group={found?.group.name}
@@ -340,10 +345,12 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onTogglePin={() => linkId && togglePin(linkId)}
             onTrashLink={() => linkId && askTrash(linkId)}
           />
+          </SelectionDetail>
         )}
       </div>
       {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} onClose={() => setForm(null)} />}
       {guide}
+      <BulkDialogs />
       {moveId && <MoveToMenu itemId={moveId} onClose={() => setMoveId(null)} onTrash={() => (setMoveId(null), askTrash(moveId))} />}
       {askedGroup && (
         <Confirm

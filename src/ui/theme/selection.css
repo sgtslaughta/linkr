@@ -7,10 +7,13 @@
 /* Table: a leading checkbox column */
 .dt .dt-c-sel { width: 36px; padding: 0; text-align: center; }
 
-/* Cards: top left, shown on hover, focus, the cursor card, and on every card once any is ticked */
-.tile-sel { position: absolute; top: 4px; left: 4px; z-index: 1; border-radius: var(--radius, 0); background: var(--surface); opacity: 0; }
-.tile:is(:hover, :focus-within, [aria-selected='true'], [data-cur]) .tile-sel,
+/* Cards: top left, shown on hover and focus, and on every card once any is ticked (the header then makes room) */
+.tile-sel { position: absolute; top: 0; left: 0; z-index: 1; width: 32px; height: 32px; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); opacity: 0; }
+.tile[aria-selected='true'] .tile-sel { background: var(--sel); }
+.tile:is(:hover, :focus-within) .tile-sel,
 :is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-sel { opacity: 1; }
+:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile:not(.tiles-icon .tile) .tile-h { padding-left: 24px; }
+@media (hover: none) { .tile:is(:hover, :focus-within) .tile-sel { opacity: 0; } } /* touch: a long-press starts selecting */
 
 /* The cursor (j/k, the detail pane's link) inside a selection: the focus ring stays on it alone; unticked, a dashed ring */
 .dt-row[data-cur]:not([aria-selected='true']),
@@ -36,4 +39,29 @@
   container-type: inline-size;
 }
 :root[data-bg] .bulk { background: var(--surface); }
-.bulk-n { font: 600 14px var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bulk-n { flex: none; font: 600 14px var(--sans); white-space: nowrap; }
+.bulk-clear { flex: none; }
+.bulk-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
+.bulk-acts .btn { white-space: nowrap; }
+.bulk-more { display: none; }
+/* Narrow: Remove tag, Pin and Copy fold into More */
+@container (max-width: 1000px) {
+  .bulk .bulk-fold { display: none; }
+  .bulk-more { display: inline-flex; }
+}
+/* Narrower still: icons only (each keeps its name and tooltip) */
+@container (max-width: 680px) {
+  .bulk .bulk-acts > .btn { gap: 0; padding-inline: 8px; font-size: 0; }
+}
+.bulk-panel { flex-wrap: wrap; margin: 16px 0 0; }
+
+/* The detail pane with two or more selected */
+.sel-facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 16px 0 0; font-size: 13px; }
+.sel-facts dt { color: var(--fg-3); }
+.sel-facts dd { margin: 0; min-width: 0; color: var(--fg); }
+.sel-facts .tags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+
+/* Remove tag: one button per tag the selection carries */
+.bulk-tags { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bulk-tags .btn { width: 100%; justify-content: flex-start; }
+.bulk-tags small { color: var(--fg-3); }

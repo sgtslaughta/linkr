@@ -1,0 +1,132 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { findLink } from '../../model/tree'
+import { SAMPLE } from '../../sample'
+import { useLibrary } from '../../store/library'
+import { useToasts } from '../kit/toast'
+import { Shell } from '../Shell'
+import { SAMPLE_READ_ONLY } from '../useExternalDrop'
+import { selection, useSelection } from './store'
+
+const DEV = 'g_00000002'
+const GAMES = 'g_00000006'
+const GH = 'l_00000001' // dev/rust
+const RS = 'l_00000002' // dev/rust, reference
+const CRATES = 'l_00000003' // dev/rust
+const lib = () => useLibrary.getState()
+const link = (id: string) => findLink(lib().collection, id)
+const bar = () => screen.getByRole('toolbar', { name: 'Bulk actions' })
+const status = () => screen.getByRole('status', { name: 'Notifications' })
+const undoToast = () => screen.getAllByRole('button', { name: 'Undo' }).find((b) => b.closest('.toast'))!
+
+function shell(pick: string[], readOnly = false) {
+  act(() => {
+    lib().load(structuredClone(SAMPLE), readOnly)
+    lib().select({ groupId: DEV, linkId: null })
+  })
+  render(<Shell />)
+  act(() => selection.addAll(pick))
+  return userEvent.setup()
+}
+
+afterEach(() => vi.restoreAllMocks())
+beforeEach(() => {
+  act(() => selection.clear())
+  useToasts.setState({ items: [] })
+})
+
+test('Add tag: one edit, one undo step, one toast', async () => {
+  const user = shell([GH, RS])
+  await user.click(within(bar()).getByRole('button', { name: 'Add tag…' }))
+  const dlg = screen.getByRole('dialog', { name: 'Add a tag to 2 links' })
+  await user.type(within(dlg).getByRole('combobox', { name: 'Tag' }), 'work')
+  await user.click(within(dlg).getByRole('button', { name: 'Add tag' }))
+  expect(link(GH)!.link.tags).toContain('work')
+  expect(link(RS)!.link.tags).toContain('work')
+  expect(status()).toHaveTextContent('Tagged 2 links with work')
+  await user.click(undoToast())
+  expect(link(GH)!.link.tags).not.toContain('work')
+  expect(link(RS)!.link.tags).not.toContain('work')
+})
+
+test('Remove tag offers only tags in the selection, as one undo step', async () => {
+  const user = shell([GH, RS])
+  await user.click(within(bar()).getByRole('button', { name: 'Remove tag…' }))
+  const dlg = screen.getByRole('dialog', { name: 'Remove a tag from 2 links' })
+  const opts = within(dlg).getAllByRole('button', { name: /^Remove / }).map((b) => b.textContent)
+  expect(opts).toEqual(['Remove dev/rust (2)', 'Remove reference (1)'])
+  await user.click(within(dlg).getByRole('button', { name: /^Remove dev\/rust/ }))
+  expect(link(GH)!.link.tags ?? []).toEqual([])
+  expect(link(RS)!.link.tags).toEqual(['reference'])
+  expect(status()).toHaveTextContent('Removed dev/rust from 2 links')
+  act(() => lib().undo())
+  expect(link(GH)!.link.tags).toEqual(['dev/rust'])
+  expect(link(RS)!.link.tags).toEqual(['dev/rust', 'reference'])
+})
+
+test('Move to… moves every selected link in one step', async () => {
+  const user = shell([GH, CRATES])
+  await user.click(within(bar()).getByRole('button', { name: 'Move to…' }))
+  const dlg = screen.getByRole('dialog', { name: 'Move 2 links to…' })
+  await user.click(within(dlg).getByRole('treeitem', { name: /Games/ }))
+  await user.click(within(dlg).getByRole('button', { name: 'Move' }))
+  expect(link(GH)!.group.id).toBe(GAMES)
+  expect(link(CRATES)!.group.id).toBe(GAMES)
+  expect(status()).toHaveTextContent('Moved 2 links to Games')
+  act(() => lib().undo())
+  expect(link(GH)!.group.id).toBe(DEV)
+  expect(link(CRATES)!.group.id).toBe(DEV)
+})
+
+test('Move to Trash is one step with Undo; the selection drops the trashed ids', async () => {
+  const user = shell([GH, RS])
+  await user.click(within(bar()).getByRole('button', { name: 'Move to Trash' }))
+  expect(link(GH)).toBeUndefined()
+  expect(link(RS)).toBeUndefined()
+  expect(useSelection.getState().ids.size).toBe(0)
+  expect(status()).toHaveTextContent('Moved 2 links to Trash')
+  await user.click(undoToast())
+  expect(link(GH)).toBeDefined()
+  expect(link(RS)).toBeDefined()
+})
+
+test('Pin follows the majority; Copy URLs and Open N work', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const user = shell([GH, RS])
+  const write = vi.spyOn(navigator.clipboard, 'writeText') // user-event's clipboard stub
+  await user.click(within(bar()).getByRole('button', { name: 'Pin 2' }))
+  expect(link(GH)!.link.pinned && link(RS)!.link.pinned).toBe(true)
+  expect(within(bar()).getByRole('button', { name: 'Unpin 2' })).toBeInTheDocument()
+  await user.click(within(bar()).getByRole('button', { name: 'Copy URLs' }))
+  expect(write).toHaveBeenCalledWith('https://github.com/\nhttps://doc.rust-lang.org/std/')
+  await user.click(within(bar()).getByRole('button', { name: 'Open 2' }))
+  expect(open).toHaveBeenCalledTimes(2)
+})
+
+test('read-only: Open and Copy work; edits are disabled with a reason, and a click says it', async () => {
+  const user = shell([GH, RS], true)
+  const add = within(bar()).getByRole('button', { name: 'Add tag…' })
+  expect(add).toHaveAttribute('aria-disabled', 'true')
+  expect(add).toHaveAttribute('title', SAMPLE_READ_ONLY)
+  expect(within(bar()).getByRole('button', { name: 'Open 2' })).not.toHaveAttribute('aria-disabled')
+  await user.click(add)
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(status()).toHaveTextContent(SAMPLE_READ_ONLY)
+})
+
+test('with two or more selected, the detail pane sums them up', () => {
+  shell([GH, RS, 'l_0000000k']) // Rust Playground, in Dev › Rust
+  const pane = screen.getByRole('complementary', { name: 'Selection' })
+  expect(pane).toHaveTextContent('3 links')
+  expect(pane).toHaveTextContent('dev/rust') // shared by all three
+  expect(pane).toHaveTextContent('2 groups')
+  expect(within(pane).getByRole('button', { name: 'Move to Trash' })).toBeInTheDocument()
+})
+
+test('narrow bars fold the less-used actions into More', async () => {
+  const user = shell([GH, RS])
+  await user.click(within(bar()).getByRole('button', { name: 'More bulk actions' }))
+  const menu = screen.getByRole('menu', { name: 'More bulk actions' })
+  expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Remove tag…', 'Pin 2', 'Copy URLs'])
+})
