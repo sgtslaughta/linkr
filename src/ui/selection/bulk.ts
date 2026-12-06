@@ -6,10 +6,14 @@ import { useLibrary } from '../../store/library'
 import { toast } from '../kit/toast'
 import { plural } from '../trashFormat'
 import { readOnlyWhy } from '../useExternalDrop'
+import { shown } from './store'
 
 const lib = () => useLibrary.getState()
 const undo = { label: 'Undo', run: () => lib().undo() }
 const now = () => new Date().toISOString()
+
+/** Tags typed as a comma list (the link form's rule): trimmed, no empties, each once. */
+export const parseTags = (input: string) => [...new Set(input.split(',').map((t) => t.trim()).filter(Boolean))]
 
 /** The selected links that still exist, in selection order. */
 export const linksOf = (c: Collection, ids: Iterable<Id>): Link[] => [...ids].flatMap((id) => findLink(c, id)?.link ?? [])
@@ -41,15 +45,18 @@ function each(ids: Iterable<Id>, change: (l: Link, d: Collection) => boolean | v
 
 /** Bulk edits: each is one undo step and one toast. */
 export const bulk = {
-  addTag(ids: Iterable<Id>, tag: string) {
-    const t = tag.trim()
-    if (!t || !guard()) return
+  /** `input`: one tag or a comma list, read like the link form's Tags field. */
+  addTag(ids: Iterable<Id>, input: string) {
+    const add = parseTags(input)
+    if (!add.length || !guard()) return
     const n = each(ids, (l) => {
-      if (l.tags?.includes(t)) return false
-      l.tags = [...(l.tags ?? []), t]
+      const fresh = add.filter((t) => !l.tags?.includes(t))
+      if (!fresh.length) return false
+      l.tags = [...(l.tags ?? []), ...fresh]
       l.updated = now()
     })
-    toast(n ? `Tagged ${plural(n, 'link')} with ${t}` : `Every selected link already has ${t}`, n ? undo : undefined)
+    const names = add.join(', ')
+    toast(n ? `Tagged ${plural(n, 'link')} with ${names}` : `Every selected link already has ${names}`, n ? undo : undefined)
   },
   removeTag(ids: Iterable<Id>, tag: string) {
     if (!guard()) return
@@ -85,8 +92,10 @@ export const bulk = {
     const at = new Date()
     const list = [...ids]
     const n = linksOf(lib().collection, list).length
+    const seen = new Set(shown.order)
+    const away = list.filter((id) => !seen.has(id)).length
     lib().edit((d) => list.forEach((id) => findLink(d, id) && trashItem(d, id, at)))
-    if (n) toast(`Moved ${plural(n, 'link')} to Trash`, undo)
+    if (n) toast(`Moved ${plural(n, 'link')} to Trash${away ? ` (${away.toLocaleString()} not shown)` : ''}`, undo)
   },
   copy(ids: Iterable<Id>) {
     const urls = linksOf(lib().collection, ids).map((l) => l.url)

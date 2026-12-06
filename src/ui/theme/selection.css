@@ -8,12 +8,12 @@
 .dt .dt-c-sel { width: 36px; padding: 0; text-align: center; }
 
 /* Cards: top left, shown on hover and focus, and on every card once any is ticked (the header then makes room) */
-.tile-sel { position: absolute; top: 0; left: 0; z-index: 1; width: 32px; height: 32px; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); opacity: 0; }
+.tile-sel { position: absolute; top: 0; left: 0; z-index: 1; width: 32px; height: 32px; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); opacity: 0; pointer-events: none; } /* hidden: no stray taps */
 .tile[aria-selected='true'] .tile-sel { background: var(--sel); }
 .tile:is(:hover, :focus-within) .tile-sel,
-:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-sel { opacity: 1; }
+:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-sel { opacity: 1; pointer-events: auto; }
 :is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile:not(.tiles-icon .tile) .tile-h { padding-left: 24px; }
-@media (hover: none) { .tile:is(:hover, :focus-within) .tile-sel { opacity: 0; } } /* touch: a long-press starts selecting */
+@media (hover: none) { .tile:is(:hover, :focus-within) .tile-sel { opacity: 0; pointer-events: none; } } /* touch: a long-press starts selecting */
 
 /* The cursor (j/k, the detail pane's link) inside a selection: the focus ring stays on it alone; unticked, a dashed ring */
 .dt-row[data-cur]:not([aria-selected='true']),
@@ -27,7 +27,7 @@
 .lh { position: relative; }
 .bulk {
   position: absolute;
-  inset: 0 calc(-1 * var(--main-x));
+  inset: auto calc(-1 * var(--main-x)) 0; /* on the header's bottom edge (its action row), as tall as its content */
   z-index: 3;
   display: flex;
   align-items: center;
@@ -39,6 +39,7 @@
   container-type: inline-size;
 }
 :root[data-bg] .bulk { background: var(--surface); }
+.bulk .btn.danger-o[aria-disabled='true'], .bulk-panel .btn.danger-o[aria-disabled='true'] { border-color: var(--line-3); }
 .bulk-n { flex: none; font: 600 14px var(--sans); white-space: nowrap; }
 .bulk-clear { flex: none; }
 .bulk-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }

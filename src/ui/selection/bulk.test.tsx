@@ -130,3 +130,40 @@ test('narrow bars fold the less-used actions into More', async () => {
   const menu = screen.getByRole('menu', { name: 'More bulk actions' })
   expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Remove tag…', 'Pin 2', 'Copy URLs'])
 })
+
+test('Add tag splits a comma list like the link form: trimmed, no empties, no repeats', async () => {
+  const user = shell([GH, CRATES])
+  await user.click(within(bar()).getByRole('button', { name: 'Add tag…' }))
+  await user.type(screen.getByRole('combobox', { name: 'Tag' }), ' work , dev/rust,,work ')
+  await user.click(screen.getByRole('button', { name: 'Add tag' }))
+  expect(link(GH)!.link.tags).toEqual(['dev/rust', 'work'])
+  expect(link(CRATES)!.link.tags).toEqual(['dev/rust', 'work'])
+  expect(status()).toHaveTextContent('Tagged 2 links with work, dev/rust')
+  act(() => lib().undo())
+  expect(link(GH)!.link.tags).toEqual(['dev/rust'])
+})
+
+test('Delete with a selection trashes every selected link in one step', async () => {
+  const user = shell([GH, RS, CRATES])
+  screen.getByRole('listbox').focus()
+  await user.keyboard('{Delete}')
+  expect([GH, RS, CRATES].map(link)).toEqual([undefined, undefined, undefined])
+  expect(status()).toHaveTextContent('Moved 3 links to Trash')
+  act(() => lib().undo())
+  expect([GH, RS, CRATES].every((id) => link(id))).toBe(true)
+})
+
+test('Delete with a selection in a read-only library toasts the reason', async () => {
+  const user = shell([GH, RS], true)
+  screen.getByRole('listbox').focus()
+  await user.keyboard('{Delete}')
+  expect(link(GH)).toBeDefined()
+  expect(status()).toHaveTextContent(SAMPLE_READ_ONLY)
+})
+
+test('the bar tells links in other groups from links hidden by filters; Open counts only safe URLs', () => {
+  shell([GH, 'l_0000000k'])
+  expect(bar()).toHaveTextContent('2 selected · 1 in other groups')
+  act(() => lib().edit((d) => void (findLink(d, GH)!.link.url = 'javascript:alert(1)')))
+  expect(within(bar()).getByRole('button', { name: 'Open 1' })).toBeInTheDocument()
+})

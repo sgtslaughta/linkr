@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -6,6 +8,7 @@ import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { useSources } from '../../storage/connect'
 import { Shell } from '../Shell'
+import { isDragging } from '../Dnd'
 import { TableView } from '../views/TableView'
 import { useTableUi } from '../views/tableState'
 import { rangeIds, selection, toggleIds, useSelection } from './store'
@@ -32,7 +35,7 @@ function shell(view: 'cards' | 'table' = 'cards', readOnly = false) {
 afterEach(() => vi.restoreAllMocks())
 beforeEach(() => {
   act(() => selection.clear())
-  useTableUi.setState({ open: false, draft: null, session: null })
+  useTableUi.setState({ open: false, draft: null })
 })
 
 test('toggleIds seeds with the current link; rangeIds spans the anchor in visible order', () => {
@@ -165,4 +168,19 @@ test('PERF: toggling one link with 10k selected is fast', () => {
   for (let i = 0; i < 20; i++) act(() => selection.toggle(`l_${i}`))
   if (process.env.PERF) expect(performance.now() - t0).toBeLessThan(400)
   expect(useSelection.getState().ids.size).toBe(10000 - 20)
+})
+
+test('a mouse drag from a card grip still starts dnd-kit (the row mousedown composes with its listener)', () => {
+  shell()
+  const grip = within(opt(live[1].id)).getByRole('button', { name: `Drag ${live[1].title}` })
+  fireEvent.mouseDown(grip, { button: 0, clientX: 10, clientY: 10 })
+  fireEvent.mouseMove(document, { clientX: 40, clientY: 40 })
+  expect(isDragging()).toBe(true)
+  fireEvent.mouseUp(document, { clientX: 40, clientY: 40 })
+})
+
+test('the card checkbox takes no taps while hidden', () => {
+  const css = readFileSync(resolve(__dirname, '../theme/selection.css'), 'utf8')
+  expect(css).toMatch(/\.tile-sel \{[^}]*pointer-events: none/)
+  expect(css).toMatch(/\.tile-sel \{ opacity: 1; pointer-events: auto; \}/)
 })

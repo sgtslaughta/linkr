@@ -4,12 +4,12 @@ import { useLibrary } from '../../store/library'
 import { Dialog } from '../kit/Dialog'
 import { MoveToMenu } from '../MoveToMenu'
 import { plural } from '../trashFormat'
-import { bulk, linksOf, tagsIn, useBulkDialog } from './bulk'
+import { bulk, linksOf, parseTags, tagsIn, useBulkDialog } from './bulk'
 import { useSelection } from './store'
 
 const close = () => useBulkDialog.setState({ open: null })
 
-/** Add a tag: any tag in the library (suggested as you type) or a new one. */
+/** Add tags: any in the library (suggested as you type) or new ones, comma separated like the link form. */
 function AddTag({ ids }: { ids: string[] }) {
   const c = useLibrary((s) => s.collection)
   const all = useMemo(() => tagsIn(c.groups.flatMap((g) => collectLinks(g, true))).map(([t]) => t), [c])
@@ -17,7 +17,7 @@ function AddTag({ ids }: { ids: string[] }) {
   const list = useId()
   const add = (e?: FormEvent) => {
     e?.preventDefault()
-    if (!tag.trim()) return
+    if (!parseTags(tag).length) return
     bulk.addTag(ids, tag)
     close()
   }
@@ -29,7 +29,7 @@ function AddTag({ ids }: { ids: string[] }) {
       footer={
         <>
           <button type="button" className="btn" onClick={close} title="Change nothing (Esc)">Cancel</button>
-          <button type="submit" form={`${list}-f`} className="btn pri" disabled={!tag.trim()} title={tag.trim() ? `Tag them with ${tag.trim()} (Enter)` : 'Type a tag first'}>Add tag</button>
+          <button type="submit" form={`${list}-f`} className="btn pri" disabled={!parseTags(tag).length} title={parseTags(tag).length ? `Tag them with ${parseTags(tag).join(', ')} (Enter)` : 'Type a tag first'}>Add tag</button>
         </>
       }
     >
@@ -37,7 +37,7 @@ function AddTag({ ids }: { ids: string[] }) {
         <label htmlFor={`${list}-i`}>Tag</label>
         <input id={`${list}-i`} list={list} value={tag} onChange={(e) => setTag(e.target.value)} placeholder="work, dev/rust" autoComplete="off" spellCheck={false} autoFocus />
         <datalist id={list}>{all.map((t) => <option key={t} value={t} />)}</datalist>
-        <small className="hint">Pick a tag or type a new one. A slash nests it (dev/rust).</small>
+        <small className="hint">Pick a tag or type new ones, comma separated. A slash nests a tag (dev/rust).</small>
       </form>
     </Dialog>
   )

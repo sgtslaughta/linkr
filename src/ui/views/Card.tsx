@@ -98,6 +98,8 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
       {...rp.row}
+      // both: dnd-kit's MouseSensor activates on mousedown (bubbled from the grip); the row's guards Shift+click text selection
+      onMouseDown={(e) => (listeners?.onMouseDown?.(e), rp.row.onMouseDown(e))}
       id={id}
       role="option"
       aria-selected={sel.any ? sel.on : selected}

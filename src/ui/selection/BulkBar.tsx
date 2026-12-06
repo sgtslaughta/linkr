@@ -3,11 +3,20 @@ import { X } from 'lucide-react'
 import type { Id } from '../../model/types'
 import { selection, useSelection } from './store'
 
-/** "3 selected · 1 hidden by filters": selected links the list doesn't show (search, column filters) are counted apart. */
-export function selectedText(ids: ReadonlySet<Id>, visible: Id[]) {
-  const seen = visible.reduce((n, id) => n + (ids.has(id) ? 1 : 0), 0)
-  const hidden = ids.size - seen
-  return `${ids.size.toLocaleString()} selected${hidden ? ` · ${hidden.toLocaleString()} hidden by filters` : ''}`
+const count = (ids: ReadonlySet<Id>, of: Id[]) => of.reduce((n, id) => n + (ids.has(id) ? 1 : 0), 0)
+
+/**
+ * "4 selected · 1 hidden by filters · 2 in other groups": selected links the list doesn't show are counted
+ * apart, by why. `visible`: the rows shown (after column filters); `inView`: this view's links before them;
+ * `elsewhere`: what to call the rest (other groups, or outside the search).
+ */
+export function selectedText(ids: ReadonlySet<Id>, visible: Id[], inView: Id[] = visible, elsewhere = 'in other groups') {
+  const seen = count(ids, visible)
+  const here = Math.max(seen, count(ids, inView))
+  const parts = [`${ids.size.toLocaleString()} selected`]
+  if (here > seen) parts.push(`${(here - seen).toLocaleString()} hidden by filters`)
+  if (ids.size > here) parts.push(`${(ids.size - here).toLocaleString()} ${elsewhere}`)
+  return parts.join(' · ')
 }
 
 /** Announces the count politely; always mounted, so the first selection is read out too. */
@@ -21,12 +30,12 @@ export function SelectionStatus() {
 }
 
 /** Over the list header while anything is selected: the count, Clear, and the bulk actions. */
-export function BulkBar({ visible, children }: { visible: Id[]; children?: ReactNode }) {
+export function BulkBar({ visible, inView, elsewhere, children }: { visible: Id[]; inView?: Id[]; elsewhere?: string; children?: ReactNode }) {
   const ids = useSelection((s) => s.ids)
   if (!ids.size) return null
   return (
     <div className="bulk" role="toolbar" aria-label="Bulk actions">
-      <span className="bulk-n">{selectedText(ids, visible)}</span>
+      <span className="bulk-n">{selectedText(ids, visible, inView, elsewhere)}</span>
       <button type="button" className="btn icon bulk-clear" aria-label="Clear selection" title="Clear the selection (Esc)" onClick={selection.clear}>
         <X size={16} strokeWidth={1.5} aria-hidden />
       </button>

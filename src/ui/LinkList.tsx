@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { Group, Id, Link, Settings } from '../model/types'
 import { collectLinks } from '../model/tree'
 import { useLayout, useResolvedTheme } from '../theme/useTheme'
@@ -80,6 +80,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
+  const inView = useMemo(() => links.map((l) => l.id), [links])
   const active = activeOption(links, buckets, selectedId, activeBucket)
   useEffect(() => {
     // the table reveals its own rows (under its sticky header)
@@ -116,8 +117,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       onKeyDown={(e) => (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && keyMenu(e)}
       onContextMenu={keyMenu}
     >
-      <div className="lh">
       {filters}
+      <div className="lh">
       <GroupHeader
         group={group}
         title={title}
@@ -132,7 +133,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onSelectGroup={onSelectGroup}
         tools={tools}
       />
-      <BulkBar visible={order}>{bulk}</BulkBar>
+      <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       </div>
       <SelectionStatus />
       {links.length === 0 ? (

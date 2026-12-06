@@ -23,7 +23,8 @@ const onControl = (e: MouseEvent) => !!(e.target as Element).closest('a, button'
  *   a double click opens. Ctrl/Cmd+click toggles it in the multi-selection, Shift+click selects the range.
  *   A right click opens its menu; a touch long-press starts the multi-selection (taps then toggle), and
  *   once selecting, opens the menu.
- * - `title`: for the TitleLink. A click selects and opens the link in a new tab (never after a long-press
+ * - `title`: for the TitleLink. It opens, so it leaves the multi-selection as it is (only a plain body
+ *   click clears it). A click selects and opens the link in a new tab (never after a long-press
  *   or after dragging out text in this press). Ctrl/Cmd/Shift and middle clicks are left to the browser,
  *   which opens the safe href in a background tab or a window.
  */

@@ -1,5 +1,6 @@
 import { useMemo, type ComponentType } from 'react'
 import { Copy, ExternalLink, FolderInput, MoreHorizontal, Pin, PinOff, Tag, Tags, Trash2 } from 'lucide-react'
+import { isSafeUrl } from '../../model/url'
 import { useLibrary } from '../../store/library'
 import { MenuButton } from '../kit/Menu'
 import { toast } from '../kit/toast'
@@ -21,13 +22,14 @@ export function BulkActions({ openList, panel = false }: { openList(urls: string
   const links = useMemo(() => linksOf(c, ids), [c, ids])
   const n = links.length
   const unpin = mostlyPinned(links)
+  const safe = links.map((l) => l.url).filter(isSafeUrl) // what Open opens: openList drops the rest
   const dialog = (open: 'add' | 'remove' | 'move') => () => useBulkDialog.setState({ open })
   const acts: Act[] = [
     { label: 'Add tag…', Icon: Tag, title: 'Add a tag to every selected link', run: dialog('add'), edit: true },
     { label: 'Remove tag…', Icon: Tags, title: 'Remove a tag the selected links carry', run: dialog('remove'), edit: true, fold: true },
     { label: 'Move to…', Icon: FolderInput, title: 'Move the selected links to another group', run: dialog('move'), edit: true },
     { label: `${unpin ? 'Unpin' : 'Pin'} ${n}`, Icon: unpin ? PinOff : Pin, title: unpin ? 'Most are pinned: remove them all from Pinned' : 'Show them all in Pinned', run: () => bulk.pin(ids, !unpin), edit: true, fold: true },
-    { label: `Open ${n}`, Icon: ExternalLink, title: `Open the ${n} selected links in new tabs`, run: () => openList(links.map((l) => l.url)) },
+    { label: `Open ${safe.length}`, Icon: ExternalLink, title: `Open the ${safe.length} selected links${safe.length < n ? ' with safe URLs' : ''} in new tabs`, run: () => openList(safe) },
     { label: 'Copy URLs', Icon: Copy, title: 'Copy their URLs, one per line', run: () => bulk.copy(ids), fold: true },
     { label: 'Trash', name: 'Move to Trash', Icon: Trash2, title: 'Move them to Trash for 30 days (Undo brings them back)', run: () => bulk.trash(ids), edit: true, cls: ' danger-o' },
   ]

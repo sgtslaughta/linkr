@@ -12,7 +12,7 @@ const matches = (n: MoveNode, q: string) => n.name.toLowerCase().includes(q.trim
 /**
  * "Move <name> to…" dialog: a search field over a tree of groups (APG tree, selection follows focus).
  * Invalid targets stay visible but disabled, with the reason as their tooltip. Also the keyboard
- * alternative to drag and drop. `onTrash` offers Move to Trash too: on touch this (long-press) is the only way to delete.
+ * alternative to drag and drop. `onTrash` offers Move to Trash too (on touch, a long-press now starts a selection, whose bulk bar can trash as well).
  * `itemIds`: the selected links of a bulk move, moved in one undo step.
  */
 export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; itemIds?: Id[]; onClose(): void; onTrash?: () => void }) {

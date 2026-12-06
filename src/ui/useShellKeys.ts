@@ -7,6 +7,8 @@ import { isDragging } from './Dnd'
 import { isTextTarget, listOrBody, navGroup } from './dom'
 import { openLink } from './LinkList'
 import { gridStep, gridsOf } from './views/gridStep'
+import { bulk } from './selection/bulk'
+import { useSelection } from './selection/store'
 
 interface ShellKeys {
   /** The links the list shows, in order (in a lens: every copy, bucket by bucket). */
@@ -52,9 +54,13 @@ export function useShellKeys(a: ShellKeys): void {
     if (a.pick) a.pick(next)
     else select({ linkId: a.links[next].id })
   }
-  // Delete acts on a focused nav group, or the selected link when the list (or nothing) has focus.
+  // Delete acts on a focused nav group, else the multi-selection (one step; read-only says why), else the
+  // selected link, when the list (or nothing) has focus.
   const trash = (e: KeyboardEvent) => {
-    if (a.readOnly || !list) return false
+    if (!list) return false
+    const { ids } = useSelection.getState()
+    if (ids.size && !navGroup(e.target) && listOrBody(e.target)) return void bulk.trash(ids)
+    if (a.readOnly) return false
     const id = navGroup(e.target) ?? (a.found && listOrBody(e.target) ? a.found.id : null)
     if (!id) return false
     a.askTrash(id)
