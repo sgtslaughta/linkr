@@ -1,0 +1,20 @@
+import { expect, test } from 'vitest'
+
+// Every rule painting `background: var(--sel)` must be listed in tokens.css's --on-sel group,
+// or its text falls back to --fg, which fails on solid --sel grounds (Terminal Yellow dark: 1.37:1).
+// Vitest doesn't load CSS (not even ?raw), and the app tsconfig has no node types: read the files untyped.
+const fsMod = 'node:fs'
+const fs = (await import(/* @vite-ignore */ fsMod)) as { readdirSync(p: string): string[]; readFileSync(p: string, e: 'utf8'): string }
+const dir = (globalThis as unknown as { process: { cwd(): string } }).process.cwd() + '/src/ui/theme/'
+const css = fs.readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => fs.readFileSync(dir + f, 'utf8')).join('\n')
+const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sel: sel.replace(/\/\*[\s\S]*?\*\//g, '').trim(), body }))
+const group = rules.find((r) => r.body.includes('--fg: var(--on-sel)'))!
+const covered = group.sel.split(',').map((s) => s.trim())
+// `.btn:hover` is covered as `.btn:not(.pri, …):hover`; `.mb-i:hover` as `.mb-i:hover:not(:focus)` (focus paints --fg).
+const alias: Record<string, string> = { '.btn:hover': '.btn:not(.pri):not(.danger):not(.danger-o):hover', '.mb-i:hover': '.mb-i:hover:not(:focus)' }
+
+test('text on --sel grounds uses --on-sel', () => {
+  const painted = rules.filter((r) => /background:\s*var\(--sel\)/.test(r.body)).flatMap((r) => r.sel.split(',').map((s) => s.trim()))
+  expect(painted.length).toBeGreaterThan(5)
+  for (const s of painted) expect(covered, s).toContain(alias[s] ?? s)
+})

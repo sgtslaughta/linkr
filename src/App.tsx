@@ -17,8 +17,8 @@ import { parseUrlParams } from './urlParams'
 type Open = 'welcome' | 'sources' | 'conflict' | 'locked' | 'import' | null
 
 /** The notice under the top bar, or null: the sample, or a read-only library. */
-function useBanner(onStart: () => void) {
-  const ready = useSources((s) => s.ready)
+function useBanner(onStart: () => void, demo: boolean) {
+  const ready = useSources((s) => s.ready) || demo
   const hasSource = useSources((s) => !!s.activeId)
   const readOnly = useLibrary((s) => s.readOnly)
   const newer = useLibrary((s) => s.collection.version > 1)
@@ -57,8 +57,9 @@ export default function App() {
     if (demo) useLibrary.getState().load(structuredClone(SAMPLE))
     else void boot()
   }, [demo])
-  // Every edit (and undo/redo) bumps rev: debounce a save.
-  useEffect(() => (demo ? undefined : useLibrary.subscribe((s, p) => s.rev !== p.rev && scheduleSave())), [demo])
+  // Every edit (and undo/redo) bumps rev: debounce a save. The demo sample never saves, until a real source is connected.
+  const saves = !demo || hasSource
+  useEffect(() => (saves ? useLibrary.subscribe((s, p) => s.rev !== p.rev && scheduleSave()) : undefined), [saves])
 
   // Surface what needs the user: first run, a conflict, a locked source. Not over another open dialog.
   const need: Open = !ready ? null : !hasSource ? 'welcome' : status === 'conflict' ? 'conflict' : status === 'locked' ? 'locked' : null
@@ -72,7 +73,7 @@ export default function App() {
   // The source went away (welcome) or got resolved: drop dialogs that no longer apply.
   if (open === 'welcome' && hasSource) setOpen(null)
 
-  const banner = useBanner(() => setOpen('welcome'))
+  const banner = useBanner(() => setOpen('welcome'), demo)
   const onStatus = (s: SaveStatus) => setOpen(!hasSource ? 'welcome' : s === 'conflict' ? 'conflict' : s === 'locked' ? 'locked' : 'sources')
 
   return (

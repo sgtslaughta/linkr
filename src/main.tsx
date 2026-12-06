@@ -11,10 +11,10 @@ import './index.css'
 import './ui/theme.css'
 import App from './App'
 import { loadBrands } from './icons/resolve'
-import { replayTheme } from './theme/apply'
+import { bootTheme } from './theme/useTheme'
 
-// Before first paint: replay the last applied theme, else follow the system, so nobody sees a wrong-theme flash.
-if (!replayTheme()) document.documentElement.dataset.mode = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+// Before first paint: re-resolve the cached theme inputs against today's system mode, so nothing flashes.
+bootTheme()
 
 // Render once brand icons are known (LinkIcon doesn't re-render when they arrive).
 loadBrands().finally(() =>

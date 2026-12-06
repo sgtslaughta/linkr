@@ -6,4 +6,5 @@ it('parses theme, mode, demo, surface', () => {
   expect(parseUrlParams('')).toEqual({ theme: null, demo: false, surface: null })
   expect(parseUrlParams('?mode=dark').theme).toEqual({ mode: 'dark' })
   expect(parseUrlParams('?theme=evil').theme).toEqual({ base: 'evil' })
+  expect(parseUrlParams('?surface=evil').surface).toBeNull()
 })

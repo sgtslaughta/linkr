@@ -39,3 +39,12 @@ export function contrast(fg: string, bg: string): number {
   const l2 = lum(b)
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
 }
+
+/** `top` composited over an opaque `bottom`, as rgb(); unparsable input is returned unchanged. */
+export function flatten(top: string, bottom: string): string {
+  const t = parse(top)
+  const b = parse(bottom)
+  if (!t || !b) return top
+  const [r, g, bl] = [0, 1, 2].map((i) => Math.round(t[i] * t[3] + b[i] * (1 - t[3])))
+  return `rgb(${r},${g},${bl})`
+}

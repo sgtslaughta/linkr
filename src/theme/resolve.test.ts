@@ -44,6 +44,13 @@ describe('resolveTheme', () => {
     expect(r('garbage').id).toBe('catalog-number')
     expect(() => r({ base: '__proto__', slots: null, presets: 'x' }, { device: 5 as unknown as object })).not.toThrow()
   })
+  it('caps background data URIs at 2 MB', () => {
+    const ok = 'data:image/png;base64,' + 'A'.repeat(1000)
+    expect(r({ background: { kind: 'image', value: ok } }).background.value).toBe(ok)
+    const big = r({ background: { kind: 'image', value: 'data:image/png;base64,' + 'A'.repeat(2 * 1024 * 1024) } })
+    expect(big.background).toEqual({ kind: 'none' })
+    expect(big.issues.join()).toContain('over 2 MB')
+  })
   it('a user preset as base', () => {
     const t = r({ base: 'p_x', presets: [{ id: 'p_x', name: 'Mine', theme: { base: 'index-grid', tokens: { fg: '#EEEEEE' } } }] })
     expect(t.id).toBe('index-grid')

@@ -27,8 +27,10 @@ const LAYOUT_ENUMS: Record<string, readonly string[]> = {
 const CARD_FIELDS = ['short', 'icon', 'domain', 'type', 'tags', 'desc', 'added', 'updated']
 const MODES = ['light', 'dark', 'system']
 const FIELDS = ['base', 'mode', 'tokens', 'light', 'dark', 'slots', 'layout', 'background', 'customCss', 'presets']
+/** Background image data URIs above this are dropped (the file syncs everywhere). */
+export const MAX_DATA_IMAGE = 2 * 1024 * 1024
 const DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=]+$/i
-const NOT_MAP =(where: string) => `${where}: not a map, dropped`
+const NOT_MAP = (where: string) => `${where}: not a map, dropped`
 
 function tokens(v: unknown, where: string, issues: string[]): Record<string, string> | undefined {
   if (!isObj(v)) { issues.push(NOT_MAP(where)); return undefined }
@@ -67,6 +69,10 @@ function background(v: unknown, imported: boolean, issues: string[]): Background
   }
   const out: Raw = { kind: v.kind }
   // Images only as inline raster data: no remote fetches (tracking) and no SVG (script surface).
+  if (v.kind === 'image' && typeof v.value === 'string' && v.value.length > MAX_DATA_IMAGE) {
+    issues.push('background: image is over 2 MB, dropped')
+    return undefined
+  }
   if (v.kind === 'image' && !(typeof v.value === 'string' && DATA_IMAGE.test(v.value))) {
     issues.push('background: Remote background images are not imported, dropped')
     return undefined

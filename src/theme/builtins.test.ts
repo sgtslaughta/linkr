@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BUILTINS, DEFAULT_THEME_ID } from './builtins'
-import { contrast } from './contrast'
+import { contrast, flatten } from './contrast'
 import { TOKEN_KEYS } from './tokens'
 import type { ThemeId } from './types'
 
@@ -24,7 +24,8 @@ describe('builtins', () => {
           ['fg', t.fg, t.bg], ['fg2', t.fg2, t.bg], ['fg3', t.fg3, t.bg],
           ['fg/surface', t.fg, t.surface], ['fg2/surface', t.fg2, t.surface], ['fg3/surface', t.fg3, t.surface],
           ['onAccent', t.onAccent, t.accent],
-          ['onSel', t.onSel, t.sel === t.accent ? t.accent : t.bg],
+          ['onSel/sel', t.onSel, flatten(t.sel, t.bg)],
+          ['onSel/sel on surface', t.onSel, flatten(t.sel, t.surface)],
           ['onNav', t.onNav, t.nav],
         ]
         for (const [n, f, b] of text) expect(contrast(f, b), n).toBeGreaterThanOrEqual(4.5)
@@ -32,6 +33,8 @@ describe('builtins', () => {
         expect(contrast(t.line3, t.bg), 'line3').toBeGreaterThanOrEqual(3)
         expect(contrast(t.focus, t.surface), 'focus/surface').toBeGreaterThanOrEqual(3)
         expect(contrast(t.line3, t.surface), 'line3/surface').toBeGreaterThanOrEqual(3)
+        // Selected rows/nav swap --focus to --on-sel (tokens.css), so the ring stays visible on --sel.
+        expect(contrast(t.onSel, flatten(t.sel, t.bg)), 'ring on sel').toBeGreaterThanOrEqual(3)
       })
     }
   }
