@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, closestCenter, pointerWithin, useSensor, useSensors,
   type Announcements, type CollisionDetection, type UniqueIdentifier,
@@ -76,6 +76,10 @@ const keyboardCodes = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'En
 /** Shared drag context for the nav tree and the link list. Touch uses long-press Move to instead. */
 export function DndShell({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<UniqueIdentifier | null>(null)
+  // never leave shortcuts dead if the shell unmounts mid-drag
+  useEffect(() => () => {
+    dragActive = false
+  }, [])
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes }),
