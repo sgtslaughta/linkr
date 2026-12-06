@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { parseRoute } from './route'
+import { act, renderHook } from '@testing-library/react'
+import { navigate, parseRoute, useRoute } from './route'
 
 const p = (search: string, hash = '') => parseRoute({ search, hash })
 
@@ -38,5 +39,51 @@ describe('parseRoute', () => {
   it('url from text', () => {
     const r = p('', '#/add?text=Look%20https%3A%2F%2Fs.example%2Fx')
     expect(r.kind === 'add' && r.draft.url).toBe('https://s.example/x')
+  })
+})
+
+describe('parsing robustness', () => {
+  it('keeps a second ? inside nested url', () => {
+    const r = p('', '#/add?url=https://a.com/p?id=1&title=A')
+    expect(r.kind === 'add' && r.draft.url).toBe('https://a.com/p?id=1')
+    expect(r.kind === 'add' && r.draft.title).toBe('A')
+  })
+  it('strips trailing punctuation from text urls', () => {
+    const r = p('', '#/add?text=see%20(https%3A%2F%2Fs.example%2Fx).')
+    expect(r.kind === 'add' && r.draft.url).toBe('https://s.example/x')
+  })
+  it('caps url and q, no split surrogate', () => {
+    const q = p(`?go=${'😀'.repeat(200)}`)
+    expect(q.kind === 'go' && q.q.length).toBe(256)
+    const odd = p(`?go=a${'😀'.repeat(200)}`)
+    expect(odd.kind === 'go' && odd.q.length).toBe(255)
+    const u = p('', `#/add?url=https://a.com/${'x'.repeat(3000)}`)
+    expect(u.kind === 'add' && u.draft.url.length).toBe(2048)
+  })
+  it('strips C1 and bidi controls', () => {
+    const r = p('', '#/add?url=https%3A%2F%2Fa.com&title=a%C2%85b%E2%80%AEc')
+    expect(r.kind === 'add' && r.draft.title).toBe('abc')
+  })
+})
+
+describe('navigate and useRoute', () => {
+  it('navigate drops ?go= so the hash wins', () => {
+    history.replaceState(null, '', '/?go=gh')
+    navigate('#/setup')
+    expect(location.search).toBe('')
+    expect(parseRoute(location)).toEqual({ kind: 'setup' })
+  })
+  it('useRoute is stable until the location changes', () => {
+    history.replaceState(null, '', '/#/setup')
+    const { result, rerender } = renderHook(() => useRoute())
+    const first = result.current
+    rerender()
+    expect(result.current).toBe(first)
+    act(() => {
+      location.hash = '#/'
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    expect(result.current).not.toBe(first)
+    expect(result.current).toEqual({ kind: 'home' })
   })
 })

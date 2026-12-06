@@ -11,7 +11,7 @@ export function resolveGo(c: Collection, q: string): GoResult {
   if (key) {
     for (const g of c.groups) {
       const hit = collectLinks(g, true).find(
-        (l) => l.short?.toLowerCase() === key && isSafeUrl(l.url),
+        (l) => l.short?.trim().toLowerCase() === key && isSafeUrl(l.url),
       )
       if (hit) return { kind: 'redirect', url: hit.url }
     }
