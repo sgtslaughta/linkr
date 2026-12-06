@@ -4,7 +4,7 @@ import { serializeCollection } from '../model/yaml'
 import { emptyCollection, type Collection, type Group, type Link } from '../model/types'
 import { useLibrary } from '../store/library'
 import { readCache, setToken, writeCache } from './sources'
-import { getPendingConflicts, openSource, resolveConflicts, saveNow, scheduleSave } from './sync'
+import { getPendingConflicts, openSource, resolveConflicts, saveNow, saveTo, scheduleSave } from './sync'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
 const fake = vi.hoisted(() => ({ adapter: null as unknown as StorageAdapter, byId: {} as Record<string, StorageAdapter> }))
@@ -262,5 +262,36 @@ describe('sync hardening', () => {
     await openSource(cfg)
     expect(titles()).toEqual(['l_aaaaaaa1', 'l_aaaaaaa2'])
     expect(useLibrary.getState().status).toBe('saved')
+  })
+})
+
+describe('saveTo', () => {
+  it('writes the current library over the target and makes it the session', async () => {
+    useLibrary.getState().load(coll(link('l_keepme01', 'kept')))
+    const a = adapter()
+    a.load.mockResolvedValueOnce({ text: yaml(coll()), version: 'v7' })
+    a.save.mockResolvedValueOnce({ version: 'v8' })
+    await saveTo(cfg)
+    expect(a.save).toHaveBeenCalledTimes(1)
+    expect(a.save.mock.calls[0][0]).toContain('title: kept')
+    expect(a.save.mock.calls[0][1]).toBe('v7')
+    expect(useLibrary.getState().status).toBe('saved')
+    expect(await readCache(cfg.id)).toMatchObject({ version: 'v8' })
+  })
+
+  it('creates a missing target and encrypts when asked', async () => {
+    cfg = { ...cfg, encrypted: true }
+    useLibrary.getState().load(coll(link('l_keepme01')))
+    const a = adapter()
+    a.load.mockRejectedValueOnce(new StorageError('not-found', 'Not found'))
+    a.save.mockResolvedValueOnce({ version: 'v1' })
+    await saveTo(cfg, 'pw')
+    expect(a.save.mock.calls[0][1]).toBeNull()
+    expect(isEncrypted(a.save.mock.calls[0][0])).toBe(true)
+  })
+
+  it('throws when the target cannot be reached', async () => {
+    adapter().load.mockRejectedValueOnce(new StorageError('auth', 'Access denied'))
+    await expect(saveTo(cfg)).rejects.toMatchObject({ code: 'auth' })
   })
 })

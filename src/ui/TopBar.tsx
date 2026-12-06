@@ -1,15 +1,6 @@
-import { Code, FolderPlus, Menu, Plus, Redo2, Search, Undo2 } from 'lucide-react'
-import { useLibrary, type SaveStatus } from '../store/library'
-
-const STATUS: Record<SaveStatus, [string, string]> = {
-  idle: ['Ready', 'var(--ok)'],
-  saving: ['Saving…', 'var(--warn)'],
-  saved: ['Saved', 'var(--ok)'],
-  offline: ['Offline', 'var(--warn)'],
-  conflict: ['Conflict', 'var(--bad)'],
-  error: ['Save failed', 'var(--bad)'],
-  locked: ['Locked', 'var(--warn)'],
-}
+import { Code, Database, FolderPlus, Menu, Plus, Redo2, Search, Undo2 } from 'lucide-react'
+import { useLibrary, type SaveStatus as Status } from '../store/library'
+import { SaveStatus } from './SaveStatus'
 
 interface Props {
   query: string
@@ -21,21 +12,21 @@ interface Props {
   onAddGroup(): void
   yamlOpen: boolean
   onToggleYaml(): void
+  onSources(): void
+  /** The sync chip was clicked in this state. */
+  onStatus(s: Status): void
 }
 
 export const READ_ONLY = 'Read-only library'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
-export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml }: Props) {
+export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml, onSources, onStatus }: Props) {
   const { undo, redo } = useLibrary.getState()
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
   const readOnly = useLibrary((s) => s.readOnly)
   const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
-  const status = useLibrary((s) => s.status)
-  const message = useLibrary((s) => s.statusMessage)
-  const [label, color] = STATUS[status]
   return (
     <header className="top">
       <button className="btn icon menu" aria-label="Groups" aria-expanded={navOpen} aria-controls="nav" onClick={onToggleNav}>
@@ -74,11 +65,12 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
           <Code {...I} />
           <span className="lbl">YAML</span>
         </button>
+        <button className="btn" onClick={onSources} aria-label="Sources" title="Where your library is saved: switch, add, encrypt or save to another place">
+          <Database {...I} />
+          <span className="lbl">Sources</span>
+        </button>
       </div>
-      <span className="sync" role="status" title={message || label}>
-        <i style={{ background: color }} aria-hidden />
-        <span>{label}</span>
-      </span>
+      <SaveStatus onClick={onStatus} />
     </header>
   )
 }

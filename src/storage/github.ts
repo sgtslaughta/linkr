@@ -120,6 +120,12 @@ export async function createGist(token: string, text: string): Promise<string> {
   return (await json<{ id: string }>(res)).id;
 }
 
+/** True only when GitHub says the repo is public (anyone can read its files). */
+export async function isPublicRepo(owner: string, repo: string, token: string): Promise<boolean> {
+  const r = await gh(token, `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`);
+  return (await json<{ private?: boolean }>(r)).private === false;
+}
+
 export function githubFileAdapter(
   cfg: { owner: string; repo: string; path: string; branch: string },
   token: string,

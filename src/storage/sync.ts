@@ -221,6 +221,26 @@ export function saveNow(): Promise<void> {
   return queue
 }
 
+/**
+ * "Save to…": make `cfg` the session and write the current library there, replacing what it holds.
+ * Throws (without switching) when the target can't be read; a missing or unreadable-by-design target is created.
+ */
+export async function saveTo(cfg: SourceConfig, passphrase?: string): Promise<void> {
+  clearTimeout(timer)
+  ++opens
+  const adapter = createAdapter(cfg, await getToken(cfg.id, passphrase))
+  let version: string | null = null
+  try {
+    version = (await adapter.load()).version
+  } catch (e) {
+    if (!(e instanceof StorageError && (e.code === 'not-found' || e.code === 'unsupported'))) throw e
+  }
+  pending = null
+  // syncedRev one behind → dirty, so saveNow writes now
+  session = { cfg, passphrase, adapter, encrypted: !!cfg.encrypted, base: lib().collection, version, syncedRev: lib().rev - 1 }
+  await saveNow()
+}
+
 export function scheduleSave(): void {
   clearTimeout(timer)
   timer = setTimeout(() => void saveNow(), DEBOUNCE_MS)

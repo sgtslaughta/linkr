@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -24,6 +24,8 @@ export function TagChip({ tag, settings }: { tag: string; settings: Settings }) 
 }
 
 interface Props {
+  /** Replaces the plain "No links here." when the list is empty. */
+  empty?: ReactNode
   title: string
   links: Link[]
   hidden: number
@@ -99,7 +101,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove }: Props) {
+export function LinkList({ empty, title, links, hidden, settings, selectedId, openCount, canDrag, onOpenAll, onSelect, onMove }: Props) {
   useEffect(() => {
     if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
@@ -124,7 +126,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         <span className="cap col-tags">Tags</span>
       </div>
       {links.length === 0 ? (
-        <p className="empty">No links here.</p>
+        (empty ?? <p className="empty">No links here.</p>)
       ) : (
         <ul className={`rows${canDrag ? ' sortable' : ''}`} role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
           <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>
