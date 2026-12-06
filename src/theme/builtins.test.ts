@@ -33,7 +33,9 @@ describe('builtins', () => {
         expect(contrast(t.line3, t.bg), 'line3').toBeGreaterThanOrEqual(3)
         expect(contrast(t.focus, t.surface), 'focus/surface').toBeGreaterThanOrEqual(3)
         expect(contrast(t.line3, t.surface), 'line3/surface').toBeGreaterThanOrEqual(3)
-        // Selected rows/nav swap --focus to --on-sel (tokens.css), so the ring stays visible on --sel.
+        // The global (outset) ring sits on whatever ground surrounds the control.
+        for (const [n, g] of [['bg', t.bg], ['surface', t.surface], ['nav', t.nav]]) expect(contrast(t.focus, g), `focus/${n}`).toBeGreaterThanOrEqual(3)
+        // On a --sel ground rings are inset in --on-sel (tokens.css).
         expect(contrast(t.onSel, flatten(t.sel, t.bg)), 'ring on sel').toBeGreaterThanOrEqual(3)
       })
     }

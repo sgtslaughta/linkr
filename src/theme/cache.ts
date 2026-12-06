@@ -23,14 +23,42 @@ export function readThemeCache(): ThemeCache | null {
   }
 }
 
-/** Stores the normalized settings layer; image data stays out (up to 2 MB, and not needed for first paint). */
+const LAYERS = ['tokens', 'light', 'dark', 'slots', 'layout'] as const
+
+/**
+ * Only what first paint needs, sanitized: no customCss, no presets (the active one is flattened in),
+ * no image backgrounds. localStorage outlives the library, so nothing executable or bulky goes there.
+ */
+function firstPaintLayer(raw: unknown, presetsOf?: ThemeSettings): ThemeSettings {
+  const t = normalizeThemeSettings(presetsOf ? { ...(raw as object), presets: presetsOf.presets } : raw).theme
+  const preset = t.presets?.find((p) => p.id === t.base)
+  const out: Record<string, unknown> = { ...t }
+  if (preset) {
+    const p = preset.theme
+    out.base = p.base
+    out.mode = t.mode ?? p.mode
+    for (const k of LAYERS) if (p[k] || t[k]) out[k] = { ...p[k], ...t[k] }
+  }
+  delete out.presets
+  delete out.customCss
+  const bg = out.background as ThemeSettings['background']
+  if (bg?.kind === 'image') delete out.background
+  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k]
+  return out as ThemeSettings
+}
+
 export function writeThemeCache({ settings, device }: ThemeCache): void {
-  const theme = normalizeThemeSettings(settings).theme
-  if (theme.background?.kind === 'image') delete theme.background
+  const s = normalizeThemeSettings(settings).theme
+  const c = { settings: firstPaintLayer(s), device: device ? firstPaintLayer(device, s) : null }
   try {
-    localStorage.setItem(KEY, JSON.stringify({ settings: theme, device }))
+    localStorage.setItem(KEY, JSON.stringify(c))
   } catch {
-    // full or blocked: the next load starts from the CSS fallback
+    // full or blocked: drop the stale copy; the next load starts from defaults
+    try {
+      localStorage.removeItem(KEY)
+    } catch {
+      // storage unavailable
+    }
   }
 }
 
@@ -38,8 +66,14 @@ export const systemDark = (): boolean => !window.matchMedia?.('(prefers-color-sc
 
 /** Before first render: resolve the cached inputs (else defaults) + URL + current system mode, and apply. */
 export function replayTheme(): ResolvedTheme {
+  try {
+    for (const k of ['linkr:theme-css', 'linkr:theme-attrs']) localStorage.removeItem(k) // pre-release cache keys
+  } catch {
+    // storage unavailable
+  }
   const c = readThemeCache() ?? { settings: {}, device: null }
-  const t = resolveTheme({ ...c, url: parseUrlParams(window.location.search).theme, systemDark: systemDark() })
+  // customCss only ever comes from the loaded library, never from the cache.
+  const t = { ...resolveTheme({ ...c, url: parseUrlParams(window.location.search).theme, systemDark: systemDark() }), customCss: '' }
   applyTheme(t)
   return t
 }

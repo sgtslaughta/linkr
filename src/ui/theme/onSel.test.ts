@@ -18,3 +18,15 @@ test('text on --sel grounds uses --on-sel', () => {
   expect(painted.length).toBeGreaterThan(5)
   for (const s of painted) expect(covered, s).toContain(alias[s] ?? s)
 })
+
+test('selected elements draw their own focus ring inset in --on-sel; children use --on-sel', () => {
+  const list = (r: { sel: string }) => r.sel.replace(/^:is\(|\)\s*:focus-visible$|\):focus-visible$/g, '').split(',').map((s) => s.trim())
+  const own = rules.find((r) => r.sel.startsWith(':is(') && /\):focus-visible$/.test(r.sel))!
+  expect(list(own)).toEqual(covered)
+  expect(own.body).toMatch(/outline:\s*2px solid var\(--on-sel\)/)
+  expect(own.body).toMatch(/outline-offset:\s*-2px/)
+  expect(own.body).toMatch(/box-shadow:\s*none/)
+  const kids = rules.find((r) => r.sel.startsWith(':is(') && /\)\s+:focus-visible$/.test(r.sel))!
+  expect(list(kids)).toEqual(covered)
+  expect(group.body).not.toContain('--focus')
+})

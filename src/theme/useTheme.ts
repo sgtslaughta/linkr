@@ -60,17 +60,21 @@ export function useThemeController(): ResolvedTheme {
   const live = useDeviceTheme()
   const dark = useSystemDark()
   const [cache] = useState(() => readThemeCache() ?? { settings: {}, device: null })
-  const url = useMemo(() => parseUrlParams(window.location.search).theme, [])
+  const [{ theme: url, demo }] = useState(() => parseUrlParams(window.location.search))
   const settings = pending ? cache.settings : lib
   const device = live === undefined ? cache.device : live
-  const resolved = useMemo(() => resolveTheme({ settings, device, url, systemDark: dark }), [settings, device, url, dark])
+  const resolved = useMemo(() => {
+    const t = resolveTheme({ settings, device, url, systemDark: dark })
+    return pending ? { ...t, customCss: '' } : t // the cache never supplies custom CSS
+  }, [settings, device, url, dark, pending])
   // Layout effect: applied before the browser paints the render that changed it.
   useLayoutEffect(() => {
     applyTheme(resolved)
     useThemeState.setState({ resolved })
   }, [resolved])
   useEffect(() => {
-    if (!pending && live !== undefined) writeThemeCache({ settings: lib, device: live })
-  }, [pending, lib, live])
+    // ?demo=1 shows the sample: it must not become this device's cached theme.
+    if (!pending && live !== undefined && !demo) writeThemeCache({ settings: lib, device: live })
+  }, [pending, lib, live, demo])
   return resolved
 }

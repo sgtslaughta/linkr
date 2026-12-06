@@ -168,8 +168,45 @@ body {
   --fg: var(--on-sel);
   --fg-2: var(--on-sel);
   --fg-3: var(--on-sel);
-  --focus: var(--on-sel);
   color: var(--on-sel);
 }
+/* Rings on a --sel ground: the selected element's own ring is inset (an outset ring would sit on the
+   surrounding ground, where --on-sel can be ~1:1); rings of its children are drawn on --sel. */
+:is(
+  .btn:not(.pri):not(.danger):not(.danger-o):hover,
+  .mb-i:hover:not(:focus),
+  .mb-i[aria-disabled='true']:focus,
+  .nav-item[aria-current='true'],
+  .nav-item[aria-pressed='true'],
+  .nav-item.drop,
+  .drop-ext,
+  .row[aria-selected='true'],
+  .move-list li[aria-selected='true'],
+  .pal-o[aria-selected='true'],
+  .c-opt.on,
+  .dup-row:has(input:checked),
+  .choice-row:has(input:checked),
+  .capture-dup
+):focus-visible {
+  outline: 2px solid var(--on-sel);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:is(
+  .btn:not(.pri):not(.danger):not(.danger-o):hover,
+  .mb-i:hover:not(:focus),
+  .mb-i[aria-disabled='true']:focus,
+  .nav-item[aria-current='true'],
+  .nav-item[aria-pressed='true'],
+  .nav-item.drop,
+  .drop-ext,
+  .row[aria-selected='true'],
+  .move-list li[aria-selected='true'],
+  .pal-o[aria-selected='true'],
+  .c-opt.on,
+  .dup-row:has(input:checked),
+  .choice-row:has(input:checked),
+  .capture-dup
+) :focus-visible { outline-color: var(--on-sel); }
 /* Opaque buttons covering row text paint the row's own ground, so --on-sel stays on --sel. */
 .row[aria-selected='true'] :is(.row-move, .row-open) { background: linear-gradient(var(--sel), var(--sel)) var(--bg); }

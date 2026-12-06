@@ -48,6 +48,26 @@ describe('theme cache', () => {
     writeThemeCache({ settings: { base: 'nope', tokens: { accent: 'url(x)' }, background: { kind: 'image', value: 'data:image/png;base64,AAAA' } }, device: null })
     expect(readThemeCache()?.settings).toEqual({ tokens: {} })
   })
+  it('never holds custom CSS, other presets or data: images; flattens the active preset', () => {
+    const img = { kind: 'image', value: 'data:image/png;base64,AAAA' }
+    const mine = { id: 'p_a', name: 'A', theme: { base: 'index-grid', tokens: { fg: '#EEEEEE' }, customCss: 'a{}', background: img } }
+    const other = { id: 'p_b', name: 'B', theme: { base: 'terminal-yellow', customCss: 'b{}' } }
+    writeThemeCache({
+      settings: { base: 'p_a', tokens: { accent: '#00FF00' }, customCss: 'x{}', presets: [mine, other] },
+      device: { customCss: 'y{}', background: img, presets: [other] } as never,
+    })
+    const raw = localStorage.getItem('linkr:theme')!
+    expect(raw).not.toMatch(/customCss|data:|presets|p_b/)
+    expect(readThemeCache()).toEqual({ settings: { base: 'index-grid', tokens: { fg: '#EEEEEE', accent: '#00FF00' } }, device: {} })
+  })
+  it('boot never resolves custom CSS; drops legacy keys', () => {
+    localStorage.setItem('linkr:theme', JSON.stringify({ settings: { customCss: 'body{display:none}' }, device: null }))
+    localStorage.setItem('linkr:theme-css', ':root{}')
+    localStorage.setItem('linkr:theme-attrs', '{}')
+    expect(replayTheme().customCss).toBe('')
+    expect(localStorage.getItem('linkr:theme-css')).toBeNull()
+    expect(localStorage.getItem('linkr:theme-attrs')).toBeNull()
+  })
   it('tampered cache is still sanitized', () => {
     localStorage.setItem('linkr:theme', '{"settings":{"tokens":{"bg":"red;}body{x"}},"device":{"base":"terminal-yellow"}}')
     const t = replayTheme()
