@@ -1,0 +1,201 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { place } from './place'
+import { Tooltip } from './Tooltip'
+import { Dialog } from '../kit/Dialog'
+
+const VP = { w: 1440, h: 900 }
+const TIP = { w: 80, h: 24 }
+
+describe('place', () => {
+  it('centres above the anchor', () => {
+    expect(place({ x: 100, y: 100, w: 40, h: 20 }, TIP, 'top', VP)).toEqual({ x: 80, y: 68, side: 'top' })
+  })
+  it('flips to bottom when there is no room above', () => {
+    expect(place({ x: 100, y: 10, w: 40, h: 20 }, TIP, 'top', VP)).toMatchObject({ side: 'bottom', y: 38 })
+  })
+  it('shifts inside the left margin', () => {
+    expect(place({ x: 0, y: 100, w: 40, h: 20 }, TIP, 'top', VP)).toMatchObject({ x: 8 })
+  })
+  it('flips right to left at the right edge', () => {
+    expect(place({ x: 1420, y: 100, w: 20, h: 20 }, TIP, 'right', VP).side).toBe('left')
+  })
+  it('stays fully on screen at 390px', () => {
+    const r = place({ x: 360, y: 800, w: 24, h: 24 }, { w: 200, h: 40 }, 'right', { w: 390, h: 844 })
+    expect(r.x).toBeGreaterThanOrEqual(8)
+    expect(r.x + 200).toBeLessThanOrEqual(382)
+    expect(r.y + 40).toBeLessThanOrEqual(836)
+  })
+})
+
+const tipOf = () => screen.getByRole('tooltip', { hidden: true })
+
+function setup() {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  // Testing Library only drains its own setTimeout(0) under fake timers when it sees a `jest` global.
+  vi.stubGlobal('jest', { advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms) })
+  return userEvent.setup({ delay: null })
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('Tooltip', () => {
+  it('opens on keyboard focus, is wired via aria-describedby, Esc hides it without moving focus', async () => {
+    const user = setup()
+    render(
+      <Tooltip label="Add link" shortcut="A">
+        <button aria-label="Add link" />
+      </Tooltip>,
+    )
+    await user.tab()
+    const btn = screen.getByRole('button', { name: 'Add link' })
+    const tip = screen.getByRole('tooltip')
+    expect(tip).toBeVisible()
+    expect(tip).toHaveTextContent('Add link')
+    expect(tip.querySelector('kbd')).toHaveTextContent('A')
+    expect(btn).toHaveAttribute('aria-describedby', tip.id)
+    await user.keyboard('{Escape}')
+    expect(tipOf()).not.toBeVisible()
+    expect(document.activeElement).toBe(btn)
+  })
+
+  it('opens after 500 ms of hover and stays while the pointer is over it', async () => {
+    const user = setup()
+    render(
+      <Tooltip label="Edit link">
+        <button>Edit</button>
+      </Tooltip>,
+    )
+    await user.hover(screen.getByRole('button'))
+    act(() => void vi.advanceTimersByTime(499))
+    expect(tipOf()).not.toBeVisible()
+    act(() => void vi.advanceTimersByTime(1))
+    expect(tipOf()).toBeVisible()
+    // Hoverable: crossing onto the tooltip within the grace period keeps it open.
+    fireEvent.pointerLeave(screen.getByRole('button'), { pointerType: 'mouse' })
+    fireEvent.pointerEnter(tipOf(), { pointerType: 'mouse' })
+    act(() => void vi.advanceTimersByTime(1000))
+    expect(tipOf()).toBeVisible()
+    fireEvent.pointerLeave(tipOf(), { pointerType: 'mouse' })
+    act(() => void vi.advanceTimersByTime(100))
+    expect(tipOf()).not.toBeVisible()
+  })
+
+  it('never opens on touch', async () => {
+    setup()
+    render(
+      <Tooltip label="Move to">
+        <button>Row</button>
+      </Tooltip>,
+    )
+    const btn = screen.getByRole('button')
+    fireEvent.pointerDown(btn, { pointerType: 'touch' })
+    fireEvent.pointerEnter(btn, { pointerType: 'touch' })
+    act(() => btn.focus())
+    act(() => void vi.advanceTimersByTime(2000))
+    expect(tipOf()).not.toBeVisible()
+  })
+
+  it('only one tooltip is open at a time', async () => {
+    const user = setup()
+    render(
+      <>
+        <Tooltip label="First">
+          <button>One</button>
+        </Tooltip>
+        <Tooltip label="Second">
+          <button>Two</button>
+        </Tooltip>
+      </>,
+    )
+    await user.tab()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('First')
+    await user.hover(screen.getByRole('button', { name: 'Two' }))
+    act(() => void vi.advanceTimersByTime(500))
+    const open = screen.getAllByRole('tooltip')
+    expect(open).toHaveLength(1)
+    expect(open[0]).toHaveTextContent('Second')
+  })
+
+  it('suppresses the native title while shown and restores it after', async () => {
+    const user = setup()
+    render(
+      <Tooltip label="Delete link">
+        <button title="Delete link">Del</button>
+      </Tooltip>,
+    )
+    const btn = screen.getByRole('button')
+    await user.tab()
+    expect(btn).not.toHaveAttribute('title')
+    await user.tab()
+    expect(btn).toHaveAttribute('title', 'Delete link')
+  })
+
+  it('closes on scroll after a hover open', async () => {
+    const user = setup()
+    render(
+      <Tooltip label="Open link">
+        <button>Go</button>
+      </Tooltip>,
+    )
+    await user.hover(screen.getByRole('button'))
+    act(() => void vi.advanceTimersByTime(500))
+    expect(tipOf()).toBeVisible()
+    fireEvent.scroll(window)
+    expect(tipOf()).not.toBeVisible()
+  })
+
+  it('animates unless reduced motion is preferred', async () => {
+    const mq = (reduce: boolean) => (q: string) => ({ matches: reduce && q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {} })
+    vi.stubGlobal('matchMedia', mq(true))
+    const user = setup()
+    const { unmount } = render(
+      <Tooltip label="Add group">
+        <button>G</button>
+      </Tooltip>,
+    )
+    await user.tab()
+    expect(screen.getByRole('tooltip')).not.toHaveAttribute('data-animate')
+    unmount()
+    vi.stubGlobal('matchMedia', mq(false))
+    render(
+      <Tooltip label="Add group">
+        <button>G</button>
+      </Tooltip>,
+    )
+    await user.tab()
+    expect(screen.getByRole('tooltip')).toHaveAttribute('data-animate')
+  })
+
+  it('shows for an anchor focused on mount by a keyboard-opened dialog, inside that dialog', async () => {
+    const user = setup()
+    function Harness() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Open</button>
+          <Dialog open={open} title="Edit link" onClose={() => setOpen(false)}>
+            <Tooltip label="Generate a shortname">
+              <button>Generate</button>
+            </Tooltip>
+          </Dialog>
+        </>
+      )
+    }
+    render(<Harness />)
+    await user.tab()
+    await user.keyboard('{Enter}')
+    const tip = screen.getByRole('tooltip')
+    expect(tip).toHaveTextContent('Generate a shortname')
+    expect(screen.getByRole('dialog')).toContainElement(tip)
+    // Esc closes the tooltip first (topmost layer), then the dialog.
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Generate' })).toHaveFocus()
+  })
+})
