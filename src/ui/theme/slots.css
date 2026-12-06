@@ -68,6 +68,7 @@
   background: var(--chip);
   font-size: 12px;
   white-space: nowrap;
+  align-self: flex-start;
 }
 .chip::before {
   content: '';

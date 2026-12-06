@@ -12,7 +12,7 @@
   gap: 8px;
 }
 .chips .btn { height: 28px; padding: 0 12px; }
-.chip {
+.chips .chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -26,16 +26,16 @@
   font: 500 12px var(--mono);
   cursor: pointer;
 }
-.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chip svg { flex: none; color: var(--fg-2); }
-.chip:hover { border-color: var(--fg); }
-.chip:hover svg { color: var(--fg); }
-.chip.bad,
-.chip.bad svg {
+.chips .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips .chip svg { flex: none; color: var(--fg-2); }
+.chips .chip:hover { border-color: var(--fg); }
+.chips .chip:hover svg { color: var(--fg); }
+.chips .chip.bad,
+.chips .chip.bad svg {
   border-color: var(--bad-fg);
   color: var(--bad-fg);
 }
-.chip.bad { border-style: dashed; }
+.chips .chip.bad { border-style: dashed; }
 .filters .mb-list { max-height: min(360px, 60vh); overflow-y: auto; }
 .filter-errs {
   margin: 0;
