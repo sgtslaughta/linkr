@@ -16,7 +16,7 @@
   --ok: #00b140;
   --warn: #ffc72c;
   --bad: #e4002b;
-  --on-bad: #ffffff; /* text on --bad, 6:1 */
+  --on-bad: #ffffff; /* text on --bad, 4.8:1 */
   --scrim: rgba(0, 0, 0, 0.55); /* behind modals, both modes */
   --sans: 'Manrope', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;

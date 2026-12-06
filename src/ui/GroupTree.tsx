@@ -97,7 +97,7 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, onG
         <li>
           <button
             className="nav-item"
-            aria-current={trashActive}
+            aria-pressed={trashActive}
             aria-label={`Trash, ${trashCount.toLocaleString()} ${trashCount === 1 ? 'item' : 'items'}`}
             title="Deleted items, kept for 30 days"
             onClick={onTrash}

@@ -5,12 +5,14 @@
   color: var(--on-bad);
   font-weight: 700;
 }
-.btn.danger:hover { background: color-mix(in srgb, var(--bad) 85%, var(--fg)); }
+.btn.danger:hover { background: color-mix(in srgb, var(--bad) 85%, #000); }
 /* Outline variant: --bad text fails 4.5:1 on the dark ground, so only the border is red */
 .btn.danger-o { border-color: var(--bad); }
 .btn.danger-o:not(:disabled):hover { background: var(--bad); color: var(--on-bad); }
 .btn.danger-o:disabled { border-color: var(--line-3); }
-.main.trash .empty-state { flex: 1; }
+.trash-empty { flex: 1; }
+.trash-empty:focus { outline: none; }
+.trash-empty:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .nav .nav-end {
   margin-top: 28px;

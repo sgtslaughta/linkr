@@ -16,7 +16,8 @@ import { MoveToMenu } from './MoveToMenu'
 import { Toaster } from './kit/toast'
 import { Confirm } from './kit/Confirm'
 import { TrashView } from './TrashView'
-import { linkCount, plural, useTrashActions } from './useTrashActions'
+import { useTrashActions } from './useTrashActions'
+import { linkCount, plural } from './trashFormat'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -132,7 +133,8 @@ export function Shell() {
       else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
       else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) setMoveId(navGroup(e.target) ?? linkId)
-      else if ((e.key === 'Delete' || e.key === 'Backspace') && !readOnly && (navGroup(e.target) || found)) askTrash(navGroup(e.target) ?? linkId!)
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && !readOnly && (navGroup(e.target) || (found && (inList || e.target === document.body))))
+        askTrash(navGroup(e.target) ?? linkId!)
       else return
       e.preventDefault()
       if (next >= 0 && links[next]) select({ linkId: links[next].id })
