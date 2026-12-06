@@ -52,3 +52,7 @@
   .chk-t { grid-column: 2; }
   .wz-f { position: sticky; bottom: 0; background: var(--bg); padding-bottom: 4px; }
 }
+
+/* A row menu open in a short list: let it overflow the dialog instead of being clipped by it */
+.modal:has(.srcs .mb-list),
+.modal:has(.srcs .mb-list) .modal-b { overflow: visible; }

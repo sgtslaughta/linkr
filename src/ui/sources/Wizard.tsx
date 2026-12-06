@@ -5,7 +5,7 @@ import { ChoiceTiles } from '../kit/Choice'
 import { Stepper } from '../kit/Stepper'
 import { toast } from '../kit/toast'
 import { Field } from '../Sheet'
-import type { AddKind } from '../sourceForm'
+import { toDraft, type AddKind } from '../sourceForm'
 import { CheckRows } from './CheckRows'
 import { EncryptFields, FilePick, KindFields } from './ConnectFields'
 import { KIND_TILES, STEP_LABEL } from './kinds'
@@ -41,8 +41,9 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
   // a new step: focus its heading, so screen readers hear where they are
   useEffect(() => body.current?.querySelector<HTMLElement>('h3')?.focus(), [w.at])
   const finish = async (plainOk?: boolean) => {
+    const name = w.f.name.trim() || w.picked?.name || toDraft(w.f).cfg.name
     if (await w.finish(plainOk)) {
-      toast.success(w.how === 'use' ? `Opened ${w.f.name.trim() || KIND_LABEL[w.f.kind]}.` : `Saved the library to ${w.f.name.trim() || KIND_LABEL[w.f.kind]}.`)
+      toast.success(w.how === 'use' ? `Opened ${name}.` : w.how === 'create' ? `${name} is ready. Your library lives there now.` : `Saved the library to ${name}.`)
       onDone()
     }
   }

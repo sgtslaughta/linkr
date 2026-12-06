@@ -24,7 +24,7 @@ export function SecretField({ label, initial, onChange, hint, error }: Props) {
   useEffect(() => {
     if (ref.current && first) ref.current.value = first
   }, [first])
-  const note = [error, hint, hint?.includes(STORED_HERE) ? '' : STORED_HERE].filter(Boolean).join(' ')
+  const note = [error, hint, /stored only on this device/i.test(hint ?? '') ? '' : STORED_HERE].filter(Boolean).join(' ')
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
