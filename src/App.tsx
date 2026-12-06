@@ -71,7 +71,7 @@ export default function App() {
       <SourceDialog open={open === 'sources'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
       <PassphraseDialog open={open === 'locked'} onClose={close} />
-      <ImportDialog open={open === 'import'} onClose={close} />
+      <ImportDialog open={open === 'import'} onClose={close} fromWelcome />
     </>
   )
 }

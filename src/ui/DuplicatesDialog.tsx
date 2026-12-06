@@ -9,7 +9,7 @@ import { groupPaths } from '../model/tree'
 import type { Collection, Group, Id, Link } from '../model/types'
 
 const MERGE_TITLE = 'Copies tags and missing details into the kept link, moves the others to Trash'
-const READ_ONLY = 'This file was made by a newer Linkr. Read-only.'
+import { READ_ONLY_NEWER as READ_ONLY } from './readOnly'
 /** Rendering every cluster of a huge library would freeze the page; actions still cover all of them. */
 const SHOW_MAX = 100
 

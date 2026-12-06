@@ -5,6 +5,7 @@ import { findGroup } from '../model/tree'
 import type { Id } from '../model/types'
 import { serializeCollection } from '../model/yaml'
 import { useLibrary } from '../store/library'
+import { useSources } from '../storage/connect'
 import { Dialog } from './kit/Dialog'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
@@ -23,7 +24,10 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
   const [scope, setScope] = useState<'all' | 'group'>('all')
   const group = groupId ? findGroup(collection, groupId) : undefined
   const oneGroup = format === 'html' && scope === 'group' && !!group
-  const empty = collection.groups.length === 0
+  const encrypted = useSources((s) => !!s.sources.find((x) => x.id === s.activeId)?.encrypted)
+  const empty = !collection.groups.length && !collection.trash.length
+  // Browser bookmarks carry live groups only; YAML and JSON also carry Trash and settings.
+  const noHtml = format === 'html' && !collection.groups.length
 
   const download = () => {
     const f = FORMATS.find((x) => x.id === format)!
@@ -36,10 +40,11 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
 
   const footer = (
     <div className="exp-f">
-      <button type="button" className="btn pri" disabled={empty} onClick={download} title={empty ? 'Nothing to export yet' : 'Save the file to your Downloads folder'}>
+      <button type="button" className="btn pri" disabled={empty || noHtml} onClick={download} title={empty || noHtml ? 'Nothing to export in this format yet' : 'Save the file to your Downloads folder'}>
         Download
       </button>
       <p className="note">Exported files are plain text, not encrypted.</p>
+      {encrypted && <p className="note warn">Your library is encrypted; this export is not.</p>}
     </div>
   )
 

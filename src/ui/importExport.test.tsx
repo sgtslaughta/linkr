@@ -7,6 +7,7 @@ import { downloadText } from '../export/download'
 import { FIXTURE } from '../import/fixtures'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
+import { useSources } from '../storage/connect'
 import { emptyCollection } from '../model/types'
 import { ExportDialog } from './ExportDialog'
 import { LibraryMenu } from './LibraryMenu'
@@ -136,5 +137,45 @@ test('Welcome: Import browser bookmarks starts fresh, then opens Import', async 
   expect(row).toBeEnabled()
   expect(welcome).not.toHaveTextContent('Coming in the next update')
   await user.click(row)
-  expect(await screen.findByRole('dialog', { name: 'Import bookmarks' })).toBeInTheDocument()
+  const dlg = await screen.findByRole('dialog', { name: 'Import bookmarks' })
+  await user.upload(fileInput(), new File([FIXTURE], 'b.html', { type: 'text/html' }))
+  expect(await within(dlg).findByRole('status', { name: 'Import preview' })).toHaveTextContent('Your new library lives in this browser.')
+})
+
+test('a file over 20 MB is refused before it is read', async () => {
+  const { user, dlg } = await openImport()
+  const big = new File(['x'], 'huge.html', { type: 'text/html' })
+  Object.defineProperty(big, 'size', { value: 21 * 1024 * 1024 })
+  const text = vi.spyOn(big, 'text')
+  await user.upload(fileInput(), big)
+  expect(await within(dlg).findByRole('alert')).toHaveTextContent('larger than 20 MB')
+  expect(text).not.toHaveBeenCalled()
+  expect(within(dlg).getByRole('button', { name: 'Import' })).toBeDisabled()
+})
+
+test('preview omits zero counts and separates unusable entries', async () => {
+  act(() => useLibrary.getState().load(emptyCollection()))
+  const { user, dlg } = await openImport()
+  const html = '<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF="https://a.com">a</A><DT><A HREF="">blank</A><DT><A HREF="javascript:x">j</A></DL><p>'
+  await user.upload(fileInput(), new File([html], 'b.html', { type: 'text/html' }))
+  const status = await within(dlg).findByRole('status', { name: 'Import preview' })
+  expect(status).toHaveTextContent('1 unsafe link will be skipped')
+  expect(status).toHaveTextContent('1 entry without a usable link skipped')
+  expect(status).not.toHaveTextContent('duplicate')
+})
+
+test('export: encrypted source gets a warning; Trash alone still exports as YAML', async () => {
+  const c = emptyCollection()
+  c.trash = [{ item: { id: 'l1', url: 'https://a.com', title: 'a', added: '', updated: '' }, from: 'g1', deleted: '2026-12-01T00:00:00Z' }]
+  act(() => {
+    useLibrary.getState().load(c)
+    useSources.setState({ sources: [{ id: 's1', name: 'Gist', kind: 'idb', encrypted: true }], activeId: 's1' })
+  })
+  const user = userEvent.setup()
+  render(<ExportDialog open onClose={() => {}} />)
+  expect(screen.getByText('Your library is encrypted; this export is not.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
+  await user.click(screen.getByRole('radio', { name: 'Linkr YAML' }))
+  expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
+  act(() => useSources.setState({ sources: [], activeId: null }))
 })

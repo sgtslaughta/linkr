@@ -1,16 +1,6 @@
 import { Library } from 'lucide-react'
-import { useLibrary } from '../store/library'
 import { MenuButton } from './kit/Menu'
-
-const NEWER = 'This file was made by a newer Linkr. Read-only.'
-const LOCKED = 'Read-only library. Import into one you can edit: Get started or Sources.'
-
-/** Why importing is off, or null when the library can be edited. */
-export function useImportBlocked(): string | null {
-  const readOnly = useLibrary((s) => s.readOnly)
-  const newer = useLibrary((s) => s.collection.version > 1)
-  return readOnly ? (newer ? NEWER : LOCKED) : null
-}
+import { useImportBlocked } from './readOnly'
 
 export interface LibraryMenuProps {
   onImport(): void

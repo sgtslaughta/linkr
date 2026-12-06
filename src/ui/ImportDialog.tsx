@@ -1,14 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
-import { applyImport, defaultImportName, planImport, type DupStrategy, type ImportSummary, type ImportTarget } from '../import/apply'
-import { parseImportFile } from '../import/file'
-import type { ImportResult } from '../import/types'
+import { applyImport, defaultImportName, type DupStrategy, type ImportSummary, type ImportTarget } from '../import/apply'
 import { groupPaths } from '../model/tree'
 import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
-import { useImportBlocked } from './LibraryMenu'
+import { basePlan, calmError, forStrategy, MAX_IMPORT_BYTES, previewParts, readImportFile, TOO_BIG, type Plan } from './importPreview'
+import { useImportBlocked } from './readOnly'
 import { plural } from './trashFormat'
 
 interface Props {
@@ -16,6 +15,8 @@ interface Props {
   onClose(): void
   initialFile?: { name: string; text: string }
   targetGroupId?: Id
+  /** Opened right after Welcome made a fresh library. */
+  fromWelcome?: boolean
 }
 type Picked = { name: string; text: string }
 
@@ -24,36 +25,17 @@ const STRATEGIES: { id: DupStrategy; label: string; desc: string }[] = [
   { id: 'merge', label: 'Merge', desc: 'Add tags and missing details to the existing link' },
   { id: 'keep', label: 'Keep both', desc: 'Add a second copy' },
 ]
-const dupVerb = (st: DupStrategy, n: number) => (st === 'keep' ? (n === 1 ? 'added as a second copy' : 'added as second copies') : st === 'skip' ? 'skipped' : 'merged')
 const BROWSERS = [
   'Chrome, Edge, Brave: Bookmark manager ▸ ⋮ ▸ Export bookmarks',
   'Firefox: Bookmarks ▸ Manage bookmarks ▸ Import and Backup ▸ Export Bookmarks to HTML',
   'Safari: File ▸ Export ▸ Bookmarks',
 ]
 
-/** Parse plus the checks the parser can't make: an HTML page that isn't a bookmarks export, an empty file. */
-function readFile(f: Picked): ImportResult | { error: string } {
-  const r = parseImportFile(f.name, f.text)
-  if ('error' in r) return r
-  if (r.format === 'html' && !/<dl[\s>]/i.test(f.text))
-    return { error: 'This file isn’t a browser bookmarks export (no <DL> list found). Export bookmarks as HTML from your browser and choose that file.' }
-  if (!r.root.links.length && !r.root.groups.length && !r.skipped.length) return { error: 'This file has no bookmarks in it.' }
-  return r
-}
-
-/** "2 links in 3 folders" plus duplicates, unsafe links and dropped shortnames. */
-function previewParts(s: ImportSummary, folders: number, dups: number, strategy: DupStrategy): [string, string[]] {
-  const rest = [`${plural(dups, 'duplicate')} ${dupVerb(strategy, dups)}`]
-  if (s.unsafe) rest.push(`${plural(s.unsafe, 'unsafe link')} will be skipped`)
-  if (s.shortsDropped) rest.push(`${plural(s.shortsDropped, 'shortname')} already in use will be dropped`)
-  return [`${plural(s.added, 'link')} in ${plural(folders, 'folder')}`, rest]
-}
-
 export function ImportDialog(p: Props) {
   return p.open ? <ImportBody {...p} /> : null
 }
 
-function ImportBody({ onClose, initialFile, targetGroupId }: Props) {
+function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props) {
   const collection = useLibrary((s) => s.collection)
   const blocked = useImportBlocked()
   const [file, setFile] = useState<Picked | null>(initialFile ?? null)
@@ -64,27 +46,26 @@ function ImportBody({ onClose, initialFile, targetGroupId }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const newName = defaultImportName(new Date())
 
-  const result = useMemo(() => (file ? readFile(file) : null), [file])
+  const result = useMemo(() => (file ? readImportFile(file.name, file.text) : null), [file])
   const paths = useMemo(() => groupPaths(collection.groups), [collection])
   const dest = useMemo<ImportTarget>(
     () => (target !== 'new' && paths.has(target) ? { kind: 'group', groupId: target } : { kind: 'new', name: newName }),
     [target, paths, newName],
   )
   const ok = result && !('error' in result) ? result : null
-  const plan = useMemo(() => {
-    if (!ok) return null
-    const s = planImport(collection, ok, dest, strategy)
-    // Keep both counts duplicates as added: a skip plan tells how many there are.
-    const dups = strategy === 'merge' ? s.merged : strategy === 'skip' ? s.skipped : planImport(collection, ok, dest, 'skip').skipped
-    return { s, dups, folders: s.groups - (dest.kind === 'new' ? 1 : 0) }
-  }, [collection, ok, dest, strategy])
-  const error = readError || (result && 'error' in result ? result.error : '')
+  const base = useMemo(() => (ok ? basePlan(collection, ok, dest) : null), [collection, ok, dest])
+  const plan = base && !('error' in base) ? forStrategy(base, strategy) : null
+  const error = readError || (result && 'error' in result ? result.error : '') || (base && 'error' in base ? base.error : '')
   const nothing = !!plan && !plan.s.added && !plan.s.merged
   const destName = dest.kind === 'new' ? `the new group “${newName}”` : `“${paths.get(dest.groupId)}”`
 
   const pick = async (f: File) => {
-    setReading(true)
     setReadError('')
+    if (f.size > MAX_IMPORT_BYTES) {
+      setFile(null)
+      return setReadError(TOO_BIG)
+    }
+    setReading(true)
     try {
       setFile({ name: f.name, text: await f.text() })
     } catch {
@@ -98,9 +79,13 @@ function ImportBody({ onClose, initialFile, targetGroupId }: Props) {
   const run = () => {
     if (!ok || blocked) return
     let s: ImportSummary | undefined
-    useLibrary.getState().edit((c) => {
-      s = applyImport(c, ok, dest, strategy)
-    })
+    try {
+      useLibrary.getState().edit((c) => {
+        s = applyImport(c, ok, dest, strategy)
+      })
+    } catch (e) {
+      return setReadError(calmError(e))
+    }
     const { collection: c, select } = useLibrary.getState()
     select({ groupId: dest.kind === 'new' ? (c.groups.at(-1)?.id ?? null) : dest.groupId, linkId: null })
     const merged = s?.merged ? `, merged ${plural(s.merged, 'duplicate')}` : ''
@@ -177,7 +162,7 @@ function ImportBody({ onClose, initialFile, targetGroupId }: Props) {
                 </label>
               ))}
             </fieldset>
-            <Preview {...plan} strategy={strategy} destName={destName} />
+            <Preview plan={plan} strategy={strategy} destName={destName} fromWelcome={fromWelcome} />
           </>
         )}
       </div>
@@ -185,14 +170,14 @@ function ImportBody({ onClose, initialFile, targetGroupId }: Props) {
   )
 }
 
-function Preview({ s, dups, folders, strategy, destName }: { s: ImportSummary; dups: number; folders: number; strategy: DupStrategy; destName: string }) {
-  const [head, rest] = previewParts(s, folders, dups, strategy)
+function Preview({ plan, strategy, destName, fromWelcome }: { plan: Plan; strategy: DupStrategy; destName: string; fromWelcome?: boolean }) {
+  const [head, rest] = previewParts(plan, strategy)
   return (
     <div className="imp-preview" role="status" aria-label="Import preview">
       <p>
-        <strong>{head}</strong> will go into {destName}.
+        <strong>{head}</strong> will go into {destName}.{fromWelcome && ' Your new library lives in this browser.'}
       </p>
-      <p>{rest.join(' · ')}</p>
+      {rest.length > 0 && <p>{rest.join(' · ')}</p>}
       <p className="note">Nothing changes until you choose Import. One Undo removes the whole import.</p>
     </div>
   )
