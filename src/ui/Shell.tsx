@@ -11,7 +11,7 @@ import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 import { YamlEditor } from './YamlEditor'
 import { useOpenTabs } from './PopupGuide'
-import { DndShell } from './Dnd'
+import { DndShell, isDragging } from './Dnd'
 import { MoveToMenu } from './MoveToMenu'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
@@ -32,6 +32,9 @@ const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true
 function matches(l: Link, q: string) {
   return [l.title, l.url, l.short, l.desc, ...(l.tags ?? [])].some((s) => s?.toLowerCase().includes(q))
 }
+
+/** The group id of a focused nav item, if any. */
+const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
 
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
@@ -89,7 +92,7 @@ export function Shell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector('[aria-modal="true"]')) return // a modal owns the keyboard
+      if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
       if (e.key === 'Escape') setNavOpen(false)
       if (typing(e.target)) return
       const k = e.key.toLowerCase()
@@ -108,7 +111,7 @@ export function Shell() {
       else if (e.key === 'Enter' && found && (inList || e.target === document.body)) openLink(found.link.url)
       else if (e.key === 'o' && !e.repeat && openSet.length) openAll()
       else if (e.key === '/') document.getElementById('search')?.focus()
-      else if (e.key === 'm' && linkId && found && !readOnly) setMoveId(linkId)
+      else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) setMoveId(navGroup(e.target) ?? linkId)
       else return
       e.preventDefault()
       if (next >= 0 && links[next]) select({ linkId: links[next].id })
@@ -162,6 +165,7 @@ export function Shell() {
             open={navOpen}
             onGroup={pickGroup}
             onTag={pickTag}
+            onMove={readOnly ? undefined : setMoveId}
           />
           <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
           <LinkList
@@ -174,7 +178,7 @@ export function Shell() {
             canDrag={canDrag}
             onOpenAll={openAll}
             onSelect={(id) => select({ linkId: id })}
-            onMove={move}
+            onMove={readOnly ? undefined : move}
           />
         </DndShell>
         {yamlOpen ? (

@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
-import { ExternalLink, GripVertical } from 'lucide-react'
+import { useEffect } from 'react'
+import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../model/types'
 import { hostOf, isSafeUrl } from '../model/url'
 import { LinkIcon } from '../icons/LinkIcon'
+import { useLongPress } from './longPress'
 
 export const catalogNo = (l: Link) => (l.short ? `LR-${l.short.toUpperCase()}` : '')
 
@@ -33,16 +34,15 @@ interface Props {
   canDrag: boolean
   onOpenAll(): void
   onSelect(id: Id): void
-  /** open Move to for a link (long-press on touch) */
-  onMove(id: Id): void
+  /** open Move to for a link; undefined when read-only */
+  onMove?: (id: Id) => void
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
 
 function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: l.id, disabled: !canDrag })
-  const press = useRef(0)
-  const release = () => clearTimeout(press.current)
+  const press = useLongPress(onMove && (() => onMove(l.id)))
   return (
     <li
       ref={setNodeRef}
@@ -54,10 +54,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
       className={`row${isDragging ? ' dragging' : ''}`}
       onClick={() => onSelect(l.id)}
       onDoubleClick={() => openLink(l.url)}
-      onPointerDown={(e) => e.pointerType === 'touch' && (press.current = window.setTimeout(() => onMove(l.id), 500))}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onPointerLeave={release}
+      {...press}
     >
       {canDrag && (
         <button
@@ -84,6 +81,17 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
       <span className="tags col-tags">
         {l.tags?.slice(0, 2).map((t) => <TagChip key={t} tag={t} settings={settings} />)}
       </span>
+      {onMove && (
+        <button
+          className="btn icon row-move"
+          tabIndex={selected ? 0 : -1}
+          aria-label={`Move ${l.title} to…`}
+          title="Move to another group (m)"
+          onClick={(e) => (e.stopPropagation(), onMove(l.id))}
+        >
+          <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+      )}
       <button className="btn icon row-open" aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} onClick={() => openLink(l.url)}>
         <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
       </button>

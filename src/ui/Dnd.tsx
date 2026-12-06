@@ -9,6 +9,10 @@ import { findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tre
 import type { Id } from '../model/types'
 import { notify } from './notify'
 
+let dragActive = false
+/** True while a drag is in progress: global shortcuts stay quiet. */
+export const isDragging = () => dragActive
+
 /** Drag ids: links use their own id, nav groups `group:<id>`. */
 export const GROUP = 'group:'
 const isGroup = (id: UniqueIdentifier) => String(id).startsWith(GROUP)
@@ -81,9 +85,16 @@ export function DndShell({ children }: { children: ReactNode }) {
       sensors={sensors}
       collisionDetection={collide}
       accessibility={{ announcements, screenReaderInstructions }}
-      onDragStart={(e) => setActive(e.active.id)}
-      onDragCancel={() => setActive(null)}
+      onDragStart={(e) => {
+        dragActive = true
+        setActive(e.active.id)
+      }}
+      onDragCancel={() => {
+        dragActive = false
+        setActive(null)
+      }}
       onDragEnd={(e) => {
+        dragActive = false
         setActive(null)
         onDragEnd(e)
       }}

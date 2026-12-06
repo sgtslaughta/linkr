@@ -107,4 +107,55 @@ test('read-only libraries disable Move to and dragging', async () => {
   await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
   expect(screen.getByRole('button', { name: 'Move to…' })).toBeDisabled()
   expect(screen.queryByRole('button', { name: /^Drag / })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Move (GitHub|group Games)/ })).not.toBeInTheDocument()
+})
+
+async function shellAtDev() {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('button', { name: /^Dev\b/ }))
+  return user
+}
+
+test('each row has its own Move to button', async () => {
+  const user = await shellAtDev()
+  const btn = screen.getByRole('button', { name: 'Move GitHub to…' })
+  expect(btn).toHaveAttribute('title')
+  await user.click(btn)
+  expect(screen.getByRole('dialog', { name: /Move GitHub to/ })).toBeInTheDocument()
+})
+
+test('nav groups open Move to from their button and from m', async () => {
+  const user = await shellAtDev()
+  const nav = screen.getByRole('navigation', { name: 'Library' })
+  const btn = within(nav).getByRole('button', { name: 'Move group Games…' })
+  expect(btn).toHaveAttribute('title')
+  await user.click(btn)
+  expect(screen.getByRole('dialog', { name: /Move Games to/ })).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  act(() => within(nav).getByRole('button', { name: /^Reading\b/ }).focus())
+  await user.keyboard('m')
+  expect(screen.getByRole('dialog', { name: /Move Reading to/ })).toBeInTheDocument()
+})
+
+test('non-manual sort shows no Drag buttons but keeps Move to', async () => {
+  act(() => lib().edit((d) => void (findGroup(d, g(2))!.sort = 'title')))
+  await shellAtDev()
+  expect(screen.queryByRole('button', { name: /^Drag / })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Move GitHub to…' })).toBeInTheDocument()
+})
+
+test('shortcuts pause during a keyboard drag', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const user = await shellAtDev()
+  await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
+  act(() => screen.getByRole('button', { name: 'Drag GitHub' }).focus())
+  await user.keyboard(' ')
+  await user.keyboard('mo')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(open).not.toHaveBeenCalled()
+  await user.keyboard('{Escape}')
+  await user.keyboard('m')
+  expect(screen.getByRole('dialog', { name: /Move GitHub to/ })).toBeInTheDocument()
+  open.mockRestore()
 })

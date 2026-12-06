@@ -104,3 +104,41 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 .toast:empty { display: none; }
+
+/* Per-row and per-group Move to: on hover/selection with a mouse, always on touch or narrow screens */
+.row-move {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--bg);
+  opacity: 0;
+}
+.row:hover .row-move,
+.row[aria-selected='true'] .row-move,
+.row-move:focus-visible { opacity: 1; }
+.nav-row { position: relative; }
+.nav-move {
+  position: absolute;
+  right: 16px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-color: var(--line-3);
+  background: var(--bg);
+  opacity: 0;
+}
+.nav-row:hover .nav-move,
+.nav-row:focus-within .nav-move { opacity: 1; }
+.nav-row:hover .count,
+.nav-row:focus-within .count { visibility: hidden; }
+@media (max-width: 1099px) {
+  .row-move { right: 44px; opacity: 1; }
+  .row:has(.row-move),
+  .main:has(.row-move) .cols { padding-right: 84px; }
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .nav-move { opacity: 1; }
+  .nav-row .count { visibility: visible; }
+  .nav-row:has(.nav-move) .nav-item { padding-right: 52px; }
+}
