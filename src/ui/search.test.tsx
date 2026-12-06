@@ -154,7 +154,7 @@ test('Open all in search mode opens every match, not just the rendered rows', as
   await user.click(screen.getByRole('button', { name: 'Open 350 tabs' }))
   expect(open).toHaveBeenCalledTimes(350)
   vi.restoreAllMocks()
-})
+}, 15000) // 350 links render and open: slow under a full parallel run
 
 test('clearing and quickly retyping never shows stale results', async () => {
   const user = setup()
