@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 export interface MenuItem {
   label: string
@@ -28,6 +28,16 @@ export function MenuButton({ label, title, items, icon }: MenuButtonProps) {
   useEffect(() => {
     if (open) menu.current?.querySelectorAll<HTMLElement>('[role=menuitem]')[active]?.focus()
   }, [open, active])
+
+  // Open towards the side with room: flip left/up when the default (below, right-aligned) would overflow.
+  useLayoutEffect(() => {
+    const m = menu.current
+    const b = button.current?.getBoundingClientRect()
+    if (!open || !m || !b) return
+    const { width, height } = m.getBoundingClientRect()
+    m.dataset.x = b.right - width < 8 && b.left + width <= innerWidth - 8 ? 'start' : 'end'
+    m.dataset.y = b.bottom + 4 + height > innerHeight - 8 && b.top - 4 - height >= 8 ? 'up' : 'down'
+  }, [open])
 
   // A click anywhere else closes the menu without stealing focus back.
   useEffect(() => {
@@ -91,7 +101,7 @@ export function MenuButton({ label, title, items, icon }: MenuButtonProps) {
         <div ref={menu} id={id} className="mb-list" role="menu" aria-label={label} onKeyDown={onMenuKey}>
           {items.map((item, i) => (
             <div
-              key={item.label}
+              key={i}
               role="menuitem"
               tabIndex={-1}
               className="mb-i"

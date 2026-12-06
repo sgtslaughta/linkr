@@ -10,6 +10,7 @@ interface SheetProps {
 }
 
 /** Side sheet form. The shell is `inert` while open; Esc closes; focus returns to the invoker. */
+// Deliberately not kit/Dialog: a full-height side panel form, not a centred modal.
 export function Sheet({ title, helper, onClose, onSubmit, children }: SheetProps) {
   const ref = useRef<HTMLFormElement>(null)
   const id = useId()

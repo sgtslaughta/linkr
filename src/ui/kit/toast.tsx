@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { X } from 'lucide-react'
+import { useModalStack } from './modalStack'
 
 interface ToastAction {
   label: string
   run(): void
+  /** Tooltip; defaults to the label (Undo also names its shortcut). */
+  title?: string
 }
 interface ToastItem {
   id: number
@@ -26,50 +30,80 @@ export function toast(message: string, action?: ToastAction) {
   useToasts.setState((s) => ({ items: [...s.items, item].slice(-MAX) }))
 }
 
-/** One polite live region for every toast. Mount once, outside any inert area. */
+/**
+ * Toasts plus a messages-only live log, so buttons are never read out and old toasts aren't re-announced.
+ * Portals into the topmost open modal <dialog>, else <body>: the top layer would otherwise hide them.
+ */
 export function Toaster() {
   const items = useToasts((s) => s.items)
-  return (
-    <div className="toasts" role="status" aria-live="polite" aria-label="Notifications">
+  const host = useModalStack((s) => s.stack.at(-1)) ?? document.body
+  return createPortal(
+    <div className="toasts">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications">
+        {items.map((t) => (
+          <p key={t.id} id={`toast-${t.id}`}>
+            {t.message}
+          </p>
+        ))}
+      </div>
       {items.map((t) => (
         <Toast key={t.id} item={t} />
       ))}
-    </div>
+    </div>,
+    host,
   )
 }
 
-/** Hover or focus inside pauses the timer; leaving restarts the full duration. */
+const actionTitle = (a: ToastAction) => a.title ?? (a.label === 'Undo' ? 'Undo this change (Ctrl+Z / ⌘Z)' : a.label)
+
+/** Hover or focus inside pauses the timer; when both end it restarts at the full duration. */
 function Toast({ item }: { item: ToastItem }) {
-  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const before = useRef<HTMLElement | null>(null)
+
   useEffect(() => {
-    if (paused) return
+    if (hovered || focused) return
     const t = setTimeout(() => dismiss(item.id), TOAST_MS)
     return () => clearTimeout(t)
-  }, [paused, item.id])
+  }, [hovered, focused, item.id])
+
+  // Removing the focused toast would drop focus to <body>: hand it back to where it came from.
+  const close = () => {
+    const back = focused && before.current?.isConnected ? before.current : null
+    dismiss(item.id)
+    back?.focus()
+  }
 
   return (
     <div
       className="toast"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || setPaused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={(e) => {
+        if (!focused && e.relatedTarget instanceof HTMLElement && !e.currentTarget.contains(e.relatedTarget)) before.current = e.relatedTarget
+        setFocused(true)
+      }}
+      onBlur={(e) => e.currentTarget.contains(e.relatedTarget) || setFocused(false)}
     >
-      <span className="toast-m">{item.message}</span>
+      <span className="toast-m" aria-hidden>
+        {item.message}
+      </span>
       {item.action && (
         <button
           type="button"
           className="btn"
-          title={`${item.action.label} and dismiss this message`}
+          aria-describedby={`toast-${item.id}`}
+          title={actionTitle(item.action)}
           onClick={() => {
-            dismiss(item.id)
+            close()
             item.action?.run()
           }}
         >
           {item.action.label}
         </button>
       )}
-      <button type="button" className="btn icon" aria-label="Dismiss" title="Dismiss this message" onClick={() => dismiss(item.id)}>
+      <button type="button" className="btn icon" aria-label="Dismiss" aria-describedby={`toast-${item.id}`} title="Dismiss this message" onClick={close}>
         <X size={14} strokeWidth={1.5} aria-hidden />
       </button>
     </div>

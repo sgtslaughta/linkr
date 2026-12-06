@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { Dialog } from './Dialog'
@@ -132,19 +132,22 @@ describe('MenuButton', () => {
 })
 
 describe('toast', () => {
-  it('announces in a status region; action runs and dismisses', async () => {
+  const log = () => screen.getByRole('status')
+
+  it('announces messages only, without re-reading the region; action runs and dismisses', async () => {
     const user = userEvent.setup()
     const run = vi.fn()
     render(<Toaster />)
     act(() => toast('Moved “X” to Trash', { label: 'Undo', run }))
-    const status = screen.getByRole('status')
-    expect(status).toHaveAttribute('aria-live', 'polite')
-    expect(status).toHaveTextContent('Moved “X” to Trash')
+    expect(log()).toHaveAttribute('aria-live', 'polite')
+    expect(log()).toHaveAttribute('aria-atomic', 'false')
+    expect(log()).toHaveTextContent('Moved “X” to Trash')
+    expect(log()).not.toHaveTextContent('Undo')
     const undo = screen.getByRole('button', { name: 'Undo' })
-    expect(undo).toHaveAttribute('title')
+    expect(undo).toHaveAttribute('title', expect.stringMatching(/Ctrl\+Z/))
     await user.click(undo)
     expect(run).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText('Moved “X” to Trash')).toBeNull()
+    expect(log()).toBeEmptyDOMElement()
   })
 
   it('auto-dismisses after 6000 ms', () => {
@@ -152,22 +155,62 @@ describe('toast', () => {
     render(<Toaster />)
     act(() => toast('Saved'))
     act(() => void vi.advanceTimersByTime(5999))
-    expect(screen.getByText('Saved')).toBeInTheDocument()
+    expect(log()).toHaveTextContent('Saved')
     act(() => void vi.advanceTimersByTime(1))
-    expect(screen.queryByText('Saved')).toBeNull()
+    expect(log()).toBeEmptyDOMElement()
   })
 
-  it('pauses dismissal while hovered or focused', () => {
+  it('pauses dismissal while hovered', () => {
     vi.useFakeTimers()
     render(<Toaster />)
     act(() => toast('Saved'))
-    const el = screen.getByText('Saved').closest('.toast') as HTMLElement
-    act(() => el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+    const el = document.querySelector('.toast') as HTMLElement
+    act(() => void fireEvent.mouseEnter(el))
     act(() => void vi.advanceTimersByTime(10000))
-    expect(screen.getByText('Saved')).toBeInTheDocument()
-    act(() => el.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+    expect(log()).toHaveTextContent('Saved')
+    act(() => void fireEvent.mouseLeave(el))
     act(() => void vi.advanceTimersByTime(6000))
-    expect(screen.queryByText('Saved')).toBeNull()
+    expect(log()).toBeEmptyDOMElement()
+  })
+
+  it('pauses while focused, even if the pointer leaves; Dismiss returns focus', () => {
+    vi.useFakeTimers()
+    render(
+      <>
+        <button>Before</button>
+        <Toaster />
+      </>,
+    )
+    act(() => toast('Saved'))
+    const before = screen.getByRole('button', { name: 'Before' })
+    const dismissBtn = screen.getByRole('button', { name: 'Dismiss' })
+    before.focus()
+    act(() => dismissBtn.focus())
+    const el = document.querySelector('.toast') as HTMLElement
+    act(() => void fireEvent.mouseEnter(el))
+    act(() => void fireEvent.mouseLeave(el))
+    act(() => void vi.advanceTimersByTime(10000))
+    expect(log()).toHaveTextContent('Saved')
+    act(() => dismissBtn.click())
+    expect(log()).toBeEmptyDOMElement()
+    expect(before).toHaveFocus()
+  })
+
+  it('renders inside the open modal dialog so it stays visible and operable', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <DialogHarness onClose={() => {}} />
+        <Toaster />
+      </>,
+    )
+    expect(document.body).toContainElement(log())
+    await user.click(screen.getByRole('button', { name: 'Open import' }))
+    act(() => toast('Imported'))
+    expect(screen.getByRole('dialog')).toContainElement(log())
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(log()).toHaveTextContent('Imported')
   })
 })
 
@@ -181,5 +224,107 @@ describe('EmptyState', () => {
     expect(screen.getByRole('heading', { name: 'Trash is empty' })).toBeInTheDocument()
     expect(screen.getByText('Deleted links stay here for 30 days.').tagName).toBe('P')
     expect(screen.getByRole('button', { name: 'Import' })).toBeInTheDocument()
+  })
+
+  it('uses the requested heading level', () => {
+    render(<EmptyState title="Nothing" helper="Add one." level={3} />)
+    expect(screen.getByRole('heading', { level: 3, name: 'Nothing' })).toBeInTheDocument()
+  })
+})
+
+describe('Dialog lifecycle', () => {
+  it('reopens cleanly and returns focus each time', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(<DialogHarness onClose={onClose} />)
+    const opener = screen.getByRole('button', { name: 'Open import' })
+    for (let i = 0; i < 2; i++) {
+      await user.click(opener)
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+      await user.click(screen.getByRole('button', { name: 'Done' }))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(opener).toHaveFocus()
+    }
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('native cancel and close events call onClose', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(<DialogHarness onClose={onClose} />)
+    await user.click(screen.getByRole('button', { name: 'Open import' }))
+    const cancel = new Event('cancel', { cancelable: true })
+    act(() => void screen.getByRole('dialog').dispatchEvent(cancel))
+    expect(cancel.defaultPrevented).toBe(true)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    await user.click(screen.getByRole('button', { name: 'Open import' }))
+    act(() => void screen.getByRole('dialog').dispatchEvent(new Event('close')))
+    expect(onClose).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('Tab wraps inside the dialog', async () => {
+    const user = userEvent.setup()
+    render(<DialogHarness onClose={() => {}} />)
+    await user.click(screen.getByRole('button', { name: 'Open import' }))
+    const done = screen.getByRole('button', { name: 'Done' })
+    expect(done).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(done).toHaveFocus()
+  })
+
+  it('falls back to <main> when the opener is gone', async () => {
+    const user = userEvent.setup()
+    function Gone() {
+      const [open, setOpen] = useState(false)
+      return (
+        <main tabIndex={-1}>
+          {!open && <button onClick={() => setOpen(true)}>Open</button>}
+          <Dialog open={open} title="T" onClose={() => setOpen(false)}>
+            x
+          </Dialog>
+        </main>
+      )
+    }
+    render(<Gone />)
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('main')).toHaveFocus()
+  })
+})
+
+describe('MenuButton in context', () => {
+  const items = [{ label: 'A', title: 'Do A', onSelect: () => {} }]
+
+  it('closes on a click elsewhere without taking focus back', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <MenuButton label="More" title="More actions" items={items} />
+        <input aria-label="Elsewhere" />
+      </>,
+    )
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    await user.click(screen.getByRole('textbox', { name: 'Elsewhere' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Elsewhere' })).toHaveFocus()
+  })
+
+  it('Escape in a menu inside a dialog closes only the menu', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(
+      <Dialog open title="T" onClose={onClose}>
+        <MenuButton label="More" title="More actions" items={items} />
+      </Dialog>,
+    )
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'More' })).toHaveFocus()
   })
 })
