@@ -144,13 +144,13 @@ describe('fix round 1', () => {
   it('icons: same-origin http(s) and raster data: kept quietly; svg and script removed', () => {
     const r = ok('groups:\n- name: G\n  links:\n  - {url: "http://a.com:8080/x", icon: "http://a.com:8080/f.ico"}\n  - {url: "https://b.com", icon: "data:image/svg+xml;base64,PHN2Zz4="}\n  - {url: "https://c.com", icon: "javascript:x"}\n  - {url: "https://e.com", icon: "data:image/png;base64,AA"}\n')
     expect(r.collection.groups[0].links.map((l) => l.icon)).toEqual(['http://a.com:8080/f.ico', undefined, undefined, 'data:image/png;base64,AA'])
-    expect(msgs(r).filter((m) => m.startsWith('Icon ignored'))).toEqual([])
+    expect(msgs(r).filter((m) => m.includes('ignored'))).toEqual([])
   })
   it('a cross-origin link icon is kept in the file with an info issue (D1), and survives a save', () => {
     for (const icon of ['https://cdn.x.test/d.ico', 'http://a.com/i.png', 'https://x.com/i.png']) {
       const r = ok(L(`icon: "${icon}"`))
       expect(r.collection.groups[0].links[0].icon).toBe(icon)
-      expect(r.issues).toContainEqual({ path: 'groups[0].links[0]', message: 'Icon ignored: different site than the link' })
+      expect(r.issues).toContainEqual({ path: 'groups[0].links[0]', message: '1 icon ignored: different site than the link (groups[0].links[0])' })
       expect(ok(serializeCollection(r.collection)).collection.groups[0].links[0].icon).toBe(icon)
     }
   })
@@ -158,9 +158,22 @@ describe('fix round 1', () => {
     const g = ok('groups:\n- {name: G, icon: "https://a.com/i.png"}\nsettings:\n  types:\n  - {id: a, name: A, icon: "https://a.com/t.png"}\n')
     expect(g.collection.groups[0].icon).toBe('https://a.com/i.png')
     expect(g.collection.settings.types[0].icon).toBe('https://a.com/t.png')
-    expect(msgs(g).filter((m) => m.startsWith('Icon ignored'))).toHaveLength(2)
+    expect(g.issues.filter((i) => i.message.includes('ignored'))).toEqual([
+      { path: 'settings.types[0]', message: '2 icons ignored: groups and types cannot load image URLs (settings.types[0], groups[0])' },
+    ])
     expect(msgs(g)).not.toContain('Unsafe icon removed')
     expect(ok('groups:\n- {name: G, icon: "data:image/png;base64,AA"}\n').collection.groups[0].icon).toBe('data:image/png;base64,AA')
+  })
+  it('ignored-icon notices collapse into one issue per reason; unsafe removals stay one per item', () => {
+    const links = Array.from({ length: 6 }, (_, i) => `  - {url: "https://a${i}.com", icon: "https://cdn.x.test/${i}.ico"}`)
+    const r = ok(`groups:\n- name: G\n  links:\n${links.join('\n')}\n  - {url: "https://b.com", icon: "javascript:x"}\n  - {url: "https://c.com", icon: "javascript:y"}\n`)
+    expect(r.collection.groups[0].links.slice(0, 6).every((l) => l.icon?.startsWith('https://cdn.'))).toBe(true)
+    const ignored = r.issues.filter((i) => i.message.includes('ignored'))
+    expect(ignored).toEqual([{
+      path: 'groups[0].links[0]',
+      message: '6 icons ignored: different site than the link (groups[0].links[0], groups[0].links[1], groups[0].links[2], groups[0].links[3] +2 more)',
+    }])
+    expect(msgs(r).filter((m) => m === 'Unsafe icon removed')).toHaveLength(2)
   })
 })
 

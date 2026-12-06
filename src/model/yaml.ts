@@ -32,16 +32,27 @@ function checkIcon(o: Raw, path: string, ctx: Ctx, linkUrl?: string): void {
   const icon = o.icon.trim()
   if (iconOk(icon, linkUrl)) return
   if (isRemoteIcon(icon)) {
-    ctx.issues.push({ path, message: linkUrl ? 'Icon ignored: different site than the link' : 'Icon ignored: groups and types cannot load image URLs' })
+    const why = linkUrl ? 'different site than the link' : 'groups and types cannot load image URLs'
+    ctx.ignored.set(why, [...(ctx.ignored.get(why) ?? []), path])
     return
   }
   ctx.issues.push({ path, message: 'Unsafe icon removed' })
   delete o.icon
 }
+/** "N icons ignored: <why> (first path + up to 3 more, +K more)", one issue per reason. */
+function ignoredIssues(ignored: Map<string, string[]>): Issue[] {
+  return [...ignored].map(([why, paths]) => {
+    const n = paths.length
+    const more = n > 4 ? ` +${n - 4} more` : ''
+    return { path: paths[0], message: `${n} icon${n === 1 ? '' : 's'} ignored: ${why} (${paths.slice(0, 4).join(', ')}${more})` }
+  })
+}
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
 interface Ctx {
   issues: Issue[]
+  /** Ignored-icon paths by reason: reported as one issue per reason (see ignoredIssues). */
+  ignored: Map<string, string[]>
   ids: Set<string>
   shorts: Set<string>
   now: string
@@ -120,7 +131,7 @@ export function parseCollection(text: string): ParseResult {
     return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }
   const raw: Raw = isObj(doc) ? doc : {}
-  const ctx: Ctx = { issues: [], ids: new Set(), shorts: new Set(), now: new Date().toISOString() }
+  const ctx: Ctx = { issues: [], ignored: new Map(), ids: new Set(), shorts: new Set(), now: new Date().toISOString() }
   const settings = { ...structuredClone(DEFAULT_SETTINGS), ...(isObj(raw.settings) ? raw.settings : {}) } as Settings
   const version = typeof raw.version === 'number' && Number.isFinite(raw.version) ? raw.version : 1
   settings.types = arr(settings.types).flatMap((t, i) => {
@@ -148,6 +159,7 @@ export function parseCollection(text: string): ParseResult {
   }
   const groups = normGroups(arr(raw.groups), 'groups', ctx)
   const trash = arr(raw.trash).flatMap((t, i) => normTrash(t, i, ctx))
+  ctx.issues.push(...ignoredIssues(ctx.ignored))
   const readOnly = version > FORMAT_VERSION
   return { ok: true, collection: { ...raw, version: Math.max(version, FORMAT_VERSION), settings, groups, trash }, issues: ctx.issues, readOnly }
 }
