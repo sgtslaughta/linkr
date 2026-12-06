@@ -22,6 +22,10 @@ import { useSearchView } from './useSearchView'
 import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
 import { addToken } from '../search/query'
+import { useShortcuts } from '../keys/useShortcuts'
+import { Palette } from './Palette'
+import { buildCommands } from './commands'
+import { DuplicatesDialog } from './DuplicatesDialog'
 import type { SaveStatus } from '../store/library'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
@@ -68,6 +72,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [navOpen, setNavOpen] = useState(false)
   const [view, setView] = useState<'library' | 'trash'>('library')
   const [askGroup, setAskGroup] = useState<Id | null>(null)
+  const [palette, setPalette] = useState(false)
+  const [dupes, setDupes] = useState(false)
+  useShortcuts({ palette: () => setPalette(true) })
   const { trash } = useTrashActions()
   const focusList = useRef(false)
 
@@ -181,6 +188,10 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     setMoveId(id)
   }
   const plainGroup = group && !searching ? group : undefined
+  const commands = buildCommands({
+    newLink: () => group && setForm({ kind: 'link', groupId: group.id }), newGroup: () => setForm({ kind: 'group' }),
+    duplicates: () => setDupes(true), trash: () => (setView('trash'), setNavOpen(false)), toggleYaml: () => setYamlOpen((o) => !o), undo, redo,
+  }, { readOnly, shortcuts: collection.settings.shortcuts })
   const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
@@ -278,6 +289,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         />
       )}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
+      <Palette open={palette} commands={commands} onClose={() => setPalette(false)} onGroup={pickGroup} />
+      <DuplicatesDialog open={dupes} onClose={() => setDupes(false)} />
       <Toaster />
     </>
   )

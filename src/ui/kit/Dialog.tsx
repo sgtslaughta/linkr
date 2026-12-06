@@ -9,6 +9,8 @@ interface DialogProps {
   children: ReactNode
   footer?: ReactNode
   wide?: boolean
+  /** Extra class on the <dialog>, for surfaces with their own layout (e.g. the palette). */
+  className?: string
   /** Where focus goes on close when the opener is gone or was never focused. Defaults to the list, then <main>. */
   fallbackFocus?: () => HTMLElement | null
 }
@@ -24,7 +26,7 @@ export function Dialog({ open, ...rest }: DialogProps) {
   return open ? <ModalDialog {...rest} /> : null
 }
 
-function ModalDialog({ title, onClose, children, footer, wide, fallbackFocus = defaultFallback }: Omit<DialogProps, 'open'>) {
+function ModalDialog({ title, onClose, children, footer, wide, className, fallbackFocus = defaultFallback }: Omit<DialogProps, 'open'>) {
   const ref = useRef<HTMLDialogElement>(null)
   const unmounting = useRef(false)
   const id = useId()
@@ -72,7 +74,7 @@ function ModalDialog({ title, onClose, children, footer, wide, fallbackFocus = d
   return (
     <dialog
       ref={ref}
-      className={wide ? 'modal wide' : 'modal'}
+      className={['modal', wide && 'wide', className].filter(Boolean).join(' ')}
       aria-modal="true"
       aria-labelledby={id}
       onCancel={(e) => {

@@ -1,0 +1,131 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Shell } from './Shell'
+import { SAMPLE } from '../sample'
+import { useLibrary } from '../store/library'
+import { buildCommands } from './commands'
+
+const openSpy = vi.fn()
+
+beforeEach(() => {
+  openSpy.mockReset()
+  vi.stubGlobal('open', openSpy)
+  act(() => {
+    useLibrary.getState().load(structuredClone(SAMPLE))
+    useLibrary.getState().select({ groupId: null, linkId: null })
+  })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const nav = () => screen.getByRole('navigation', { name: 'Library' })
+const dialog = () => screen.getByRole('dialog', { name: 'Command palette' })
+const options = () => within(dialog()).getAllByRole('option')
+
+async function openPalette(q = '') {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.keyboard('{Control>}k{/Control}')
+  if (q) await user.keyboard(q)
+  return user
+}
+
+test('Ctrl+K opens the palette with the combobox focused', async () => {
+  await openPalette()
+  const box = screen.getByRole('combobox')
+  expect(box).toHaveFocus()
+  expect(box).toHaveAttribute('aria-expanded', 'true')
+  expect(box).toHaveAttribute('placeholder', 'Search links, groups and commands')
+})
+
+test('empty query lists the commands with their shortcuts', async () => {
+  await openPalette()
+  expect(within(dialog()).getByRole('option', { name: /Keyboard shortcuts/ })).toHaveTextContent('?')
+  expect(within(dialog()).getByRole('option', { name: /^Undo/ })).toHaveTextContent('Ctrl+Z')
+})
+
+test('the exact-shortname link comes first and Enter opens it', async () => {
+  const user = await openPalette('rs')
+  expect(options()[0]).toHaveTextContent('Rust std docs')
+  expect(options()[0]).toHaveTextContent('LR-RS')
+  await user.keyboard('{Enter}')
+  expect(openSpy).toHaveBeenCalledWith('https://doc.rust-lang.org/std/', '_blank', 'noopener,noreferrer')
+  expect(screen.queryByRole('combobox')).toBeNull()
+})
+
+test('a command runs on Enter', async () => {
+  const user = await openPalette('trash')
+  expect(within(dialog()).getByRole('option', { name: /Open Trash/ })).toBeInTheDocument()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('heading', { level: 1, name: 'Trash' })).toBeInTheDocument()
+})
+
+test('a group runs on Enter', async () => {
+  const user = await openPalette('Dev')
+  const groups = within(dialog()).getByRole('group', { name: 'Groups' })
+  expect(within(groups).getByRole('option', { name: /^Dev$/ })).toBeInTheDocument()
+  await user.keyboard('{Enter}')
+  expect(within(nav()).getByRole('button', { name: /^Dev\b/ })).toHaveAttribute('aria-current', 'true')
+})
+
+test('no match explains what search covers', async () => {
+  await openPalette('zzzzqq')
+  expect(within(dialog()).getByText('Nothing matches “zzzzqq”')).toBeInTheDocument()
+  expect(within(dialog()).getByText(/Search covers titles, addresses, tags, notes and shortnames/)).toBeInTheDocument()
+  expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('Escape closes and returns focus to the opener', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  const search = screen.getByRole('searchbox')
+  search.focus()
+  await user.keyboard('{Control>}k{/Control}')
+  expect(screen.getByRole('combobox')).toHaveFocus()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(search).toHaveFocus()
+})
+
+test('archived links are not offered', async () => {
+  await openPalette('Old Rust')
+  expect(within(dialog()).queryByRole('option', { name: /Old Rust book/ })).toBeNull()
+})
+
+test('arrows move the active option and wrap', async () => {
+  const user = await openPalette()
+  const box = screen.getByRole('combobox')
+  await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
+  expect(box.getAttribute('aria-activedescendant')).toBe(options()[1].id)
+  expect(options()[1]).toHaveAttribute('aria-selected', 'true')
+  await user.keyboard('{ArrowUp}{ArrowUp}')
+  expect(box.getAttribute('aria-activedescendant')).toBe(options().at(-1)!.id)
+  await user.keyboard('{End}')
+  expect(box.getAttribute('aria-activedescendant')).toBe(options().at(-1)!.id)
+  await user.keyboard('{Home}')
+  expect(box.getAttribute('aria-activedescendant')).toBe(options()[0].id)
+})
+
+test('Enter during IME composition does nothing', async () => {
+  await openPalette('rs')
+  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', isComposing: true })
+  expect(openSpy).not.toHaveBeenCalled()
+  expect(screen.getByRole('combobox')).toBeInTheDocument()
+})
+
+test('the result count is announced', async () => {
+  await openPalette('rs')
+  const live = within(dialog()).getAllByRole('status').filter((el) => /results?$/.test(el.textContent ?? ''))
+  expect(live).toHaveLength(1)
+})
+
+test('read-only disables editing commands with a reason', () => {
+  const noop = () => {}
+  const cmds = buildCommands(
+    { newLink: noop, newGroup: noop, importFile: noop, exportFile: noop, duplicates: noop, trash: noop, toggleYaml: noop, help: noop, setup: noop, undo: noop, redo: noop },
+    { readOnly: true },
+  )
+  const add = cmds.find((c) => c.label === 'New link')!
+  expect(add.disabled).toBe(true)
+  expect(add.title).toMatch(/read-only/i)
+  expect(cmds.find((c) => c.label === 'Open Trash')!.disabled).toBeFalsy()
+})
