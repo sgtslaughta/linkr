@@ -119,8 +119,11 @@ export function GroupHeader({ group, title, links, total = links.length, openCou
         <div className="gh-band sign-band">
           <div className="gh-sign">
             <span className="fav picto gh-sq" aria-hidden><Glyph value={group?.icon ?? ''} size={26} strokeWidth={2} ground="var(--picto-bg)" fallback={<Icon size={26} strokeWidth={2} />} /></span>
-            {h1}
-            {subs.length > 0 && <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />}
+            {/* the arrow stays with the title when a long title wraps */}
+            <span className="gh-sign-t">
+              {h1}
+              {subs.length > 0 && <ArrowRight className="gh-arrow" size={30} strokeWidth={2.5} aria-hidden />}
+            </span>
             {subs.length > 0 && (
               <div className="gh-chs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (

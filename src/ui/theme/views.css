@@ -1,6 +1,5 @@
 /* View modes: lens select + view switcher (header action row), lens buckets in rows and tiles */
-.mh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
-.gh-plain .gh-acts:has(.mh-tools) { flex: 1; }
+.mh-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-left: auto; }
 
 .lens { display: inline-flex; align-items: center; gap: 8px; }
 .lens-l { font-size: 12px; color: var(--fg-2); }
