@@ -5,6 +5,8 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { buildCommands } from './commands'
 
+const PALETTE = 'Search links, groups and commands'
+
 const openSpy = vi.fn()
 
 beforeEach(() => {
@@ -31,7 +33,7 @@ async function openPalette(q = '') {
 
 test('Ctrl+K opens the palette with the combobox focused', async () => {
   await openPalette()
-  const box = screen.getByRole('combobox')
+  const box = screen.getByRole('combobox', { name: PALETTE })
   expect(box).toHaveFocus()
   expect(box).toHaveAttribute('aria-expanded', 'true')
   expect(box).toHaveAttribute('placeholder', 'Search links, groups and commands')
@@ -50,7 +52,7 @@ test('the exact-shortname link comes first and Enter opens it', async () => {
   expect(options()[0]).toHaveTextContent('LR-RS')
   await user.keyboard('{Enter}')
   expect(openSpy).toHaveBeenCalledWith('https://doc.rust-lang.org/std/', '_blank', 'noopener,noreferrer')
-  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByRole('combobox', { name: PALETTE })).toBeNull()
 })
 
 test('a command runs on Enter', async () => {
@@ -72,7 +74,7 @@ test('no match explains what search covers', async () => {
   await openPalette('zzzzqq')
   expect(within(dialog()).getByText('Nothing matches “zzzzqq”')).toBeInTheDocument()
   expect(within(dialog()).getByText(/Search covers titles, addresses, tags, notes and shortnames/)).toBeInTheDocument()
-  expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.getByRole('combobox', { name: PALETTE })).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('Escape closes and returns focus to the opener', async () => {
@@ -81,9 +83,9 @@ test('Escape closes and returns focus to the opener', async () => {
   const search = screen.getByRole('searchbox')
   search.focus()
   await user.keyboard('{Control>}k{/Control}')
-  expect(screen.getByRole('combobox')).toHaveFocus()
+  expect(screen.getByRole('combobox', { name: PALETTE })).toHaveFocus()
   await user.keyboard('{Escape}')
-  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByRole('combobox', { name: PALETTE })).toBeNull()
   expect(search).toHaveFocus()
 })
 
@@ -94,7 +96,7 @@ test('archived links are not offered', async () => {
 
 test('arrows move the active option and wrap', async () => {
   const user = await openPalette()
-  const box = screen.getByRole('combobox')
+  const box = screen.getByRole('combobox', { name: PALETTE })
   await user.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}')
   expect(box.getAttribute('aria-activedescendant')).toBe(options()[1].id)
   expect(options()[1]).toHaveAttribute('aria-selected', 'true')
@@ -108,9 +110,9 @@ test('arrows move the active option and wrap', async () => {
 
 test('Enter during IME composition does nothing', async () => {
   await openPalette('rs')
-  fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter', isComposing: true })
+  fireEvent.keyDown(screen.getByRole('combobox', { name: PALETTE }), { key: 'Enter', isComposing: true })
   expect(openSpy).not.toHaveBeenCalled()
-  expect(screen.getByRole('combobox')).toBeInTheDocument()
+  expect(screen.getByRole('combobox', { name: PALETTE })).toBeInTheDocument()
 })
 
 test('the result count is announced', async () => {
@@ -144,9 +146,9 @@ test('New link needs a group', () => {
 
 test('Ctrl+K inside the palette is swallowed and closes it', async () => {
   await openPalette()
-  const notPrevented = fireEvent.keyDown(screen.getByRole('combobox'), { key: 'k', ctrlKey: true })
+  const notPrevented = fireEvent.keyDown(screen.getByRole('combobox', { name: PALETTE }), { key: 'k', ctrlKey: true })
   expect(notPrevented).toBe(false)
-  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByRole('combobox', { name: PALETTE })).toBeNull()
 })
 
 test('the import command opens the import dialog', async () => {

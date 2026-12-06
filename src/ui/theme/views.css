@@ -1,0 +1,65 @@
+/* View modes: lens select + view switcher (header action row), lens buckets in rows and tiles */
+.mh-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
+.gh-plain .gh-acts:has(.mh-tools) { flex: 1; }
+
+.lens { display: inline-flex; align-items: center; gap: 8px; }
+.lens-l { font-size: 12px; color: var(--fg-2); }
+.lens select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-3);
+  border-radius: 2px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+.lens select:hover { background: var(--hover); }
+
+/* Segmented radiogroup: one bordered strip, the checked segment inverted */
+.vs { display: inline-flex; height: 32px; border: 1px solid var(--line-3); border-radius: 2px; }
+.vs-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  cursor: pointer;
+}
+.vs-opt + .vs-opt { border-left: 1px solid var(--line-3); }
+.vs-opt:hover { background: var(--hover); color: var(--fg); }
+.vs-opt[aria-checked='true'] { background: var(--fg); color: var(--bg); font-weight: 600; }
+.vs-opt:focus-visible { outline-offset: -2px; }
+
+/* Lens buckets: a sticky label strip per bucket, inside the one listbox */
+.rows-lens, .bucket-l { list-style: none; }
+.bucket-l { margin: 0; padding: 0; }
+.bucket-h {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 12px 0 6px;
+  border-bottom: 1px solid var(--line-2);
+  background: var(--bg);
+}
+.bucket-t { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg); overflow-wrap: anywhere; }
+.bucket-n { font: 400 12px var(--mono); color: var(--fg-3); }
+
+.tiles-lens { outline: none; }
+.tiles-lens .bucket-h { border-bottom: 0; padding-bottom: 0; }
+.tiles-lens:focus-visible:has([aria-selected='true']) { outline: none; box-shadow: none; }
+.tiles-lens:focus-visible:not(:has([aria-selected='true'])) { outline: 2px solid var(--focus); outline-offset: 2px; }
+[data-mode='light'] .tiles-lens:focus-visible .tile[aria-selected='true'] { box-shadow: inset 0 0 0 4px var(--fg); }
+.tiles-lens:focus-visible .tile[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
+
+/* Narrow: switcher labels fold to icons (the title tooltip and aria-label keep the name) */
+@media (max-width: 520px) {
+  .vs-l { display: none; }
+  .vs-opt { padding: 0 8px; }
+  .mh-tools { margin-left: 0; }
+}

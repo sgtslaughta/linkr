@@ -34,6 +34,10 @@ import { groupOverride, groupVars } from '../theme/groupOverride'
 import { CustomCssStyle } from './CustomCssStyle'
 import { BackgroundLayer } from './BackgroundLayer'
 import { ThemePanel } from './theme-panel/ThemePanel'
+import { bucketLinks, isBucketLens, type Lens } from '../views/lens'
+import { useViewMode } from './views/useViewMode'
+import { ViewSwitcher } from './views/ViewSwitcher'
+import { LensSelect } from './views/LensSelect'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -66,6 +70,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [dialog, setDialog] = useState<LibraryDialog>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
+  const [lens, setLens] = useState<Lens>('tree') // per session, never saved
   const { trash } = useTrashActions()
   const focusList = useRef(false)
 
@@ -89,12 +94,18 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const searching = sv.active
   const smart = searching ? collection.settings.smart.find((s) => s.query === query.trim()) : undefined
   const tag = (searching && tagCounts.find(([t]) => addToken('', 'tag', t) === query.trim())?.[0]) || null
-  const [title, links, hidden] = useMemo((): [string, Link[], number] => {
+  const flat = lens !== 'tree'
+  const [title, listed, hidden] = useMemo((): [string, Link[], number] => {
     if (searching) return [smart?.name ?? sv.title, sv.links, 0]
     if (!group) return ['Library', [], 0]
+    if (flat) return [group.name, collectLinks(group, true), 0]
     const live = collectLinks(group, false)
     return [group.name, live, group.links.length - live.length]
-  }, [searching, smart, sv.title, sv.links, group])
+  }, [searching, smart, sv.title, sv.links, group, flat])
+  const { settings } = collection
+  const buckets = useMemo(() => (isBucketLens(lens) && listed.length ? bucketLinks(listed, lens, settings) : null), [listed, lens, settings])
+  // what j/k, Delete and the detail panel walk: bucket order, each link once
+  const links = useMemo(() => (buckets ? [...new Set(buckets.flatMap((b) => b.links))] : listed), [buckets, listed])
 
   // A plain group view opens the group and its subgroups; a search opens what it lists.
   // A search opens every match, even past the rendered rows: gathered at click time.
@@ -186,7 +197,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     dialog: setDialog,
     help: openHelp,
   })
-  const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
+  const canDrag = !readOnly && !flat && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
+  const views = useViewMode(plainGroup?.id ?? null)
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
   return (
@@ -239,6 +251,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             openCount={openCount}
             openTitle={searching ? `Open all ${openCount} matching links in new tabs` : undefined}
             canDrag={canDrag}
+            buckets={buckets}
+            view={views.shown}
+            tools={<div className="mh-tools"><LensSelect value={lens} onChange={setLens} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}
             onSelectGroup={pickGroup}

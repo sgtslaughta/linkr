@@ -77,7 +77,7 @@ describe('terminal-yellow', () => {
 
   test('rows show gate codes and pictograms; header is a sign band of subgroup channels', () => {
     renderShell('terminal-yellow', 'light')
-    const rows = screen.getAllByRole('option')
+    const rows = within(screen.getByRole('listbox')).getAllByRole('option')
     expect(rows.find((r) => r.textContent?.includes('Rust std docs'))?.querySelector('.short-gate-code')).toHaveTextContent(/^RS$/)
     for (const r of rows) expect(r.querySelector('[data-pictogram]')).not.toBeNull()
     const band = document.querySelector<HTMLElement>('.sign-band')!

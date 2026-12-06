@@ -8,6 +8,8 @@ import { browserReserved, isCommandCombo } from '../keys/keymap'
 import { saveFromGesture } from './useShellKeys'
 import { toast } from './kit/toast'
 
+const PALETTE = 'Search links, groups and commands'
+
 const sync = vi.hoisted(() => ({ needs: false, grant: vi.fn(), save: vi.fn() }))
 vi.mock('../storage/sync', async (orig) => ({
   ...(await orig<typeof import('../storage/sync')>()),
@@ -184,7 +186,7 @@ test('palette and save refuse a bare key; a bare-key save from YAML never eats t
   await user.type(screen.getByRole('searchbox'), 'sp')
   expect(screen.getByRole('searchbox')).toHaveValue('sp')
   expect(sync.save).not.toHaveBeenCalled()
-  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByRole('combobox', { name: PALETTE })).toBeNull()
 })
 
 test('Ctrl+S in a modal only blocks the browser dialog', async () => {

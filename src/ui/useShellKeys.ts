@@ -79,7 +79,7 @@ export function useShellKeys(a: ShellKeys): void {
       const i = links.findIndex((l) => l.id === selection.linkId)
       let next = -1
       // Arrows in the list are fixed aliases of next/prev (tiles: left/right too, row-major); m opens Move to.
-      const tiles = inList && (e.target as HTMLElement).classList.contains('tiles')
+      const tiles = inList && (e.target as HTMLElement).matches('.tiles, .tiles-lens')
       if (inList && (e.key === 'ArrowDown' || (tiles && e.key === 'ArrowRight'))) next = Math.min(i + 1, links.length - 1)
       else if (inList && (e.key === 'ArrowUp' || (tiles && e.key === 'ArrowLeft'))) next = i < 0 ? 0 : Math.max(i - 1, 0)
       else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) onMove(navGroup(e.target) ?? found!.id)

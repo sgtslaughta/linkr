@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { ArrowRight, ExternalLink, Folder, Plus, Search, Shapes } from 'lucide-react'
 import { collectLinks, groupPaths } from '../../model/tree'
 import type { Group, Id, Link } from '../../model/types'
@@ -26,14 +26,16 @@ interface Props {
   onAdd?: () => void
   onAutoGroup?: () => void
   onSelectGroup(id: Id): void
+  /** lens select and view switcher, at the end of the action row */
+  tools?: ReactNode
 }
 
-type ActProps = Pick<Props, 'title' | 'onOpenAll' | 'onAdd' | 'onAutoGroup'> & { openCount: number; openTitle: string }
+type ActProps = Pick<Props, 'title' | 'onOpenAll' | 'onAdd' | 'onAutoGroup' | 'tools'> & { openCount: number; openTitle: string }
 
 /** Open all / Add link / Auto-group: the same row under every header style. */
-function Actions({ title, openCount, openTitle, onOpenAll, onAdd, onAutoGroup }: ActProps) {
+function Actions({ title, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, tools }: ActProps) {
   const openKey = useShortcutHint('openGroup')
-  if (!openCount && !onAdd && !onAutoGroup) return null
+  if (!openCount && !onAdd && !onAutoGroup && !tools) return null
   return (
     <div className="gh-acts">
       {openCount > 0 && (
@@ -54,11 +56,12 @@ function Actions({ title, openCount, openTitle, onOpenAll, onAdd, onAutoGroup }:
           Auto-group
         </button>
       )}
+      {tools}
     </div>
   )
 }
 
-export function GroupHeader({ group, title, links, total = links.length, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup }: Props) {
+export function GroupHeader({ group, title, links, total = links.length, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, tools }: Props) {
   const variant = useSlots().header
   const groups = useLibrary((s) => s.collection.groups)
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
@@ -74,6 +77,7 @@ export function GroupHeader({ group, title, links, total = links.length, openCou
       onOpenAll={onOpenAll}
       onAdd={onAdd}
       onAutoGroup={onAutoGroup}
+      tools={tools}
     />
   )
   const h1 = <h1 id="list-title" className="gh-h1" title={title}>{title}</h1>

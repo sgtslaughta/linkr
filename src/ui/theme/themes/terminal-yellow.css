@@ -106,6 +106,7 @@
 }
 /* rows bleed to the list edges (the selection fills edge to edge); the grip sits in the row's left padding */
 [data-theme='terminal-yellow'] .main .rows { margin-inline: calc(-1 * var(--main-x)); padding: 0; }
+[data-theme='terminal-yellow'] .rows-lens .bucket-h { padding-inline: var(--main-x); }
 [data-theme='terminal-yellow'] .grip { left: 0; width: var(--main-x); }
 [data-theme='terminal-yellow'] .row .tags { flex-flow: row wrap; gap: 4px 6px; }
 [data-theme='terminal-yellow'] .row { border-top: 0; border-bottom: 1px solid var(--line); color: var(--fg); }

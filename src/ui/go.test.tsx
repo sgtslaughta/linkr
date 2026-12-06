@@ -14,6 +14,8 @@ import { useLibrary } from '../store/library'
 import { AddFromPage } from './AddFromPage'
 import { SetupPage } from './SetupPage'
 
+const PALETTE = 'Search links, groups and commands'
+
 const T = '2026-01-01T00:00:00.000Z'
 const lib = (): Collection => ({
   ...emptyCollection(),
@@ -57,7 +59,7 @@ test('?go= with no match opens the palette with the query and drops ?go=', async
   const go = vi.spyOn(nav, 'replace').mockImplementation(() => {})
   visit('/?go=zz')
   render(<App />)
-  const box = await screen.findByRole('combobox')
+  const box = await screen.findByRole('combobox', { name: PALETTE })
   expect(box).toHaveValue('zz')
   expect(location.search).not.toContain('go=')
   expect(go).not.toHaveBeenCalled()
@@ -78,7 +80,7 @@ test('no source: Welcome first, then Start fresh opens the palette with the quer
   render(<App />)
   const dlg = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
   await user.click(within(dlg).getByRole('button', { name: /Start fresh/ }))
-  expect(await screen.findByRole('combobox')).toHaveValue('gh')
+  expect(await screen.findByRole('combobox', { name: PALETTE })).toHaveValue('gh')
   expect(location.search).not.toContain('go=')
 })
 
@@ -103,7 +105,7 @@ test('locked, then Not now: the palette opens with the query', async () => {
   render(<App />)
   const dlg = await screen.findByRole('dialog', { name: /Unlock/ })
   await user.click(within(dlg).getByRole('button', { name: 'Not now' }))
-  expect(await screen.findByRole('combobox')).toHaveValue('gh')
+  expect(await screen.findByRole('combobox', { name: PALETTE })).toHaveValue('gh')
   expect(location.search).not.toContain('go=')
 })
 

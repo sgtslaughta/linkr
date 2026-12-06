@@ -14,7 +14,9 @@ import { EmptyState } from './kit/EmptyState'
 import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
-import { LinkTiles, SubgroupTiles } from './views/LinkTiles'
+import { activeOption, BucketGroup, LinkTiles, optionId, SubgroupTiles } from './views/LinkTiles'
+import type { Bucket } from '../views/lens'
+import type { ViewId } from '../views/registry'
 
 export { openLink }
 
@@ -49,19 +51,27 @@ interface Props {
   group?: Group | null
   onSelectGroup?: (id: Id) => void
   onAutoGroup?: () => void
+  /** lens buckets (domain, tag, type); `links` is then their unique links in order */
+  buckets?: Bucket[] | null
+  /** lens select and view switcher for the header's action row */
+  tools?: ReactNode
+  /** the routed view, for styling hooks */
+  view?: ViewId
 }
 
-type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean } & Pick<Props, 'onSelect' | 'onMove'>
+type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean; bucket?: number } & Pick<Props, 'onSelect' | 'onMove'>
 
-function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: l.id, disabled: !canDrag })
+function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowProps) {
+  const id = optionId(l.id, bucket)
+  // a lens can show a link twice: its sortable id must stay unique (drag is off there)
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag })
   const press = useLongPress(onMove && (() => onMove(l.id)))
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
-      id={`row-${l.id}`}
+      id={id}
       role="option"
       aria-selected={selected}
       className={`row${isDragging ? ' dragging' : ''}`}
@@ -110,7 +120,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove }: RowProps) {
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, tools, view = 'cards' }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -119,13 +129,16 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
+  const active = activeOption(links, buckets, selectedId)
   useEffect(() => {
-    if (selectedId) document.getElementById(`row-${selectedId}`)?.scrollIntoView?.({ block: 'nearest' })
-  }, [selectedId])
+    if (active) document.getElementById(active)?.scrollIntoView?.({ block: 'nearest' })
+  }, [active])
+  const row = (l: Link, bucket?: number) => (
+    <Row key={l.id} l={l} settings={settings} selected={l.id === selectedId} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMove={onMove} bucket={bucket} />
+  )
 
-  const active = links.some((l) => l.id === selectedId) ? `row-${selectedId}` : undefined
   return (
-    <main className={`main${ext.isOver ? ' drop-ext' : ''}`} aria-labelledby="list-title" tabIndex={-1} style={{ '--grid-cell': `${gridCell}px` } as CSSProperties} {...ext.handlers}>
+    <main className={`main${ext.isOver ? ' drop-ext' : ''}`} aria-labelledby="list-title" tabIndex={-1} data-view={view} style={{ '--grid-cell': `${gridCell}px` } as CSSProperties} {...ext.handlers}>
       {filters}
       <GroupHeader
         group={group}
@@ -138,6 +151,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onAdd={onAddLink}
         onAutoGroup={onAutoGroup}
         onSelectGroup={onSelectGroup}
+        tools={tools}
       />
       {!cards && <div className="cols" aria-hidden>
         <span className="cap">Catalog no.</span>
@@ -155,15 +169,21 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         </EmptyState>)
       ) : cards ? (
         <div className="cards">
-          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMove={onMove} style={cards} fields={layout.cardFields} label={`${title} links`} />
+          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMove={onMove} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} />
           {group && <SubgroupTiles group={group} onSelectGroup={onSelectGroup} />}
         </div>
+      ) : buckets ? (
+        <ul className="rows rows-lens" role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
+          {buckets.map((b, i) => (
+            <BucketGroup key={b.key} b={b}>
+              <ul role="none" className="bucket-l">{b.links.map((l) => row(l, i))}</ul>
+            </BucketGroup>
+          ))}
+        </ul>
       ) : (
         <ul className={`rows${canDrag ? ' sortable' : ''}`} role="listbox" aria-label={`${title} links`} tabIndex={0} aria-activedescendant={active}>
           <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>
-            {links.map((l) => (
-              <Row key={l.id} l={l} settings={settings} selected={l.id === selectedId} canDrag={canDrag} onSelect={onSelect} onMove={onMove} />
-            ))}
+            {links.map((l) => row(l))}
           </SortableContext>
         </ul>
       )}

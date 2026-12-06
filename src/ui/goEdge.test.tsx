@@ -14,6 +14,8 @@ import { useToasts } from './kit/toast'
 import { useGoRoute } from './useGoRoute'
 import { openPalette } from './usePalette'
 
+const PALETTE = 'Search links, groups and commands'
+
 const T = '2026-01-01T00:00:00.000Z'
 const L = (id: string, url: string, short: string): Link => ({ id, url, title: id, short, added: T, updated: T })
 const lib = (): Collection => ({
@@ -82,7 +84,7 @@ test('the hash form replaces history, so Back leaves instead of looping', async 
   visit('/#/go?q=zz')
   const before = history.length
   render(<App />)
-  expect(await screen.findByRole('combobox')).toHaveValue('zz')
+  expect(await screen.findByRole('combobox', { name: PALETTE })).toHaveValue('zz')
   expect(location.hash).toBe('#/')
   expect(history.length).toBe(before)
 })
@@ -91,9 +93,9 @@ test('a palette request while it is open updates the query', async () => {
   await withSource()
   visit('/?go=zz')
   render(<App />)
-  expect(await screen.findByRole('combobox')).toHaveValue('zz')
+  expect(await screen.findByRole('combobox', { name: PALETTE })).toHaveValue('zz')
   act(() => openPalette('yy'))
-  await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('yy'))
+  await waitFor(() => expect(screen.getByRole('combobox', { name: PALETTE })).toHaveValue('yy'))
 })
 
 function Harness({ route }: { route: Route }) {

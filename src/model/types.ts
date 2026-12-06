@@ -1,4 +1,5 @@
 import type { ThemeSettings } from '../theme/types'
+import type { ViewId } from '../views/registry'
 export type Id = string
 
 /** Parent id of top-level groups (e.g. `TrashEntry.from` for a root group). */
@@ -56,8 +57,8 @@ export interface Settings {
   tags: Record<string, { color?: string }>
   shortcuts: Record<string, string>
   theme: ThemeSettings
-  /** Current main view; ViewId once src/views/registry.ts lands. */
-  view?: string
+  /** Default main view; groups may override (Group.view). Unknown values show as cards. */
+  view?: ViewId
   smart: { id: string; name: string; query: string }[]
   [k: string]: unknown
 }
