@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useState } from 'react'
+import { StrictMode, useState } from 'react'
 import { Dialog } from './Dialog'
 import { MenuButton } from './Menu'
 import { Toaster, toast, useToasts } from './toast'
@@ -212,6 +212,24 @@ describe('toast', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(log()).toHaveTextContent('Imported')
   })
+
+  it('keeps a pending toast mounted as it moves into and out of a dialog', async () => {
+    const user = userEvent.setup()
+    render(
+      <>
+        <DialogHarness onClose={() => {}} />
+        <Toaster />
+      </>,
+    )
+    act(() => toast('Pending'))
+    const node = document.querySelector('.toast')
+    await user.click(screen.getByRole('button', { name: 'Open import' }))
+    expect(screen.getByRole('dialog')).toContainElement(node as HTMLElement)
+    expect(document.querySelector('.toast')).toBe(node)
+    await user.keyboard('{Escape}')
+    expect(document.querySelector('.toast')).toBe(node)
+    expect(document.body).toContainElement(node as HTMLElement)
+  })
 })
 
 describe('EmptyState', () => {
@@ -258,9 +276,26 @@ describe('Dialog lifecycle', () => {
     expect(cancel.defaultPrevented).toBe(true)
     expect(onClose).toHaveBeenCalledTimes(1)
     await user.click(screen.getByRole('button', { name: 'Open import' }))
-    act(() => void screen.getByRole('dialog').dispatchEvent(new Event('close')))
+    await act(async () => {
+      ;(screen.getByRole('dialog') as HTMLDialogElement).close()
+      await new Promise((r) => setTimeout(r))
+    })
     expect(onClose).toHaveBeenCalledTimes(2)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('stays open through a StrictMode remount', async () => {
+    const onClose = vi.fn()
+    render(
+      <StrictMode>
+        <Dialog open title="Strict" onClose={onClose}>
+          x
+        </Dialog>
+      </StrictMode>,
+    )
+    await act(() => new Promise((r) => setTimeout(r, 10)))
+    expect(screen.getByRole('dialog', { name: 'Strict' })).toHaveAttribute('open')
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('Tab wraps inside the dialog', async () => {

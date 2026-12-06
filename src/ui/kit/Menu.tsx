@@ -70,13 +70,13 @@ export function MenuButton({ label, title, items, icon }: MenuButtonProps) {
   }
 
   const onMenuKey = (e: KeyboardEvent) => {
+    if (e.key === 'Tab') return setOpen(false) // let Tab through: a surrounding Dialog wraps it
     e.stopPropagation() // keep list shortcuts (j/k/o, arrows) out of the open menu
     const n = items.length
     const move: Record<string, number> = { ArrowDown: (active + 1) % n, ArrowUp: (active - 1 + n) % n, Home: 0, End: n - 1 }
     if (e.key in move) setActive(move[e.key])
     else if (e.key === 'Enter' || e.key === ' ') choose(items[active])
     else if (e.key === 'Escape') close()
-    else if (e.key === 'Tab') return setOpen(false)
     else return
     e.preventDefault()
   }

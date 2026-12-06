@@ -79,8 +79,9 @@ function ModalDialog({ title, onClose, children, footer, wide, fallbackFocus = d
         e.preventDefault()
         onClose()
       }}
-      // Closed natively (e.g. <form method="dialog">) while React still has it open.
-      onClose={() => unmounting.current || onClose()}
+      // Closed natively (e.g. <form method="dialog">) while React still has it open. The event is async:
+      // ignore it when we are unmounting or the dialog was reopened since (StrictMode remount).
+      onClose={(e) => unmounting.current || e.currentTarget.open || onClose()}
       onKeyDown={onKeyDown}
     >
       <div className="modal-h">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { X } from 'lucide-react'
@@ -37,8 +37,13 @@ export function toast(message: string, action?: ToastAction) {
 export function Toaster() {
   const items = useToasts((s) => s.items)
   const host = useModalStack((s) => s.stack.at(-1)) ?? document.body
+  // One container for the Toaster's life, moved between hosts: a new portal target would remount
+  // every toast (timers restart, hover/focus lost).
+  const [box] = useState(() => Object.assign(document.createElement('div'), { className: 'toasts' }))
+  useLayoutEffect(() => void host.appendChild(box), [host, box])
+  useLayoutEffect(() => () => box.remove(), [box])
   return createPortal(
-    <div className="toasts">
+    <>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="false" aria-relevant="additions text" aria-label="Notifications">
         {items.map((t) => (
           <p key={t.id} id={`toast-${t.id}`}>
@@ -49,8 +54,8 @@ export function Toaster() {
       {items.map((t) => (
         <Toast key={t.id} item={t} />
       ))}
-    </div>,
-    host,
+    </>,
+    box,
   )
 }
 
