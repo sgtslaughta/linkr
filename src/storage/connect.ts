@@ -15,10 +15,12 @@ import { closeSession, encryptSession, flush, openSource, saveTo, sessionEncrypt
 import { StorageError, type SourceConfig } from './types'
 
 /** Saved sources and which one is active, mirrored from IndexedDB for the UI. */
-export const useSources = create<{ ready: boolean; sources: SourceConfig[]; activeId: string | null }>(() => ({
+export const useSources = create<{ ready: boolean; sources: SourceConfig[]; activeId: string | null; sample: boolean }>(() => ({
   ready: false,
   sources: [],
   activeId: null,
+  /** The sample is still in the store: a chosen source's library hasn't loaded yet. */
+  sample: false,
 }))
 
 export const KIND_LABEL: Record<SourceConfig['kind'], string> = {
@@ -53,6 +55,13 @@ function showSample() {
   lib().load(structuredClone(SAMPLE), true)
   lib().select({ groupId: null, linkId: null })
   lib().setStatus('idle')
+  useSources.setState({ sample: true })
+  // Cleared by the next library loaded over it (the sample is read-only, so nothing else changes it).
+  const off = useLibrary.subscribe((s, prev) => {
+    if (s.collection === prev.collection) return
+    useSources.setState({ sample: false })
+    off()
+  })
 }
 
 /** Record that `cfg` is encrypted; with the passphrase, also keep its token encrypted under it. */

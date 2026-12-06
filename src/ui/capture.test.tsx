@@ -4,7 +4,8 @@ import { clear } from 'idb-keyval'
 import { beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
 import type { AddDraft } from '../app/route'
-import { collectLinks } from '../model/tree'
+import { collectLinks, findLink, removeItem } from '../model/tree'
+import { useSources } from '../storage/connect'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { AddFromPage } from './AddFromPage'
@@ -14,6 +15,7 @@ import { Shell } from './Shell'
 
 const draft = (d: Partial<AddDraft> = {}): AddDraft => ({ url: 'https://new.example', title: 'New', desc: '', preview: '', icon: '', rejected: false, ...d })
 const groups = () => useLibrary.getState().collection.groups
+const every = () => groups().flatMap((g) => collectLinks(g, true))
 
 beforeEach(async () => {
   await clear()
@@ -43,6 +45,25 @@ test('the group picker starts on the last group used', async () => {
   expect(groups()[2].links.length).toBe(g.links.length + 1)
 })
 
+test('a group removed while the form is open falls back to the first group', async () => {
+  const g = groups()[2]
+  localStorage.setItem('linkr:capture-group', g.id)
+  render(<AddFromPage draft={draft()} />)
+  act(() => useLibrary.getState().edit((d) => removeItem(d, g.id)))
+  expect(screen.getByRole('combobox', { name: 'Group' })).toHaveValue(groups()[0].id)
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  expect(groups()[0].links.some((l) => l.title === 'New')).toBe(true)
+})
+
+test('a chosen source still loading shows Loading, not read-only', () => {
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
+  useSources.setState({ activeId: 's_x', sample: true })
+  render(<AddFromPage draft={draft()} />)
+  expect(screen.getByRole('status')).toHaveTextContent('Loading your library…')
+  expect(screen.queryByText(/read-only/)).toBeNull()
+  useSources.setState({ activeId: null, sample: false })
+})
+
 test('a rejected address shows an alert and no Save', () => {
   render(<AddFromPage draft={draft({ url: '', rejected: true })} />)
   expect(screen.getByRole('alert')).toHaveTextContent("can't be saved")
@@ -53,9 +74,10 @@ test('an address already saved says where, and Show it selects it', async () => 
   render(<AddFromPage draft={draft({ url: 'https://www.github.com/?utm_source=x' })} />)
   expect(screen.getByText(/Already saved in/)).toHaveTextContent('“GitHub”')
   expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  const { link, group } = findLink(useLibrary.getState().collection, every().find((l) => l.url === 'https://github.com/')!.id)!
   await userEvent.click(screen.getByRole('button', { name: 'Show it' }))
   expect(location.hash).toBe('#/')
-  expect(useLibrary.getState().selection.linkId).toBeTruthy()
+  expect(useLibrary.getState().selection).toEqual({ groupId: group.id, linkId: link.id })
 })
 
 test('rendering the add route writes nothing until Save', async () => {
@@ -84,6 +106,7 @@ test('no source: Welcome first, then the Save link form', async () => {
   // The library loads just after the source is chosen.
   await screen.findByLabelText('URL')
   expect(within(screen.getByRole('dialog', { name: 'Save link' })).getByLabelText('URL')).toHaveValue('https://a.com')
+  expect(useToasts.getState().items.map((t) => t.message)).not.toContain('Your library lives in this browser. Add a group to begin.')
   // An empty library gets an Inbox group, in the same undo step.
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(groups().map((g) => [g.name, g.links.map((l) => l.url)])).toEqual([['Inbox', ['https://a.com']]])
@@ -98,6 +121,8 @@ test('setup page: draggable bookmarklet, copy code, back to library', async () =
   const link = screen.getByRole('link', { name: 'Save to Linkr' })
   expect(link.getAttribute('href')).toMatch(/^javascript:/)
   expect(link).toHaveAttribute('title', 'Drag to your bookmarks bar')
+  await userEvent.click(link)
+  expect(useToasts.getState().items.at(-1)?.message).toBe('Drag this to your bookmarks bar, or use Copy code')
   await userEvent.click(screen.getByRole('button', { name: 'Copy code' }))
   expect(writeText).toHaveBeenCalledWith(link.getAttribute('href'))
   expect(useToasts.getState().items.at(-1)?.message).toBe('Copied')

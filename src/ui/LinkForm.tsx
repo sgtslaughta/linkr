@@ -33,6 +33,8 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   const link = linkId ? findLink(collection, linkId)?.link : initial
   const [gid, setGid] = useState(groupId ?? '')
   const paths = groupPicker ? groupPaths(collection.groups) : null
+  // A remembered or chosen group may be gone (undo, another tab): fall back to the first; '' → Inbox on save.
+  const pick = paths && !paths.has(gid) ? ([...paths.keys()][0] ?? '') : gid
   const [f, setF] = useState(() => ({
     url: link?.url ?? '',
     title: link?.title ?? '',
@@ -75,15 +77,18 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       ...(!linkId && initial?.preview ? { preview: initial.preview } : {}),
     }
     let id = linkId
-    let to = groupPicker ? gid : groupId
+    let to = groupPicker ? pick : groupId
     edit((d) => {
-      if (linkId) return updateLink(d, linkId, data)
-      if (groupPicker && !(to && paths?.has(to))) to = addGroup(d, null, INBOX)
+      if (linkId) {
+        updateLink(d, linkId, data)
+        return
+      }
+      if (groupPicker && !to) to = addGroup(d, null, INBOX)
       if (to) id = addLink(d, to, data)
     })
     if (id) select(groupPicker ? { groupId: to, linkId: id } : { linkId: id })
+    onClose() // first: the form is gone before onSaved shows its toast
     if (id && to && !linkId) onSaved?.(id, to)
-    onClose()
   }
 
   return (
@@ -97,7 +102,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       {paths && (
         <div className="field">
           <label htmlFor="lf-group">Group</label>
-          <select id="lf-group" value={gid} onChange={(e) => setGid(e.target.value)} title="Where the link is saved">
+          <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} title="Where the link is saved" aria-description="Remembered for the next page you save">
             {paths.size === 0 && <option value="">{INBOX} (new group)</option>}
             {[...paths].map(([id, path]) => <option key={id} value={id}>{path}</option>)}
           </select>

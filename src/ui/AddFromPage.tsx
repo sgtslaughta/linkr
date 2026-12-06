@@ -11,7 +11,8 @@ import { LinkForm } from './LinkForm'
 
 export const CAPTURE_GROUP = 'linkr:capture-group'
 const REJECTED = "This page's address can't be saved. Only http, https, ftp, mailto and file links are allowed."
-const home = () => navigate('#/')
+/** Leave the add route without a history entry: Back must not reopen the form. */
+const home = () => navigate('#/', { replace: true })
 
 /** The first live link (trash excluded) with the same normalized address. */
 function findSaved(c: Collection, url: string): { link: Link; groupId: Id } | null {
@@ -43,7 +44,7 @@ function Notice({ children, action }: { children: ReactNode; action?: ReactNode 
       footer={
         <>
           {action}
-          <button type="button" className="btn" onClick={home} title="Close and show the library (Esc)">
+          <button type="button" className="btn" onClick={home} title="Close and show the library (Esc)" aria-description="Nothing is saved">
             Back to library
           </button>
         </>
@@ -63,6 +64,7 @@ export function AddFromPage({ draft, onStart }: { draft: AddDraft; onStart?: () 
   const collection = useLibrary((s) => s.collection)
   const readOnly = useLibrary((s) => s.readOnly)
   const hasSource = useSources((s) => !!s.activeId)
+  const loading = useSources((s) => s.sample) && hasSource
   const paths = useMemo(() => groupPaths(collection.groups), [collection.groups])
   const saved = useMemo(() => findSaved(collection, draft.url), [collection, draft.url])
 
@@ -74,12 +76,18 @@ export function AddFromPage({ draft, onStart }: { draft: AddDraft; onStart?: () 
   }, [])
 
   if (draft.rejected) return <Notice><p role="alert" className="form-err">{REJECTED}</p></Notice>
+  if (readOnly && loading)
+    return (
+      <Notice>
+        <p className="note" role="status">Loading your library…</p>
+      </Notice>
+    )
   if (readOnly && !hasSource)
     return (
       <Notice
         action={
           onStart && (
-            <button type="button" className="btn pri" onClick={onStart} title="Choose where your own library lives, then save this page">
+            <button type="button" className="btn pri" onClick={onStart} title="Choose where your own library lives, then save this page" aria-description="Opens the first-run choices; this page is saved after">
               Get started
             </button>
           )
@@ -105,7 +113,7 @@ export function AddFromPage({ draft, onStart }: { draft: AddDraft; onStart?: () 
       <p>
         Already saved in {paths.get(saved.groupId)} as “{saved.link.title}”. Save again to keep another copy.
       </p>
-      <button type="button" className="btn" onClick={show} title="Close this form and select the saved link">
+      <button type="button" className="btn" onClick={show} title="Close this form and select the saved link" aria-description="Nothing new is saved">
         Show it
       </button>
     </div>

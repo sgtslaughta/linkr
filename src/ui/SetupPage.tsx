@@ -32,7 +32,11 @@ function SavePages() {
           className="btn pri setup-bm"
           title="Drag to your bookmarks bar"
           aria-description="A bookmarklet: drag it to the bookmarks bar, do not click it here"
-          onClick={(e) => e.preventDefault()}
+          // Clicked (or Enter) here it would run on Linkr itself: explain instead.
+          onClick={(e) => {
+            e.preventDefault()
+            toast('Drag this to your bookmarks bar, or use Copy code')
+          }}
         >
           <Bookmark {...I} />
           Save to Linkr
@@ -58,7 +62,7 @@ export function SetupPage() {
   return (
     <main className="setup">
       <div className="setup-h">
-        <button type="button" className="btn" onClick={() => navigate('#/')} title="Return to your links">
+        <button type="button" className="btn" onClick={() => navigate('#/')} title="Return to your links" aria-description="Shows the library">
           <ArrowLeft {...I} />
           Back to library
         </button>

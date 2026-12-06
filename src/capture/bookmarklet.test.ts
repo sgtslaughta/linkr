@@ -37,3 +37,17 @@ test('opens the add route with the page details in the hash only', () => {
   expect(p.get('icon')).toBe(new URL('/f.ico', location.href).href)
   expect(p.get('url')).toBe(location.href)
 })
+
+test('drops non-http images and caps title and description', () => {
+  document.head.innerHTML = `<meta name="description" content="${'d'.repeat(1500)}"><meta property="og:image" content="data:image/png;base64,AAAA"><link rel="icon" href="javascript:alert(1)">`
+  document.title = 't'.repeat(400)
+  const open = vi.fn<(u: string) => object>(() => ({}))
+  vi.stubGlobal('open', open)
+  new Function(code(bookmarkletSource(APP)))()
+  const u = String(open.mock.calls[0][0])
+  const p = new URLSearchParams(u.slice(u.indexOf('#/add?') + 6))
+  expect(p.get('preview')).toBe('')
+  expect(p.get('icon')).toBe('')
+  expect(p.get('title')).toHaveLength(300)
+  expect(p.get('desc')).toHaveLength(1000)
+})
