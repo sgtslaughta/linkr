@@ -107,12 +107,16 @@
   margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 4px;
   aspect-ratio: 2 / 1;
   overflow: hidden;
+  container-type: size; /* cqw: the placeholder glyph scales to the box */
   background: var(--chip);
   border-bottom: 1px solid var(--line-2);
 }
 .tile-preview { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tile-ph { display: grid; place-items: center; color: var(--fg-2); }
-.tile-ph .fav { width: 40px; height: 40px; }
+/* the placeholder glyph is drawn 100px square, then scaled (vector, so crisp) to ~130% of the media width:
+   it overfills and the box crops it, as if zoomed in too far. tan(atan2()) turns the length ratio into a number. */
+.tile-ph { display: grid; place-items: center; flex: none; width: 100px; height: 100px; color: var(--fg-2); scale: tan(atan2(130cqw, 100px)); }
+.tile-ph .fav { width: 100%; height: 100%; }
+.tile-ph .fav > :is(img, svg) { width: 100%; height: 100%; }
 
 /* Footer: tags left, actions right, pinned to the bottom so a row of cards lines up */
 .tile-f { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: auto; }

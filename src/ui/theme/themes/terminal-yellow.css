@@ -147,5 +147,4 @@
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open svg { display: block; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open::after { content: none; }
 /* the media slot: the pictogram square as the sign's symbol, on the chip tint */
-[data-theme='terminal-yellow'] .tile-ph .fav.picto { width: 56px; height: 56px; border-radius: 6px; }
-[data-theme='terminal-yellow'] .tile-ph .fav.picto svg { width: 32px; height: 32px; }
+[data-theme='terminal-yellow'] .tile-ph .fav.picto { border-radius: 6px; }
