@@ -23,11 +23,13 @@ const json = async (res: Response) => {
   }
 };
 
+/** https, or plain http only for localhost. Tokens never go over cleartext to a remote host. */
+export const secureHost = (host: string): boolean =>
+  /^https:\/\//.test(host) ||
+  /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(host);
+
 function api(host: string, token: string) {
-  if (
-    !/^https:\/\//.test(host) &&
-    !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(host)
-  ) {
+  if (!secureHost(host)) {
     throw new StorageError("auth", "GitLab host must use https");
   }
   const base = `${host.replace(/\/$/, "")}/api/v4`;

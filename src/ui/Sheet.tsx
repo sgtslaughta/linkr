@@ -64,14 +64,16 @@ interface FieldProps {
   placeholder?: string
   list?: string
   mono?: boolean
+  type?: 'text' | 'password' | 'url'
 }
 
-export function Field({ label, value, onChange, hint, error, multiline, placeholder, list, mono }: FieldProps) {
+export function Field({ label, value, onChange, hint, error, multiline, placeholder, list, mono, type = 'text' }: FieldProps) {
   const id = useId()
   const note = error || hint
   const props = {
     id,
-    value,
+    // Secrets stay uncontrolled: React mirrors a controlled value into the DOM `value` attribute.
+    value: type === 'password' ? undefined : value,
     placeholder,
     className: mono ? 'mono' : undefined,
     'aria-invalid': !!error,
@@ -81,7 +83,7 @@ export function Field({ label, value, onChange, hint, error, multiline, placehol
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {multiline ? <textarea rows={3} {...props} /> : <input type="text" autoComplete="off" list={list} {...props} />}
+      {multiline ? <textarea rows={3} {...props} /> : <input type={type} autoComplete={type === 'password' ? 'new-password' : 'off'} spellCheck={type === 'text' && !mono ? undefined : false} list={list} {...props} />}
       {note && (
         <small id={`${id}-n`} className={error ? 'err' : undefined} role={error ? 'alert' : undefined}>
           {note}

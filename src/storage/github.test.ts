@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createGist, gistAdapter, githubFileAdapter } from "./github";
+import { createGist, gistAdapter, githubFileAdapter, isPublicRepo } from "./github";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -194,5 +194,14 @@ describe("githubFileAdapter", () => {
     await expect(githubFileAdapter(repo, "t").load()).rejects.toMatchObject({
       code: "auth",
     });
+  });
+});
+
+describe("isPublicRepo", () => {
+  it("is true only for private === false", async () => {
+    const f = mock(json({ private: false }), json({ private: true }));
+    expect(await isPublicRepo("o", "r", "t")).toBe(true);
+    expect(f.mock.calls[0][0]).toBe("https://api.github.com/repos/o/r");
+    expect(await isPublicRepo("o", "r", "t")).toBe(false);
   });
 });

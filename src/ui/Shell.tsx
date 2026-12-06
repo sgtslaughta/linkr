@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
 import type { Collection, Id, Link } from '../model/types'
@@ -18,6 +18,8 @@ import { Confirm } from './kit/Confirm'
 import { TrashView } from './TrashView'
 import { useTrashActions } from './useTrashActions'
 import { linkCount, plural } from './trashFormat'
+import { EmptyState } from './kit/EmptyState'
+import type { SaveStatus } from '../store/library'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -44,7 +46,16 @@ const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.datas
 const typing = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
-export function Shell() {
+interface ShellProps {
+  onSources?: () => void
+  onStatus?: (s: SaveStatus) => void
+  /** A full-width notice under the top bar (sample, read-only). */
+  banner?: ReactNode
+}
+
+const noop = () => {}
+
+export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps = {}) {
   useColorMode()
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
@@ -169,7 +180,7 @@ export function Shell() {
 
   return (
     <>
-      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}`} inert={!!form || !!moveId}>
+      <div className={`shell${yamlOpen ? ' with-yaml' : ''}${view === 'trash' && !yamlOpen ? ' no-detail' : ''}${banner ? ' has-banner' : ''}`} inert={!!form || !!moveId}>
         <DndShell>
           <TopBar
             query={query}
@@ -180,7 +191,10 @@ export function Shell() {
             onAddGroup={() => setForm({ kind: 'group' })}
             yamlOpen={yamlOpen}
             onToggleYaml={() => setYamlOpen((o) => !o)}
+            onSources={onSources}
+            onStatus={onStatus}
           />
+          {banner}
           <GroupTree
             groups={collection.groups}
             settings={collection.settings}
@@ -208,6 +222,17 @@ export function Shell() {
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
+            empty={
+              collection.groups.length === 0 && !q ? (
+                <EmptyState title="Empty library" helper="Start with a group, a shelf for related links. Then add links to it.">
+                  {!readOnly && (
+                    <button className="btn pri" onClick={() => setForm({ kind: 'group' })} title="Add a top-level group">
+                      Add a group
+                    </button>
+                  )}
+                </EmptyState>
+              ) : undefined
+            }
           />}
         </DndShell>
         {yamlOpen ? (
