@@ -164,7 +164,11 @@ body {
 .c-opt.on,
 .dup-row:has(input:checked),
 .choice-row:has(input:checked),
-.capture-dup {
+.capture-dup,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn {
   --fg: var(--on-sel);
   --fg-2: var(--on-sel);
   --fg-3: var(--on-sel);
@@ -186,7 +190,11 @@ body {
   .c-opt.on,
   .dup-row:has(input:checked),
   .choice-row:has(input:checked),
-  .capture-dup
+  .capture-dup,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
 ):focus-visible {
   outline: 2px solid var(--on-sel);
   outline-offset: -2px;
@@ -206,7 +214,19 @@ body {
   .c-opt.on,
   .dup-row:has(input:checked),
   .choice-row:has(input:checked),
-  .capture-dup
+  .capture-dup,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
 ) :focus-visible { outline-color: var(--on-sel); }
-/* Opaque buttons covering row text paint the row's own ground, so --on-sel stays on --sel. */
-.row[aria-selected='true'] :is(.row-move, .row-open) { background: linear-gradient(var(--sel), var(--sel)) var(--bg); }
+/* Opaque buttons over a selected row / nav item paint that --sel ground, so --on-sel stays on --sel. */
+.row[aria-selected='true'] .row-move,
+.row[aria-selected='true'] .row-open,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn {
+  border-color: var(--on-sel);
+  background: linear-gradient(var(--sel), var(--sel)) var(--bg);
+}

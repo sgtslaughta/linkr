@@ -23,33 +23,24 @@ export function readThemeCache(): ThemeCache | null {
   }
 }
 
-const LAYERS = ['tokens', 'light', 'dark', 'slots', 'layout'] as const
-
-/**
- * Only what first paint needs, sanitized: no customCss, no presets (the active one is flattened in),
- * no image backgrounds. localStorage outlives the library, so nothing executable or bulky goes there.
- */
-function firstPaintLayer(raw: unknown, presetsOf?: ThemeSettings): ThemeSettings {
-  const t = normalizeThemeSettings(presetsOf ? { ...(raw as object), presets: presetsOf.presets } : raw).theme
-  const preset = t.presets?.find((p) => p.id === t.base)
-  const out: Record<string, unknown> = { ...t }
-  if (preset) {
-    const p = preset.theme
-    out.base = p.base
-    out.mode = t.mode ?? p.mode
-    for (const k of LAYERS) if (p[k] || t[k]) out[k] = { ...p[k], ...t[k] }
-  }
-  delete out.presets
+/** Nothing executable or bulky goes to localStorage (it outlives the library): no customCss, no image data. */
+function strip<T extends ThemeSettings>(t: T): T {
+  const out = { ...t }
   delete out.customCss
-  const bg = out.background as ThemeSettings['background']
-  if (bg?.kind === 'image') delete out.background
-  for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k]
-  return out as ThemeSettings
+  delete out.presets
+  if (out.background?.kind === 'image') delete out.background
+  return out
 }
 
+/**
+ * The normalized inputs resolveTheme needs for first paint: settings, device, and only the presets their
+ * base names (so resolveTheme applies its usual precedence to them), all stripped.
+ */
 export function writeThemeCache({ settings, device }: ThemeCache): void {
   const s = normalizeThemeSettings(settings).theme
-  const c = { settings: firstPaintLayer(s), device: device ? firstPaintLayer(device, s) : null }
+  const d = device ? normalizeThemeSettings({ ...device, presets: s.presets }).theme : null
+  const used = (s.presets ?? []).filter((p) => p.id === s.base || p.id === d?.base).map((p) => ({ ...p, theme: strip(p.theme) }))
+  const c = { settings: used.length ? { ...strip(s), presets: used } : strip(s), device: d && strip(d) }
   try {
     localStorage.setItem(KEY, JSON.stringify(c))
   } catch {

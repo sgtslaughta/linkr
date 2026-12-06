@@ -30,3 +30,18 @@ test('selected elements draw their own focus ring inset in --on-sel; children us
   expect(list(kids)).toEqual(covered)
   expect(group.body).not.toContain('--focus')
 })
+
+test('opaque buttons over a selected row or nav item (siblings included) follow the --on-sel rules', () => {
+  const ground = rules.find((r) => r.body.includes('linear-gradient(var(--sel), var(--sel)) var(--bg)'))!
+  const onGround = ground.sel.split(',').map((s) => s.trim())
+  for (const own of ['.row-move', '.row-open']) expect(onGround).toContain(`.row[aria-selected='true'] ${own}`)
+  for (const state of ["[aria-current='true']", "[aria-pressed='true']"])
+    for (const btn of ['.nav-move', '.nav-opts .btn']) {
+      const sel = `.nav-row:has(> .nav-item${state}) ${btn}`
+      expect(onGround, sel).toContain(sel)
+      expect(covered, sel).toContain(sel) // on-sel text + inset on-sel ring
+    }
+  // every opaque (--bg) control sitting inside a nav row or list row is listed above
+  const opaque = rules.filter((r) => /background:\s*var\(--bg\)/.test(r.body) && /\.(nav-move|nav-opts|row-move|row-open)\b/.test(r.sel))
+  expect(opaque.length).toBeGreaterThanOrEqual(4)
+})
