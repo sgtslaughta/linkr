@@ -1,6 +1,7 @@
 import { Code, Database, FolderPlus, Menu, Plus, Redo2, Search, Undo2 } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { SaveStatus } from './SaveStatus'
+import { useShortcutHint } from '../keys/useShortcutHint'
 import { LibraryMenu, type LibraryMenuProps } from './LibraryMenu'
 
 interface Props {
@@ -30,6 +31,8 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
   const readOnly = useLibrary((s) => s.readOnly)
+  const undoKey = useShortcutHint('undo')
+  const redoKey = useShortcutHint('redo')
   const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
   return (
     <header className="top">
@@ -57,10 +60,10 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
         <kbd aria-hidden>/</kbd>
       </label>
       <div className="tools">
-        <button className="btn icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z / ⌘Z)">
+        <button className="btn icon" onClick={undo} disabled={!canUndo} aria-label="Undo" title={`Undo (${undoKey})`}>
           <Undo2 {...I} />
         </button>
-        <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Y / ⇧⌘Z)">
+        <button className="btn icon" onClick={redo} disabled={!canRedo} aria-label="Redo" title={`Redo (${redoKey})`}>
           <Redo2 {...I} />
         </button>
         <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" aria-describedby={linkWhy ? 'edit-hint' : undefined} title={linkWhy ?? 'Add a link to the current group'}>

@@ -65,6 +65,8 @@ ${shortcutList()}
 
 ## Change a shortcut
 
+Press \`?\` (or choose Keyboard shortcuts in the command palette), choose Change next to an action, then press the new keys. \`Esc\` cancels. A combo another action already uses is refused; a combo your browser may take first (such as Ctrl+T) is saved with a warning. Reset puts one action back to its default; Reset all puts them all back.
+
 Shortcuts are stored in \`settings.shortcuts\` in your file, so they follow you to every device. Use the action name as the key. \`mod\` means ⌘ on Mac and Ctrl elsewhere. Separate alternatives with a space.
 
 \`\`\`

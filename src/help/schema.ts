@@ -18,7 +18,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'settings.types[].color', type: 'color', desc: 'CSS color for this type.', example: 'color: "#9146ff"' },
   { path: 'settings.types[].domains', type: 'list of strings', desc: 'Links on these domains get this type automatically, unless the link sets its own.', example: 'domains: [itch.io]' },
   { path: 'settings.tags.<tag>.color', type: 'color', desc: 'Color for one tag.', example: 'dev/rust: { color: "#f74c00" }' },
-  { path: 'settings.shortcuts', type: 'map', default: '{}', desc: 'Rebind keys by action name (`palette`, `search`, `next`, `prev`, `open`, `openGroup`, `edit`, `trash`, `help`, `undo`, `redo`). `mod` is ⌘ on Mac and Ctrl elsewhere; separate alternatives with a space.', example: 'shortcuts: { palette: "mod+k", openGroup: "o" }' },
+  { path: 'settings.shortcuts', type: 'map', default: '{}', desc: 'Rebind keys by action name (`palette`, `search`, `next`, `prev`, `open`, `openGroup`, `edit`, `trash`, `help`, `undo`, `redo`, `save`). `mod` is ⌘ on Mac and Ctrl elsewhere; separate alternatives with a space.', example: 'shortcuts: { palette: "mod+k", openGroup: "o" }' },
   { path: 'settings.theme', type: 'map', default: '{}', desc: 'Theme settings, synced with the file.' },
   { path: 'settings.theme.base', type: 'string', default: 'catalog-number', desc: 'Built-in theme: `catalog-number`, `index-grid`, `construction-grid` or `terminal-yellow`.' },
   { path: 'settings.theme.mode', type: 'light | dark | system', default: 'system', desc: 'Color mode.' },

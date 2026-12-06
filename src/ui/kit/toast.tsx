@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import { X } from 'lucide-react'
 import { useModalStack } from './modalStack'
+import { useShortcutHint } from '../../keys/useShortcutHint'
 
 interface ToastAction {
   label: string
@@ -14,6 +15,8 @@ interface ToastItem {
   id: number
   message: string
   action?: ToastAction
+  /** Open modals when raised: toasts from behind a modal stay hidden until it closes. */
+  depth: number
 }
 
 const TOAST_MS = 6000
@@ -26,7 +29,7 @@ const dismiss = (id: number) => useToasts.setState((s) => ({ items: s.items.filt
 
 /** Show a short notice with an optional action (e.g. Undo). Auto-dismisses after 6 s. */
 export function toast(message: string, action?: ToastAction) {
-  const item = { id: ++seq, message, action }
+  const item = { id: ++seq, message, action, depth: useModalStack.getState().stack.length }
   useToasts.setState((s) => ({ items: [...s.items, item].slice(-MAX) }))
 }
 
@@ -37,6 +40,7 @@ export function toast(message: string, action?: ToastAction) {
 export function Toaster() {
   const items = useToasts((s) => s.items)
   const host = useModalStack((s) => s.stack.at(-1)) ?? document.body
+  const depth = useModalStack((s) => s.stack.length)
   // One container for the Toaster's life, moved between hosts: a new portal target would remount
   // every toast (timers restart, hover/focus lost).
   const [box] = useState(() => Object.assign(document.createElement('div'), { className: 'toasts' }))
@@ -52,20 +56,21 @@ export function Toaster() {
         ))}
       </div>
       {items.map((t) => (
-        <Toast key={t.id} item={t} />
+        <Toast key={t.id} item={t} hidden={t.depth < depth} />
       ))}
     </>,
     box,
   )
 }
 
-const actionTitle = (a: ToastAction) => a.title ?? (a.label === 'Undo' ? 'Undo this change (Ctrl+Z / ⌘Z)' : a.label)
 
-/** Hover or focus inside pauses the timer; when both end it restarts at the full duration. */
-function Toast({ item }: { item: ToastItem }) {
+/** Hidden: raised behind the open modal, it stays out of the modal's way. Hover or focus inside pauses the timer; when both end it restarts at the full duration. */
+function Toast({ item, hidden }: { item: ToastItem; hidden: boolean }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const before = useRef<HTMLElement | null>(null)
+  const undoKey = useShortcutHint('undo')
+  const actionTitle = (a: ToastAction) => a.title ?? (a.label === 'Undo' ? `Undo this change (${undoKey})` : a.label)
 
   useEffect(() => {
     if (hovered || focused) return
@@ -83,6 +88,7 @@ function Toast({ item }: { item: ToastItem }) {
   return (
     <div
       className="toast"
+      hidden={hidden}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={(e) => {

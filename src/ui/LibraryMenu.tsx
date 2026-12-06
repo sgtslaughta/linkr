@@ -8,10 +8,12 @@ export interface LibraryMenuProps {
   onExport(): void
   onDuplicates(): void
   onTrash(): void
+  /** Keyboard shortcuts: a mouse route back in if a rebinding locks the keyboard out. */
+  onHelp?(): void
 }
 
 /** Top-bar menu for whole-library chores: import, export, duplicates, trash, capture setup. */
-export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash }: LibraryMenuProps) {
+export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp }: LibraryMenuProps) {
   const blocked = useImportBlocked()
   return (
     <MenuButton
@@ -29,6 +31,7 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash }: Libra
         { label: 'Find duplicates…', title: 'Find links saved more than once and merge them', onSelect: onDuplicates },
         { label: 'Trash', title: 'Deleted links and groups, kept for 30 days', onSelect: onTrash },
         { label: 'Capture and go-links…', title: 'Set up the bookmarklet and address-bar go-links', onSelect: () => navigate('#/setup') },
+        ...(onHelp ? [{ label: 'Keyboard shortcuts…', title: 'See and change every shortcut', onSelect: onHelp }] : []),
       ]}
     />
   )

@@ -23,7 +23,8 @@ import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
 import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
 import { DropLayer } from './DropLayer'
-import { useListKeys } from './useListKeys'
+import { useShellKeys } from './useShellKeys'
+import { KeyboardHelp } from './KeyboardHelp'
 import { addToken } from '../search/query'
 import { Palette } from './Palette'
 import { usePalette } from './usePalette'
@@ -57,6 +58,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [view, setView] = useState<'library' | 'trash'>('library')
   const [askGroup, setAskGroup] = useState<Id | null>(null)
   const [dialog, setDialog] = useState<LibraryDialog>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const { trash } = useTrashActions()
   const focusList = useRef(false)
 
@@ -117,7 +119,18 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   }, [links, linkId, select])
 
   const closeNav = useCallback(() => setNavOpen(false), [])
-  useListKeys({ links, linkId, found: found?.link, readOnly, trashView: view === 'trash', openCount, openAll, askTrash, onMove: setMoveId, onEscape: closeNav })
+  const plainGroup = group && !searching ? group : undefined
+  const openHelp = useCallback(() => setHelpOpen(true), [])
+  useShellKeys({
+    links, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
+    askTrash, onMove: setMoveId, onEscape: closeNav,
+    editSelected: (gid) => {
+      const id = gid ?? (found ? undefined : plainGroup?.id)
+      if (!gid && found) setForm({ kind: 'link', linkId: found.link.id })
+      else if (id) setForm({ kind: 'group', groupId: id })
+      else return false
+    },
+  })
 
   const onQuery = useCallback((v: string) => (setQuery(v), setView('library')), [])
   /** Run a search from the nav (tag or smart collection) and hand focus to the results. */
@@ -140,13 +153,13 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     setMoveId(id)
   }
   const showTrash = () => (setView('trash'), setNavOpen(false), (focusList.current = true))
-  const plainGroup = group && !searching ? group : undefined
   const palette = usePalette({
     newLink: () => group && setForm({ kind: 'link', groupId: group.id }),
     newGroup: () => setForm({ kind: 'group' }),
     trash: () => (setView('trash'), setNavOpen(false)),
     toggleYaml: () => setYamlOpen((o) => !o),
     dialog: setDialog,
+    help: openHelp,
   })
   const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
@@ -166,7 +179,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onToggleYaml={() => setYamlOpen((o) => !o)}
             onSources={onSources}
             onStatus={onStatus}
-            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash }}
+            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openHelp }}
           />
           {banner}
           <GroupTree
@@ -193,7 +206,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             settings={collection.settings}
             selectedId={linkId}
             openCount={openCount}
-            openTitle={searching ? `Open all ${openCount} matching links in new tabs (o)` : undefined}
+            openTitle={searching ? `Open all ${openCount} matching links in new tabs` : undefined}
             canDrag={canDrag}
             dropGroupId={plainGroup?.id ?? null}
             onOpenAll={openAll}
@@ -250,6 +263,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
+      <KeyboardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
       <Toaster />
     </>
   )

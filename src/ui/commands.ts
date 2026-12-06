@@ -28,6 +28,7 @@ export interface CommandActions {
   setup?(): void
   undo?(): void
   redo?(): void
+  save?(): void
 }
 
 interface Options {
@@ -57,6 +58,7 @@ const SPECS: Spec[] = [
   ['setup', 'Capture and go-links', 'Set up the bookmarklet and address-bar go-links'],
   ['undo', 'Undo', 'Undo the last change', true, 'undo'],
   ['redo', 'Redo', 'Redo the last undone change', true, 'redo'],
+  ['save', 'Save now', 'Write the library to its file now, or allow file access first', true, 'save'],
 ]
 
 /** The palette's command list, in display order. */
