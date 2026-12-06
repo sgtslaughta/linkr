@@ -145,3 +145,28 @@
   .mb-list,
   .toast { animation: none; }
 }
+
+/* External drops (urls, bookmark files): dashed fg outline reads 3:1+ in both modes. */
+.drop-ext {
+  background: var(--sel);
+  outline: 2px dashed var(--fg);
+  outline-offset: -2px;
+}
+.drop-hint {
+  position: fixed;
+  z-index: 61;
+  top: 64px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 8px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--fg);
+  color: var(--bg);
+  font: 500 13px var(--sans);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.drop-hint:not(.on) { padding: 0; clip-path: inset(50%); }

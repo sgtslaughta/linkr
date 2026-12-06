@@ -22,6 +22,7 @@ import { useSearchView } from './useSearchView'
 import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
 import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
+import { DropLayer } from './DropLayer'
 import { addToken } from '../search/query'
 import type { SaveStatus } from '../store/library'
 
@@ -231,6 +232,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             openCount={openCount}
             openTitle={searching ? `Open all ${openCount} matching links in new tabs (o)` : undefined}
             canDrag={canDrag}
+            dropGroupId={plainGroup?.id ?? null}
             onOpenAll={openAll}
             onSelect={(id) => select({ linkId: id })}
             onMove={readOnly ? undefined : move}
@@ -283,6 +285,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       )}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
       <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
+      <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Toaster />
     </>
   )
