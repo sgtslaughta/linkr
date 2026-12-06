@@ -3,12 +3,13 @@ import { boot, useSources } from './storage/connect'
 import { scheduleSave } from './storage/sync'
 import { useLibrary, type SaveStatus } from './store/library'
 import { ConflictDialog } from './ui/ConflictDialog'
+import { ImportDialog } from './ui/ImportDialog'
 import { PassphraseDialog } from './ui/PassphraseDialog'
 import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
 import { Welcome } from './ui/Welcome'
 
-type Open = 'welcome' | 'sources' | 'conflict' | 'locked' | null
+type Open = 'welcome' | 'sources' | 'conflict' | 'locked' | 'import' | null
 
 /** The notice under the top bar, or null: the sample, or a read-only library. */
 function useBanner(onStart: () => void) {
@@ -66,10 +67,11 @@ export default function App() {
   return (
     <>
       <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />
-      {open === 'welcome' && <Welcome onClose={close} />}
+      {open === 'welcome' && <Welcome onClose={close} onImport={() => setOpen('import')} />}
       <SourceDialog open={open === 'sources'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
       <PassphraseDialog open={open === 'locked'} onClose={close} />
+      <ImportDialog open={open === 'import'} onClose={close} />
     </>
   )
 }

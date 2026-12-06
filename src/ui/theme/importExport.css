@@ -1,0 +1,49 @@
+/* Import and Export dialogs */
+.choice { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.choice legend { margin-bottom: 6px; padding: 0; font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.choice-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.choice-row:hover { background: var(--hover); }
+.choice-row:has(input:checked) { border-color: var(--line-3); background: var(--sel); }
+.choice-row input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
+.choice-row small { grid-column: 2; font-size: 12px; line-height: 1.45; color: var(--fg-3); }
+
+.imp-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 12px var(--mono);
+  color: var(--fg-2);
+}
+.imp-how { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.imp-how li {
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+.modal-b .empty-state { padding: 8px 0 0; max-width: none; }
+.modal-b .empty-state-a { margin-top: 12px; }
+.imp-preview {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-3);
+  border-left: 2px solid var(--fg);
+}
+.imp-preview p { margin: 0; color: var(--fg-2); }
+.imp-preview strong { color: var(--fg); font-weight: 700; }
+.imp-preview .note { margin-top: 4px; }
+
+.exp-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; width: 100%; }

@@ -19,6 +19,7 @@ import { TrashView } from './TrashView'
 import { useTrashActions } from './useTrashActions'
 import { linkCount, plural } from './trashFormat'
 import { EmptyState } from './kit/EmptyState'
+import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
 import type { SaveStatus } from '../store/library'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
@@ -70,6 +71,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [navOpen, setNavOpen] = useState(false)
   const [view, setView] = useState<'library' | 'trash'>('library')
   const [askGroup, setAskGroup] = useState<Id | null>(null)
+  const [dialog, setDialog] = useState<LibraryDialog>(null)
   const { trash } = useTrashActions()
   const focusList = useRef(false)
 
@@ -167,6 +169,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     select({ linkId: id })
     setMoveId(id)
   }
+  const showTrash = () => (setView('trash'), setNavOpen(false), (focusList.current = true))
   const plainGroup = group && !q && !tag ? group : undefined
   const canDrag = !readOnly && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => {
@@ -193,6 +196,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onToggleYaml={() => setYamlOpen((o) => !o)}
             onSources={onSources}
             onStatus={onStatus}
+            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash }}
           />
           {banner}
           <GroupTree
@@ -207,7 +211,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onMove={readOnly ? undefined : setMoveId}
             trashCount={collection.trash.length}
             trashActive={view === 'trash'}
-            onTrash={() => (setView('trash'), setNavOpen(false), (focusList.current = true))}
+            onTrash={showTrash}
           />
           <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => setNavOpen(false)} aria-hidden />
           {view === 'trash' ? <TrashView /> : <LinkList
@@ -265,6 +269,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         />
       )}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
+      <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
       <Toaster />
     </>
   )

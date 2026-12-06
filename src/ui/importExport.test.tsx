@@ -1,0 +1,140 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { clear } from 'idb-keyval'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import App from '../App'
+import { downloadText } from '../export/download'
+import { FIXTURE } from '../import/fixtures'
+import { SAMPLE } from '../sample'
+import { useLibrary } from '../store/library'
+import { emptyCollection } from '../model/types'
+import { ExportDialog } from './ExportDialog'
+import { LibraryMenu } from './LibraryMenu'
+import { Shell } from './Shell'
+
+vi.mock('../export/download', async (orig) => ({
+  ...(await orig<typeof import('../export/download')>()),
+  downloadText: vi.fn(),
+}))
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-05T12:00:00Z'))
+  vi.mocked(downloadText).mockClear()
+  act(() => {
+    useLibrary.getState().load(structuredClone(SAMPLE))
+    useLibrary.getState().select({ groupId: null, linkId: null })
+  })
+})
+afterEach(() => vi.useRealTimers())
+
+const nav = () => screen.getByRole('navigation', { name: 'Library' })
+const fileInput = () => document.querySelector<HTMLInputElement>('input[type=file]')!
+
+async function openImport() {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(screen.getByRole('button', { name: 'Library' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Import bookmarks…' }))
+  return { user, dlg: screen.getByRole('dialog', { name: 'Import bookmarks' }) }
+}
+
+test('Library menu lists its four items in order', async () => {
+  const user = userEvent.setup()
+  render(<LibraryMenu onImport={() => {}} onExport={() => {}} onDuplicates={() => {}} onTrash={() => {}} />)
+  await user.click(screen.getByRole('button', { name: 'Library' }))
+  const items = screen.getAllByRole('menuitem')
+  expect(items.map((i) => i.textContent)).toEqual(['Import bookmarks…', 'Export…', 'Find duplicates…', 'Trash'])
+  items.forEach((i) => expect(i).toHaveAttribute('title'))
+})
+
+test('Import is disabled in a read-only library', async () => {
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
+  const user = userEvent.setup()
+  render(<LibraryMenu onImport={() => {}} onExport={() => {}} onDuplicates={() => {}} onTrash={() => {}} />)
+  await user.click(screen.getByRole('button', { name: 'Library' }))
+  expect(screen.getByRole('menuitem', { name: 'Import bookmarks…' })).toHaveAttribute('aria-disabled', 'true')
+})
+
+test('import previews, applies as one undo step', async () => {
+  act(() => useLibrary.getState().load(emptyCollection()))
+  const { user, dlg } = await openImport()
+  expect(within(dlg).getByText('No file chosen')).toBeInTheDocument()
+  const importBtn = within(dlg).getByRole('button', { name: 'Import' })
+  expect(importBtn).toBeDisabled()
+  await user.upload(fileInput(), new File([FIXTURE], 'b.html', { type: 'text/html' }))
+  const status = await within(dlg).findByRole('status', { name: 'Import preview' })
+  expect(status).toHaveTextContent('2 links')
+  expect(status).toHaveTextContent('2 unsafe links will be skipped')
+  expect(within(dlg).getByRole('combobox', { name: 'Put into' })).toHaveDisplayValue('New group “Imported 2026-12-05”')
+  await user.click(importBtn)
+  expect(screen.queryByRole('dialog', { name: 'Import bookmarks' })).not.toBeInTheDocument()
+  expect(within(nav()).getByRole('button', { name: /^Imported 2026-12-05/ })).toBeInTheDocument()
+  expect(screen.getAllByText('Imported 2 links').length).toBeGreaterThan(0)
+  await user.click(within(document.querySelector<HTMLElement>('.toasts')!).getByRole('button', { name: 'Undo' }))
+  expect(within(nav()).queryByRole('button', { name: /^Imported 2026-12-05/ })).not.toBeInTheDocument()
+})
+
+test('duplicate options recompute the preview', async () => {
+  const { user, dlg } = await openImport()
+  const dup = `<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF="${SAMPLE.groups[0].links[0].url}">x</A></DL><p>`
+  await user.upload(fileInput(), new File([dup], 'd.html', { type: 'text/html' }))
+  expect(await within(dlg).findByRole('status', { name: 'Import preview' })).toHaveTextContent('1 duplicate skipped')
+  await user.click(within(dlg).getByRole('radio', { name: 'Merge' }))
+  expect(within(dlg).getByRole('status', { name: 'Import preview' })).toHaveTextContent('1 duplicate merged')
+})
+
+test('invalid Linkr file shows an alert and keeps Import disabled', async () => {
+  const { user, dlg } = await openImport()
+  await user.upload(fileInput(), new File(['groups: [oops'], 'bad.yaml', { type: 'application/yaml' }))
+  expect(await within(dlg).findByRole('alert')).toHaveTextContent('Not a valid Linkr file')
+  expect(within(dlg).getByRole('button', { name: 'Import' })).toBeDisabled()
+})
+
+test('HTML without a bookmark list is refused with a specific reason', async () => {
+  const { user, dlg } = await openImport()
+  await user.upload(fileInput(), new File(['<html><body>hi</body></html>'], 'page.html', { type: 'text/html' }))
+  expect(await within(dlg).findByRole('alert')).toHaveTextContent('no <DL> list found')
+})
+
+test('export downloads HTML and JSON', async () => {
+  const user = userEvent.setup()
+  render(<ExportDialog open onClose={() => {}} />)
+  await user.click(screen.getByRole('button', { name: 'Download' }))
+  const [name, text, mime] = vi.mocked(downloadText).mock.calls[0]
+  expect(name).toBe('linkr-2026-12-05.html')
+  expect(text.startsWith('<!DOCTYPE NETSCAPE-Bookmark-file-1>')).toBe(true)
+  expect(mime).toBe('text/html')
+  await user.click(screen.getByRole('radio', { name: 'JSON' }))
+  await user.click(screen.getByRole('button', { name: 'Download' }))
+  const [jname, json, jmime] = vi.mocked(downloadText).mock.calls[1]
+  expect(jname).toBe('linkr-2026-12-05.json')
+  expect(JSON.parse(json).version).toBe(1)
+  expect(jmime).toBe('application/json')
+})
+
+test('export scope offers the current group for HTML only', async () => {
+  const user = userEvent.setup()
+  const g = SAMPLE.groups[0]
+  render(<ExportDialog open onClose={() => {}} groupId={g.id} />)
+  await user.click(screen.getByRole('radio', { name: `Current group “${g.name}”` }))
+  await user.click(screen.getByRole('button', { name: 'Download' }))
+  const text = vi.mocked(downloadText).mock.calls[0][1]
+  expect(text).toContain(`>${g.name}</H3>`)
+  expect(text).not.toContain(`>${SAMPLE.groups[1].name}</H3>`)
+  await user.click(screen.getByRole('radio', { name: 'Linkr YAML' }))
+  expect(screen.queryByRole('radio', { name: /Current group/ })).not.toBeInTheDocument()
+})
+
+test('Welcome: Import browser bookmarks starts fresh, then opens Import', async () => {
+  vi.useRealTimers()
+  await clear()
+  const user = userEvent.setup()
+  render(<App />)
+  const welcome = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
+  const row = within(welcome).getByRole('button', { name: /Import browser bookmarks/ })
+  expect(row).toBeEnabled()
+  expect(welcome).not.toHaveTextContent('Coming in the next update')
+  await user.click(row)
+  expect(await screen.findByRole('dialog', { name: 'Import bookmarks' })).toBeInTheDocument()
+})
