@@ -139,7 +139,7 @@ export function CustomCssStyle() {
     try {
       await allowCollectionCss(hash)
     } catch {
-      toast('Could not save that choice on this device. Try again.')
+      toast.error('Could not save that choice on this device. Try again.')
     }
   }
   return (

@@ -66,7 +66,7 @@ export function useExternalDrop(groupId: Id | null, onFile: (f: { name: string; 
       leave()
       if (readOnly) return toast(readOnlyWhy())
       const big = dropFile(e.dataTransfer.files)
-      if (big && big.size > MAX_IMPORT_BYTES) return toast(TOO_BIG)
+      if (big && big.size > MAX_IMPORT_BYTES) return toast.error(TOO_BIG)
       readDrop(e.dataTransfer).then(
         (p) => {
           if (p?.kind === 'file') {
@@ -75,7 +75,7 @@ export function useExternalDrop(groupId: Id | null, onFile: (f: { name: string; 
           } else if (p) addUrls(groupId, p.items, p.truncated)
           else toast('Nothing to add. Drop a link, or a bookmarks .html, .yaml or .json file.')
         },
-        () => toast('Could not read that file. Try again, or choose another.'),
+        () => toast.error('Could not read that file. Try again, or choose another.'),
       )
     },
   }

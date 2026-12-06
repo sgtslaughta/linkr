@@ -51,20 +51,20 @@ function SourceList({ onDone }: { onDone(): void }) {
   const run = async (act: () => Promise<void>, msg: string) => {
     try {
       await act()
-      toast(msg)
+      toast.success(msg)
       return true
     } catch (e) {
-      toast(msgOf(e))
+      toast.error(msgOf(e))
       return false
     }
   }
   const remove = (s: SourceConfig) =>
     forget(s.id).then(
       () => toast(`Removed ${s.name} from this device.`),
-      (e) => toast(msgOf(e), { label: 'Remove anyway', title: 'Remove it and drop the unsaved edits', run: () =>
+      (e) => toast.error(msgOf(e), { label: 'Remove anyway', title: 'Remove it and drop the unsaved edits', run: () =>
           void forget(s.id, true).then(
             () => toast(`Removed ${s.name} from this device.`),
-            (e2) => toast(msgOf(e2)),
+            (e2) => toast.error(msgOf(e2)),
           ),
       }),
     )
@@ -165,7 +165,7 @@ function AddSource({ onDone }: { onDone(): void }) {
       }
       if (mode === 'open') await openDraft(d)
       else await saveDraftHere(d)
-      toast(mode === 'open' ? `Opened ${d.cfg.name}.` : `Saved the library to ${d.cfg.name}.`)
+      toast.success(mode === 'open' ? `Opened ${d.cfg.name}.` : `Saved the library to ${d.cfg.name}.`)
       setF(emptyForm)
       onDone()
     })

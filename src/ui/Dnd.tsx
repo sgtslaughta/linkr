@@ -27,7 +27,7 @@ export function moveItem(id: Id, to: Id | null, index?: number) {
       else if (dest) moveLink(d, id, dest.id, index ?? dest.links.length)
     })
   } catch (e) {
-    toast(e instanceof Error ? e.message : String(e))
+    toast.error(e instanceof Error ? e.message : String(e))
   }
 }
 

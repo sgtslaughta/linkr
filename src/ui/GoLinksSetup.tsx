@@ -32,9 +32,9 @@ export function GoLinksSetup() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url)
-      toast('Copied')
+      toast.success('Copied')
     } catch {
-      toast('Couldn’t copy. Select the address and copy it yourself.')
+      toast.error('Couldn’t copy. Select the address and copy it yourself.')
     }
   }
   return (

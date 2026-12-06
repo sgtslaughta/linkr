@@ -1,0 +1,116 @@
+/* Toasts: kinds, stacking, placement. Kind icon colours are checked by toastContrast.test. */
+:root,
+[data-mode='dark'] {
+  --toast-ok: #3fb950;
+}
+[data-mode='light'] {
+  --toast-ok: #1a7f37;
+}
+
+.toast-host { display: contents; }
+
+/* Stack: bottom-right above the list footer (.ft, ~52px); newest in front, up to two peeking behind.
+   --front-h, --open-h, --n and each toast's --y are measured in toast.tsx. */
+.toasts {
+  --peek: 8px;
+  --dir: -1; /* stack grows up */
+  position: fixed;
+  z-index: 60;
+  right: 24px;
+  bottom: 64px;
+  width: min(400px, calc(100vw - 48px));
+  height: calc(var(--front-h, 0px) + (var(--n, 1) - 1) * var(--peek));
+  transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toasts[data-expanded='true'] { height: var(--open-h, auto); }
+
+.toast[hidden] { display: none; }
+.toast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: calc(10 - var(--i, 0));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 7px 7px 7px 12px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--fg);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
+  touch-action: pan-y;
+  transform-origin: 50% 0;
+  transform: translateY(calc(var(--dir) * var(--i, 0) * var(--peek))) scale(calc(1 - var(--i, 0) * 0.05));
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out, height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.toast[data-kind='error'] { border-color: var(--bad-fg); }
+/* Tucked behind the front toast: same height, content hidden so only its edge shows. */
+.toast[data-behind] { height: var(--front-h); overflow: hidden; }
+.toast[data-behind] > * { opacity: 0; transition: opacity 160ms ease-out; }
+.toasts[data-expanded='true'] .toast {
+  transform: translateY(calc(var(--dir) * var(--y, 0px)));
+  height: auto;
+}
+.toasts[data-expanded='true'] .toast > * { opacity: 1; }
+.toast[data-swiping='true'] { transition: none; }
+
+.toast-i { flex: none; color: var(--kind); }
+.toast[data-kind='loading'] .toast-i { animation: toast-spin 900ms linear infinite; }
+.toast-m { flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.toast .btn { height: 28px; flex: none; }
+.toast .btn.icon { width: 28px; border-color: transparent; }
+.toast .btn.icon:hover { border-color: var(--line-3); }
+
+@keyframes toast-in {
+  from { opacity: 0; translate: 0 calc(var(--dir) * -12px); }
+}
+@keyframes toast-spin {
+  to { rotate: 360deg; }
+}
+
+/* Phones: top-centre under the top bar (56px), full width minus margins; the stack grows down. */
+@media (max-width: 640px) {
+  .toasts {
+    --dir: 1;
+    top: 64px;
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .toast {
+    top: 0;
+    bottom: auto;
+    transform-origin: 50% 100%;
+  }
+}
+
+/* No motion: a plain list, newest nearest the edge it docks to. */
+@media (prefers-reduced-motion: reduce) {
+  .toasts,
+  .toasts[data-expanded='true'] {
+    height: auto;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    transition: none;
+  }
+  .toast,
+  .toasts[data-expanded='true'] .toast {
+    position: static;
+    transform: none;
+    height: auto;
+    transition: none;
+    animation: none;
+  }
+  .toast[data-behind] { height: auto; overflow: visible; }
+  .toast[data-behind] > * { opacity: 1; }
+  .toast[data-kind='loading'] .toast-i { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 640px) {
+  .toasts { flex-direction: column; }
+}

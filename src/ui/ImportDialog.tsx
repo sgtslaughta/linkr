@@ -95,7 +95,7 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
     const { collection: c, select } = useLibrary.getState()
     select({ groupId: dest.kind === 'new' ? (c.groups.at(-1)?.id ?? null) : dest.groupId, linkId: null })
     const merged = s?.merged ? `, merged ${plural(s.merged, 'duplicate')}` : ''
-    toast(`Imported ${plural(s?.added ?? 0, 'link')}${merged}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+    toast.success(`Imported ${plural(s?.added ?? 0, 'link')}${merged}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
     onClose()
   }
 

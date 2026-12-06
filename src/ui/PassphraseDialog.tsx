@@ -33,7 +33,7 @@ function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string })
     const ok = await unlock(pass, rememberIt)
     setBusy(false)
     if (!ok) return setError('That passphrase did not unlock this source. Check it and try again.')
-    toast(`Unlocked ${name}.`)
+    toast.success(`Unlocked ${name}.`)
     onClose()
   }
 

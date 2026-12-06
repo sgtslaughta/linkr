@@ -39,7 +39,7 @@ function Picker({ onClose }: { onClose(): void }) {
   const done = async (choices: Record<string, Side>, msg: string) => {
     onClose()
     await resolveConflicts(choices)
-    toast(msg)
+    toast.success(msg)
   }
   const all = (side: Side) => Object.fromEntries(conflicts.map((x) => [x.key, side]))
 

@@ -18,9 +18,9 @@ function SavePages() {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(bookmarkletSource(appUrl()))
-      toast('Copied')
+      toast.success('Copied')
     } catch {
-      toast('Couldn’t copy. Drag the button to your bookmarks bar instead.')
+      toast.error('Couldn’t copy. Drag the button to your bookmarks bar instead.')
     }
   }
   return (

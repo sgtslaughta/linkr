@@ -25,7 +25,7 @@ function follow(url: string, id: string): void {
     if (hit) useLibrary.getState().select({ groupId: hit.group.id, linkId: id })
     toast('Linkr can’t open file: links from the web. Copy it instead.', {
       label: 'Copy',
-      run: () => void navigator.clipboard.writeText(url).catch(() => toast('Couldn’t copy.')),
+      run: () => void navigator.clipboard.writeText(url).catch(() => toast.error('Couldn’t copy.')),
     })
   } else nav.replace(url) // mailto: and the like open their app; this page stays
   home()

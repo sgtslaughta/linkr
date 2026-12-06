@@ -45,7 +45,7 @@ test('dropping a group on a sibling reorders; nothing happens without a target',
 test('moving a group into its own child shows an error toast', async () => {
   render(<Toaster />)
   act(() => onDragEnd({ active: { id: `group:${g(2)}` }, over: { id: `group:${g(3)}` } }))
-  expect(screen.getByRole('status', { name: 'Notifications' })).toHaveTextContent('Cannot move a group into itself')
+  expect(screen.getByRole('log', { name: 'Errors' })).toHaveTextContent('Cannot move a group into itself')
   expect(findGroup(lib().collection, g(3))).toBeDefined()
   expect(lib().collection.groups[1].name).toBe('Dev')
 })

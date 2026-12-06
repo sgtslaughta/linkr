@@ -168,7 +168,7 @@ export function CustomCssSection() {
       setPending(draft)
       await allowOwnCss(draft) // first, so the banner never shows for the user's own CSS
     } catch {
-      toast('Could not save that choice on this device. Try again.')
+      toast.error('Could not save that choice on this device. Try again.')
     }
     await setThemeField('customCss', draft.trim() ? draft : undefined, 'synced')
   }
@@ -176,7 +176,7 @@ export function CustomCssSection() {
     try {
       if (gate.hash) await allowCollectionCss(gate.hash)
     } catch {
-      toast('Could not save that choice on this device. Try again.')
+      toast.error('Could not save that choice on this device. Try again.')
     }
   }
   return (

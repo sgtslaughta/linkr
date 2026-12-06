@@ -140,7 +140,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
   const onSaved = (_id: Id, to: Id) => {
     localStorage.setItem(CAPTURE_GROUP, to)
     const name = groupPaths(useLibrary.getState().collection.groups).get(to) ?? ''
-    toast(`Saved to ${name}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+    toast.success(`Saved to ${name}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
   }
   return (
     <LinkForm

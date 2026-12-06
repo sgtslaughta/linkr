@@ -80,7 +80,7 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
       n = mergeClusters(c, which, keep)
     })
     if (!n) return
-    toast(`Merged ${n.toLocaleString()} ${n === 1 ? 'duplicate' : 'duplicates'}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+    toast.success(`Merged ${n.toLocaleString()} ${n === 1 ? 'duplicate' : 'duplicates'}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
     focusKey.current = next
   }
 

@@ -34,7 +34,7 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
     const text = format === 'yaml' ? serializeCollection(collection) : format === 'json' ? toJson(collection) : toNetscape(oneGroup ? [group] : collection.groups)
     const name = exportFileName(format, new Date())
     downloadText(name, text, f.mime)
-    toast(`Downloaded ${name}`)
+    toast.success(`Downloaded ${name}`)
     onClose()
   }
 

@@ -64,7 +64,7 @@ const actions = {
     const n = collection.trash.length
     if (readOnly || !n) return
     edit(emptyTrash)
-    toast(`Emptied Trash: ${plural(n, 'item')}`)
+    toast.success(`Emptied Trash: ${plural(n, 'item')}`)
   },
 }
 
