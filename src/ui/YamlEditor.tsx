@@ -1,40 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from 'react'
 import CodeMirror, { EditorView } from '@uiw/react-codemirror'
-import { yaml } from '@codemirror/lang-yaml'
-import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { tags as t } from '@lezer/highlight'
 import { X } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import { serializeCollection } from '../model/yaml'
 import type { Collection } from '../model/types'
 import { checkYaml } from './yamlCheck'
+import { formatYaml } from './yamlFormat'
+import { editorTheme, yamlExtensions } from './yamlEditorSetup'
 import { useShortcutHint } from '../keys/useShortcutHint'
 
 const DEBOUNCE = 400
 
-// Colours come from the app tokens so light/dark follow <html data-mode>.
-const theme = EditorView.theme({
-  '&': { height: '100%', color: 'var(--fg)', backgroundColor: 'var(--bg)', fontSize: '12px' },
-  '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.6' },
-  '.cm-content': { caretColor: 'var(--fg)' },
-  '.cm-cursor': { borderLeftColor: 'var(--fg)' },
-  '.cm-gutters': { backgroundColor: 'var(--bg)', color: 'var(--fg-3)', border: 'none', borderRight: '1px solid var(--line-2)' },
-  '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--hover)' },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--code-sel) !important' },
-  '.cm-matchingBracket': { backgroundColor: 'var(--chip)', outline: '1px solid var(--line-3)' },
-  '.cm-foldPlaceholder': { backgroundColor: 'var(--chip)', border: 'none', color: 'var(--fg-2)' },
-})
-const highlight = syntaxHighlighting(
-  HighlightStyle.define([
-    { tag: [t.propertyName, t.definition(t.propertyName)], color: 'var(--fg)', fontWeight: '700' },
-    { tag: [t.string, t.content], color: 'var(--fg-2)' },
-    { tag: [t.number, t.bool, t.null, t.atom], color: 'var(--code-lit)' },
-    { tag: [t.comment, t.meta], color: 'var(--fg-3)', fontStyle: 'italic' },
-    { tag: [t.punctuation, t.separator, t.squareBracket, t.brace], color: 'var(--fg-3)' },
-  ]),
-)
-const extensions = [yaml(), highlight, EditorView.lineWrapping]
+const extensions = [...yamlExtensions, EditorView.contentAttributes.of({ 'aria-describedby': 'yaml-keys' })]
 
 type Draft = { text: string; base: Collection; focused: boolean; error: string | null; warnings: string[] }
 
@@ -47,6 +24,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
   const [draft, setDraft] = useState<Draft | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const pending = useRef<string | null>(null)
+  const view = useRef<EditorView | null>(null)
 
   // The user's text wins while they type, or while the library is still the one it was based on
   // (load() from sync swaps the collection without an edit; stale text must not overwrite it).
@@ -81,6 +59,15 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
       // a draft based on an older library (load, undo outside) is stale: start over from the current text
       d && (d.focused || d.base === collection) ? { ...d, focused } : { text: serialized, base: collection, focused, error: null, warnings: [] },
     )
+  // Replaces the doc in one editor transaction: Ctrl+Z inside the editor reverts it, onChange applies it.
+  const format = () => {
+    const v = view.current
+    if (!v) return
+    const text = v.state.doc.toString()
+    const r = formatYaml(text)
+    if (!r.ok) return setDraft((d) => d && { ...d, error: r.error })
+    if (r.text !== text) v.dispatch({ changes: { from: 0, to: text.length, insert: r.text } })
+  }
   const onBlur = (e: FocusEvent) => {
     if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
     focus(false)
@@ -91,6 +78,9 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
     <section className="yaml" aria-label="YAML editor" onFocus={() => focus(true)} onBlur={onBlur}>
       <div className="yaml-h">
         <span className="cap">linkr.yaml</span>
+        <button className="btn yaml-fmt" onClick={format} disabled={readOnly} title="Re-indent with 2 spaces; comments are kept">
+          Format
+        </button>
         <button className="btn icon" onClick={onClose} aria-label="Close YAML editor" title="Close YAML editor">
           <X size={16} strokeWidth={1.5} aria-hidden />
         </button>
@@ -100,7 +90,8 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
         value={live?.text ?? serialized}
         onChange={onChange}
         extensions={extensions}
-        theme={theme}
+        theme={editorTheme}
+        onCreateEditor={(v) => (view.current = v)}
         readOnly={readOnly}
         basicSetup={{ syntaxHighlighting: false, autocompletion: false }}
         aria-label="linkr.yaml source"
@@ -114,6 +105,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
       {!live?.error && !live?.warnings.length && (
         <p className="yaml-help">{readOnly ? 'Read only: this file is from a newer version.' : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
       )}
+      <p id="yaml-keys" className="yaml-help yaml-keys">Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the editor.</p>
     </section>
   )
 }

@@ -2,12 +2,19 @@
 :root,
 [data-mode='dark'] {
   --bad-fg: #ff7385; /* #E4002B is under 4.5:1 on the dark ground */
-  --code-lit: #ffc72c;
+  /* YAML syntax: one set per mode, >= 4.5 on every built-in ground (yamlContrast.test) */
+  --code-key: #6cb8ff;
+  --code-str: #7fd88f;
+  --code-num: #ffc72c;
+  --code-bool: #e0a3ff;
   --code-sel: rgba(0, 163, 224, 0.35);
 }
 [data-mode='light'] {
   --bad-fg: #c10024;
-  --code-lit: #8a6100;
+  --code-key: #0b5aa8;
+  --code-str: #1d6b2f;
+  --code-num: #7a5600;
+  --code-bool: #8a2bb8;
   --code-sel: rgba(0, 163, 224, 0.22);
 }
 
@@ -127,6 +134,8 @@
   font-size: 12px;
   color: var(--fg-3);
 }
+.yaml-help + .yaml-keys { border-top: 0; padding-top: 0; }
+.yaml-h .yaml-fmt { margin-left: auto; margin-right: 4px; }
 .yaml-err { color: var(--bad-fg); font: 600 12px/1.5 var(--mono); white-space: pre-wrap; max-height: 30%; overflow-y: auto; }
 .yaml-warn {
   margin: 0;

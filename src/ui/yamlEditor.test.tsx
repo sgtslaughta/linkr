@@ -1,0 +1,82 @@
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { EditorView } from '@uiw/react-codemirror'
+import { getIndentUnit } from '@codemirror/language'
+import { YamlEditor } from './YamlEditor'
+import { scalarKind } from './yamlEditorSetup'
+import { SAMPLE } from '../sample'
+import { useLibrary } from '../store/library'
+
+beforeEach(() => act(() => useLibrary.getState().load(structuredClone(SAMPLE))))
+
+function editor() {
+  const el = document.querySelector<HTMLElement>('.cm-editor')
+  const view = el && EditorView.findFromDOM(el)
+  if (!view) throw new Error('no editor')
+  return view
+}
+const text = () => editor().state.doc.toString()
+const setDoc = (s: string) => act(() => editor().dispatch({ changes: { from: 0, to: text().length, insert: s } }))
+const key = (k: string, shiftKey = false, ctrlKey = false) =>
+  act(() => void editor().contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, ctrlKey, bubbles: true, cancelable: true })))
+
+test('indent unit is 2 spaces; Tab indents and Shift-Tab dedents the line', () => {
+  render(<YamlEditor onClose={() => {}} />)
+  expect(getIndentUnit(editor().state)).toBe(2)
+  setDoc('a: 1\n')
+  act(() => editor().dispatch({ selection: { anchor: 0 } }))
+  key('Tab')
+  expect(text()).toBe('  a: 1\n')
+  key('Tab', true)
+  expect(text()).toBe('a: 1\n')
+})
+
+test('Enter after a mapping key indents the next line', () => {
+  render(<YamlEditor onClose={() => {}} />)
+  setDoc('groups:')
+  act(() => editor().dispatch({ selection: { anchor: 7 } }))
+  key('Enter')
+  expect(text()).toBe('groups:\n  ')
+  setDoc('groups:\n  - links:')
+  act(() => editor().dispatch({ selection: { anchor: text().length } }))
+  key('Enter')
+  expect(text()).toBe('groups:\n  - links:\n      ')
+})
+
+test('Enter inside a mapping keeps the sibling indent', () => {
+  render(<YamlEditor onClose={() => {}} />)
+  setDoc('groups:\n  - name: Dev')
+  act(() => editor().dispatch({ selection: { anchor: text().length } }))
+  key('Enter')
+  expect(text()).toBe('groups:\n  - name: Dev\n    ')
+})
+
+test('Format re-indents with 2 spaces and keeps comments', async () => {
+  render(<YamlEditor onClose={() => {}} />)
+  setDoc('# my groups\ngroups:\n    - name: Dev   # dev\n      links:\n          - url: https://a.example\n')
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Format' }))
+  expect(text()).toBe('# my groups\ngroups:\n  - name: Dev # dev\n    links:\n      - url: https://a.example\n')
+  // an editor transaction: Ctrl+Z inside the editor takes it back
+  key('z', false, true)
+  expect(text()).not.toContain('  - name: Dev # dev')
+})
+
+test('Format on invalid YAML shows the parse error and leaves the text', async () => {
+  render(<YamlEditor onClose={() => {}} />)
+  setDoc('groups: [a\n')
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Format' }))
+  expect(screen.getByRole('alert')).toBeInTheDocument()
+  expect(text()).toBe('groups: [a\n')
+})
+
+test('editor content points at the keyboard hint', () => {
+  render(<YamlEditor onClose={() => {}} />)
+  const id = editor().contentDOM.getAttribute('aria-describedby')!
+  expect(document.getElementById(id)).toHaveTextContent(/Esc, then Tab/)
+})
+
+test('plain scalars split into numbers and true/false/null', () => {
+  for (const s of ['1', '-2.5', '1e3', '0x1F', '.inf']) expect(scalarKind(s), s).toBe('number')
+  for (const s of ['true', 'False', 'null', '~']) expect(scalarKind(s), s).toBe('atom')
+  for (const s of ['yes', 'v1.2', 'https://a.example', '1.2.3']) expect(scalarKind(s), s).toBeNull()
+})
