@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog } from './kit/Dialog'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
@@ -22,6 +22,12 @@ function groupPaths(groups: Group[], prefix = '', out = new Map<Id, string>()) {
   return out
 }
 
+/** Chosen Keep id if it is still in this cluster, else the first non-archived link (or the first). */
+const keptId = (cl: DupCluster, keep: Record<string, Id>): Id =>
+  cl.items.some((i) => i.link.id === keep[cl.key]) ? keep[cl.key] : (cl.items.find((i) => !i.link.archived) ?? cl.items[0]).link.id
+
+const day = (iso: string) => iso.slice(0, 10)
+
 /** Merge each cluster into its kept link (default first) inside one draft: one undo step. Returns links trashed. */
 function mergeClusters(c: Collection, clusters: DupCluster[], keep: Record<string, Id>): number {
   const live = new Map<Id, Link>()
@@ -38,12 +44,12 @@ function mergeClusters(c: Collection, clusters: DupCluster[], keep: Record<strin
   index(c.groups)
   let n = 0
   for (const cl of clusters) {
-    const keptId = keep[cl.key] ?? cl.items[0].link.id
-    const kept = live.get(keptId)
+    const kept0 = keptId(cl, keep)
+    const kept = live.get(kept0)
     if (!kept) continue
     for (const { link } of cl.items) {
       const other = live.get(link.id)
-      if (!other || other.id === keptId) continue
+      if (!other || other.id === kept0) continue
       // The other link leaves the live tree, so its shortname becomes free for the kept one.
       if (other.short) shorts.delete(other.short)
       mergeLinkInto(kept, other, (s) => !shorts.has(s))
@@ -59,23 +65,44 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
   const collection = useLibrary((s) => s.collection)
   const readOnly = useLibrary((s) => s.readOnly)
   const [keep, setKeep] = useState<Record<string, Id>>({})
+  const focusKey = useRef<string | null | undefined>(undefined) // undefined: none, null: status line
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const clusters = useMemo(() => (open ? findDuplicates(collection) : []), [open, collection])
   const paths = useMemo(() => (open ? groupPaths(collection.groups) : new Map<Id, string>()), [open, collection])
 
-  const run = (which: DupCluster[]) => {
+  // Forget Keep choices when the dialog closes (adjusting state during render, not in an effect).
+  if (!open && Object.keys(keep).length) setKeep({})
+
+  // After a per-cluster merge, focus would drop to <body>: move it to the next set, else the status line.
+  useEffect(() => {
+    const key = focusKey.current
+    if (key === undefined) return
+    focusKey.current = undefined
+    const next = key === null ? null : [...(bodyRef.current?.querySelectorAll<HTMLElement>('[data-merge]') ?? [])].find((b) => b.dataset.merge === key)
+    ;(next ?? statusRef.current ?? document.querySelector<HTMLElement>('dialog[open] .modal-h button'))?.focus()
+  }, [clusters])
+
+  const run = (which: DupCluster[], next?: string | null) => {
     let n = 0
     useLibrary.getState().edit((c) => {
       n = mergeClusters(c, which, keep)
     })
-    if (n) toast(`Merged ${n.toLocaleString()} ${n === 1 ? 'duplicate' : 'duplicates'}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+    if (!n) return
+    toast(`Merged ${n.toLocaleString()} ${n === 1 ? 'duplicate' : 'duplicates'}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+    focusKey.current = next
   }
+
+  const nextKey = (i: number) => (i + 1 < Math.min(clusters.length, SHOW_MAX) ? clusters[i + 1].key : null)
+  const sets = `${clusters.length.toLocaleString()} ${clusters.length === 1 ? 'set' : 'sets'}`
 
   const footer = (
     <button
       type="button"
-      className="btn primary"
+      className="btn pri"
       disabled={readOnly || !clusters.length}
       title={readOnly ? READ_ONLY : MERGE_TITLE}
+      aria-description={`Merges ${sets}`}
       onClick={() => run(clusters)}
     >
       Merge all
@@ -90,16 +117,17 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
           helper="Links count as duplicates when their addresses match after removing tracking parameters, www. and trailing slashes."
         />
       ) : (
-        <>
-          <p role="status">
-            {clusters.length.toLocaleString()} {clusters.length === 1 ? 'set' : 'sets'} of duplicates
+        <div ref={bodyRef} className="dup-list">
+          <p role="status" ref={statusRef} tabIndex={-1}>
+            {sets} of duplicates
             {clusters.length > SHOW_MAX && `, showing the first ${SHOW_MAX}. Merge all covers every set.`}
           </p>
-          {clusters.slice(0, SHOW_MAX).map((cl) => {
-            const kept = keep[cl.key] ?? cl.items[0].link.id
+          {clusters.slice(0, SHOW_MAX).map((cl, i) => {
+            const kept = keptId(cl, keep)
             return (
               <fieldset key={cl.key} className="dup-cluster">
                 <legend>{cl.key}</legend>
+                <p className="dup-hint">Choose the link to keep</p>
                 {cl.items.map(({ link, groupId }) => (
                   <label key={link.id} className="dup-row" title="Keep this link; the others in this set are merged into it">
                     <input
@@ -108,19 +136,31 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
                       checked={kept === link.id}
                       onChange={() => setKeep((k) => ({ ...k, [cl.key]: link.id }))}
                       aria-label={`Keep ${link.title || link.url}`}
-                    />{' '}
-                    <span>{link.title || link.url}</span> <span>{paths.get(groupId)}</span>{' '}
-                    <span>{link.added ? new Date(link.added).toLocaleDateString() : ''}</span>
+                    />
+                    <span>
+                      {link.title || link.url}
+                      {link.archived && <span className="dup-arch">Archived</span>}
+                    </span>
+                    <span>{paths.get(groupId)}</span>
+                    <span>{link.added ? day(link.added) : ''}</span>
                   </label>
                 ))}
-                <button type="button" className="btn" disabled={readOnly} title={readOnly ? READ_ONLY : MERGE_TITLE} onClick={() => run([cl])}>
+                <button
+                  type="button"
+                  className="btn"
+                  data-merge={cl.key}
+                  disabled={readOnly}
+                  title={readOnly ? READ_ONLY : MERGE_TITLE}
+                  onClick={() => run([cl], nextKey(i))}
+                >
                   Merge into kept link
                 </button>
               </fieldset>
             )
           })}
-        </>
+        </div>
       )}
     </Dialog>
   )
 }
+
