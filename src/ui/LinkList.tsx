@@ -15,7 +15,8 @@ import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
 import { activeOption, BucketGroup, LinkTiles, optionId, SubgroupTiles, typeLabel } from './views/LinkTiles'
-import type { Bucket } from '../views/lens'
+import { TableView } from './views/TableView'
+import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
 
 export { openLink }
@@ -58,8 +59,12 @@ interface Props {
   activeBucket?: number
   /** lens select and view switcher for the header's action row */
   tools?: ReactNode
-  /** the routed view, for styling hooks */
+  /** the routed view: cards/list, or the table */
   view?: ViewId
+  /** the session lens, for the table's key column */
+  lens?: Lens
+  /** the table's rows in table order (its column sort), for j/k */
+  onOrder?: (rows: Link[]) => void
 }
 
 type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean; bucket?: number } & Pick<Props, 'onSelect' | 'onMove'>
@@ -123,12 +128,13 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowPr
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards' }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
   const gridCell = slots.gridCell
-  const cards = layout.cardStyle !== 'list' ? layout.cardStyle : null
+  const table = view === 'table'
+  const cards = !table && layout.cardStyle !== 'list' ? layout.cardStyle : null
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
@@ -156,7 +162,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onSelectGroup={onSelectGroup}
         tools={tools}
       />
-      {!cards && <div className="cols" aria-hidden>
+      {!cards && !table && <div className="cols" aria-hidden>
         <span className="cap">Catalog no.</span>
         <span className="cap">Title</span>
         <span className="cap col-type">Type</span>
@@ -170,6 +176,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
             </button>
           )}
         </EmptyState>)
+      ) : table ? (
+        <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} />
       ) : cards ? (
         <div className="cards">
           <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMove={onMove} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} activeBucket={activeBucket} />

@@ -80,7 +80,7 @@ export function useShellKeys(a: ShellKeys): void {
       if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
       if (e.key === 'Escape') onEscape()
       if (isTextTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey || trashView) return
-      const inList = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'listbox'
+      const inList = e.target instanceof HTMLElement && ['listbox', 'grid'].includes(e.target.getAttribute('role') ?? '')
       const { selection, select } = useLibrary.getState()
       const i = cursor ?? links.findIndex((l) => l.id === selection.linkId)
       let next = -1

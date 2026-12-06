@@ -4,6 +4,7 @@
 /* Rows veil the dots at 86% of the ground: dots read between rows and in the header, faintly through rows. */
 [data-theme='index-grid'] { --row-veil: color-mix(in srgb, var(--bg) 86%, transparent); }
 [data-theme='index-grid'] .row { background-color: var(--row-veil); color: var(--fg); }
+[data-theme='index-grid'] .dt-row { background-color: var(--row-veil); }
 [data-theme='index-grid'] :is(.cols, .ft) { background-color: var(--row-veil); }
 [data-theme='index-grid'] .mh { background-color: transparent; }
 [data-theme='index-grid'] .gh-acts { background: var(--bg); }
@@ -16,7 +17,8 @@
   [data-theme='index-grid'] .row .short { font-size: 14px; } /* LR-CRATES fits the 112px column */
 }
 /* tag strips on the orange row turn --on-sel like the mockup (red on orange is 1.2:1); !important beats the inline tag colour */
-[data-theme='index-grid'] .row[aria-selected='true'] .swatch { background: var(--on-sel) !important; }
+[data-theme='index-grid'] .row[aria-selected='true'] .swatch,
+[data-theme='index-grid'] .dt-row[aria-selected='true'] .swatch { background: var(--on-sel) !important; }
 
 /* Brand: Archivo Black with an accent square. Below 768px forms.css hides the brand (the menu stands in). */
 @media (min-width: 768px) {

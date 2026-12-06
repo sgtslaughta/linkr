@@ -8,4 +8,4 @@ export const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && 
 
 /** The list (or nothing) has focus: Enter and Delete act on the selected link, not a focused control. */
 export const listOrBody = (t: EventTarget | null): boolean =>
-  t === document.body || (t instanceof HTMLElement && t.getAttribute('role') === 'listbox')
+  t === document.body || (t instanceof HTMLElement && ['listbox', 'grid'].includes(t.getAttribute('role') ?? ''))

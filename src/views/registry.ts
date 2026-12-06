@@ -14,7 +14,7 @@ export interface ViewDef {
 
 export const VIEWS: ViewDef[] = [
   { id: 'cards', label: 'Cards', icon: LayoutGrid, available: true },
-  { id: 'table', label: 'Table', icon: Table2, available: false },
+  { id: 'table', label: 'Table', icon: Table2, available: true },
   { id: 'start', label: 'Start', icon: PanelsTopLeft, available: false },
   { id: 'miller', label: 'Columns', icon: Columns3, available: false },
 ]

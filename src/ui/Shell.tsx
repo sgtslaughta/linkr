@@ -74,6 +74,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [helpOpen, setHelpOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
   const [lens, setLens] = useState<Lens>('tree') // per session, never saved
+  const [tableRows, setTableRows] = useState<Link[] | null>(null) // the table's rows in its column order
   const { trash } = useTrashActions()
   const focusList = useRef(false)
 
@@ -81,7 +82,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   useEffect(() => {
     if (!focusList.current) return
     focusList.current = false
-    const el = document.querySelector<HTMLElement>('[role=listbox]') ?? document.querySelector<HTMLElement>('main')
+    const el = document.querySelector<HTMLElement>('[role=listbox], [role=grid]') ?? document.querySelector<HTMLElement>('main')
     el?.focus()
   })
 
@@ -95,6 +96,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const group = (groupId && findGroup(collection, groupId)) || collection.groups[0]
   const sv = useSearchView(query)
   const searching = sv.active
+  const plainGroup = group && !searching ? group : undefined
+  const views = useViewMode(plainGroup?.id ?? null)
+  const table = view === 'library' && views.shown === 'table'
   const smart = searching ? collection.settings.smart.find((s) => s.query === query.trim()) : undefined
   const tag = (searching && tagCounts.find(([t]) => addToken('', 'tag', t) === query.trim())?.[0]) || null
   const flat = lens !== 'tree'
@@ -110,6 +114,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // what Delete and the detail panel walk: bucket order, each link once (j/k walk every copy: useLensCursor)
   const links = useMemo(() => (buckets ? [...new Set(buckets.flatMap((b) => b.links))] : listed), [buckets, listed])
   const lc = useLensCursor(buckets, links)
+  // the table walks its own rows (its column sort, each link once); lists walk every lens copy
+  const keyRows = table && tableRows ? tableRows : null
 
   // A plain group view opens the group and its subgroups; a search opens what it lists.
   // A search opens every match, even past the rendered rows: gathered at click time.
@@ -128,11 +134,12 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     if (readOnly) return
     const g = findGroup(collection, id)
     if (g) return linkCount(g) ? setAskGroup(id) : trash(id)
-    const i = links.findIndex((l) => l.id === id)
-    const next = links[i + 1] ?? links[i - 1]
+    const order = keyRows ?? links
+    const i = order.findIndex((l) => l.id === id)
+    const next = order[i + 1] ?? order[i - 1]
     trash(id)
     if (id === linkId && next) select({ linkId: next.id })
-  }, [readOnly, collection, links, linkId, trash, select])
+  }, [readOnly, collection, links, keyRows, linkId, trash, select])
   const askedGroup = askGroup ? findGroup(collection, askGroup) : undefined
 
   // Never keep a selection the list doesn't show: Enter must not open an invisible link.
@@ -155,14 +162,13 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [sidebar, navOpen])
-  const plainGroup = group && !searching ? group : undefined
   // The shown group's appearance (nearest ancestor wins): vars on .shell, its background replaces the global one.
   const shownId = view === 'library' ? (plainGroup?.id ?? null) : null
   const over = useMemo(() => groupOverride(collection, shownId), [collection, shownId])
   const shellVars = useMemo(() => groupVars(over, theme), [over, theme])
   const openHelp = useCallback(() => setHelpOpen(true), [])
   useShellKeys({
-    links: lc.keyLinks, cursor: lc.cursor, pick: lc.pick, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
+    links: keyRows ?? lc.keyLinks, cursor: keyRows ? undefined : lc.cursor, pick: keyRows ? undefined : lc.pick, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
     askTrash, onMove: setMoveId, onEscape: closeNav,
     editSelected: (gid) => {
       const id = gid ?? (found ? undefined : plainGroup?.id)
@@ -202,7 +208,6 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     help: openHelp,
   })
   const canDrag = !readOnly && !flat && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
-  const views = useViewMode(plainGroup?.id ?? null)
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
   return (
@@ -257,6 +262,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             canDrag={canDrag}
             buckets={buckets}
             view={views.shown}
+            lens={lens}
+            onOrder={setTableRows}
             tools={<div className="mh-tools"><LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}

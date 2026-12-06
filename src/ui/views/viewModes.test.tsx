@@ -35,6 +35,7 @@ afterEach(() => {
 const allAvailable = () => VIEWS.forEach((v) => (v.available = true))
 
 test('the switcher is hidden while only one view is built', () => {
+  VIEWS.forEach((v) => (v.available = v.id === 'cards'))
   open()
   expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
 })

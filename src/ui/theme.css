@@ -19,6 +19,7 @@
 @import './theme/keys.css';
 @import './theme/appearance.css';
 @import './theme/views.css';
+@import './theme/table.css';
 @import './theme/themes/catalog-number.css';
 @import './theme/themes/terminal-yellow.css';
 @import './theme/themes/construction-grid.css';

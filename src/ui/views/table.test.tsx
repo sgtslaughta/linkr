@@ -1,0 +1,152 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, test, vi } from 'vitest'
+import { DEFAULT_SETTINGS, type Link } from '../../model/types'
+import { SAMPLE } from '../../sample'
+import { useLibrary } from '../../store/library'
+import { VIEWS } from '../../views/registry'
+import { Shell } from '../Shell'
+import { sortRows } from './tableSort'
+import { TableView } from './TableView'
+import { windowRange } from './windowRange'
+
+const s = DEFAULT_SETTINGS
+const mk = (n: number, title = (i: number) => `Link ${i}`): Link[] =>
+  Array.from({ length: n }, (_, i) => ({
+    id: `l_${i}`,
+    url: `https://site${i % 37}.example/p/${i}`,
+    title: title(i),
+    tags: [`t${i % 5}`],
+    added: '2026-01-02T00:00:00Z',
+    updated: '2026-02-03T00:00:00Z',
+  }))
+const bodyRows = () => within(screen.getByRole('grid').querySelector('tbody')!).queryAllByRole('row')
+
+afterEach(() => vi.restoreAllMocks())
+
+test('windowRange: a slice around the viewport with overscan, all rows when small', () => {
+  expect(windowRange(10000, 32, 3200, 640)).toEqual({ start: 92, end: 128, padTop: 2944, padBottom: (10000 - 128) * 32 })
+  expect(windowRange(10, 32, 0, 640)).toEqual({ start: 0, end: 10, padTop: 0, padBottom: 0 })
+})
+
+test('table is an available view', () => {
+  expect(VIEWS.find((v) => v.id === 'table')?.available).toBe(true)
+})
+
+test('150 links render every row; grid semantics', () => {
+  render(<TableView links={mk(150)} settings={s} selectedId="l_3" onSelect={() => {}} />)
+  const grid = screen.getByRole('grid')
+  expect(grid).toHaveAttribute('aria-rowcount', '151')
+  expect(grid).toHaveAttribute('aria-multiselectable', 'false')
+  expect(grid).toHaveAttribute('tabindex', '0')
+  expect(grid).toHaveAttribute('aria-activedescendant', 'row-l_3')
+  expect(bodyRows()).toHaveLength(150)
+  const sel = document.getElementById('row-l_3')!
+  expect(sel).toHaveAttribute('aria-selected', 'true')
+  expect(sel).toHaveAttribute('aria-rowindex', '5')
+  expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]), tbody button, tbody a')).toHaveLength(0)
+  expect(within(grid).getByRole('columnheader', { name: /Added/ })).toBeInTheDocument()
+  expect(sel.textContent).toContain('2026-01-02')
+})
+
+test('10000 links render fewer than 100 rows, and the selected row is rendered', () => {
+  render(<TableView links={mk(10000)} settings={s} selectedId="l_9000" onSelect={() => {}} />)
+  expect(document.querySelectorAll('tbody tr').length).toBeLessThan(100)
+  expect(document.getElementById('row-l_9000')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('sorting 10k links is fast and stable', () => {
+  const links = mk(10000, (i) => `Item ${i % 100}`)
+  const t0 = performance.now()
+  const out = sortRows(links, { key: 'title', dir: 'asc' }, s)
+  expect(performance.now() - t0).toBeLessThan(300)
+  // numeric collation: Item 2 before Item 10; equal titles keep their input order
+  expect(out[0].title).toBe('Item 0')
+  expect(out[100].title).toBe('Item 1')
+  expect(out[200].title).toBe('Item 2')
+  expect(out.slice(0, 3).map((l) => l.id)).toEqual(['l_0', 'l_100', 'l_200'])
+})
+
+test('header buttons sort asc, desc, then back to the given order', async () => {
+  const links = mk(3, (i) => ['Bravo', 'Alpha', 'Charlie'][i])
+  render(<TableView links={links} settings={s} selectedId={null} onSelect={() => {}} />)
+  const user = userEvent.setup()
+  const th = () => screen.getByRole('columnheader', { name: /Title/ })
+  const titles = () => bodyRows().map((r) => r.querySelector('.dt-title')!.textContent)
+  const btn = screen.getByRole('button', { name: /Title/ })
+  expect(btn).toHaveAttribute('title', 'Sort by Title')
+  await user.click(btn)
+  expect(titles()[0]).toBe('Alpha')
+  expect(th()).toHaveAttribute('aria-sort', 'ascending')
+  await user.click(btn)
+  expect(titles()[0]).toBe('Charlie')
+  expect(th()).toHaveAttribute('aria-sort', 'descending')
+  await user.click(btn)
+  expect(titles()).toEqual(['Bravo', 'Alpha', 'Charlie'])
+  expect(th()).toHaveAttribute('aria-sort', 'none')
+})
+
+test('click selects a row, double-click opens it', () => {
+  const onSelect = vi.fn()
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  render(<TableView links={mk(3)} settings={s} selectedId={null} onSelect={onSelect} />)
+  fireEvent.click(document.getElementById('row-l_1')!)
+  expect(onSelect).toHaveBeenCalledWith('l_1')
+  fireEvent.doubleClick(document.getElementById('row-l_1')!)
+  expect(open).toHaveBeenCalledWith('https://site1.example/p/1', '_blank', 'noopener,noreferrer')
+})
+
+test('a bucket lens adds its key as the first column and sorts by it', () => {
+  const links = mk(4, (i) => ['d', 'c', 'b', 'a'][i]).map((l, i) => ({ ...l, tags: [['y'], ['x'], ['y'], ['x']][i] }))
+  const buckets = [
+    { key: 'x', label: 'x', links: [links[1], links[3]] },
+    { key: 'y', label: 'y', links: [links[0], links[2]] },
+  ]
+  render(<TableView links={[links[1], links[3], links[0], links[2]]} settings={s} selectedId={null} onSelect={() => {}} lens="tag" buckets={buckets} />)
+  const heads = screen.getAllByRole('columnheader')
+  expect(heads[0]).toHaveTextContent('Tag')
+  fireEvent.click(screen.getByRole('button', { name: /Title/ }))
+  // bucket order first, then the column sort inside each bucket
+  expect(bodyRows().map((r) => r.querySelector('.dt-title')!.textContent)).toEqual(['a', 'c', 'b', 'd'])
+})
+
+function openShell() {
+  const c = structuredClone(SAMPLE)
+  c.settings.view = 'table'
+  act(() => {
+    useLibrary.getState().load(c, false)
+    useLibrary.getState().select({ groupId: 'g_00000002', linkId: null })
+  })
+  render(<Shell />)
+  return userEvent.setup()
+}
+
+test('in the Shell: j selects the next row, Enter opens it', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const user = openShell()
+  const grid = screen.getByRole('grid')
+  const rows = bodyRows()
+  expect(rows.length).toBeGreaterThan(1)
+  grid.focus()
+  await user.keyboard('j')
+  expect(grid).toHaveAttribute('aria-activedescendant', rows[0].id)
+  await user.keyboard('j')
+  expect(grid).toHaveAttribute('aria-activedescendant', rows[1].id)
+  await user.keyboard('{ArrowUp}')
+  expect(grid).toHaveAttribute('aria-activedescendant', rows[0].id)
+  const id = rows[0].id.slice(4)
+  const url = SAMPLE.groups.flatMap((g) => [g, ...g.groups]).flatMap((g) => g.links).find((l) => l.id === id)!.url
+  await user.keyboard('{Enter}')
+  expect(open).toHaveBeenCalledWith(url, '_blank', 'noopener,noreferrer')
+})
+
+test('in the Shell: j follows the column sort', async () => {
+  const user = openShell()
+  const grid = screen.getByRole('grid')
+  await user.click(screen.getByRole('button', { name: /Title/ }))
+  await user.click(screen.getByRole('button', { name: /Title/ })) // descending
+  const rows = bodyRows()
+  grid.focus()
+  await user.keyboard('jj')
+  expect(grid).toHaveAttribute('aria-activedescendant', rows[1].id)
+})
