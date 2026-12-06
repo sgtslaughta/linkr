@@ -145,7 +145,9 @@ test('Open all in search mode opens every match, not just the rendered rows', as
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   const open = vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window)
   const user = setup()
-  await user.type(box(), 'tag:bulk')
+  // paste = one query, one search; typing 8 keys ran 8 debounced searches over 350 links, racing findBy's 1s
+  await user.click(box())
+  await user.paste('tag:bulk')
   const btn = await screen.findByRole('button', { name: 'Open all 350 in tabs' })
   expect(btn).toHaveAttribute('title', 'Open all 350 matching links in new tabs (o)')
   expect(screen.getByText(/Showing the first 300 of 350 links\. Refine the search to see more\./)).toBeInTheDocument()
