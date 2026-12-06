@@ -27,7 +27,8 @@
 .kh-act { text-align: right; white-space: nowrap; }
 .kh-act .btn + .btn { margin-left: 6px; }
 .kh-t tr.rec th,
-.kh-t tr.rec td { background: var(--sel); }
+.kh-t tr.rec td { background: var(--hover); }
+.kh-t tr.rec th { box-shadow: inset 2px 0 0 var(--fg); padding-left: 8px; }
 .kh-rec { color: var(--fg); font: 600 12px var(--mono); }
 .kh-foot { flex: 1; align-self: center; min-width: 12em; }
 
