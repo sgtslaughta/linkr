@@ -62,6 +62,9 @@
 }
 .mb-list[data-x='start'] { right: auto; left: 0; }
 .mb-list[data-y='up'] { top: auto; bottom: calc(100% + 4px); }
+/* Row context menu (ContextMenu): at the pointer, or under the selected row from the keyboard */
+.ctx-menu { position: fixed; right: auto; z-index: 46; box-shadow: var(--shadow); }
+.mb-sep { height: 1px; margin: 4px 0; background: var(--line-2); }
 .mb-i {
   display: flex;
   align-items: center;

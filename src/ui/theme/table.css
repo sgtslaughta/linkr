@@ -90,7 +90,7 @@ html[data-density='compact'] .dt { --dt-h: 28px; }
 .dt-sort:focus-visible { outline-offset: -2px; }
 
 /* Body */
-.dt-row { height: var(--dt-h); color: var(--fg-2); cursor: default; }
+.dt-row { height: var(--dt-h); color: var(--fg-2); cursor: pointer; /* a click opens the link */ }
 .dt-row:not([aria-selected='true']):hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .dt-row[aria-selected='true'] { background: var(--sel); }
 /* Grid themes: rows keep a solid ground over the list's grid layer (as list rows do, slots.css) */
@@ -120,10 +120,12 @@ html[data-density='compact'] .dt { --dt-h: 28px; }
 .dt:focus-visible:not(:has([aria-selected='true'])) tbody { outline: 2px solid var(--focus); outline-offset: -2px; }
 .dt:focus-visible .dt-row[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
 
-/* Open in the selected row: only where there is no detail panel (below 1100px) or on touch */
-.dt-t .dt-open { display: none; flex: none; width: 24px; height: 24px; margin-left: auto; background: none; color: inherit; }
-@media (max-width: 1099px), (pointer: coarse) {
-  .dt-t .dt-open { display: inline-flex; }
+/* Launch: on hover and on the selected row, always on touch */
+.dt-t .dt-open { display: inline-flex; flex: none; width: 24px; height: 24px; margin-left: auto; background: none; color: inherit; opacity: 0; }
+.dt-row:hover .dt-open,
+.dt-row[aria-selected='true'] .dt-open { opacity: 1; }
+@media (pointer: coarse) {
+  .dt-t .dt-open { opacity: 1; }
 }
 
 /* Phones: Title + short name + Type (and the lens key) only; never a horizontal scroll */

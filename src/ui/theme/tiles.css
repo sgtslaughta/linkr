@@ -35,7 +35,7 @@
   color: var(--fg-2);
   font: inherit;
   text-align: left;
-  cursor: default;
+  cursor: pointer; /* a click opens the link (or the subgroup) */
   overflow: hidden;
 }
 .tile > * { flex-shrink: 0; }
@@ -90,7 +90,7 @@
 }
 .tiles-icon .tile .fav { width: 40px; height: 40px; }
 .tiles-icon .tile-t { width: 100%; font-size: 12px; }
-/* Touch (no detail panel below 1100px): the open button (list.css) sits in the corner */
+/* The launch button (list.css: hover, selection, touch) sits in the corner */
 .tile .row-open { top: auto; bottom: 4px; transform: none; }
 
 /* Subgroups under the links: a label, then one tile per subgroup that opens it. */

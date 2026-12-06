@@ -29,6 +29,7 @@ beforeEach(() => {
 
 test('shortLabel per shortname slot', () => {
   expect(shortLabel(link({ short: 'rs' }), cn)).toBe('LR-RS')
+  expect(shortLabel(link({ short: 'rs' }), cn, false)).toBe('RS') // rows: no prefix
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortPrefix: '' })).toBe('RS')
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortname: 'gate-code' })).toBe('RS')
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortname: 'pill' })).toBe('rs')
@@ -37,7 +38,10 @@ test('shortLabel per shortname slot', () => {
 
 test('ShortName renders the slot class, nothing without a short', () => {
   const { container, rerender } = render(<ShortName link={link({ short: 'rs' })} />)
-  expect(container.querySelector('.short.short-catalog-number')).toHaveTextContent('LR-RS')
+  expect(container.querySelector('.short.short-catalog-number')).toHaveTextContent(/^RS$/)
+  rerender(<ShortName link={link({ short: 'rs' })} size="detail" />)
+  expect(container.querySelector('.short')).toHaveTextContent('LR-RS')
+  expect(container.querySelector('.short')).not.toHaveAttribute('title')
   rerender(<ShortName link={link()} />)
   expect(container).toBeEmptyDOMElement()
 })

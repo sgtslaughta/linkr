@@ -9,6 +9,8 @@ export interface MenuItem {
   shortcut?: string
   /** A toggle: rendered as menuitemcheckbox with this state. */
   checked?: boolean
+  /** ContextMenu: a separator before this item */
+  sep?: boolean
 }
 
 interface MenuButtonProps {

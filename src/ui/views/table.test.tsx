@@ -86,14 +86,18 @@ test('header buttons sort asc, desc, then back to the given order', async () => 
   expect(th()).toHaveAttribute('aria-sort', 'none')
 })
 
-test('click selects a row, double-click opens it', () => {
+test('a click selects a row and opens it; a right click only selects it', () => {
   const onSelect = vi.fn()
+  const onMenu = vi.fn()
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
-  render(<TableView links={mk(3)} settings={s} selectedId={null} onSelect={onSelect} />)
+  render(<TableView links={mk(3)} settings={s} selectedId={null} onSelect={onSelect} onMenu={onMenu} />)
   fireEvent.click(document.getElementById('row-l_1')!)
   expect(onSelect).toHaveBeenCalledWith('l_1')
-  fireEvent.doubleClick(document.getElementById('row-l_1')!)
   expect(open).toHaveBeenCalledWith('https://site1.example/p/1', '_blank', 'noopener,noreferrer')
+  fireEvent.contextMenu(document.getElementById('row-l_2')!, { clientX: 5, clientY: 6 })
+  expect(onSelect).toHaveBeenLastCalledWith('l_2')
+  expect(onMenu).toHaveBeenCalledWith(expect.objectContaining({ id: 'l_2' }), 5, 6)
+  expect(open).toHaveBeenCalledTimes(1)
 })
 
 test('a bucket lens adds its key as the first column and sorts by it', () => {
@@ -194,15 +198,16 @@ test('the selected row is revealed once the viewport height is known', () => {
   expect(rowTop + 32).toBeLessThanOrEqual(top + 320)
 })
 
-test('only the selected row has an Open button, and it is not a tab stop', () => {
+test('each row has a launch button: no tab stop, keeps grid focus, opens without selecting', () => {
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const onSelect = vi.fn()
   render(<TableView links={mk(3)} settings={s} selectedId="l_1" onSelect={onSelect} />)
   const btns = within(screen.getByRole('grid').querySelector('tbody')!).getAllByRole('button')
-  expect(btns).toHaveLength(1)
-  expect(btns[0]).toHaveAccessibleName('Open Link 1')
-  expect(btns[0]).toHaveAttribute('tabindex', '-1')
-  fireEvent.click(btns[0])
+  expect(btns).toHaveLength(3)
+  expect(btns[1]).toHaveAccessibleName('Open Link 1')
+  expect(btns[1]).toHaveAttribute('tabindex', '-1')
+  expect(fireEvent.mouseDown(btns[1])).toBe(false) // T17: default prevented, focus stays on the grid
+  fireEvent.click(btns[1])
   expect(open).toHaveBeenCalledWith('https://site1.example/p/1', '_blank', 'noopener,noreferrer')
   expect(onSelect).not.toHaveBeenCalled()
 })

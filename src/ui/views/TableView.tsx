@@ -4,11 +4,11 @@ import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
 import { useLayout } from '../../theme/useTheme'
 import { LENSES, type Bucket, type Lens } from '../../views/lens'
-import { openLink } from '../openLink'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { ShortName } from '../slots/ShortName'
 import { TagDisplay } from '../slots/TagDisplay'
 import { optionId, typeLabel } from './LinkTiles'
+import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
 import { sortRows, type ColKey, type Sort } from './tableSort'
 import { windowRange } from './windowRange'
 
@@ -17,6 +17,8 @@ interface Props {
   settings: Settings
   selectedId: Id | null
   onSelect(id: Id): void
+  /** right click / long press: the row menu */
+  onMenu?: RowMenuAt
   /** accessible name of the grid */
   label?: string
   /** a bucket lens adds its key as the first column and sorts by it first (no bucket header rows) */
@@ -51,26 +53,18 @@ function reveal(top: number, i: number, rowH: number, headH: number, vh: number)
   return bottom > top + vh ? bottom - vh : top
 }
 
-/** Touch has no detail panel below 1100px: the selected row offers Open (never a Tab stop; Enter opens too). */
+/** Launch: shown on hover and on the selected row, always on touch (CSS). Never a Tab stop; Enter opens too. */
 const OpenBtn = ({ l }: { l: Link }) => (
-  <button
-    type="button"
-    className="btn icon dt-open"
-    tabIndex={-1}
-    aria-label={`Open ${l.title}`}
-    title={`Open ${l.title} in a new tab`}
-    onClick={(e) => (e.stopPropagation(), openLink(l.url))}
-    onDoubleClick={(e) => e.stopPropagation()}
-  >
+  <button type="button" className="btn icon dt-open" tabIndex={-1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
     <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
   </button>
 )
 
-function Cell({ col, l, settings, lensLabel, selected }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; selected: boolean }) {
+function Cell({ col, l, settings, lensLabel }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string }) {
   switch (col) {
     case 'lens': return <td className="dt-lens">{lensLabel}</td>
     case 'short': return <td className="dt-short"><ShortName link={l} /></td>
-    case 'title': return <td className="dt-name"><span className="dt-t"><LinkGlyph link={l} size={18} /><span className="dt-title">{l.title}</span>{selected && <OpenBtn l={l} />}</span></td>
+    case 'title': return <td className="dt-name"><span className="dt-t"><LinkGlyph link={l} size={18} /><span className="dt-title">{l.title}</span><OpenBtn l={l} /></span></td>
     case 'domain': return <td className="dt-domain">{hostOf(l.url)}</td>
     case 'type': return <td className="dt-type">{typeLabel(l, settings)}</td>
     case 'tags': return <td className="dt-tags"><span className="tags">{l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span></td>
@@ -78,8 +72,19 @@ function Cell({ col, l, settings, lensLabel, selected }: { col: Col['key']; l: L
   }
 }
 
+type RowProps = { l: Link; index: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; onSelect(id: Id): void; onMenu?: RowMenuAt }
+
+function Row({ l, index, selected, cols, settings, lensLabel, onSelect, onMenu }: RowProps) {
+  const rp = useRowPointer(l, () => onSelect(l.id), onMenu)
+  return (
+    <tr id={optionId(l.id)} role="row" aria-rowindex={index + 2} aria-selected={selected} className="dt-row" {...rp}>
+      {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} />)}
+    </tr>
+  )
+}
+
 /** View D: a dense, sortable table with row selection (grid, aria-activedescendant) and windowing. */
-export function TableView({ links, settings, selectedId, onSelect, label = 'Links', lens = 'tree', buckets, onOrder }: Props) {
+export function TableView({ links, settings, selectedId, onSelect, onMenu, label = 'Links', lens = 'tree', buckets, onOrder }: Props) {
   const rowH = useLayout().density === 'compact' ? 28 : 32
   const [sort, setSort] = useState<Sort | null>(null)
   const lensOn = (lens === 'domain' || lens === 'tag' || lens === 'type') && !!buckets
@@ -134,13 +139,8 @@ export function TableView({ links, settings, selectedId, onSelect, label = 'Link
   const pad = (key: string, h: number) => h > 0 && <tr key={key} className="dt-pad" aria-hidden style={{ height: h }}><td colSpan={cols.length} /></tr>
   const row = (i: number) => {
     const l = rows[i]
-    const sel = l.id === selectedId
     const lensLabel = lensOn ? buckets![bucketOf.get(l.id) ?? 0]?.label : undefined
-    return (
-      <tr key={l.id} id={optionId(l.id)} role="row" aria-rowindex={i + 2} aria-selected={sel} className="dt-row" onClick={() => onSelect(l.id)} onDoubleClick={() => openLink(l.url)}>
-        {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} selected={sel} />)}
-      </tr>
-    )
+    return <Row key={l.id} l={l} index={i} selected={l.id === selectedId} cols={cols} settings={settings} lensLabel={lensLabel} onSelect={onSelect} onMenu={onMenu} />
   }
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, j) => row(a + j))
   // the active row outside the window still renders, between split spacers: aria-activedescendant never dangles

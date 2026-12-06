@@ -45,6 +45,12 @@ type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; group
 /** Archived links in a group and its subgroups. */
 const archivedIn = (g: Group): number => g.links.filter((l) => l.archived).length + g.groups.reduce((n, s) => n + archivedIn(s), 0)
 const allLinks = (c: Collection) => c.groups.flatMap((g) => collectLinks(g, true))
+/** Pin or unpin a link: one undo step. */
+const togglePin = (id: Id) =>
+  useLibrary.getState().edit((d) => {
+    const f = findLink(d, id)
+    if (f) f.link.pinned = f.link.pinned ? undefined : true
+  })
 
 interface ShellProps {
   onSources?: () => void
@@ -272,6 +278,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onSelect={lc.onSelect}
             activeBucket={lc.activeBucket}
             onMove={readOnly ? undefined : move}
+            actions={readOnly ? undefined : { edit: (id) => setForm({ kind: 'link', linkId: id }), pin: togglePin, trash: askTrash }}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
             filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} />}
             total={searching ? sv.total : undefined}

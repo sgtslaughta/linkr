@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { ExternalLink, FolderInput, GripVertical } from 'lucide-react'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -9,13 +9,14 @@ import { useLayout, useResolvedTheme } from '../theme/useTheme'
 import { LinkGlyph } from './slots/LinkGlyph'
 import { ShortName } from './slots/ShortName'
 import { TagDisplay } from './slots/TagDisplay'
-import { useLongPress } from './longPress'
 import { EmptyState } from './kit/EmptyState'
 import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
 import { activeOption, BucketGroup, LinkTiles, optionId, SubgroupTiles, typeLabel } from './views/LinkTiles'
 import { TableView } from './views/TableView'
+import { launch, useRowPointer, type RowMenuAt } from './views/rowPointer'
+import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
 
@@ -41,6 +42,8 @@ interface Props {
   onSelect(id: Id, bucket?: number): void
   /** open Move to for a link; undefined when read-only */
   onMove?: (id: Id) => void
+  /** the row menu's edits; undefined when read-only */
+  actions?: RowActions
   /** offered by the empty state; undefined when links can't be added here */
   onAddLink?: () => void
   /** shown above the title, e.g. search filter chips */
@@ -67,25 +70,25 @@ interface Props {
   onOrder?: (rows: Link[] | null) => void
 }
 
-type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean; bucket?: number } & Pick<Props, 'onSelect' | 'onMove'>
+type RowProps = { l: Link; settings: Settings; selected: boolean; canDrag: boolean; bucket?: number; onMenu: RowMenuAt } & Pick<Props, 'onSelect' | 'onMove'>
 
-function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowProps) {
+function Row({ l, settings, selected, canDrag, onSelect, onMove, onMenu, bucket }: RowProps) {
   const id = optionId(l.id, bucket)
   // a lens can show a link twice: its sortable id must stay unique (drag is off there)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag })
-  const press = useLongPress(onMove && (() => onMove(l.id)))
+  const select = () => onSelect(l.id, bucket)
+  const rp = useRowPointer(l, select, onMenu)
   return (
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
+      {...rp}
+      onMouseDown={(e) => (listeners?.onMouseDown?.(e), rp.onMouseDown(e))}
       id={id}
       role="option"
       aria-selected={selected}
       className={`row${isDragging ? ' dragging' : ''}`}
-      onClick={() => onSelect(l.id, bucket)}
-      onDoubleClick={() => openLink(l.url)}
-      {...press}
     >
       {canDrag && (
         <button
@@ -94,8 +97,8 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowPr
           tabIndex={selected ? 0 : -1}
           className="grip"
           aria-label={`Drag ${l.title}`}
-          title="Drag to reorder, or onto a group to move it there · Space picks up with the keyboard"
-          onClick={(e) => e.stopPropagation()}
+          title="Drag to reorder, or onto a group to move it there · Click selects without opening · Space picks up with the keyboard"
+          onClick={(e) => (e.stopPropagation(), select())}
         >
           <GripVertical size={16} strokeWidth={1.5} aria-hidden />
         </button>
@@ -121,14 +124,14 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, bucket }: RowPr
           <FolderInput size={16} strokeWidth={1.5} aria-hidden />
         </button>
       )}
-      <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} onClick={() => openLink(l.url)}>
+      <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
         <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
       </button>
     </li>
   )
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -143,12 +146,41 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
     // the table reveals its own rows (under its sticky header)
     if (active && view !== 'table') document.getElementById(active)?.scrollIntoView?.({ block: 'nearest' })
   }, [active, view])
+  // the row menu; closing it with the keyboard (or a choice) puts focus back on the list, which keeps the row selected
+  const [menu, setMenu] = useState<{ l: Link; x: number; y: number } | null>(null)
+  const mainRef = useRef<HTMLElement>(null)
+  const onMenu: RowMenuAt = useCallback((l, x, y) => setMenu({ l, x, y }), [])
+  const closeMenu = useCallback((refocus: boolean) => {
+    setMenu(null)
+    if (refocus) mainRef.current?.querySelector<HTMLElement>('[role=listbox], [role=grid]')?.focus()
+  }, [])
+  /** The Menu key, Shift+F10 (or the contextmenu they fire) on the focused list: the selected row's menu. */
+  const keyMenu = (e: KeyboardEvent | MouseEvent) => {
+    const t = e.target as HTMLElement
+    const at = t.matches('[role=listbox], [role=grid]') ? document.getElementById(t.getAttribute('aria-activedescendant') ?? '') : null
+    const l = at && links.find((x) => x.id === selectedId)
+    if (!at || !l) return
+    e.preventDefault()
+    if (menu) return
+    const r = at.getBoundingClientRect()
+    onMenu(l, r.left + 24, r.bottom)
+  }
   const row = (l: Link, bucket?: number) => (
-    <Row key={l.id} l={l} settings={settings} selected={l.id === selectedId} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMove={onMove} bucket={bucket} />
+    <Row key={l.id} l={l} settings={settings} selected={l.id === selectedId} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMove={onMove} onMenu={onMenu} bucket={bucket} />
   )
 
   return (
-    <main className={`main${ext.isOver ? ' drop-ext' : ''}`} aria-labelledby="list-title" tabIndex={-1} data-view={view} style={{ '--grid-cell': `${gridCell}px` } as CSSProperties} {...ext.handlers}>
+    <main
+      ref={mainRef}
+      className={`main${ext.isOver ? ' drop-ext' : ''}`}
+      aria-labelledby="list-title"
+      tabIndex={-1}
+      data-view={view}
+      style={{ '--grid-cell': `${gridCell}px` } as CSSProperties}
+      {...ext.handlers}
+      onKeyDown={(e) => (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && keyMenu(e)}
+      onContextMenu={keyMenu}
+    >
       {filters}
       <GroupHeader
         group={group}
@@ -178,10 +210,10 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           )}
         </EmptyState>)
       ) : table ? (
-        <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} />
+        <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} />
       ) : cards ? (
         <div className="cards">
-          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMove={onMove} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} activeBucket={activeBucket} />
+          <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} activeBucket={activeBucket} />
           {group && <SubgroupTiles group={group} onSelectGroup={onSelectGroup} />}
         </div>
       ) : buckets ? (
@@ -206,6 +238,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         </span>
         <span className="ft-hint">j / k to move · Enter to open</span>
       </div>
+      {menu && <RowMenu link={menu.l} x={menu.x} y={menu.y} actions={actions} onMove={onMove} onClose={closeMenu} />}
     </main>
   )
 }

@@ -83,6 +83,12 @@ settings:
     related: ['views', 'trash-and-archive', 'auto-group', 'go-links'],
     body: `A group holds links and other groups, nested as deep as you like. Each link has a URL and a title, and can also have a shortname, description, markdown notes, tags, a type, an icon, a color, and pinned or archived flags.
 
+## Open and select
+
+- Click a link to open it in a new tab. Middle-click or Ctrl-click (⌘-click on Mac) opens it too.
+- Right-click a link (or press the Menu key or Shift+F10 on the selected one) for Open in new window, Copy URL, Edit, Move to, Pin and Delete. On touch screens, long-press it.
+- To select a link without opening it, right-click it, click its drag handle, or move to it with \`j\`/\`k\` or the arrow keys. The detail panel shows the selected link.
+
 ## Add and edit
 
 - Use Add link or Add group in the sidebar or list.
@@ -93,7 +99,7 @@ settings:
 ## Move things
 
 - Drag links and groups to reorder them, or drop them on a group in the sidebar.
-- Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press an item to get Move to…
+- Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press a group to get Move to…, or a link for its menu.
 - Drop a URL or a bookmarks HTML, YAML or JSON file from outside onto a group, or onto the link list, to add it there.
 - Without a mouse, copy a URL and press Ctrl+V (⌘V on Mac) outside a text field: it goes into the group you are viewing.
 

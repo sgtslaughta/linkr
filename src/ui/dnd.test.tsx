@@ -235,7 +235,7 @@ test('non-manual sort shows no Drag buttons but keeps Move to', async () => {
 test('shortcuts pause during a keyboard drag', async () => {
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const user = await shellAtDev()
-  await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
+  await user.click(screen.getByRole('button', { name: 'Drag GitHub' })) // the grip selects without opening
   act(() => screen.getByRole('button', { name: 'Drag GitHub' }).focus())
   await user.keyboard(' ')
   await user.keyboard('mo')
@@ -273,7 +273,7 @@ test('read-only empty group has no + Link action', async () => {
 
 test('unmounting mid-drag resets the drag flag', async () => {
   const user = await shellAtDev()
-  await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
+  await user.click(screen.getByRole('button', { name: 'Drag GitHub' }))
   act(() => screen.getByRole('button', { name: 'Drag GitHub' }).focus())
   await user.keyboard(' ')
   expect(isDragging()).toBe(true)

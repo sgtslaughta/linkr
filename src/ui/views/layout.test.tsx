@@ -38,7 +38,7 @@ test('cardFields limit what a tile shows', () => {
   renderWith(layout({ cardStyle: 'tile', cardFields: ['short', 'icon'] }))
   const list = screen.getByRole('listbox')
   expect(list).not.toHaveTextContent('doc.rust-lang.org')
-  expect(within(list).getByRole('option', { name: /Rust std docs/ })).toHaveTextContent('LR-RS')
+  expect(within(list).getByRole('option', { name: /Rust std docs/ })).toHaveTextContent(/^RS/)
 })
 
 test('icon style: glyph and title only', () => {

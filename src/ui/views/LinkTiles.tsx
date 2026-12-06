@@ -5,14 +5,13 @@ import { collectLinks } from '../../model/tree'
 import { hostOf, isSafeUrl } from '../../model/url'
 import type { CardField, Layout } from '../../theme/types'
 import { useLayout, useResolvedTheme } from '../../theme/useTheme'
-import { useLongPress } from '../longPress'
-import { openLink } from '../openLink'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { ShortName } from '../slots/ShortName'
 import { TagDisplay } from '../slots/TagDisplay'
 import { plural } from '../trashFormat'
 import type { Bucket } from '../../views/lens'
 import { linkType, typeName } from '../../model/linkType'
+import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
 
 type Style = Exclude<Layout['cardStyle'], 'list'>
 
@@ -26,7 +25,8 @@ interface Props {
   fields: CardField[]
   /** accessible name of the listbox */
   label?: string
-  onMove?: (id: Id) => void
+  /** right click / long press: the row menu */
+  onMenu?: RowMenuAt
   /** lens buckets: labelled groups inside the one listbox */
   buckets?: Bucket[] | null
   /** bucket of the active copy of the selected link; -1 when none */
@@ -72,14 +72,14 @@ function Preview({ link }: { link: Link }) {
   return <img className="tile-preview" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
 }
 
-type TileProps = { l: Link; settings: Settings; selected: boolean; style: Style; has: (f: CardField) => boolean; bucket?: number } & Pick<Props, 'onSelect' | 'onMove'>
+type TileProps = { l: Link; settings: Settings; selected: boolean; style: Style; has: (f: CardField) => boolean; bucket?: number } & Pick<Props, 'onSelect' | 'onMenu'>
 
-function Tile({ l, settings, selected, style, has, onSelect, onMove, bucket }: TileProps) {
-  const press = useLongPress(onMove && (() => onMove(l.id)))
+function Tile({ l, settings, selected, style, has, onSelect, onMenu, bucket }: TileProps) {
+  const rp = useRowPointer(l, () => onSelect(l.id, bucket), onMenu)
   const icon = style === 'icon'
   const ty = has('type') ? typeLabel(l, settings) : ''
   return (
-    <li id={optionId(l.id, bucket)} role="option" aria-selected={selected} className="tile" onClick={() => onSelect(l.id, bucket)} onDoubleClick={() => openLink(l.url)} {...press}>
+    <li id={optionId(l.id, bucket)} role="option" aria-selected={selected} className="tile" {...rp}>
       {style === 'preview' && <Preview link={l} />}
       {icon ? (
         <LinkGlyph link={l} size={32} />
@@ -98,7 +98,7 @@ function Tile({ l, settings, selected, style, has, onSelect, onMove, bucket }: T
       )}
       {!icon && has('added') && <small>Added {l.added.slice(0, 10)}</small>}
       {!icon && has('updated') && <small>Updated {l.updated.slice(0, 10)}</small>}
-      <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} onClick={(e) => (e.stopPropagation(), openLink(l.url))}>
+      <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
         <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
       </button>
     </li>
@@ -106,7 +106,7 @@ function Tile({ l, settings, selected, style, has, onSelect, onMove, bucket }: T
 }
 
 /** Links as cards: same listbox semantics as LinkList (aria-activedescendant, row-<id> options). */
-export function LinkTiles({ links, settings, selectedId, onSelect, style, fields, label = 'Links', onMove, buckets, activeBucket = -1 }: Props) {
+export function LinkTiles({ links, settings, selectedId, onSelect, style, fields, label = 'Links', onMenu, buckets, activeBucket = -1 }: Props) {
   const { slots } = useResolvedTheme()
   const layout = useLayout()
   // Construction Grid snaps tiles to its grid cells in its stylesheet: no inline columns there.
@@ -116,7 +116,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   const active = activeOption(links, buckets, selectedId, activeBucket)
   const has = (f: CardField) => fields.includes(f)
   const tile = (l: Link, bucket?: number) => (
-    <Tile key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} has={has} onSelect={onSelect} onMove={onMove} bucket={bucket} />
+    <Tile key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} has={has} onSelect={onSelect} onMenu={onMenu} bucket={bucket} />
   )
   if (buckets) {
     return (

@@ -29,7 +29,7 @@ test('nav shows Dev', () => {
 test('clicking Dev lists its links with catalog numbers', async () => {
   await openDev()
   const row = within(list()).getByRole('option', { name: /Rust std docs/ })
-  expect(row).toHaveTextContent('LR-RS')
+  expect(row).toHaveTextContent(/^RS/) // rows drop the theme prefix; the detail keeps it
   expect(within(list()).getAllByRole('option')).toHaveLength(10)
 })
 
