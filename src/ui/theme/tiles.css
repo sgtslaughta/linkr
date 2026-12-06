@@ -130,7 +130,7 @@
 }
 
 /* Grid themes (Index Grid, Construction Grid): cards snap to whole grid cells, a cell apart, rows a fixed
-   number of cells tall (content is clamped to fit). Narrow lists fall back to fluid columns. */
+   number of cells tall (content is clamped to fit; spacious rows size to content). Narrow lists fall back to fluid columns. */
 :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
   --cell: var(--grid-cell, 24px);
   --cols: 11;
@@ -140,7 +140,8 @@
   gap: var(--cell);
 }
 :is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --cols: 8; --rows: 4; }
-:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; --rows: 20; }
+/* spacious: previews come and go, so rows take their content's height */
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; grid-auto-rows: auto; }
 :is([data-grid='faint'], [data-grid='visible']) .tiles-subs:not(.tiles-icon) { --rows: 4; grid-template-rows: var(--cell); }
 @container (max-width: 400px) {
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
@@ -184,20 +185,35 @@
 .tiles[data-density='compact'] .tile-group { display: flex; min-height: 56px; }
 .tiles[data-density='compact'] .tile-group > * { grid-column: auto; }
 
-/* Density control (TopBar): icon, label, a two-stop range (compact | comfortable) and its state.
-   Labels fold away with the other top-bar labels; phones keep the default density. */
+/* Density control (TopBar, DensityControl): a label and a three-step segmented radiogroup of icons.
+   The label folds away with the other top-bar labels (forms.css); phones keep the stored density. */
 .density {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0; /* no wider than the old range control: the top bar folds at fixed widths */
   height: 32px; /* in the top bar: var(--btn-h) (forms.css) */
-  padding: 0 8px;
+  padding: 0 1px 0 8px;
   border: 1px solid var(--fg);
   border-radius: 2px;
   font-size: 13px;
   white-space: nowrap;
 }
-.density input { width: 44px; margin: 0; accent-color: var(--fg); cursor: pointer; }
-.density input:disabled { cursor: not-allowed; }
-.density-v { min-width: 10ch; color: var(--fg-2); font-size: 12px; }
+.density .lbl { margin-right: 4px; }
+.density-s {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: none;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.density-s:hover { background: var(--hover); color: var(--fg); }
+.density-s[aria-checked='true'] { background: var(--fg); color: var(--bg); }
+.density-s:disabled { cursor: not-allowed; }
+.density-s:disabled:not([aria-checked='true']) { color: var(--fg-3); }
+.density-s:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (max-width: 520px) { .density { display: none; } }

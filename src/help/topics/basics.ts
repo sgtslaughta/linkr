@@ -130,7 +130,7 @@ Set the default with \`settings.view\`. Each group can override it with its own 
 
 ## Arrange by
 
-Show links as a tree, by domain, by tag, by type, or as one flat list. Density can be compact or comfortable.
+Show links as a tree, by domain, by tag, by type, or as one flat list. Density can be compact, comfortable or spacious: it sets card size and detail, and table row height.
 
 ## Sort
 

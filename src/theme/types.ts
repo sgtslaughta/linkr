@@ -28,7 +28,7 @@ export interface Layout {
   /** 'list' is legacy: the Cards view always draws cards (the Table view has the rows), so it reads as 'tile'. */
   cardStyle: 'list' | 'tile' | 'icon' | 'preview'
   cardFields: CardField[]
-  density: 'compact' | 'comfortable'
+  density: 'compact' | 'comfortable' | 'spacious'
 }
 
 export interface Background {

@@ -50,8 +50,7 @@
 }
 .tools .btn:where(:not(.icon)) { padding: 0 10px; } /* :where keeps it below the icon-only fold */
 .tools :is(.btn:not(.pri, [aria-pressed='true']), .density) { border-color: transparent; }
-.top .density { gap: 6px; padding: 0 8px; }
-.top .density input { width: 36px; height: 24px; } /* >= 24px hit target */
+.top .density { padding-left: 8px; }
 .tools + .sync { margin-left: 8px; }
 
 /* Side sheet form. Below 1100px a scrim dims the app (a press on it closes the sheet); wider, the app stays visible beside it. */
@@ -166,7 +165,7 @@
 }
 
 /* Staged folding keeps search >= 280px: Density label + state below 1500px, then every tool label (icons only) below 1440px (Terminal Yellow overflows 1409px with labels) */
-@media (max-width: 1499px) { .density .lbl { display: none; } }
+@media (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
 @media (max-width: 1439px) {
   .tools .lbl { display: none; }
   .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }

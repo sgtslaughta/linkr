@@ -14,6 +14,7 @@ import { TitleLink } from './TitleLink'
 type TitleHandlers = ReturnType<typeof useRowPointer>['title']
 import { sortRows, type ColKey, type Sort } from './tableSort'
 import { windowRange } from './windowRange'
+import { TABLE_ROW_H } from './density'
 
 interface Props {
   links: Link[]
@@ -63,11 +64,16 @@ const OpenBtn = ({ l }: { l: Link }) => (
   </button>
 )
 
-function Cell({ col, l, settings, lensLabel, title }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; title: TitleHandlers }) {
+function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; title: TitleHandlers; desc: boolean }) {
   switch (col) {
     case 'lens': return <td className="dt-lens">{lensLabel}</td>
     case 'short': return <td className="dt-short"><ShortName link={l} /></td>
-    case 'title': return <td className="dt-name"><span className="dt-t"><LinkGlyph link={l} size={18} /><TitleLink link={l} className="dt-title" handlers={title} /><OpenBtn l={l} /></span></td>
+    case 'title': return (
+      <td className="dt-name">
+        <span className="dt-t"><LinkGlyph link={l} size={18} /><TitleLink link={l} className="dt-title" handlers={title} /><OpenBtn l={l} /></span>
+        {desc && l.desc && <span className="dt-desc">{l.desc}</span>}
+      </td>
+    )
     case 'domain': return <td className="dt-domain">{hostOf(l.url)}</td>
     case 'type': return <td className="dt-type">{typeLabel(l, settings)}</td>
     case 'tags': return <td className="dt-tags"><span className="tags">{l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span></td>
@@ -75,20 +81,22 @@ function Cell({ col, l, settings, lensLabel, title }: { col: Col['key']; l: Link
   }
 }
 
-type RowProps = { l: Link; index: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; onSelect(id: Id): void; onMenu?: RowMenuAt }
+type RowProps = { l: Link; index: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; desc: boolean; onSelect(id: Id): void; onMenu?: RowMenuAt }
 
-function Row({ l, index, selected, cols, settings, lensLabel, onSelect, onMenu }: RowProps) {
+function Row({ l, index, selected, cols, settings, lensLabel, desc, onSelect, onMenu }: RowProps) {
   const rp = useRowPointer(l, () => onSelect(l.id), onMenu)
   return (
     <tr id={optionId(l.id)} role="row" aria-rowindex={index + 2} aria-selected={selected} className="dt-row" {...rp.row}>
-      {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} />)}
+      {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} desc={desc} />)}
     </tr>
   )
 }
 
 /** View D: a dense, sortable table with row selection (grid, aria-activedescendant) and windowing. */
 export function TableView({ links, settings, selectedId, onSelect, onMenu, label = 'Links', lens = 'tree', buckets, onOrder }: Props) {
-  const rowH = useLayout().density === 'compact' ? 28 : 32
+  const density = useLayout().density
+  const rowH = TABLE_ROW_H[density] ?? TABLE_ROW_H.comfortable
+  const desc = density === 'spacious'
   const [sort, setSort] = useState<Sort | null>(null)
   const lensOn = (lens === 'domain' || lens === 'tag' || lens === 'type') && !!buckets
   // each link once, in its first bucket (a link with two tags sorts by its first tag in bucket order)
@@ -143,7 +151,7 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
   const row = (i: number) => {
     const l = rows[i]
     const lensLabel = lensOn ? buckets![bucketOf.get(l.id) ?? 0]?.label : undefined
-    return <Row key={l.id} l={l} index={i} selected={l.id === selectedId} cols={cols} settings={settings} lensLabel={lensLabel} onSelect={onSelect} onMenu={onMenu} />
+    return <Row key={l.id} l={l} index={i} selected={l.id === selectedId} cols={cols} settings={settings} lensLabel={lensLabel} desc={desc} onSelect={onSelect} onMenu={onMenu} />
   }
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, j) => row(a + j))
   // the active row outside the window still renders, between split spacers: aria-activedescendant never dangles

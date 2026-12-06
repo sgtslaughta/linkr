@@ -1,5 +1,5 @@
 /* View D: dense table (TableView). Own classes (.dt*), so theme .row / .cols grid rules never reach it.
-   Rows are a fixed --dt-h (32px, compact 28px; TableView windows on that height). */
+   Rows are a fixed --dt-h, written inline by TableView from TABLE_ROW_H (src/ui/views/density.ts), which it windows on. */
 .dt-wrap {
   flex: 1;
   min-height: 0;
@@ -16,7 +16,6 @@
   font-size: 13px;
   outline: none;
 }
-html[data-density='compact'] .dt { --dt-h: 28px; }
 .dt th,
 .dt td {
   height: var(--dt-h);
@@ -101,6 +100,9 @@ html[data-density='compact'] .dt { --dt-h: 28px; }
 .dt-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .dt-t .fav { width: 18px; height: 18px; }
 .dt-title { overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--fg); }
+/* spacious: the description as a muted second line, under the title (past the icon) */
+.dt-desc { display: block; overflow: hidden; padding-left: 26px; color: var(--fg-2); font-size: 12px; line-height: 16px; text-overflow: ellipsis; }
+.dt th { height: min(var(--dt-h), 32px); }
 .dt-short .short { font-size: 12px; line-height: 1.2; vertical-align: middle; }
 .dt-date,
 .dt-type,

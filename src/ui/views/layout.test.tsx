@@ -91,17 +91,6 @@ test('sidebar hidden: no nav landmark until Show groups is clicked; Esc closes i
   expect(screen.queryByRole('navigation')).toBeNull()
 })
 
-test('density range to 0 writes compact to the synced theme in one undo step', () => {
-  renderWith({})
-  const range = screen.getByRole('slider', { name: 'Density' })
-  expect(range).toHaveAttribute('title')
-  fireEvent.change(range, { target: { value: '0' } })
-  expect(document.documentElement.dataset.density).toBe('compact')
-  expect(useLibrary.getState().collection.settings.theme.layout?.density).toBe('compact')
-  act(() => useLibrary.getState().undo())
-  expect(useLibrary.getState().collection.settings.theme.layout).toBeUndefined()
-})
-
 test('tile mode: j and the arrows move the selection by one, row-major', async () => {
   const user = userEvent.setup()
   renderWith(layout({ cardStyle: 'tile' }))
@@ -170,13 +159,3 @@ test('floating sidebar closes on a click outside it, not inside', async () => {
   expect(screen.queryByRole('navigation')).toBeNull()
 })
 
-test('density control shows a visible label and its state', () => {
-  renderWith({})
-  const range = screen.getByRole('slider', { name: 'Density' })
-  const label = range.closest('label')!
-  expect(label).toHaveTextContent('Density')
-  expect(label).toHaveTextContent('Comfortable')
-  expect(range).toHaveAttribute('title')
-  fireEvent.change(range, { target: { value: '0' } })
-  expect(label).toHaveTextContent('Compact')
-})

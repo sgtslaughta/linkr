@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { saveLocalBackground } from '../../theme/background'
 import { setThemeField } from '../../theme/edit'
 import type { Background, CardField } from '../../theme/types'
+import { DENSITIES } from '../views/density'
 import { ChoiceField, CommitText, RangeField, ResetButton, Section, ToggleField, usePanel, useSet } from './fields'
 
 export function ShapeSection() {
@@ -48,7 +49,7 @@ export function LayoutSection() {
         ))}
         <ResetButton label="Card shows" path="layout.cardFields" />
       </fieldset>
-      <ChoiceField label="Density" path="layout.density" options={opts(['compact', 'Compact'], ['comfortable', 'Comfortable'])} />
+      <ChoiceField label="Density" path="layout.density" options={opts(...DENSITIES)} />
       <ToggleField label="Library stats card" path="slots.detailPlot" on="stats" off="none" title="Whole-library stats in the detail pane when no link is selected" />
     </Section>
   )

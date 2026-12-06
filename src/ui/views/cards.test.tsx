@@ -78,8 +78,30 @@ describe('density drives what a card shows', () => {
     expect(within(card()).queryByRole('img', { name: 'Pinned' })).toBeNull()
   })
 
+  test('spacious: + preview image (https or data: only), notes snippet, dates', () => {
+    shell((c) => {
+      withLayout({ density: 'spacious' })(c)
+      const ls = c.groups[1].links
+      ls[0].preview = 'https://example.com/shot.png'
+      ls[1].preview = 'data:image/png;base64,AAAA'
+      ls[2].preview = 'http://example.com/plain.png'
+      ls[3].preview = 'javascript:alert(1)'
+    })
+    const img = (id: string) => card(id).querySelector('img.tile-preview')
+    expect(img(GH)).toHaveAttribute('src', 'https://example.com/shot.png')
+    expect(img(GH)).toHaveAttribute('loading', 'lazy')
+    expect(img(GH)).toHaveAttribute('alt', '')
+    expect(img(RS)).toHaveAttribute('src', 'data:image/png;base64,AAAA')
+    expect(img('l_00000003')).toBeNull()
+    expect(img('l_00000004')).toBeNull()
+    expect(card().querySelector('.tile-notes')).toHaveTextContent('Use ?search= to jump straight to a type.')
+    const dates = card().querySelector('.tile-dates')!
+    expect(dates).toHaveTextContent('Added 2026-03-02')
+    expect(dates).toHaveTextContent('Updated 2026-11-18')
+  })
+
   test('the theme cardFields filter what the density allows', () => {
-    shell(withLayout({ cardFields: ['icon', 'domain'] }))
+    shell(withLayout({ density: 'spacious', cardFields: ['icon', 'domain'] }))
     const c = card()
     expect(c).toHaveTextContent('doc.rust-lang.org')
     expect(c.querySelector('.tile-desc, .tile-sh, .tile-ty, .tile-dates, .tags, .tile-dots')).toBeNull()

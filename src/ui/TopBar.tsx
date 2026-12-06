@@ -1,11 +1,10 @@
-import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Rows3, Search, Undo2 } from 'lucide-react'
+import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Search, Undo2 } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { LogoMark } from './LogoMark'
 import { SaveStatus } from './SaveStatus'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { LibraryMenu, type LibraryMenuProps } from './LibraryMenu'
-import { useResolvedTheme } from '../theme/useTheme'
-import { setThemeField } from '../theme/edit'
+import { DensityControl } from './DensityControl'
 
 interface Props {
   query: string
@@ -37,8 +36,6 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const readOnly = useLibrary((s) => s.readOnly)
   const undoKey = useShortcutHint('undo')
   const redoKey = useShortcutHint('redo')
-  const density = useResolvedTheme().layout.density
-  const densityName = density === 'compact' ? 'Compact' : 'Comfortable'
   const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
   return (
     <header className="top">
@@ -93,23 +90,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
             <Code {...I} />
             <span className="lbl">YAML</span>
           </button>
-          <label className="density" title={readOnly ? READ_ONLY : 'Row and card spacing: slide left for compact, right for comfortable'}>
-            <Rows3 {...I} />
-            <span className="lbl">Density</span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={1}
-              value={density === 'compact' ? 0 : 1}
-              onChange={(e) => void setThemeField('layout.density', e.target.value === '0' ? 'compact' : 'comfortable', 'synced')}
-              disabled={readOnly}
-              aria-label="Density"
-              aria-valuetext={densityName}
-              title={readOnly ? READ_ONLY : `Density: ${densityName.toLowerCase()} · slide for tighter or roomier rows`}
-            />
-            <span className="lbl density-v" aria-hidden>{densityName}</span>
-          </label>
+          <DensityControl readOnly={readOnly} readOnlyTip={READ_ONLY} />
           <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
             <Palette {...I} />
             <span className="lbl">Appearance</span>

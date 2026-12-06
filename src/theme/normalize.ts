@@ -25,7 +25,7 @@ const SLOT_ENUMS: Record<string, readonly string[]> = {
 const LAYOUT_ENUMS: Record<string, readonly string[]> = {
   sidebar: ['left', 'right', 'floating', 'hidden'],
   cardStyle: ['list', 'tile', 'icon', 'preview'],
-  density: ['compact', 'comfortable'],
+  density: ['compact', 'comfortable', 'spacious'],
 }
 const MODES = ['light', 'dark', 'system']
 const FIELDS = ['base', 'mode', 'tokens', 'light', 'dark', 'slots', 'layout', 'background', 'customCss', 'presets']
