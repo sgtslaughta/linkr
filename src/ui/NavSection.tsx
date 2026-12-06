@@ -44,7 +44,7 @@ export function NavSection({ id, title, count, children }: Props) {
         <button className="nav-toggle" aria-expanded={!collapsed} aria-controls={`${id}-body`} title={collapsed ? `Show ${title.toLowerCase()}` : `Hide ${title.toLowerCase()}`} onClick={toggle}>
           <ChevronRight className="chev" size={14} strokeWidth={2} aria-hidden />
           <span id={`${id}-label`}>{title}</span>
-          <span className="count">{count.toLocaleString()}</span>
+          {count > 0 && <span className="count">{count.toLocaleString()}</span>}
         </button>
       </h2>
       <div id={`${id}-body`} hidden={collapsed}>

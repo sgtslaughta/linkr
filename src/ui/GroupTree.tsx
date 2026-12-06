@@ -91,7 +91,7 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
       <Branch groups={groups} depth={0} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} />
       {tagCounts.length > 0 && (
         <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>
-          <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} />
+          <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} labelId="nav-tags-label" />
         </NavSection>
       )}
       <SmartList activeId={smartId} onRun={onSmart} />

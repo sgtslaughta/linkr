@@ -12,11 +12,15 @@ interface Props {
   /** the tag being shown, if any */
   tag: string | null
   onTag(tag: string): void
+  /** id of the section label that names the list */
+  labelId: string
 }
 
-function TagButton({ t, n, label, depth, settings, active, onTag }: { t: string; n: number; label: string; depth: number; settings: Settings; active: boolean; onTag(t: string): void }) {
+type ButtonProps = { t: string; n: number; label: string; depth: number; settings: Settings; active: boolean; onTag(t: string): void; tabIndex?: number; onFocus?: () => void }
+
+function TagButton({ t, n, label, depth, settings, active, onTag, tabIndex, onFocus }: ButtonProps) {
   return (
-    <button className="nav-item" style={{ '--depth': depth } as CSSProperties} aria-pressed={active} aria-label={`Tag ${t}, ${n} links`} title={`Search tag:${t}`} onClick={() => onTag(t)}>
+    <button className="nav-item" tabIndex={tabIndex} onFocus={onFocus} style={{ '--depth': depth } as CSSProperties} aria-pressed={active} aria-label={`Tag ${t}, ${n} links`} title={`Search tag:${t}`} onClick={() => onTag(t)}>
       <i className="swatch" style={{ width: 12, height: 6, background: settings.tags[t]?.color }} aria-hidden />
       <span className="name">{label}</span>
       <span className="count">{n}</span>
@@ -25,11 +29,14 @@ function TagButton({ t, n, label, depth, settings, active, onTag }: { t: string;
 }
 
 /** The nav's Tags section body: filter field, pinned active tag, and a capped scrolling list. */
-export function TagList({ tagCounts, settings, tag, onTag }: Props) {
+export function TagList({ tagCounts, settings, tag, onTag, labelId }: Props) {
   const [q, setQ] = useState('')
   const rows = useMemo(() => tagRows(tagCounts, q), [tagCounts, q])
   const field = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  // roving tabindex: the list is one Tab stop (the last focused tag, else the active one, else the first)
+  const [cur, setCur] = useState<string | null>(null)
+  const stop = [cur, tag].find((t) => t && rows.some((r) => r.tag === t)) ?? rows[0]?.tag
   const pinned = tag && !rows.some((r) => r.tag === tag) ? tagCounts.find(([t]) => t === tag) : undefined
 
   // bring the active tag into view inside the capped list (not the page)
@@ -96,10 +103,10 @@ export function TagList({ tagCounts, settings, tag, onTag }: Props) {
         <p className="nav-none" role="status">No tags match</p>
       ) : (
         <div className="nav-scroll">
-          <ul id="nav-tags-list" ref={list} aria-labelledby="nav-tags-label" onKeyDown={onListKey}>
+          <ul id="nav-tags-list" ref={list} aria-labelledby={labelId} onKeyDown={onListKey}>
             {rows.map((r) => (
               <li key={r.tag}>
-                <TagButton t={r.tag} n={r.n} label={r.label} depth={r.depth} settings={settings} active={r.tag === tag} onTag={onTag} />
+                <TagButton t={r.tag} n={r.n} label={r.label} depth={r.depth} settings={settings} active={r.tag === tag} onTag={onTag} tabIndex={r.tag === stop ? 0 : -1} onFocus={() => setCur(r.tag)} />
               </li>
             ))}
           </ul>

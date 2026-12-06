@@ -84,3 +84,15 @@ test('the active tag stays pinned when the filter hides it, with a clear', async
   await user.click(within(nav()).getByRole('button', { name: 'Clear tag work' }))
   expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('')
 })
+
+test('the tag list is one Tab stop (roving), and an empty section shows no count', async () => {
+  load(MANY)
+  const user = userEvent.setup()
+  render(<Shell />)
+  const stops = () => [...document.querySelectorAll('#nav-tags-list .nav-item')].filter((b) => b.getAttribute('tabindex') === '0')
+  expect(stops()).toHaveLength(1)
+  await user.click(find())
+  await user.keyboard('{ArrowDown}{End}')
+  expect(stops()).toEqual([document.activeElement])
+  expect(toggle(/^Smart collections/).querySelector('.count')).toBeNull()
+})
