@@ -115,10 +115,12 @@ interface HeadProps {
   state: TableSettings
   /** dropdown values for type and tags */
   options: { type: string[]; tags: string[] }
+  /** the column a lens replaced, filtered from the lens column */
+  lensCol?: { key: ColKey; label: string }
 }
 
 /** Header row (sort buttons, resize handles) and the optional filter row. */
-export function TableHead({ cols, state, options }: HeadProps) {
+export function TableHead({ cols, state, options, lensCol }: HeadProps) {
   const open = useTableUi((s) => s.open)
   const sort = state.sort
   return (
@@ -143,13 +145,15 @@ export function TableHead({ cols, state, options }: HeadProps) {
       </tr>
       {open && (
         <tr role="row" aria-rowindex={2} className="dt-filters">
-          {cols.map((c) => (
-            <th key={c.key} className={`dt-c-${c.key}`}>
-              {c.key !== 'lens' && (
-                <FilterCell col={c.key} label={c.label} value={state.filters?.[c.key] ?? ''} options={c.key === 'type' || c.key === 'tags' ? options[c.key] : undefined} />
-              )}
-            </th>
-          ))}
+          {cols.map((c) => {
+            // the lens column stands in for the column it replaced (domain, type): its filter lives here
+            const f = c.key === 'lens' ? lensCol : { key: c.key, label: c.label }
+            return (
+              <td key={c.key} className={`dt-c-${c.key}`}>
+                {f && <FilterCell col={f.key} label={f.label} value={state.filters?.[f.key] ?? ''} options={f.key === 'type' || f.key === 'tags' ? options[f.key] : undefined} />}
+              </td>
+            )
+          })}
         </tr>
       )}
     </thead>

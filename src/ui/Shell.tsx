@@ -38,6 +38,8 @@ import { bucketLinks, isBucketLens, type Lens } from '../views/lens'
 import { useViewMode } from './views/useViewMode'
 import { useLensCursor } from './views/useLensCursor'
 import { FilterToggle } from './views/TableHead'
+import { activeFilters } from './views/tableFilter'
+import { useTable } from './views/tableState'
 import { ViewSwitcher } from './views/ViewSwitcher'
 import { LensSelect } from './views/LensSelect'
 import type { GroupActions } from './navMenu'
@@ -124,14 +126,18 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const lc = useLensCursor(buckets, links)
   // the table walks its own rows (its column sort, each link once); lists walk every lens copy
   const keyRows = table && tableRows ? tableRows : null
+  const tableFilters = useTable().filters
 
   // A plain group view opens the group and its subgroups; a search opens what it lists.
   // A search opens every match, even past the rendered rows: gathered at click time.
   const { everyLink } = sv
   const groupUrls = useMemo(() => (group ? collectLinks(group, true) : links).map((l) => l.url).filter(isSafeUrl), [group, links])
-  const openCount = searching ? sv.openable : groupUrls.length
+  // Column filters narrow the table: the count and Open all follow the rows it shows.
+  const tableFiltered = table && !!tableRows && activeFilters(tableFilters) > 0 ? tableRows : null
+  const shownUrls = useMemo(() => tableFiltered?.map((l) => l.url).filter(isSafeUrl) ?? null, [tableFiltered])
+  const openCount = shownUrls ? shownUrls.length : searching ? sv.openable : groupUrls.length
   const [openAll, guide, openList] = useOpenTabs(
-    useMemo(() => (searching ? () => everyLink().map((l) => l.url) : groupUrls), [searching, everyLink, groupUrls]),
+    useMemo(() => shownUrls ?? (searching ? () => everyLink().map((l) => l.url) : groupUrls), [shownUrls, searching, everyLink, groupUrls]),
     collection.settings.openTabsConfirmAbove,
   )
 
@@ -278,7 +284,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             settings={collection.settings}
             selectedId={linkId}
             openCount={openCount}
-            openTitle={searching ? `Open all ${openCount} matching links in new tabs` : undefined}
+            openTitle={shownUrls ? `Open the ${openCount} links the column filters show in new tabs` : searching ? `Open all ${openCount} matching links in new tabs` : undefined}
+            shown={tableFiltered?.length}
             canDrag={canDrag}
             buckets={buckets}
             view={views.shown}

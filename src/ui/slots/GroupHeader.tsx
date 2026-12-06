@@ -18,6 +18,8 @@ interface Props {
   links: Link[]
   /** every match when `links` is a capped search result; defaults to links.length */
   total?: number
+  /** rows left by the table's column filters: counted instead, as matches */
+  shown?: number
   /** what Open all opens; defaults to the group's (and its subgroups') safe URLs */
   openCount?: number
   /** tooltip for Open all; defaults to the group wording */
@@ -79,14 +81,15 @@ function SignTitle({ title }: { title: string }) {
   )
 }
 
-export function GroupHeader({ group, title, links, total = links.length, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, tools }: Props) {
+export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, tools }: Props) {
   const variant = useSlots().header
   const groups = useLibrary((s) => s.collection.groups)
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
   const all = useMemo(() => (group ? collectLinks(group, true) : null), [group])
   const subs = useMemo(() => (group?.groups ?? []).map((g) => ({ id: g.id, name: g.name, n: collectLinks(g, true).length })), [group])
-  const sum = all ? all.length : total
-  const own = group ? links.length : total
+  const sum = shown ?? (all ? all.length : total)
+  const own = shown ?? (group ? links.length : total)
+  const here = shown === undefined && group // counts split into here / below
   const acts = (
     <Actions
       title={title}
@@ -120,8 +123,8 @@ export function GroupHeader({ group, title, links, total = links.length, openCou
           </div>
           <div className="gh-tally" role="status">
             <span className="gh-count" aria-hidden>{sum}</span>
-            <span className="gh-cap" aria-hidden>{group ? `LINKS · ${own} HERE · ${sum - own} BELOW` : 'LINKS'}</span>
-            <span className="sr-only">{group ? `${plural(sum, 'link')}, ${own} here, ${sum - own} below` : plural(sum, 'link')}</span>
+            <span className="gh-cap" aria-hidden>{here ? `LINKS · ${own} HERE · ${sum - own} BELOW` : 'LINKS'}</span>
+            <span className="sr-only">{here ? `${plural(sum, 'link')}, ${own} here, ${sum - own} below` : plural(sum, 'link')}</span>
           </div>
         </div>
         {acts}
@@ -166,7 +169,7 @@ export function GroupHeader({ group, title, links, total = links.length, openCou
           <div className="gh-tally" role="status">
             <GridNumeral value={sum} />
             <p className="gh-note">
-              <span>{group ? 'links in this group' : 'matching links'}</span>
+              <span>{here ? 'links in this group' : 'matching links'}</span>
               {subs.length > 0 && <span>{subgroups}</span>}
             </p>
           </div>
@@ -179,7 +182,7 @@ export function GroupHeader({ group, title, links, total = links.length, openCou
   return (
     <div className="mh gh gh-plain">
       {h1}
-      <span className="n" role="status">{plural(total, 'link')}</span>
+      <span className="n" role="status">{plural(shown ?? total, 'link')}</span>
       {acts}
     </div>
   )

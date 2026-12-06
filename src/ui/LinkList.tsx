@@ -59,11 +59,13 @@ interface Props {
   view?: ViewId
   /** the session lens, for the table's key column */
   lens?: Lens
+  /** rows left by the table's column filters, when any are on: the count says so */
+  shown?: number
   /** the table's rows in table order (its column sort), for j/k */
   onOrder?: (rows: Link[] | null) => void
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder, shown }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -115,6 +117,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         title={title}
         links={links}
         total={total}
+        shown={shown}
         openCount={openCount}
         openTitle={openTitle}
         onOpenAll={onOpenAll}
@@ -141,7 +144,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       )}
       <div className="ft">
         <span>
-          {total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
+          {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
           {hidden > 0 && ` · ${hidden} archived hidden`}
         </span>
         <span className="ft-hint">j / k to move · Enter to open</span>

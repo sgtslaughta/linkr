@@ -53,11 +53,31 @@ export function commitTable() {
   const lib = useLibrary.getState()
   if (lib.readOnly) useTableUi.setState({ session: next ?? EMPTY, draft: null })
   else {
-    if (JSON.stringify(next) !== JSON.stringify(lib.collection.settings.table))
-      lib.edit((c) => {
-        if (next) c.settings.table = next
-        else delete c.settings.table
-      })
+    if (JSON.stringify(next) !== JSON.stringify(lib.collection.settings.table)) {
+      committing = true
+      try {
+        lib.edit((c) => {
+          if (next) c.settings.table = next
+          else delete c.settings.table
+        })
+      } finally {
+        committing = false
+      }
+    }
     useTableUi.setState({ draft: null })
   }
 }
+
+let committing = false
+/**
+ * A pending draft belongs to the library and table state it was made on. Another library (a load keeps
+ * `rev`), or an undo, redo or sync that changes settings.table, drops it instead of writing it there.
+ * A load also drops the read-only session copy.
+ */
+useLibrary.subscribe((s, prev) => {
+  if (s.collection === prev.collection || committing) return
+  const loaded = s.rev === prev.rev
+  if (!loaded && s.collection.settings.table === prev.collection.settings.table) return
+  clearTimeout(timer)
+  useTableUi.setState(loaded ? { draft: null, session: null } : { draft: null })
+})

@@ -12,7 +12,7 @@ import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
 import { TitleLink } from './TitleLink'
 
 type TitleHandlers = ReturnType<typeof useRowPointer>['title']
-import { sortRows } from './tableSort'
+import { sortRows, type ColKey } from './tableSort'
 import { windowRange } from './windowRange'
 import { TABLE_ROW_H } from './density'
 import { EmptyState } from '../kit/EmptyState'
@@ -181,7 +181,7 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
         aria-activedescendant={active}
         style={{ '--dt-h': `${rowH}px` } as CSSProperties}
       >
-        <TableHead cols={cols} state={state} options={options} />
+        <TableHead cols={cols} state={state} options={options} lensCol={lensOn ? COLS.find((c) => c.key === lens) as { key: ColKey; label: string } | undefined : undefined} />
         <tbody>{body}</tbody>
       </table>
       {rows.length === 0 && (
