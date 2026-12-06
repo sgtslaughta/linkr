@@ -63,7 +63,7 @@ describe('fileAdapter with a stored handle', () => {
     await setFileHandle('f3', asHandle(h))
     const a = fileAdapter('f3')
     const err = await a.save('a: 2', '1000:4').catch((e) => e)
-    expect(err).toMatchObject({ code: 'permission', message: 'Allow Linkr to save to links.yaml' })
+    expect(err).toMatchObject({ code: 'permission', message: "Linkr can't save to links.yaml until you allow it. Select Save to allow." })
     expect(h.createWritable).not.toHaveBeenCalled()
     expect(await a.requestAccess!()).toBe(true)
     expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' })
@@ -82,10 +82,26 @@ describe('fileAdapter with a stored handle', () => {
   })
 })
 
+describe('fileAdapter write failure', () => {
+  it('aborts the writable so the file is left untouched', async () => {
+    const h = fakeHandle()
+    const abort = vi.fn(async () => {})
+    h.createWritable.mockResolvedValueOnce({ write: async () => Promise.reject(new Error('disk full')), close: vi.fn(), abort } as never)
+    await setFileHandle('f5', asHandle(h))
+    const a = fileAdapter('f5')
+    const { version } = await a.load()
+    await expect(a.save('a: 2', version)).rejects.toThrow('disk full')
+    expect(abort).toHaveBeenCalled()
+  })
+})
+
 describe('fileAdapter without a handle', () => {
-  it('labels download fallback when the API is missing', () => {
+  it('labels download fallback when the API is missing, and skips autosave', async () => {
     expect(supportsFileAccess()).toBe(false)
-    expect(fileAdapter('none').label).toBe('Download on save')
+    const a = fileAdapter('none')
+    expect(a.label).toBe('Download on save')
+    await a.load().catch(() => {})
+    expect(a.autosave).toBe(false)
     vi.stubGlobal('showOpenFilePicker', vi.fn())
     expect(supportsFileAccess()).toBe(true)
   })

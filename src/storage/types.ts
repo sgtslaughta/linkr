@@ -6,6 +6,8 @@ export interface Loaded {
 export interface StorageAdapter {
   label: string
   canWrite: boolean
+  /** false → only explicit saves write (e.g. a file that can only be downloaded). Default true. */
+  autosave?: boolean
   load(): Promise<Loaded>
   save(text: string, baseVersion: string | null): Promise<{ version: string | null }>
   /** Ask for write access; call only from a user gesture (click, Ctrl+S). */

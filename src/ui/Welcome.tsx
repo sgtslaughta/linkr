@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import { openDraft, openFileCopy, startFresh } from '../storage/connect'
+import type { FileHandle } from '../storage/file'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
 import { EncryptFields, KindFields, useSourceForm } from './SourceFields'
@@ -97,19 +98,20 @@ function GistForm() {
 }
 
 const hasPicker = () => typeof window !== 'undefined' && 'showOpenFilePicker' in window
-type Picker = (o: object) => Promise<Array<{ getFile(): Promise<File> }>>
+type Picker = (o: object) => Promise<FileHandle[]>
 
 function OpenForm() {
   const { f, set, errors, busy, error, setError, submit } = useSourceForm({ kind: 'url' })
   const input = useRef<HTMLInputElement>(null)
   const [reading, setReading] = useState(false)
 
-  const openFile = async (file: File) => {
+  /** With a handle the file itself is the source (saves go back to it); without, a browser copy. */
+  const openFile = async (file: File, handle?: FileHandle) => {
     setReading(true)
     setError('')
     try {
-      await openFileCopy(file.name, await file.text())
-      toast(`Opened a copy of ${file.name} in this browser.`)
+      await openFileCopy(file.name, await file.text(), handle)
+      toast(handle ? `Opened ${file.name}. Changes save to this file.` : `Opened a copy of ${file.name} in this browser.`)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -121,7 +123,7 @@ function OpenForm() {
     try {
       const pick = (window as unknown as { showOpenFilePicker: Picker }).showOpenFilePicker
       const [h] = await pick({ types: [{ description: 'Linkr YAML', accept: { 'text/yaml': ['.yaml', '.yml'] } }] })
-      await openFile(await h.getFile())
+      await openFile(await h.getFile(), h)
     } catch (e) {
       if (!(e instanceof DOMException && e.name === 'AbortError')) setError('Could not read that file. Try again, or choose another.')
     }

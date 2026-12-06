@@ -111,7 +111,7 @@ export async function forget(id: string, force = false): Promise<void> {
   const wasActive = useSources.getState().activeId === id
   if (wasActive) {
     if (!force) await flush()
-    closeSession()
+    await closeSession() // timers stopped and cache writes landed: nothing can recreate cache:<id>
   }
   await removeSource(id)
   passes.delete(id)

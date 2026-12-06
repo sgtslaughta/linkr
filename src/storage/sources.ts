@@ -16,7 +16,7 @@ export async function saveSource(s: SourceConfig): Promise<void> {
 
 export async function removeSource(id: string): Promise<void> {
   await set('sources', (await listSources()).filter((s) => s.id !== id))
-  await Promise.all([del(`token:${id}`), del(`cache:${id}`), del(`fh:${id}`)])
+  await Promise.all([del(`token:${id}`), del(`cache:${id}`), del(`cache-corrupt:${id}`), del(`fh:${id}`)])
   if ((await getActive()) === id) await del('activeSource')
 }
 
@@ -54,5 +54,15 @@ export async function readCache(id: string): Promise<CacheEntry | null> {
   return (await get<CacheEntry>(`cache:${id}`)) ?? null
 }
 
-export const writeCache = (id: string, text: string, version: string | null, base?: string): Promise<void> =>
+/** Move an unreadable cache entry to `cache-corrupt:<id>` so later writes can't silently overwrite it. */
+export async function setAsideCache(id: string): Promise<void> {
+  const entry = await get<CacheEntry>(`cache:${id}`)
+  if (entry) await set(`cache-corrupt:${id}`, entry)
+  await del(`cache:${id}`)
+}
+
+/** Drop the device copy (e.g. plaintext that must not outlive encryption). */
+export const deleteCache = (id: string): Promise<void> => del(`cache:${id}`)
+
+export const writeCache =(id: string, text: string, version: string | null, base?: string): Promise<void> =>
   set(`cache:${id}`, base === undefined ? { text, version } : { text, version, dirty: true, base })

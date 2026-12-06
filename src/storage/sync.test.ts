@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { get } from 'idb-keyval'
 import { encrypt, isEncrypted } from '../crypto/crypto'
 import { serializeCollection } from '../model/yaml'
 import { emptyCollection, type Collection, type Group, type Link } from '../model/types'
@@ -262,6 +263,7 @@ describe('sync hardening', () => {
     await openSource(cfg)
     expect(titles()).toEqual(['l_aaaaaaa1', 'l_aaaaaaa2'])
     expect(useLibrary.getState().status).toBe('saved')
+    expect(await get(`cache-corrupt:${cfg.id}`)).toMatchObject({ text: 'groups: [unclosed' })
   })
 })
 
