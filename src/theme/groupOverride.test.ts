@@ -39,7 +39,12 @@ describe('groupOverride', () => {
     })
     expect(n.theme).toEqual({ layout: { columns: 3 } })
     expect(n.issues.length).toBeGreaterThanOrEqual(4)
-    expect(normalizeGroupTheme({ background: { kind: 'image', value: 'https://x.test/a.png' } }).theme).toEqual({})
+    const img = (value: string) => normalizeGroupTheme({ background: { kind: 'image', value } }).theme
+    expect(img('https://x.test/a.png')).toEqual({ background: { kind: 'image', value: 'https://x.test/a.png' } })
+    expect(img('http://x.test/a.png')).toEqual({})
+    expect(img('javascript:alert(1)')).toEqual({})
+    expect(img('https://x.test/a.png")')).toEqual({})
+    expect(img('https://x.test/a b.png')).toEqual({})
     expect(normalizeGroupTheme({ background: { kind: 'solid', value: '#123456' } }).theme).toEqual({ background: { kind: 'solid', value: '#123456' } })
     expect(normalizeGroupTheme({ accent: 'rgba(0,0,0,.5)' }).theme).toEqual({})
     expect(normalizeGroupTheme('x').theme).toEqual({})

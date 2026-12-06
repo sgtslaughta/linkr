@@ -15,8 +15,8 @@ export interface GroupThemeOverride {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /**
- * Untrusted group.theme -> a clean override plus issues. Never throws. Same rules as theme settings in imported
- * mode: no device-only (local) backgrounds, no remote images; the accent must be an opaque hex/rgb() colour
+ * Untrusted group.theme -> a clean override plus issues. Never throws. Same rules as the library's theme
+ * settings, but no device-only (local) backgrounds; the accent must be an opaque hex/rgb() colour
  * (its contrast has to be computable) and a safe token value.
  */
 export function normalizeGroupTheme(raw: unknown): { theme: GroupThemeOverride; issues: string[] } {
@@ -31,7 +31,10 @@ export function normalizeGroupTheme(raw: unknown): { theme: GroupThemeOverride; 
     if (typeof a === 'string' && isSafeTokenValue(a) && isOpaqueColor(a) && (globalThis.CSS?.supports?.('color', a) ?? true)) out.accent = a
     else issues.push('accent: use a hex or rgb() colour, dropped')
   }
-  const n = normalizeThemeSettings({ background: raw.background, layout: raw.layout }, { imported: true })
+  // Like the library's own theme background (https images pass isSafeImageUrl), except device-only images.
+  const local = isObj(raw.background) && raw.background.kind === 'local'
+  if (local) issues.push('background: device-only images are not used in a group, dropped')
+  const n = normalizeThemeSettings({ background: local ? undefined : raw.background, layout: raw.layout })
   issues.push(...n.issues)
   if (n.theme.background) {
     const bg = checkBackground(n.theme.background)

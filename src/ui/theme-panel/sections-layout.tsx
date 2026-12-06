@@ -59,7 +59,6 @@ const VALUE_TIP: Record<string, string> = {
   gradient: 'A CSS gradient, e.g. linear-gradient(135deg, #1d3b6e, #e4a11b) · Enter applies',
   image: 'An https:// image address · Enter applies',
 }
-const GROUP_IMAGE_TIP = 'A data:image/… URI; remote images are not used in a group · Enter applies'
 const CLAMP = /^Surface transparency limited/
 
 export function BackgroundSection() {
@@ -128,7 +127,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
               className="mono"
               value={bg.kind === kind ? (bg.value ?? '') : ''}
               label={kind === 'image' ? 'Image URL' : 'Background value'}
-              title={group && kind === 'image' ? GROUP_IMAGE_TIP : VALUE_TIP[kind]}
+              title={VALUE_TIP[kind]}
               valid={(v) => v.length <= 3000}
               onCommit={(value) => set('background', { ...extras, kind, value })}
             />
