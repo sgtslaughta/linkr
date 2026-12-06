@@ -97,6 +97,21 @@ test('LinkGlyph: a picked icon wins over the type pictogram', async () => {
   expect(container.querySelector('[data-pictogram="docs"] svg.lucide-book-open')).toBeInTheDocument()
 })
 
+test('LinkGlyph: pictogram slot, a chosen image or emoji wins; none chosen keeps the pictogram', () => {
+  boot({ icons: 'pictogram' })
+  const img = 'data:image/png;base64,AAAA'
+  const { container, rerender } = render(<LinkGlyph link={link({ type: 'tool', icon: img })} />)
+  expect(container.querySelector('[data-pictogram] img')).toHaveAttribute('src', img)
+  expect(container.querySelector('[data-pictogram] svg.lucide-wrench')).toBeNull()
+  rerender(<LinkGlyph link={link({ type: 'tool', icon: '🦀' })} />)
+  expect(container.querySelector('[data-pictogram]')).toHaveTextContent('🦀')
+  expect(container.querySelector('[data-pictogram] svg.lucide-wrench')).toBeNull()
+  rerender(<LinkGlyph link={link({ type: 'tool', icon: 'P' })} />)
+  expect(container.querySelector('[data-pictogram]')).toHaveTextContent('P')
+  rerender(<LinkGlyph link={link({ type: 'tool' })} />)
+  expect(container.querySelector('[data-pictogram] svg.lucide-wrench')).toBeInTheDocument()
+})
+
 test('LinkGlyph: prototype-named types fall back to the link pictogram', () => {
   boot({ icons: 'pictogram' })
   const s = useLibrary.getState().collection.settings
