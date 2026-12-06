@@ -16,6 +16,7 @@
   --ok: #00b140;
   --warn: #ffc72c;
   --bad: #e4002b;
+  --scrim: rgba(0, 0, 0, 0.55); /* behind modals, both modes */
   --sans: 'Manrope', system-ui, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 }

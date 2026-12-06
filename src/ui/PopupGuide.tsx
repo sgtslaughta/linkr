@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { openTabs } from './openTabs'
+import { Dialog } from './kit/Dialog'
 
 export const POPUP_GUIDE_KEY = 'linkr:popup-guide-shown'
 
@@ -9,54 +10,33 @@ const BROWSERS: [string, string][] = [
   ['Safari', 'Settings > Websites > Pop-up Windows, set this site to Allow.'],
 ]
 
-const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+// Safari/Firefox on mac don't focus clicked buttons: fall back to the Open-all button.
+const openAllButton = () => document.querySelector<HTMLElement>('.mh .btn.pri') ?? document.querySelector<HTMLElement>('main')
 
-/** Modal explaining how to allow pop-ups. Esc or Close dismisses; focus returns to the opener. */
+/** Modal explaining how to allow pop-ups. Esc or Done dismisses; focus returns to the opener. */
 export function PopupGuide({ onClose }: { onClose(): void }) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    let back = document.activeElement as HTMLElement | null
-    // Safari/Firefox on mac don't focus clicked buttons: fall back to the Open-all button.
-    if (!back || back === document.body) back = document.querySelector<HTMLElement>('.mh .btn.pri') ?? document.querySelector<HTMLElement>('main')
-    ref.current?.querySelector<HTMLElement>('button')?.focus()
-    return () => back?.focus()
-  }, [])
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation()
-      onClose()
-    } else if (e.key === 'Tab') {
-      const els = [...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])]
-      const first = els[0]
-      const last = els[els.length - 1]
-      const wrap = e.shiftKey ? document.activeElement === first : document.activeElement === last
-      if (wrap) {
-        e.preventDefault()
-        ;(e.shiftKey ? last : first)?.focus()
-      }
-    }
-  }
-
   return (
-    <div className="dlg-scrim" onKeyDown={onKeyDown}>
-      <div ref={ref} className="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
-        <h2 id="dlg-title">Pop-ups blocked</h2>
-        <p>Your browser blocked some tabs. Allow pop-ups for this site, then try again.</p>
-        <dl>
-          {BROWSERS.map(([name, tip]) => (
-            <div key={name}>
-              <dt className="cap">{name}</dt>
-              <dd>{tip}</dd>
-            </div>
-          ))}
-        </dl>
+    <Dialog
+      open
+      title="Pop-ups blocked"
+      onClose={onClose}
+      fallbackFocus={openAllButton}
+      footer={
         <button className="btn pri" onClick={onClose} title="Close this message (Esc)">
-          Close
+          Done
         </button>
-      </div>
-    </div>
+      }
+    >
+      <p>Your browser blocked some tabs. Allow pop-ups for this site, then try again.</p>
+      <dl className="guide">
+        {BROWSERS.map(([name, tip]) => (
+          <div key={name}>
+            <dt className="cap">{name}</dt>
+            <dd>{tip}</dd>
+          </div>
+        ))}
+      </dl>
+    </Dialog>
   )
 }
 

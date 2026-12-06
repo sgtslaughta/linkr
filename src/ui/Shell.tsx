@@ -13,6 +13,7 @@ import { YamlEditor } from './YamlEditor'
 import { useOpenTabs } from './PopupGuide'
 import { DndShell, isDragging } from './Dnd'
 import { MoveToMenu } from './MoveToMenu'
+import { Toaster } from './kit/toast'
 
 type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id } | null
 
@@ -199,6 +200,7 @@ export function Shell() {
       {guide}
       {moveId && <MoveToMenu itemId={moveId} onClose={() => setMoveId(null)} />}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} onClose={() => setForm(null)} />}
+      <Toaster />
     </>
   )
 }
