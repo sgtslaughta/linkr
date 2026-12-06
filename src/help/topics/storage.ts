@@ -196,7 +196,7 @@ Give the key access to the one object only:
 
 ## Sync
 
-Each save sends the ETag Linkr last saw (If-Match), so a change from another device is merged, never overwritten. See [Sync and conflicts](#/help/sync-and-conflicts).
+Each save sends the ETag Linkr last saw (If-Match), so a change from another device is merged, never overwritten. Conditional writes need a recent store (AWS since late 2024, current MinIO and Ceph). On older stores Linkr still checks the ETag with a HEAD request just before each save, which catches a stale device but not two saves in the same moment. See [Sync and conflicts](#/help/sync-and-conflicts).
 
 ## Where the keys go
 

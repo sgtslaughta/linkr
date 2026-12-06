@@ -33,6 +33,7 @@ interface Props {
   errors: FormErrors
 }
 
+const PATH_STYLE = 'On: host/bucket/key, for MinIO and Ceph. Off: bucket.host/key, for AWS.'
 const TOKEN_LABEL = (k: AddKind) => (k === 's3' ? 'Secret access key' : k.startsWith('gitlab') ? 'GitLab token' : 'GitHub token')
 
 /** "Encrypt this source": a checkbox that reveals the passphrase, typed twice. */
@@ -117,9 +118,9 @@ export function KindFields({ f, set, errors }: Props) {
         <Field label="Object key" value={f.s3Key} onChange={set('s3Key')} error={errors.s3Key} hint="Created on first save if missing." mono />
       </div>
       <Field label="Region" value={f.region} onChange={set('region')} hint="us-east-1 works for most MinIO and Ceph setups." mono />
-      <Check label="Path-style URLs" hint="On: host/bucket/key (MinIO, Ceph). Off: bucket.host/key (AWS virtual-hosted)." checked={f.pathStyle} onChange={set('pathStyle')} />
+      <Check label="Path-style URLs" hint={PATH_STYLE} checked={f.pathStyle} onChange={set('pathStyle')} />
+      <p className="note">{PATH_STYLE}</p>
       <Field label="Access key ID" value={f.accessKeyId} onChange={set('accessKeyId')} error={errors.accessKeyId} hint="Use a key limited to this one object. Stored only on this device." mono />
-      <p className="note">The bucket must allow this site in its CORS rules and expose the ETag header. See Help, S3 storage.</p>
     </>
   )
   const fileAt = (k === 'github-file' || k === 'gitlab-file') && (
@@ -133,6 +134,11 @@ export function KindFields({ f, set, errors }: Props) {
       {host}
       {s3}
       {token}
+      {k === 's3' && (
+        <p className="note">
+          The bucket must allow this site in its CORS rules and expose the ETag header. See <a href="#/help/storage-s3">S3 storage help</a>.
+        </p>
+      )}
       {k === 'gist' && (
         <>
           <p className="note warn">{GIST_WARNING}</p>

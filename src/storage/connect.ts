@@ -148,6 +148,8 @@ export function explain(e: unknown, cfg: SourceConfig): string {
   if (!(e instanceof StorageError)) return msg
   if (e.code === 'auth') {
     if (cfg.kind === 'url') return 'The server refused access to this URL. Use a link that is publicly readable.'
+    if (cfg.kind === 's3' && /region/.test(msg))
+      return 'The S3 endpoint did not accept the request. Check the region and the endpoint/path-style setting.'
     if (cfg.kind === 's3')
       return 'The S3 endpoint rejected these keys. Check the access key, secret and region, and that the policy allows GetObject and PutObject on this key.'
     const scope =
@@ -162,7 +164,10 @@ export function explain(e: unknown, cfg: SourceConfig): string {
   }
   if (e.code === 'network') {
     if (/rate limit/i.test(msg)) return 'GitHub rate limit reached. Wait a few minutes and try again.'
-    if (cfg.kind === 's3') return /ETag/.test(msg) ? msg : `Could not reach the S3 endpoint. ${CORS_HINT}`
+    if (cfg.kind === 's3') {
+      if (/^The S3 endpoint returned an error/.test(msg)) return `${msg}. Linkr will retry.`
+      return /ETag/.test(msg) ? msg : `Could not reach the S3 endpoint. ${CORS_HINT}`
+    }
     if (cfg.kind === 'url') return 'Could not load that URL. It may be offline, or the site may not allow other sites to read it (CORS).'
     return `Could not reach ${where(cfg)}. Check your connection and try again.`
   }

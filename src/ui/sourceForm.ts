@@ -58,7 +58,8 @@ export function passErrors(f: Pick<SourceForm, 'pass' | 'pass2'>): FormErrors {
 
 export function validate(f: SourceForm): FormErrors {
   const e: FormErrors = {}
-  if (needsToken(f.kind)) e.token = req(f.token, 'Paste a token. It stays on this device.')
+  if (needsToken(f.kind))
+    e.token = req(f.token, f.kind === 's3' ? 'Paste the secret access key. It stays on this device.' : 'Paste a token. It stays on this device.')
   if (f.kind === 'gist' && f.gistMode === 'existing') e.gistId = req(f.gistId, 'Paste the Gist ID or link, or choose to create a new Gist.')
   if (f.kind === 'github-file') {
     e.owner = req(f.owner, 'Enter the user or organization that owns the repo.')
@@ -73,7 +74,9 @@ export function validate(f: SourceForm): FormErrors {
   if (f.kind === 's3') {
     e.endpoint = !f.endpoint.trim() ? 'Enter the S3 endpoint, like https://minio.example.com.' : secureHost(f.endpoint.trim()) ? '' : HTTPS
     e.bucket = req(f.bucket, 'Enter the bucket name.')
-    e.s3Key = req(f.s3Key, 'Enter the object key, like linkr.yaml.')
+    // the URL parser collapses . and .. segments, which would address another object
+    e.s3Key = req(f.s3Key, 'Enter the object key, like linkr.yaml.') ||
+      (f.s3Key.trim().split('/').some((p) => p === '.' || p === '..') ? 'Remove . and .. parts from the object key.' : '')
     e.accessKeyId = req(f.accessKeyId, 'Paste the access key ID. It stays on this device.')
   }
   if (f.kind === 'url') e.url = !f.url.trim() ? 'Enter the address of a linkr.yaml file.' : secureHost(f.url.trim()) ? '' : HTTPS

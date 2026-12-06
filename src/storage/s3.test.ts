@@ -18,6 +18,8 @@ const mock = (...rs: Array<Response | Error>) => {
   vi.stubGlobal('fetch', f)
   return f
 }
+const EMPTY_SHA = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+const X_SHA = '2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881'
 const req = (f: ReturnType<typeof mock>, i = 0) => f.mock.calls[i][0]
 
 describe('s3Url', () => {
@@ -44,14 +46,19 @@ describe('s3Adapter', () => {
     const auth = r.headers.get('Authorization') ?? ''
     expect(auth).toMatch(/^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/\d{8}\/eu-west-1\/s3\/aws4_request, SignedHeaders=.+, Signature=[0-9a-f]{64}$/)
     expect(r.headers.get('x-amz-date')).toMatch(/^\d{8}T\d{6}Z$/)
-    expect(r.headers.get('x-amz-content-sha256')).toBeTruthy()
+    expect(r.headers.get('x-amz-content-sha256')).toBe(EMPTY_SHA)
+    expect(auth).toMatch(/SignedHeaders=[^,]*x-amz-content-sha256/)
     expect(auth).not.toContain(SECRET)
   })
-  it('PUT with If-Match on a known version; returns the new ETag', async () => {
-    const f = mock(res(null, 200, '"e2"'))
+  it('PUT with If-Match on a known version after a signed HEAD; returns the new ETag', async () => {
+    const f = mock(res(null, 200, '"e1"'), res(null, 200, '"e2"'))
     expect(await a.save('x', '"e1"')).toEqual({ version: '"e2"' })
-    const r = req(f)
+    const h = req(f, 0)
+    expect(h.method).toBe('HEAD')
+    expect(h.headers.get('Authorization')).toMatch(/^AWS4-HMAC-SHA256 /)
+    const r = req(f, 1)
     expect(r.method).toBe('PUT')
+    expect(r.headers.get('x-amz-content-sha256')).toBe(X_SHA)
     expect(r.headers.get('If-Match')).toBe('"e1"')
     expect(r.headers.get('If-None-Match')).toBeNull()
     expect(await r.text()).toBe('x')
@@ -60,12 +67,35 @@ describe('s3Adapter', () => {
   it('PUT with If-None-Match: * when creating', async () => {
     const f = mock(res(null, 200, '"e1"'))
     await a.save('x', null)
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(req(f).method).toBe('PUT')
     expect(req(f).headers.get('If-None-Match')).toBe('*')
     expect(req(f).headers.get('If-Match')).toBeNull()
   })
   it('412 is conflict', async () => {
-    mock(res('', 412))
+    mock(res(null, 200, '"e1"'), res('', 412))
     await expect(a.save('x', '"e1"')).rejects.toMatchObject({ code: 'conflict' })
+  })
+  it('HEAD pre-check: another ETag or a missing object is conflict, without a PUT', async () => {
+    let f = mock(res(null, 200, '"e9"'))
+    await expect(a.save('x', '"e1"')).rejects.toMatchObject({ code: 'conflict' })
+    expect(f).toHaveBeenCalledTimes(1)
+    f = mock(res(null, 404))
+    await expect(a.save('x', '"e1"')).rejects.toMatchObject({ code: 'conflict' })
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+  it('strips weak ETag prefixes (proxies add W/)', async () => {
+    mock(res('a: 1', 200, 'W/"e1"'))
+    expect((await a.load()).version).toBe('"e1"')
+    const f = mock(res(null, 200, 'W/"e1"'), res(null, 200, 'W/"e2"'))
+    expect(await a.save('x', '"e1"')).toEqual({ version: '"e2"' })
+    expect(req(f, 1).headers.get('If-Match')).toBe('"e1"')
+  })
+  it('400 is auth (wrong region or addressing); 5xx stays network with the status', async () => {
+    mock(res('', 400))
+    await expect(a.load()).rejects.toMatchObject({ code: 'auth', message: expect.stringMatching(/region/) })
+    mock(res('', 503))
+    await expect(a.load()).rejects.toMatchObject({ code: 'network', message: 'The S3 endpoint returned an error (HTTP 503)' })
   })
   it('maps 403/401 to auth, 404 to not-found, fetch failure to network with the CORS hint', async () => {
     mock(res('', 403))

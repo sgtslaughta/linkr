@@ -21,6 +21,13 @@ describe('s3 source form', () => {
     expect(validate({ ...form, endpoint: 'http://localhost:9000' }).endpoint).toBeFalsy()
     expect(Object.values(validate(form)).filter(Boolean)).toEqual([])
   })
+  it('names the secret access key when it is missing', () => {
+    expect(validate({ ...form, token: '' }).token).toMatch(/secret access key/)
+  })
+  it('rejects . and .. segments in the object key', () => {
+    for (const k of ['a/../b.yaml', './linkr.yaml', 'a/.', '..']) expect(validate({ ...form, s3Key: k }).s3Key, k).toBeTruthy()
+    expect(validate({ ...form, s3Key: 'a/.b/linkr.yaml' }).s3Key).toBeFalsy()
+  })
   it('builds a config without secrets and packs both keys into the token', () => {
     const d = toDraft(form)
     expect(d.cfg).toMatchObject({ kind: 's3', endpoint: 'https://minio.lan:9000', bucket: 'links', key: 'linkr.yaml', region: 'us-east-1', pathStyle: true, name: 'S3 links' })
@@ -34,6 +41,10 @@ describe('explain for s3', () => {
   const cfg: SourceConfig = { id: 's', name: 'S', kind: 's3', endpoint: 'https://x', bucket: 'b', key: 'k', region: 'r', pathStyle: true }
   it('auth names the keys and the policy', () => {
     expect(explain(new StorageError('auth', 'Access denied'), cfg)).toMatch(/access key.*GetObject.*PutObject/s)
+  })
+  it('passes the server-error and region messages through', () => {
+    expect(explain(new StorageError('network', 'The S3 endpoint returned an error (HTTP 503)'), cfg)).toBe('The S3 endpoint returned an error (HTTP 503). Linkr will retry.')
+    expect(explain(new StorageError('auth', 'Bad request: check the region'), cfg)).toMatch(/region and the endpoint/)
   })
   it('network carries the CORS hint', () => {
     expect(explain(new StorageError('network', 'x'), cfg)).toContain(CORS_HINT)
