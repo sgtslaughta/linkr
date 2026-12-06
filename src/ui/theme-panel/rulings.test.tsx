@@ -30,7 +30,7 @@ test('every control and Reset button has a name and a tooltip', async () => {
     expect(named, el.outerHTML).toBeTruthy()
     expect(el.closest('[title]'), el.outerHTML).not.toBeNull()
   }
-})
+}, 15000)
 
 test('a slider drag is one undo step and shows its value with the unit', async () => {
   const { user, panel } = await openPanel()

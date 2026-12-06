@@ -85,11 +85,11 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
           </div>
         )}
         <div className="tg" role="group" aria-label="Create">
-          <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" aria-describedby={linkWhy ? 'edit-hint' : undefined} title={linkWhy ?? 'Add a link to the current group'}>
+          <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" title={linkWhy ?? 'Add a link to the current group'}>
             <Plus {...I} />
             <span className="lbl">Link</span>
           </button>
-          <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" aria-describedby={readOnly ? 'edit-hint' : undefined} title={readOnly ? READ_ONLY : 'Add a top-level group'}>
+          <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" title={readOnly ? READ_ONLY : 'Add a top-level group'}>
             <FolderPlus {...I} />
             <span className="lbl">Group</span>
           </button>
