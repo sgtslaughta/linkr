@@ -27,3 +27,18 @@
 [data-theme='catalog-number'] .tiles[data-density='compact'] .tile-h { padding: 0; margin: 0; border: 0; }
 /* the media slot is a plate on the card: chip tint over a hairline, the catalog icon centred */
 [data-theme='catalog-number'] .tile-media { border-bottom: 3px double var(--line); }
+
+/* Red accent (the dev/rust tag red, nudged per mode for 4.5:1 text on bg and --sel; see builtins.test.ts).
+   Never on the whole card: the selected card keeps its --fg frame and --sel ground. */
+[data-theme='catalog-number'] { --cn-ink: var(--accent-text, var(--accent)); caret-color: var(--accent); }
+/* the catalog number, on every card and in the detail pane */
+[data-theme='catalog-number'] :is(.tile-sh, .detail .cat .short) { color: var(--cn-ink); }
+/* active nav: icon and count take the accent, label goes bold */
+[data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) > svg { color: var(--accent-use); }
+[data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) .count { color: var(--cn-ink); font-weight: 700; }
+[data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) .name { font-weight: 700; }
+/* the list header's base rule */
+[data-theme='catalog-number'] .main > .mh { border-bottom: 2px solid var(--accent-use); }
+/* stats: the headline count (the chart already reads --accent) */
+[data-theme='catalog-number'] .st-big { color: var(--cn-ink); }
+[data-theme='catalog-number'] ::selection { background: var(--accent); color: var(--on-accent); }
