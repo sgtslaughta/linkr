@@ -44,7 +44,8 @@ test('150 links render every row; grid semantics', () => {
   const sel = document.getElementById('row-l_3')!
   expect(sel).toHaveAttribute('aria-selected', 'true')
   expect(sel).toHaveAttribute('aria-rowindex', '5')
-  expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]), tbody a')).toHaveLength(0)
+  // title links are no Tab stops either
+  expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]), tbody a:not([tabindex="-1"])')).toHaveLength(0)
   expect(within(grid).getByRole('columnheader', { name: /Added/ })).toBeInTheDocument()
   expect(sel.textContent).toContain('2026-01-02')
 })
@@ -86,13 +87,15 @@ test('header buttons sort asc, desc, then back to the given order', async () => 
   expect(th()).toHaveAttribute('aria-sort', 'none')
 })
 
-test('a click selects a row and opens it; a right click only selects it', () => {
+test('a row click only selects; the title link opens; a right click selects and asks for the menu', () => {
   const onSelect = vi.fn()
   const onMenu = vi.fn()
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   render(<TableView links={mk(3)} settings={s} selectedId={null} onSelect={onSelect} onMenu={onMenu} />)
   fireEvent.click(document.getElementById('row-l_1')!)
   expect(onSelect).toHaveBeenCalledWith('l_1')
+  expect(open).not.toHaveBeenCalled()
+  fireEvent.click(within(document.getElementById('row-l_1')!).getByRole('link', { name: 'Link 1' }))
   expect(open).toHaveBeenCalledWith('https://site1.example/p/1', '_blank', 'noopener,noreferrer')
   fireEvent.contextMenu(document.getElementById('row-l_2')!, { clientX: 5, clientY: 6 })
   expect(onSelect).toHaveBeenLastCalledWith('l_2')

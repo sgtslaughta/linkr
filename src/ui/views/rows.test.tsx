@@ -35,25 +35,62 @@ const row = () => document.getElementById(`row-${RS}`)!
 const linkId = () => useLibrary.getState().selection.linkId
 const menu = () => screen.getByRole('menu')
 
-test.each([['list', undefined], ['table', asTable]] as const)('%s: a click opens the link in a new tab and selects it', async (_, edit) => {
+const VIEWS = [['list', undefined], ['table', asTable], ['tiles', asTiles]] as const
+const title = () => within(row()).getByRole('link', { name: 'Rust std docs' })
+const body = () => within(row()).getByText('doc.rust-lang.org') // the domain: row body, not the title
+
+test.each(VIEWS)('%s: a click on the row body only selects it (the detail pane shows it)', async (_, edit) => {
   const user = shell(edit)
-  await user.click(within(row()).getByText('Rust std docs'))
+  await user.click(body())
+  expect(open).not.toHaveBeenCalled()
+  expect(linkId()).toBe(RS)
+  expect(screen.getByRole('complementary', { name: 'Link detail' })).toHaveTextContent('doc.rust-lang.org')
+})
+
+test.each(VIEWS)('%s: the title is a link; a click opens it in a new tab and selects the row', async (_, edit) => {
+  const user = shell(edit)
+  expect(title()).toHaveAttribute('href', RS_URL)
+  expect(title()).toHaveAttribute('tabindex', '-1')
+  await user.click(title())
   expect(open).toHaveBeenCalledTimes(1)
   expect(open).toHaveBeenCalledWith(RS_URL, '_blank', TAB)
   expect(linkId()).toBe(RS)
 })
 
-test('a double click opens once; ctrl and middle clicks open too', async () => {
-  const user = shell()
-  await user.dblClick(within(row()).getByText('Rust std docs'))
+test.each(VIEWS)('%s: the Open button opens once', async (_, edit) => {
+  const user = shell(edit)
+  await user.click(within(row()).getByRole('button', { name: 'Open Rust std docs' }))
   expect(open).toHaveBeenCalledTimes(1)
-  await user.keyboard('{Control>}')
-  await user.click(within(row()).getByText('Rust std docs'))
-  await user.keyboard('{/Control}')
+})
+
+test('a double click opens once, on the body or the title', async () => {
+  const user = shell()
+  await user.dblClick(body())
+  expect(open).toHaveBeenCalledTimes(1)
+  await user.dblClick(title())
   expect(open).toHaveBeenCalledTimes(2)
-  fireEvent.mouseDown(row(), { button: 1 })
-  fireEvent(row(), new MouseEvent('auxclick', { bubbles: true, button: 1 }))
-  expect(open).toHaveBeenCalledTimes(3)
+})
+
+test('ctrl, cmd and middle clicks on the title are left to the browser (background tab of the safe href)', () => {
+  shell()
+  expect(fireEvent.click(title(), { ctrlKey: true })).toBe(true) // default kept: the browser opens the href
+  expect(fireEvent.click(title(), { metaKey: true })).toBe(true)
+  fireEvent(title(), new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+  expect(open).not.toHaveBeenCalled() // never twice
+  expect(linkId()).toBe(RS)
+})
+
+test('a middle click on the row body opens nothing', () => {
+  shell()
+  fireEvent(body(), new MouseEvent('auxclick', { bubbles: true, button: 1 }))
+  expect(open).not.toHaveBeenCalled()
+})
+
+test('a press on the title keeps focus on the list and can still start a drag', () => {
+  shell()
+  expect(fireEvent.mouseDown(title())).toBe(true) // not prevented: dnd-kit ignores prevented presses
+  act(() => title().focus())
+  expect(screen.getByRole('listbox')).toHaveFocus()
 })
 
 test('a click on the drag grip selects without opening', async () => {
@@ -65,7 +102,9 @@ test('a click on the drag grip selects without opening', async () => {
 
 test('an unsafe url never opens', async () => {
   const user = shell((c) => void (findLink(c, RS)!.link.url = 'javascript:alert(1)'))
-  await user.click(within(row()).getByText('Rust std docs'))
+  const t = within(row()).getByText('Rust std docs')
+  expect(t).not.toHaveAttribute('href')
+  await user.click(t)
   expect(open).not.toHaveBeenCalled()
 })
 

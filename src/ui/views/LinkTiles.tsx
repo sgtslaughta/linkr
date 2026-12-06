@@ -12,6 +12,7 @@ import { plural } from '../trashFormat'
 import type { Bucket } from '../../views/lens'
 import { linkType, typeName } from '../../model/linkType'
 import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
+import { TitleLink } from './TitleLink'
 
 type Style = Exclude<Layout['cardStyle'], 'list'>
 
@@ -79,7 +80,7 @@ function Tile({ l, settings, selected, style, has, onSelect, onMenu, bucket }: T
   const icon = style === 'icon'
   const ty = has('type') ? typeLabel(l, settings) : ''
   return (
-    <li id={optionId(l.id, bucket)} role="option" aria-selected={selected} className="tile" {...rp}>
+    <li id={optionId(l.id, bucket)} role="option" aria-selected={selected} className="tile" {...rp.row}>
       {style === 'preview' && <Preview link={l} />}
       {icon ? (
         <LinkGlyph link={l} size={32} />
@@ -90,7 +91,7 @@ function Tile({ l, settings, selected, style, has, onSelect, onMenu, bucket }: T
           {has('short') && <span className="tile-sh"><ShortName link={l} /></span>}
         </div>
       )}
-      <strong className="tile-t">{l.title}</strong>
+      <TitleLink link={l} className="tile-t" handlers={rp.title} />
       {!icon && has('domain') && <small>{hostOf(l.url)}</small>}
       {!icon && has('desc') && l.desc && <small className="tile-desc">{l.desc}</small>}
       {!icon && has('tags') && !!l.tags?.length && (

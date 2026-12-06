@@ -9,6 +9,9 @@ import { ShortName } from '../slots/ShortName'
 import { TagDisplay } from '../slots/TagDisplay'
 import { optionId, typeLabel } from './LinkTiles'
 import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
+import { TitleLink } from './TitleLink'
+
+type TitleHandlers = ReturnType<typeof useRowPointer>['title']
 import { sortRows, type ColKey, type Sort } from './tableSort'
 import { windowRange } from './windowRange'
 
@@ -60,11 +63,11 @@ const OpenBtn = ({ l }: { l: Link }) => (
   </button>
 )
 
-function Cell({ col, l, settings, lensLabel }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string }) {
+function Cell({ col, l, settings, lensLabel, title }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; title: TitleHandlers }) {
   switch (col) {
     case 'lens': return <td className="dt-lens">{lensLabel}</td>
     case 'short': return <td className="dt-short"><ShortName link={l} /></td>
-    case 'title': return <td className="dt-name"><span className="dt-t"><LinkGlyph link={l} size={18} /><span className="dt-title">{l.title}</span><OpenBtn l={l} /></span></td>
+    case 'title': return <td className="dt-name"><span className="dt-t"><LinkGlyph link={l} size={18} /><TitleLink link={l} className="dt-title" handlers={title} /><OpenBtn l={l} /></span></td>
     case 'domain': return <td className="dt-domain">{hostOf(l.url)}</td>
     case 'type': return <td className="dt-type">{typeLabel(l, settings)}</td>
     case 'tags': return <td className="dt-tags"><span className="tags">{l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span></td>
@@ -77,8 +80,8 @@ type RowProps = { l: Link; index: number; selected: boolean; cols: Col[]; settin
 function Row({ l, index, selected, cols, settings, lensLabel, onSelect, onMenu }: RowProps) {
   const rp = useRowPointer(l, () => onSelect(l.id), onMenu)
   return (
-    <tr id={optionId(l.id)} role="row" aria-rowindex={index + 2} aria-selected={selected} className="dt-row" {...rp}>
-      {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} />)}
+    <tr id={optionId(l.id)} role="row" aria-rowindex={index + 2} aria-selected={selected} className="dt-row" {...rp.row}>
+      {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} />)}
     </tr>
   )
 }

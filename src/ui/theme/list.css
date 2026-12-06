@@ -47,7 +47,7 @@
   height: var(--row-h);
   border-top: 1px solid var(--line-2);
   color: var(--fg-2);
-  cursor: pointer; /* a click opens the link */
+  cursor: default; /* a click selects; the title link opens */
 }
 .row:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .row[aria-selected='true'] {
@@ -123,6 +123,17 @@
     display: none;
   }
 }
+/* Title links (rows, tiles, table): the row's text colour, underlined on hover; the rest of the row selects */
+.title-link {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-touch-callout: none; /* a long press opens the row menu, not the browser's link preview */
+}
+.title-link:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.tile .title-link { align-self: flex-start; max-width: 100%; }
+.tiles-icon .tile .title-link { align-self: center; width: auto; }
+
 /* Launch: on hover and on the selected row (rows and tiles), always on touch */
 .row-open {
   display: inline-flex;

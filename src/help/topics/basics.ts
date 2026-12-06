@@ -85,9 +85,9 @@ settings:
 
 ## Open and select
 
-- Click a link to open it in a new tab. Middle-click or Ctrl-click (⌘-click on Mac) opens it too.
+- Click a link's title, or its Open button, to open it in a new tab. Middle-click or Ctrl-click (⌘-click on Mac) the title to open it in the background. Double-click a row, or press Enter on the selected one, to open it too.
+- Click anywhere else on a row or card to select it without opening it, or move to it with \`j\`/\`k\` or the arrow keys. The detail panel shows the selected link.
 - Right-click a link (or press the Menu key or Shift+F10 on the selected one) for Open in new window, Copy URL, Edit, Move to, Pin and Delete. On touch screens, long-press it.
-- To select a link without opening it, right-click it, click its drag handle, or move to it with \`j\`/\`k\` or the arrow keys. The detail panel shows the selected link.
 
 ## Add and edit
 

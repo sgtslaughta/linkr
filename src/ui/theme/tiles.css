@@ -35,7 +35,7 @@
   color: var(--fg-2);
   font: inherit;
   text-align: left;
-  cursor: pointer; /* a click opens the link (or the subgroup) */
+  cursor: default; /* a click selects; the title link opens */
   overflow: hidden;
 }
 .tile > * { flex-shrink: 0; }

@@ -90,7 +90,7 @@ html[data-density='compact'] .dt { --dt-h: 28px; }
 .dt-sort:focus-visible { outline-offset: -2px; }
 
 /* Body */
-.dt-row { height: var(--dt-h); color: var(--fg-2); cursor: pointer; /* a click opens the link */ }
+.dt-row { height: var(--dt-h); color: var(--fg-2); cursor: default; /* a click selects; the title link opens */ }
 .dt-row:not([aria-selected='true']):hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .dt-row[aria-selected='true'] { background: var(--sel); }
 /* Grid themes: rows keep a solid ground over the list's grid layer (as list rows do, slots.css) */

@@ -16,6 +16,7 @@ import { openLink } from './openLink'
 import { activeOption, BucketGroup, LinkTiles, optionId, SubgroupTiles, typeLabel } from './views/LinkTiles'
 import { TableView } from './views/TableView'
 import { launch, useRowPointer, type RowMenuAt } from './views/rowPointer'
+import { TitleLink } from './views/TitleLink'
 import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
@@ -83,8 +84,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, onMenu, bucket 
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
-      {...rp}
-      onMouseDown={(e) => (listeners?.onMouseDown?.(e), rp.onMouseDown(e))}
+      {...rp.row}
       id={id}
       role="option"
       aria-selected={selected}
@@ -97,7 +97,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, onMenu, bucket 
           tabIndex={selected ? 0 : -1}
           className="grip"
           aria-label={`Drag ${l.title}`}
-          title="Drag to reorder, or onto a group to move it there · Click selects without opening · Space picks up with the keyboard"
+          title="Drag to reorder, or onto a group to move it there · Space picks up with the keyboard"
           onClick={(e) => (e.stopPropagation(), select())}
         >
           <GripVertical size={16} strokeWidth={1.5} aria-hidden />
@@ -106,7 +106,7 @@ function Row({ l, settings, selected, canDrag, onSelect, onMove, onMenu, bucket 
       <span className="no"><ShortName link={l} /></span>
       <span className="t">
         <LinkGlyph link={l} />
-        <span className="title">{l.title}</span>
+        <TitleLink link={l} className="title" handlers={rp.title} />
         <small>{hostOf(l.url)}</small>
       </span>
       <span className="ty col-type">{typeLabel(l, settings)}</span>
