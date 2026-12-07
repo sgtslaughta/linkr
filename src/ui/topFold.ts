@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
+import type { ThemeId } from '../theme/types'
+import { useResolvedTheme } from '../theme/useTheme'
 
 export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history'
 
@@ -20,25 +22,30 @@ export const FOLD_ORDER: { id: FoldId; at: number }[] = [
   { id: 'history', at: 439 },
 ]
 
+/** Earlier folds for a theme whose bar has less room: Terminal Yellow's nav runs full height, so from 768 to 899px
+ *  Undo / Redo fold too and the search keeps about 160px (it fell to 89px). */
+export const THEME_AT: Partial<Record<ThemeId, Partial<Record<FoldId, number>>>> = { 'terminal-yellow': { history: 899 } }
+const atOf = (t: { id: FoldId; at: number }, theme?: ThemeId) => (theme && THEME_AT[theme]?.[t.id]) || t.at
+
 const query = (at: number) => `(max-width: ${at}px)`
 
-/** The tools folded into More at this window width. */
-export const foldedAt = (width: number): FoldId[] => FOLD_ORDER.filter((t) => width <= t.at).map((t) => t.id)
+/** The tools folded into More at this window width (in this theme). */
+export const foldedAt = (width: number, theme?: ThemeId): FoldId[] => FOLD_ORDER.filter((t) => width <= atOf(t, theme)).map((t) => t.id)
 
-const mqls = () => FOLD_ORDER.map((t) => window.matchMedia?.(query(t.at)))
-const snapshot = () => {
-  const list = mqls()
-  return FOLD_ORDER.filter((_, i) => list[i]?.matches).map((t) => t.id).join()
-}
+const mqls = (theme: ThemeId) => FOLD_ORDER.map((t) => window.matchMedia?.(query(atOf(t, theme))))
 
-function subscribe(cb: () => void) {
-  const list = mqls()
-  for (const m of list) m?.addEventListener('change', cb)
-  return () => list.forEach((m) => m?.removeEventListener('change', cb))
-}
-
-/** Live set of folded tools (empty where matchMedia is missing). */
+/** Live set of folded tools in the current theme (empty where matchMedia is missing). */
 export function useFolded(): Set<FoldId> {
+  const theme = useResolvedTheme().id
+  const subscribe = useCallback((cb: () => void) => {
+    const list = mqls(theme)
+    for (const m of list) m?.addEventListener('change', cb)
+    return () => list.forEach((m) => m?.removeEventListener('change', cb))
+  }, [theme])
+  const snapshot = useCallback(() => {
+    const list = mqls(theme)
+    return FOLD_ORDER.filter((_, i) => list[i]?.matches).map((t) => t.id).join()
+  }, [theme])
   const key = useSyncExternalStore(subscribe, snapshot, () => '')
   return new Set(key ? (key.split(',') as FoldId[]) : [])
 }

@@ -18,6 +18,13 @@ test('tools fold into More one at a time as the window narrows, in a fixed order
   expect(foldedAt(320)).toEqual(FOLD_ORDER.map((t) => t.id))
 })
 
+test('Terminal Yellow folds Undo / Redo from 899px, so its search keeps room beside the full-height nav', () => {
+  expect(foldedAt(899, 'terminal-yellow')).toContain('history')
+  expect(foldedAt(900, 'terminal-yellow')).not.toContain('history')
+  expect(foldedAt(899)).not.toContain('history')
+  expect(foldedAt(899, 'catalog-number')).not.toContain('history')
+})
+
 const props = {
   query: '', onQuery() {}, navOpen: false, onToggleNav() {}, onAddGroup() {}, yamlOpen: false, onToggleYaml() {},
   onSources() {}, onAppearance() {}, onStatus() {}, menu: { onImport() {}, onExport() {}, onDuplicates() {}, onTrash() {} },
