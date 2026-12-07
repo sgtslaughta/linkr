@@ -396,7 +396,12 @@ export async function saveTo(cfg: SourceConfig, passphrase?: string): Promise<{ 
   watch(me)
   lastError = null
   await saveNow()
-  if (session === me && lib().status === 'saved' && !dirty(me)) return { encrypted }
+  if (session === me && lib().status === 'saved' && !dirty(me)) {
+    // written: the library on screen is now the source, so a failed open no longer blocks it
+    lib().setLoading(false)
+    lib().setOpenFailed(false)
+    return { encrypted }
+  }
   const err = unsaved()
   if (session === me) restore(prev)
   throw err

@@ -3,7 +3,8 @@ import { serializeCollection } from '../model/yaml'
 import { emptyCollection } from '../model/types'
 import { useLibrary } from '../store/library'
 import { writeCache } from './sources'
-import { closeSession, openSource } from './sync'
+import { closeSession, openSource, saveTo } from './sync'
+import { useToasts } from '../ui/kit/toast'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
 const fake = vi.hoisted(() => ({ adapter: null as unknown as StorageAdapter }))
@@ -91,5 +92,32 @@ describe('loading flag through openSource', () => {
     first({ text: serializeCollection(emptyCollection()), version: 'v1' })
     await a
     expect(st().loading).toBe(false)
+  })
+
+  it('saving the library to a source clears a failed open', async () => {
+    adapter().load.mockRejectedValue(new StorageError('network', 'down'))
+    await openSource(cfg)
+    expect(st().openFailed).toBe(true)
+    const other: SourceConfig = { id: 'target', name: 'target', kind: 'gist', gistId: 'y' }
+    const a = adapter()
+    a.load.mockRejectedValue(new StorageError('not-found', 'none'))
+    a.save.mockResolvedValue({ version: 'v1' })
+    await saveTo(other)
+    expect(st().openFailed).toBe(false)
+    expect(st().loading).toBe(false)
+  })
+
+  it('an edit refused while blocked says so once', () => {
+    useToasts.setState({ items: [] })
+    st().setOpenFailed(true)
+    st().edit((d) => void d.groups.push({ id: 'g_x', name: 'x', added: '', updated: '', links: [], groups: [] }))
+    st().edit((d) => void d.groups.pop())
+    expect(st().collection.groups).toHaveLength(0)
+    expect(useToasts.getState().items.map((t) => t.message)).toEqual(['Available once your library has opened.'])
+    st().setOpenFailed(false)
+    st().setOpenFailed(true)
+    st().edit(() => {})
+    expect(useToasts.getState().items).toHaveLength(2)
+    st().setOpenFailed(false)
   })
 })

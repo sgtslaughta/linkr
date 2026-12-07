@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { applyPatches, enablePatches, produceWithPatches, type Patch } from 'immer'
 import { emptyCollection, type Collection, type Id } from '../model/types'
 import { purgeExpired } from '../model/trash'
+import { toast } from '../ui/kit/toastStore'
 
 enablePatches()
 
@@ -37,6 +38,7 @@ export interface LibraryState {
   setOpenFailed(on: boolean): void
 }
 
+let told = false
 let past: Entry[] = []
 let future: Entry[] = []
 const flags = () => ({ canUndo: past.length > 0, canRedo: future.length > 0 })
@@ -55,12 +57,21 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   load(c, readOnly = false) {
     past = []
     future = []
+    told = false
     // expired Trash entries go on load; not an undo step, saved with the next save
     set({ collection: purgeExpired(c, new Date()), readOnly, loading: false, openFailed: false, ...flags() })
   },
   edit(recipe) {
     const { readOnly, collection, rev, loading, openFailed } = get()
-    if (readOnly || loading || openFailed) return // nothing to edit until the source has opened
+    if (loading || openFailed) {
+      // nothing to edit until the source has opened: say so once, so programmatic edits are not silent
+      if (!told) {
+        told = true
+        toast.info(`${BLOCKED}.`)
+      }
+      return
+    }
+    if (readOnly) return
     const [next, patches, inverse] = produceWithPatches(collection, recipe)
     if (!patches.length) return
     past.push({ patches, inverse })
@@ -84,8 +95,14 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   },
   select: (sel) => set((s) => ({ selection: { ...s.selection, ...sel } })),
   setStatus: (status, message = '') => set({ status, statusMessage: message }),
-  setLoading: (loading) => set({ loading }),
-  setOpenFailed: (openFailed) => set({ openFailed }),
+  setLoading(loading) {
+    if (!loading) told = false
+    set({ loading })
+  },
+  setOpenFailed(openFailed) {
+    if (!openFailed) told = false
+    set({ openFailed })
+  },
 }))
 
 /** The source has not opened (loading, or failed with no copy): nothing shows or edits until it does. */
