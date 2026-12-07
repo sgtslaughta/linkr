@@ -45,7 +45,7 @@ function build(s: ThemeSource, mode: 'light' | 'dark'): Tokens {
   } as Tokens
   return {
     line2: alpha(t.fg, 0.14),
-    hover: alpha(t.fg, dark ? 0.05 : 0.04),
+    hover: alpha(t.fg, dark ? 0.07 : 0.05), // the non-primary hover tint (T1): visible on a bordered button, below --sel
     chip: alpha(t.fg, dark ? 0.14 : 0.08),
     marker: t.bad,
     nav: t.bg,

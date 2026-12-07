@@ -52,7 +52,7 @@ h3.wz-h:focus { outline: none; box-shadow: none; } /* focused to announce the st
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
 /* Summary card */
-.wz-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0; margin: 0; border: 1px solid var(--line-3); }
+.wz-sum { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0; margin: 0; border: 1px solid var(--line-3); border-radius: var(--radius); overflow: hidden; }
 .wz-sum > div { padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .wz-sum dt { font: 500 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
 .wz-sum dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }

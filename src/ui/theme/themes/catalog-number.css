@@ -105,11 +105,3 @@
 @keyframes tm-fl-fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes tm-fl-fold { to { transform: perspective(3em) rotateX(-90deg); } }
 @keyframes tm-fl-drop { from { transform: perspective(3em) rotateX(90deg); } }
-
-/* Disabled controls step back to 45% ink (as in Construction Grid): --fg-3 sat too close to enabled --fg (P2-072) */
-[data-theme='catalog-number'] .btn:is(:disabled, [aria-disabled='true']) {
-  --off: color-mix(in srgb, var(--fg) 45%, var(--bg));
-  color: var(--off);
-  border-color: var(--off);
-}
-[data-theme='catalog-number'] .tools .btn:is(:disabled, [aria-disabled='true']) { border-color: transparent; }

@@ -30,14 +30,11 @@ test('P2-012 (Q10): Index Grid paints the solid accent on the active nav item on
   expect(ig).toMatch(/\[data-mode='light'\] \.shell \{ --sel: color-mix\(in srgb, var\(--accent\) 16%, transparent\); \}/)
 })
 
-test('P2-003: Construction Grid ticked cards: the checkbox is a header cell and the header makes room for it', () => {
-  const cg = css('themes/construction-grid.css')
-  expect(cg).toMatch(/\.tile-sel\s*\{\s*width:\s*var\(--grid-cell, 24px\);\s*height:\s*var\(--grid-cell, 24px\)/)
-  expect(cg).toMatch(/:is\(\.tiles, \.tiles-lens\) \{ --tile-sel-pad: calc\(var\(--grid-cell, 24px\) \+ var\(--space\) \* 1\.25\); \}/)
-  // review M2: the header makes the same room whenever the box shows (ticked, or hover/focus with a mouse), every theme
+test('P2-003 / P3-008 (T5): the card checkbox takes the icon\'s place; the header never makes room for it', () => {
   const sel = css('selection.css')
-  expect(sel).toMatch(/:has\(\.tile-sel input:checked\) \.tile:not\(\.tiles-icon \.tile\) \.tile-h \{ padding-left: var\(--tile-sel-pad, 24px\); \}/)
-  expect(sel).toMatch(/@media \(hover: hover\) \{ \.tile:not\(\.tiles-icon \.tile\):is\(:hover, :focus-within\) \.tile-h \{ padding-left: var\(--tile-sel-pad, 24px\); \} \}/)
+  expect(sel).toMatch(/\.tile-ic > \.tile-sel \{[^}]*top: 50%; left: 50%;[^}]*translate: -50% -50%/)
+  expect(sel).toMatch(/:has\(\.tile-sel input:checked\) \.tile-ic > :not\(\.tile-sel\) \{ visibility: hidden; \}/)
+  for (const f of ['selection.css', 'themes/construction-grid.css']) expect(css(f), f).not.toMatch(/--tile-sel-pad|\.tile-h \{ padding-left/)
 })
 
 test('P2-002 / P2-046: Construction Grid icon tiles have no header rule or footer rule; titles carry no marker', () => {
@@ -70,9 +67,10 @@ test('P2-015: CG and TY panel and dialog headings are sentence case', () => {
     expect(css(`themes/${f}.css`), f).toMatch(/:is\(\.tp-sec > summary, \.st-h > h3, \.tour-n\)\s*\{[^}]*letter-spacing:\s*0;\s*text-transform:\s*none/)
 })
 
-test('P2-072: CN and TY disabled buttons step back to 45% ink', () => {
-  for (const f of ['catalog-number', 'terminal-yellow'])
-    expect(css(`themes/${f}.css`), f).toMatch(/\.btn:is\(:disabled, \[aria-disabled='true'\]\)\s*\{\s*--off:\s*color-mix\(in srgb, var\(--fg\) 45%, var\(--bg\)\)/)
+test('P2-072 / P3-005: disabled buttons step back to 45% ink in every theme (one shared rule)', () => {
+  expect(css('forms.css')).toMatch(/\.btn:disabled,\s*\.btn\[aria-disabled='true'\],[^{]*\{\s*--off:\s*color-mix\(in srgb, var\(--fg\) var\(--off-ink, 45%\), var\(--bg\)\)/)
+  for (const f of ['catalog-number', 'terminal-yellow', 'construction-grid', 'index-grid'])
+    expect(css(`themes/${f}.css`), f).not.toMatch(/\.btn:is\(:disabled/)
 })
 
 test('P2-001 (review I2, M1): card actions leave the flow only hidden and with a mouse, so shown they never cover the tags', () => {

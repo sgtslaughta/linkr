@@ -14,16 +14,15 @@ const group = tokens.match(/([^{}]+)\{[^{}]*--fg:\s*var\(--on-sel\)/)![1]
 /** Top-level comma split (not inside parentheses). */
 const split = (s: string) => s.split(/,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean)
 
-test('on-sel hover group never matches a pressed button', () => {
+test('the non-primary hover never matches a pressed button; hover paints no --sel ground (T1)', () => {
   document.body.innerHTML = `<button class="btn" aria-pressed="true">YAML</button>`
   const btn = document.querySelector('.btn')!
-  const hovers = split(group).filter((s) => s.includes('.btn') && s.endsWith(':hover'))
-  expect(hovers.length).toBeGreaterThan(0)
+  const hover = tokens.match(/(\.btn:not\([^{]*\):hover)\s*\{\s*background:\s*var\(--hover\)/)![1]
   // jsdom has no hover state: match the selector as if the pointer were over it
-  for (const s of hovers) expect(btn.matches(s.replace(/:hover$/, '')), s).toBe(false)
-  // sanity: an unpressed button still matches
+  expect(btn.matches(hover.replace(/:hover$/, ''))).toBe(false)
   btn.removeAttribute('aria-pressed')
-  for (const s of hovers) expect(btn.matches(s.replace(/:hover$/, '')), s).toBe(true)
+  expect(btn.matches(hover.replace(/:hover$/, ''))).toBe(true) // sanity: an unpressed button still matches
+  expect(split(group).filter((s) => s.endsWith(':hover'))).toEqual([])
 })
 
 test('pressed button has an explicit hover and stays AA in every built-in', () => {

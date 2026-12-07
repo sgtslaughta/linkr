@@ -72,8 +72,8 @@
 [data-theme='construction-grid'] .nav .nav-row > .nav-item.nav-item:is([aria-current='true'], [aria-pressed='true']):focus-visible {
   outline-color: var(--focus);
 }
-/* …nor do the row's buttons: plain --bg / --fg (tokens.css paints them --sel); hover still goes --sel. */
-[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):not(:hover) {
+/* …nor do the row's buttons: plain --bg / --fg (tokens.css paints them --sel); hovered, the shared --hover tint. */
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn) {
   --fg: inherit;
   --fg-2: inherit;
   --fg-3: inherit;
@@ -81,19 +81,18 @@
   background: var(--bg);
   color: var(--fg);
 }
-[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):not(:hover):focus-visible {
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):hover { background: linear-gradient(var(--hover), var(--hover)) var(--bg); }
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):focus-visible {
   outline-color: var(--focus);
 }
 
-/* Controls: primary in accent; shortnames and tags as 1px boxes. Disabled ones step back to 45% ink (>=3:1 on the
-   ground, >=1.5:1 from enabled): --fg-3 (#444) is too close to --fg to read as disabled. */
-[data-theme='construction-grid'] .btn.pri:not(:disabled):not([aria-disabled='true']) { background: var(--accent); color: var(--on-accent); }
-[data-theme='construction-grid'] .btn:is(:disabled, [aria-disabled='true']) {
-  --cg-off: color-mix(in srgb, var(--fg) 45%, var(--bg));
-  color: var(--cg-off);
-  border-color: var(--cg-off);
+/* Controls: primary in accent (its hover and press mix toward ink in light: white on a paler cobalt drops under 4.5:1);
+   shortnames and tags as 1px boxes. Disabled ones take the shared 45% ink (forms.css). */
+[data-theme='construction-grid'] .btn { --pri-bg: var(--accent); --pri-fg: var(--on-accent); }
+[data-theme='construction-grid'][data-mode='light'] .btn {
+  --pri-hover: color-mix(in srgb, var(--pri-bg) 82%, var(--fg));
+  --pri-press: color-mix(in srgb, var(--pri-bg) 66%, var(--fg));
 }
-[data-theme='construction-grid'] .tools .btn:is(:disabled, [aria-disabled='true']) { border-color: transparent; }
 [data-theme='construction-grid'] :is(.short-pill, .detail dd code) {
   padding: 0 6px;
   border-radius: 0;
@@ -146,13 +145,22 @@
   padding: 0 0 0 calc(var(--space) * 1.25);
   border-top: var(--border-w) solid var(--line);
 }
-[data-theme='construction-grid'] .tile-acts { gap: 0; align-self: stretch; }
-[data-theme='construction-grid'] .tile-acts .btn { height: auto; min-height: 23px; border-width: 0 0 0 1px; border-color: var(--line); }
-/* the actions are a run of cells at the footer's right end; hidden, they leave it to the tags (tiles.css) */
+/* The actions are a run of 28px cells (P3-028) that overlay the card's foot, just above the footer rule, on an opaque
+   ground: the tags keep their resting layout and the card never grows (T5a, P3-009). Compact and icon tiles keep theirs. */
+[data-theme='construction-grid'] .tile-acts { gap: 0; }
+[data-theme='construction-grid'] .tile-acts .btn { width: 28px; height: 28px; border-width: 0 0 0 var(--border-w); border-color: var(--line); }
+[data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-f { position: relative; }
+[data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  border: 0 solid var(--line);
+  border-width: var(--border-w) 0 0 var(--border-w);
+  background: var(--surface);
+}
+[data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts .btn:first-child { border-left-width: 0; }
+[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-acts { border-color: var(--on-sel); background: var(--sel); }
 [data-theme='construction-grid'] .tile .tags { padding-right: calc(var(--space) * 1.25); }
-/* the checkbox is a cell of the header strip; ticked, the strip makes room for it (P2-003) */
-[data-theme='construction-grid'] .tile-sel { width: var(--grid-cell, 24px); height: var(--grid-cell, 24px); }
-[data-theme='construction-grid'] :is(.tiles, .tiles-lens) { --tile-sel-pad: calc(var(--grid-cell, 24px) + var(--space) * 1.25); } /* selection.css pads the header by it */
 /* icon tiles: no header strip or footer rule, the glyph and title centred in the cell (P2-002) */
 [data-theme='construction-grid'] .tiles-icon .tile-h { margin: 0; padding: 0; border: 0; }
 [data-theme='construction-grid'] .tiles-icon .tile-h .fav { width: 36%; height: auto; }
@@ -249,6 +257,9 @@
 [data-theme='construction-grid'] .hiw .dots button::before { top: 10px; height: 1px; background: var(--fg); }
 [data-theme='construction-grid'] .hiw .dots button[aria-current]::before { top: 8px; height: 5px; background: none; box-shadow: inset 0 0 0 1px var(--fg); }
 [data-theme='construction-grid'] .hiw[data-still] .dots button[aria-current]::before { background: var(--fg); }
+/* hover (P3-002): --line is already ink here, so a step thickens under the pointer, a section toggle tints */
+[data-theme='construction-grid'] .hiw .dots button:not([aria-current]):hover::before { top: 9px; height: 3px; }
+[data-theme='construction-grid'] .nav-toggle:hover { background: var(--hover); }
 
 /* Panel and dialog headings in the library's header style: bold sentence case, no tracking (P2-015) */
 [data-theme='construction-grid'] :is(.tp-sec > summary, .st-h > h3, .tour-n) { font: 800 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }

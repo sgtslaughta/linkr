@@ -11,8 +11,8 @@
   flex-direction: column;
   background: var(--bg);
   color: var(--fg);
-  border: 1px solid var(--line-3);
-  border-radius: 0;
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
   animation: kit-in 140ms ease-out;
 }
 .modal:not([open]) { display: none; }
@@ -34,8 +34,8 @@
 .modal-h h2 { margin: 0; font: 700 18px/1.2 var(--sans); }
 .modal-h h2:focus { outline: none; box-shadow: none; } /* focused on open (Welcome) to start the reading order, not a control */
 .modal-h .modal-icon { display: inline-flex; flex: none; margin-inline-end: 12px; }
-/* Close: a quiet 28px ghost, sized to the 18px title rather than a full button */
-.modal-h > .btn.icon { flex-shrink: 0; width: 28px; height: 28px; border-color: transparent; }
+/* Header icon buttons (close, help, options): 32×32 and bordered like every .btn.icon, as in the sheet (P3-032) */
+.modal-h > .btn.icon { flex-shrink: 0; }
 .modal-b {
   flex: 1;
   overflow-y: auto;
@@ -62,7 +62,8 @@
   max-width: calc(100vw - 32px);
   padding: 4px 0;
   background: var(--bg);
-  border: 1px solid var(--line-3);
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
   animation: kit-in 100ms ease-out;
 }
 .mb-list[data-x='start'] { right: auto; left: 0; }
@@ -82,7 +83,8 @@
 }
 .mb-t { display: flex; flex-direction: column; padding: 4px 0; }
 .mb-why { font-size: 12px; line-height: 1.4; color: var(--fg-3); }
-.mb-i:hover { background: var(--sel); }
+.mb-i:not([aria-disabled='true'], :focus):hover { background: var(--hover); }
+.mb-i:not([aria-disabled='true'], :focus):active { background: var(--press); }
 .mb-i:focus-visible,
 .mb-i:focus {
   background: var(--fg);
@@ -91,7 +93,7 @@
   outline-offset: -2px;
   box-shadow: none;
 }
-.mb-i[aria-disabled='true'] { color: var(--fg-3); cursor: default; }
+.mb-i[aria-disabled='true'] { color: color-mix(in srgb, var(--fg) 45%, var(--bg)); cursor: default; } /* the disabled .btn ink */
 .mb-i > .mb-box { flex: none; } /* toggles: an outlined box, ticked when on (Menu.tsx) */
 /* focused but disabled: the ring only, never the selected ground (--sel is solid in some themes) */
 .mb-i[aria-disabled='true']:focus { background: var(--hover); color: var(--fg-3); }
@@ -124,6 +126,8 @@
 }
 @media (max-width: 767px) {
   .modal-h { padding: 0 10px 0 16px; }
+  /* never flush to the screen edge: inset 8px like toasts and the drawer (P3-040) */
+  .mb-list:not(.ctx-menu) { max-width: calc(100vw - 16px); }
   .modal-b { padding: 16px; }
   .modal-f { padding: 12px 16px; }
 }

@@ -79,7 +79,6 @@ function TagNames({ tags, settings }: { tags: string[]; settings: Settings }) {
       {rest.length > 0 && (
         <span className="tile-more" title={tags.join(', ')}>
           <span aria-hidden>+{rest.length}</span>
-          <span className="tile-total" aria-hidden>{plural(tags.length, 'tag')}</span>
           <span className="sr-only">{`${plural(rest.length, 'more tag')}: ${rest.join(', ')}`}</span>
         </span>
       )}
@@ -156,10 +155,17 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
     >
       {/* one cell holding the card: a row of a grid may hold links and buttons, an option may not (layout ignores it) */}
       <div role="gridcell" className="row-cell">
-        <SelectBox l={l} on={sel.on} onCursor={select} className="sel-box tile-sel" />
+        {icon && <SelectBox l={l} on={sel.on} onCursor={select} className="sel-box tile-sel" />}
         {media && <Media l={l} iconSize={100} />}
         <div className="tile-h">
-          {(icon || has('icon')) && <LinkGlyph link={l} size={icon ? 32 : density === 'compact' ? 20 : 24} />}
+          {icon && <LinkGlyph link={l} size={32} />}
+          {/* the checkbox takes the icon's place when it shows (hover, focus, any ticked), so the header never moves (P3-008) */}
+          {!icon && (
+            <span className="tile-ic">
+              {has('icon') && <LinkGlyph link={l} size={density === 'compact' ? 20 : 24} />}
+              <SelectBox l={l} on={sel.on} onCursor={select} className="sel-box tile-sel" />
+            </span>
+          )}
           {!icon && has('short') && l.short && <span className="tile-sh"><ShortName link={l} /></span>}
           {!icon && has('pinned') && l.pinned && (
             <span className="tile-pin" role="img" aria-label="Pinned" title="Pinned">

@@ -10,7 +10,7 @@
   --line: rgba(242, 242, 242, 0.2);
   --line-2: rgba(242, 242, 242, 0.14);
   --line-3: rgba(242, 242, 242, 0.45);
-  --hover: rgba(242, 242, 242, 0.05);
+  --hover: rgba(242, 242, 242, 0.07);
   --sel: rgba(242, 242, 242, 0.09);
   --chip: rgba(242, 242, 242, 0.14);
   --focus: #00a3e0;
@@ -49,6 +49,9 @@
   --surface-alpha: 1;
   --surface-blur: 0px;
 }
+/* Control states (T1): --hover is the non-primary hover tint (never --sel), --press the pressed ground. Primary
+   buttons take --pri-hover / --pri-press, mixed on the button itself (.btn below) so a group accent reaches them. */
+:root { --press: color-mix(in srgb, var(--fg) 12%, transparent); }
 [data-mode='light'] {
   color-scheme: light;
   --bg: #f7f7f5;
@@ -58,7 +61,7 @@
   --line: rgba(17, 17, 17, 0.2);
   --line-2: rgba(17, 17, 17, 0.14);
   --line-3: rgba(17, 17, 17, 0.45);
-  --hover: rgba(17, 17, 17, 0.04);
+  --hover: rgba(17, 17, 17, 0.05);
   --sel: rgba(17, 17, 17, 0.07);
   --chip: rgba(17, 17, 17, 0.08);
   --surface: #f7f7f5;
@@ -92,25 +95,35 @@ body {
 
 /* Primitives */
 .btn {
+  /* primary ink (Construction Grid: the accent) and its states, mixed here so a group's own colours reach them */
+  --pri-bg: var(--fg);
+  --pri-fg: var(--bg);
+  --pri-hover: color-mix(in srgb, var(--pri-bg) 84%, var(--bg));
+  --pri-press: color-mix(in srgb, var(--pri-bg) 70%, var(--bg));
   display: inline-flex;
   align-items: center;
   gap: 8px;
   height: 32px;
   padding: 0 14px;
-  border: 1px solid var(--fg);
-  border-radius: 2px;
+  border: var(--border-w) solid var(--fg);
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
   white-space: nowrap;
 }
-.btn:hover { background: var(--sel); }
+/* One state system (T1): hover tints, a press darkens further; disabled controls take neither (forms.css styles them) */
+.btn:not(.pri, .danger, .danger-o, [aria-pressed='true'], :disabled, [aria-disabled='true']):hover { background: var(--hover); }
+.btn:not(.pri, .danger, .danger-o, [aria-pressed='true'], :disabled, [aria-disabled='true']):active { background: var(--press); }
 .btn.pri {
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--pri-bg);
+  color: var(--pri-fg);
   font-weight: 700;
 }
+.btn.pri:not(:disabled, [aria-disabled='true']):hover { background: var(--pri-hover); }
+.btn.pri:not(:disabled, [aria-disabled='true']):active { background: var(--pri-press); }
+.btn:is(.danger, .danger-o, [aria-pressed='true']):not(:disabled, [aria-disabled='true']):active { filter: brightness(0.85); }
 .btn.icon {
   width: 32px;
   padding: 0;
@@ -127,7 +140,7 @@ body {
 /* Native checks and radios take the theme ink, not the UA blue */
 :where(input[type='checkbox'], input[type='radio']) { accent-color: var(--fg); }
 /* Inline code in prose: a tint so it reads as code in every theme */
-:where(p, li, td, dd, small, .note) > code { padding: 0 4px; border-radius: 2px; background: var(--chip); }
+:where(p, li, td, dd, small, .note) > code { padding: 0 4px; border-radius: var(--radius); background: var(--chip); }
 .swatch {
   display: inline-block;
   width: 20px;
@@ -162,8 +175,6 @@ body {
 
 /* On a --sel ground everything reads in --on-sel, children included: some themes paint --sel solid
    (Terminal Yellow, Index Grid, Construction Grid). Keep in step with every `background: var(--sel)`. */
-.btn:not(.pri):not(.danger):not(.danger-o):not([aria-pressed='true']):hover,
-.mb-i:hover:not(:focus),
 .nav-item[aria-current='true'],
 .nav-item[aria-pressed='true'],
 .nav-item.drop,
@@ -196,13 +207,11 @@ body {
 /* Rings on a --sel ground: the selected element's own ring is inset (an outset ring would sit on the
    surrounding ground, where --on-sel can be ~1:1); rings of its children are drawn on --sel. */
 :is(
-  .btn:not(.pri):not(.danger):not(.danger-o):not([aria-pressed='true']):hover,
-  .mb-i:hover:not(:focus),
-  .nav-item[aria-current='true'],
+      .nav-item[aria-current='true'],
   .nav-item[aria-pressed='true'],
   .nav-item.drop,
   .drop-ext,
-    .dt-row[aria-selected='true'],
+  .dt-row[aria-selected='true'],
   .tile[aria-selected='true'],
   .start-link[data-cur],
   .miller-item[aria-selected='true'],
@@ -228,13 +237,11 @@ body {
   box-shadow: none;
 }
 :is(
-  .btn:not(.pri):not(.danger):not(.danger-o):not([aria-pressed='true']):hover,
-  .mb-i:hover:not(:focus),
-  .nav-item[aria-current='true'],
+      .nav-item[aria-current='true'],
   .nav-item[aria-pressed='true'],
   .nav-item.drop,
   .drop-ext,
-    .dt-row[aria-selected='true'],
+  .dt-row[aria-selected='true'],
   .tile[aria-selected='true'],
   .start-link[data-cur],
   .miller-item[aria-selected='true'],
@@ -265,4 +272,17 @@ body {
 .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn {
   border-color: var(--on-sel);
   background: linear-gradient(var(--sel), var(--sel)) var(--bg);
+}
+/* …and hovered, an --on-sel tint over that ground: the selected card's or nav row's own buttons still answer the pointer (P3-002) */
+:is(
+  .tile[aria-selected='true'] .row-open,
+  .tile[aria-selected='true'] .row-move,
+  .tile[aria-selected='true'] .grip,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
+):not(:disabled, [aria-disabled='true']):is(:hover, :active) {
+  --on-sel-tint: color-mix(in srgb, var(--on-sel) 16%, transparent);
+  background: linear-gradient(var(--on-sel-tint), var(--on-sel-tint)), linear-gradient(var(--sel), var(--sel)) var(--bg);
 }

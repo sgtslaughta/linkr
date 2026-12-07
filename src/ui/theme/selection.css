@@ -8,14 +8,23 @@
 .dt .dt-c-sel { width: 60px; padding: 0; text-align: center; }
 @media (pointer: coarse) { .dt .dt-c-sel { width: 36px; } } /* no grip on touch */
 
-/* Cards: top left, shown on hover and focus, and on every card once any is ticked (the header then makes room) */
+/* Cards: shown on hover and focus, and on every card once any is ticked. It takes the link icon's place (.tile-ic),
+   so nothing in the header moves (T5, P3-008); icon-style tiles keep it in the top-left corner. */
 .tile-sel { position: absolute; top: 0; left: 0; z-index: 1; width: 32px; height: 32px; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); opacity: 0; pointer-events: none; } /* hidden: no stray taps */
 .tile[aria-selected='true'] .tile-sel { background: var(--sel); }
+.tile-ic { position: relative; display: inline-grid; flex: none; place-items: center; min-width: 24px; min-height: 24px; }
+.tile-ic > .tile-sel { top: 50%; left: 50%; width: 24px; height: 24px; translate: -50% -50%; border: 0; background: none; }
 .tile:is(:hover, :focus-within) .tile-sel,
 :is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-sel { opacity: 1; pointer-events: auto; }
-:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile:not(.tiles-icon .tile) .tile-h { padding-left: var(--tile-sel-pad, 24px); }
-@media (hover: hover) { .tile:not(.tiles-icon .tile):is(:hover, :focus-within) .tile-h { padding-left: var(--tile-sel-pad, 24px); } } /* the shown box never covers the catalog number */
-@media (hover: none) { .tile:is(:hover, :focus-within) .tile-sel { opacity: 0; pointer-events: none; } } /* touch: a long-press starts selecting */
+.tile:is(:hover, :focus-within) .tile-ic > :not(.tile-sel),
+:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-ic > :not(.tile-sel) { visibility: hidden; }
+@media (hover: none) {
+  /* touch: a long-press starts selecting */
+  .tile:is(:hover, :focus-within) .tile-sel { opacity: 0; pointer-events: none; }
+  .tile:is(:hover, :focus-within) .tile-ic > :not(.tile-sel) { visibility: visible; }
+  :is(.tiles, .tiles-lens):has(.tile-sel input:checked) :is(.tile-sel, .tile-ic > .tile-sel) { opacity: 1; pointer-events: auto; }
+  :is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-ic > :not(.tile-sel) { visibility: hidden; }
+}
 
 /* The cursor (j/k, the detail pane's link) inside a selection: the focus ring stays on it alone; unticked, a dashed ring */
 .dt-row[data-cur]:not([aria-selected='true']),
@@ -64,20 +73,21 @@
 
 /* Tags dialog: search / create, then one tri-state row per tag (swatch + name), a summary in the footer */
 .tags-body { display: grid; gap: 10px; min-width: min(420px, 80vw); }
-.tags-q { box-sizing: border-box; width: 100%; min-height: var(--btn-h, 36px); padding: 0 10px; border: 1px solid var(--line-3); border-radius: 0; background: none; color: inherit; font: inherit; }
+.tags-q { box-sizing: border-box; width: 100%; min-height: var(--btn-h, 36px); padding: 0 10px; border: var(--border-w) solid var(--line-3); border-radius: var(--radius); background: none; color: inherit; font: inherit; }
+.tags-q:not(:focus):hover { border-color: var(--fg-2); }
 .tags-q:focus { border-color: var(--fg); }
 .tags-q::placeholder { color: var(--fg-3); }
 .tags-new { justify-self: start; }
 .tags-list:empty { display: none; }
-.tags-list { display: grid; max-height: 50vh; overflow: auto; border: 1px solid var(--line); }
+.tags-list { display: grid; max-height: 50vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 .tags-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; cursor: pointer; color: var(--fg); }
 .tags-row + .tags-row { border-top: 1px solid var(--line-2); }
 .tags-row:hover { background: var(--hover); }
 .tags-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.tags-box { display: grid; place-items: center; width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 2px; font: 700 12px/1 var(--sans); }
+.tags-box { display: grid; place-items: center; width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: var(--radius); font: 700 12px/1 var(--sans); }
 .tags-row[aria-checked='true'] .tags-box { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .tags-row[aria-checked='true'] .tags-box::after { content: '✓'; }
 .tags-row[aria-checked='mixed'] .tags-box::after { content: '–'; }
-.tags-sw { width: 12px; height: 12px; flex: none; border-radius: 2px; }
+.tags-sw { width: 12px; height: 12px; flex: none; border-radius: var(--radius); }
 .tags-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tags-sum { margin-right: auto; color: var(--fg-2); font-size: 13px; }

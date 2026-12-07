@@ -3,7 +3,8 @@
    Contrast is asserted in themes.test.tsx. */
 
 [data-theme='terminal-yellow'] ::selection { background: var(--fg); color: var(--bg); } /* the shared --focus ground is ~3.9:1 in light */
-[data-theme='terminal-yellow'] :is(.btn, .density, .search, .nav-item, .chip) { border-radius: var(--radius); }
+/* controls, fields, menus and dialogs read --radius everywhere (T2); the search field, nav items and tag chips round here */
+[data-theme='terminal-yellow'] :is(.search, .nav-item, .chip) { border-radius: var(--radius); }
 [data-theme='terminal-yellow'] .btn { font-weight: 600; }
 [data-theme='terminal-yellow'] :is(.top, .detail) { background: var(--surface); }
 /* code reads as code: this theme's --mono is its sans (labels, counts); a mono you pick reaches code (--mono-code, apply.ts) */
@@ -167,6 +168,8 @@
 [data-theme='terminal-yellow'] .tile[aria-selected='true'] .fav.picto { background: var(--picto-bg); color: var(--picto-fg); box-shadow: none; }
 [data-theme='terminal-yellow'] .tile-acts .btn.row-open { width: auto; padding: 0 10px; opacity: 1; }
 [data-theme='terminal-yellow'] .tile[aria-selected='true'] .row-open { border-color: var(--on-sel); background: var(--on-sel); color: var(--sel); }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .tile-acts .row-open:not(:disabled):hover { background: color-mix(in srgb, var(--on-sel) 80%, var(--sel)); }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .tile-acts .row-open:not(:disabled):active { background: color-mix(in srgb, var(--on-sel) 68%, var(--sel)); }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile { border-top-width: 4px; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-h .fav.picto { width: calc(var(--icon-size) * 1.25); height: calc(var(--icon-size) * 1.25); border-radius: 3px; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-h .fav.picto svg { width: calc(var(--icon-size) * 0.8125); height: calc(var(--icon-size) * 0.8125); }
@@ -217,11 +220,3 @@
 @keyframes tm-hide { from, to { opacity: 0; } }
 @keyframes tm-show { from, to { opacity: 1; } }
 @keyframes tm-count { from { --tm-tick: var(--from); opacity: 1; } to { --tm-tick: var(--to); opacity: 1; } }
-
-/* Disabled controls step back to 45% ink (as in Construction Grid): --fg-3 sat too close to enabled --fg (P2-072) */
-[data-theme='terminal-yellow'] .btn:is(:disabled, [aria-disabled='true']) {
-  --off: color-mix(in srgb, var(--fg) 45%, var(--bg));
-  color: var(--off);
-  border-color: var(--off);
-}
-[data-theme='terminal-yellow'] .tools .btn:is(:disabled, [aria-disabled='true']) { border-color: transparent; }

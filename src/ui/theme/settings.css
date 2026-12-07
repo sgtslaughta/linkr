@@ -12,14 +12,15 @@
 .st input {
   box-sizing: border-box;
   min-height: 32px;
-  border: 1px solid var(--line-3);
-  border-radius: 2px;
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--fg);
   font: inherit;
   padding: 0 8px;
 }
 .st input.mono { font: 400 12px var(--mono); }
+.st :is(select, input):not(:disabled, :focus, [type='color']):hover { border-color: var(--fg-2); background-color: var(--hover); }
 .st :is(select, input):focus { border-color: var(--fg); }
 .st :is(input, select)[aria-invalid='true'] { border-color: var(--bad-fg); }
 .st :is(input, select):disabled { opacity: 0.6; }
@@ -30,7 +31,7 @@
 .st-dim { color: var(--fg-2); font-size: 12px; }
 .st-tag { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .st-hex { width: 11ch; }
-.st-form { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--line-3); border-radius: 2px; }
+.st-form { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--line-3); border-radius: var(--radius); }
 .st-sw { width: 16px; height: 16px; }
 .st-sub { margin: 4px 0 0; font: 600 12px/1.4 var(--sans, inherit); color: var(--fg-2); }
 .st-sec > .btn { align-self: flex-start; }

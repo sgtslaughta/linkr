@@ -18,10 +18,15 @@
   --code-sel: rgba(0, 163, 224, 0.22);
 }
 
+/* Disabled: 45% ink in every theme (P2-072, P3-005: --fg-3 sat too close to enabled --fg), at rest and under the pointer.
+   The danger pair is named too: its own fill and hover (trash.css) would outrank the plain selectors. */
 .btn:disabled,
-.btn[aria-disabled='true'] {
-  color: var(--fg-3);
-  border-color: var(--line-3);
+.btn[aria-disabled='true'],
+.btn:is(.danger, .danger-o):is(:disabled, [aria-disabled='true']),
+.btn:is(.danger, .danger-o):is(:disabled, [aria-disabled='true']):hover {
+  --off: color-mix(in srgb, var(--fg) var(--off-ink, 45%), var(--bg)); /* Index Grid: 40% (index-grid.css) */
+  color: var(--off);
+  border-color: var(--off);
   background: none;
   cursor: default;
 }
@@ -100,8 +105,8 @@
 .field label { font-size: 12px; font-weight: 600; color: var(--fg-2); }
 .field input,
 .field textarea {
-  border: 1px solid var(--line-3);
-  border-radius: 2px;
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
@@ -110,6 +115,7 @@
 .field input.mono,
 .field textarea.mono { font: 400 12px var(--mono); }
 .field textarea { resize: vertical; min-height: 64px; }
+.field :is(input, textarea, select):not(:disabled, :focus):hover { border-color: var(--fg-2); background-color: var(--hover); } /* P3-031 */
 .field input:focus,
 .field textarea:focus { border-color: var(--fg); }
 .field input::placeholder,

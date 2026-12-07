@@ -4,6 +4,9 @@
 /* Cards and table rows veil the dots at 86% of the ground: dots read between them, faintly through them.
    The title banner stays solid --bg (slots.css): no dots behind the path, title, count or actions. */
 [data-theme='index-grid'] { --row-veil: color-mix(in srgb, var(--bg) 86%, transparent); }
+/* disabled ink (forms.css): a step lighter than the others, so Apply (disabled) reads apart from enabled buttons as
+   far as in Catalog Number (P3-005) */
+[data-theme='index-grid'] { --off-ink: 40%; }
 [data-theme='index-grid'] .dt-row { background-color: var(--row-veil); }
 [data-theme='index-grid'] .ft { background-color: var(--row-veil); }
 /* Orange only on the active path (Q10, P2-012): --sel is an orange tint (index-grid.ts) for selected cards, rows,

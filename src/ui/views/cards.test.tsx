@@ -170,9 +170,8 @@ describe('P2-001: tag overflow on cards', () => {
     expect(more).toHaveTextContent('+1')
     expect(more).toHaveAttribute('title', 'dev/rust, reference')
     expect(more.querySelector('.sr-only')).toHaveTextContent('1 more tag: reference')
-    // a narrow card with its actions shown swaps tag and "+N" for the total (tiles.css): hidden from AT, the sr-only text stays
-    expect(more.querySelector('.tile-total')).toHaveTextContent('2 tags')
-    expect(more.querySelector('.tile-total')).toHaveAttribute('aria-hidden', 'true')
+    // the tags keep this layout when the actions show (they overlay the card's foot, T5a): no stand-in total
+    expect(more.querySelector('.tile-total')).toBeNull()
   })
   test('fluid themes list the tags themselves', () => {
     shell(withLayout({}, 'catalog-number'))

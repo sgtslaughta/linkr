@@ -55,13 +55,13 @@ test('P1-014 / P1-015: programmatically focused headings and regions draw no rin
 })
 
 test('P1-017: the CG primary fill skips disabled buttons', () => {
-  const cg = css('themes/construction-grid.css')
-  expect(cg).toContain(".btn.pri:not(:disabled):not([aria-disabled='true'])")
-  expect(cg).not.toMatch(/\.btn\.pri\s*\{/)
+  // CG sets the primary ink (--pri-bg); the shared disabled rule (forms.css, after tokens.css) clears the fill
+  expect(css('themes/construction-grid.css')).toMatch(/\.btn \{ --pri-bg: var\(--accent\); --pri-fg: var\(--on-accent\); \}/)
+  expect(css('forms.css')).toMatch(/\.btn\[aria-disabled='true'\],[^{]*\{[^}]*background:\s*none/)
 })
 
 test('P1-018: CG disabled controls read as disabled yet legible', () => {
-  expect(css('themes/construction-grid.css')).toMatch(/\.btn:is\(:disabled, \[aria-disabled='true'\]\)[^{]*\{[^}]*color-mix\(in srgb, var\(--fg\) 45%, var\(--bg\)\)/)
+  expect(css('forms.css')).toMatch(/\.btn:disabled,[^{]*\{[^}]*--off:\s*color-mix\(in srgb, var\(--fg\) var\(--off-ink, 45%\), var\(--bg\)\)/)
   for (const m of modes) {
     const t = BUILTINS['construction-grid'][m]
     const off = mix(t.fg, 0.45, t.bg)

@@ -10,8 +10,8 @@
 .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .field select {
   height: 32px;
-  border: 1px solid var(--line-3);
-  border-radius: 2px;
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
   background: var(--bg);
   color: inherit;
   font: inherit;
@@ -23,6 +23,9 @@
 .enc { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 .lnk { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
 .lnk:hover { color: var(--fg); }
+/* links in hints ("Open the token page"): underlined, and a heavier line under the pointer (P3-006) */
+.note a { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; }
+.note a:hover { color: var(--fg); text-decoration-thickness: 2px; }
 
 /* Welcome */
 .welcome-q { margin: 24px 0 0; font-size: 18px; font-weight: 700; }
@@ -57,7 +60,7 @@
 .aside-copies { margin-top: 28px; }
 .aside-copies > .note { max-width: 640px; margin-top: 4px; }
 .src-add .stack { margin-top: 12px; max-width: 560px; }
-.warn-box { padding: 12px 14px; border: 1px solid var(--warn); display: flex; flex-direction: column; gap: 12px; }
+.warn-box { padding: 12px 14px; border: 1px solid var(--warn); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; }
 .warn-box p { margin: 0; font-weight: 600; }
 
 /* Conflicts */
@@ -74,8 +77,10 @@
   align-items: center;
   padding: 10px 12px;
   border: 1px solid var(--line-3);
+  border-radius: var(--radius);
   cursor: pointer;
 }
+.c-opt:not(.on):hover { border-color: var(--fg-2); background: var(--hover); }
 .c-opt.on { border-color: var(--fg); background: var(--sel); }
 .c-opt input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
 .c-side { font-weight: 700; }
@@ -86,7 +91,7 @@ button.sync {
   height: 32px;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
@@ -96,11 +101,12 @@ button.sync {
   flex: none; /* the search box gives way first; only a label over 280px ellipsizes */
 }
 button.sync span { overflow: hidden; text-overflow: ellipsis; }
-button.sync:hover { border-color: var(--line-3); }
+button.sync:not(:disabled):hover { border-color: var(--line-3); background: var(--hover); }
+button.sync:not(:disabled):active { background: var(--press); }
 /* Demo chip: outlined, with the action in bold beside the label */
 button.sync[data-demo] { flex: none; gap: 8px; max-width: none; border-color: var(--line-3); }
 button.sync[data-demo] .sync-act { display: inline; font-weight: 700; }
-button.sync[data-demo]:hover { border-color: var(--fg); }
+button.sync[data-demo]:not(:disabled):hover { border-color: var(--fg); }
 @container app (min-width: 1020px) and (max-width: 1599px) {
   /* a source's chip: one status word (never "Sampl…"); the whole label is in its tooltip and aria-label */
   button.sync:not([data-demo]) .sync-long { display: none; }
