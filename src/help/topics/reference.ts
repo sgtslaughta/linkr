@@ -89,6 +89,8 @@ ${schemaMarkdown()}`,
 
 Your browser blocked pop-ups. Allow pop-ups for this site in the address bar (Chrome, Edge, Firefox) or in Settings, Websites, Pop-up Windows (Safari), then try again.
 
+![Linkr's message after a blocked pop-up: how many tabs opened, and how to allow pop-ups](help/popup-guide.png "When the browser blocks tabs")
+
 ## Token rejected
 
 The source answered 401 or 403: the token is wrong, expired, revoked, or lacks permission. Create a new token with the permissions in [GitHub](#/help/storage-github) or [GitLab](#/help/storage-gitlab), then update it in Sources. On GitHub, a 403 can also be the rate limit; wait a few minutes.

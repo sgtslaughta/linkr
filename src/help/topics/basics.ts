@@ -31,6 +31,16 @@ Either one opens setup with the matching storage types; Show all storage types l
 
 Until you choose, a demo library shows what Linkr looks like. It is demo data, not yours.
 
+## Start your own library
+
+1. Choose Start in the top bar.
+2. Choose Local.
+3. Keep Browser storage and choose Continue.
+4. Choose Continue to name the source, then again after the checks.
+5. Choose Save library here. Your new, empty library opens.
+
+![The demo library; Start opens the welcome screen, Local then Browser storage, the setup checks pass, and Save library here opens an empty library](help/getting-started.gif "Start your own library")
+
 ## Next steps
 
 - Create groups and add links. See [Groups and links](#/help/groups-and-links).
@@ -48,7 +58,9 @@ Until you choose, a demo library shows what Linkr looks like. It is demo data, n
 - Press \`Esc\` to leave the tour at any step.
 - On a small screen, steps for hidden panels show in the middle of the screen.
 
-The tour runs once on first visit. Use Replay tour to see it again.`,
+![The first tour card, Welcome to Linkr, step 1 of 10, with Skip tour and Next](help/tour.png "The tour's first step")
+
+The tour runs once on first visit. Use Take the tour in the help panel to see it again.`,
   },
   {
     id: 'keyboard-shortcuts',
@@ -63,9 +75,20 @@ ${shortcutList()}
 
 \`Esc\` closes the topmost dialog, menu or panel and returns focus to where you were.
 
+## Get around with the keyboard
+
+1. Press j to select the next link and k for the previous one.
+2. Press e to edit the selected link. Esc closes without changes.
+3. Press ? to open help. Esc closes it.
+4. Press / to search, and type. Esc clears the search.
+
+![Pressing j and k moves the selection between link cards, e opens the link editor, ? opens help, and / types a search](help/keyboard.gif "Get around with the keyboard")
+
 ## Change a shortcut
 
 Choose Change shortcuts… below (or Keyboard shortcuts in the command palette), choose Change next to an action, then press the new keys. \`Esc\` cancels. A combo another action already uses is refused; a combo your browser may take first (such as Ctrl+T) is saved with a warning. Reset puts one action back to its default; Reset all puts them all back.
+
+![The Keyboard shortcuts dialog: each action with its keys and a Change button](help/keyboard-map.png "Keyboard shortcuts")
 
 Shortcuts are stored in \`settings.shortcuts\` in your file, so they follow you to every device. Use the action name as the key. \`mod\` means ⌘ on Mac and Ctrl elsewhere. Separate alternatives with a space.
 
@@ -92,12 +115,28 @@ settings:
 
 ## Add and edit
 
+1. Choose a group in the sidebar, such as Dev.
+2. Choose Add link.
+3. Paste or type the URL.
+4. Give it a title.
+5. Choose Save. The link is added to the group.
+
+![Choosing the Dev group, then Add link; the URL and title are typed in and Save adds a Team handbook card to the group](help/add-link.gif "Add a link")
+
 - Use Add link or Add group in the sidebar or list.
 - Select a link and press \`e\` to edit it.
 - Changes save automatically unless you turned autosave off.
 - Undo with Ctrl+Z (⌘Z on Mac), redo with Ctrl+Shift+Z (⌘⇧Z on Mac).
 
 ## Move things
+
+1. Choose Add group in the top bar.
+2. Type a name, such as Projects, and choose Save.
+3. Open the group the link is in, such as Daily, and choose the link's Move to… button.
+4. Pick the new group and choose Move.
+5. Open the group: the link is there.
+
+![Add group creates a Projects group; the Linear card's Move to… button opens a group list, Projects and Move move it, and the Projects group shows the link](help/organize.gif "Make a group and move a link into it")
 
 - Drag links and groups to reorder them, or drop them on a group in the sidebar.
 - Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press a group or a link for its menu, then choose Move group… or Move to….
@@ -112,7 +151,13 @@ settings:
 
 ## Open a group in tabs
 
-Press \`o\` to open every link in the group and its subgroups, in display order. Linkr asks first when there are more than 3 (change this with \`settings.openTabsConfirmAbove\`, or tick "Don't ask again" on this device; turn it back on in Settings, under This device). If only one tab opens, your browser blocked pop-ups: Linkr shows how many and how to allow them. See [Troubleshooting](#/help/troubleshooting).`,
+1. Choose a group in the sidebar, such as Dev.
+2. Choose Open all, or press o.
+3. Linkr asks first when there are more than 3. Choose Open 15 tabs (the count of links).
+
+![Choosing the Dev group and Open all 15; a dialog asks to open 15 links in new tabs, and Open 15 tabs opens them](help/open-tabs.gif "Open a whole group in tabs")
+
+Open all (or \`o\`) opens every link in the group and its subgroups, in display order. To change when Linkr asks, set \`settings.openTabsConfirmAbove\`, or tick "Don't ask again" on this device (turn it back on in Settings, under This device). If only one tab opens, your browser blocked pop-ups: Linkr shows how many and how to allow them. See [Troubleshooting](#/help/troubleshooting).`,
   },
   {
     id: 'views',
@@ -127,6 +172,8 @@ Press \`o\` to open every link in the group and its subgroups, in display order.
 - Table: a dense table with a detail panel for the selected link.
 - Columns: every group as a column of links, a launchpad. Click a name to open it, the row to select it. Subgroups fold inside their column: click a subgroup (or press ← / →) to show or hide its links. Big and deeply nested subgroups start folded, and this device remembers what you fold.
 - Start: walk the group tree column by column, from the library down to a group's links.
+
+![The Table view: links as rows with shortname, title, domain, type, tags and date added, and the side panel with group stats while no link is selected](help/views-table.png "The Table view")
 
 The view you choose applies to every group and is remembered in \`settings.view\`, as are density and the table's columns. A read-only library (the demo, a URL source) remembers them on this device instead.
 

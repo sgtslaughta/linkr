@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react'
+import { HELP_MEDIA } from './media'
+import { HelpFigure, mediaFile } from './HelpFigure'
+import type { HelpMediaInfo } from './types'
 
 // Renders a small markdown subset as React elements. Nothing is ever injected as HTML,
-// so any markup in the source shows as text.
+// so any markup in the source shows as text. A line `![alt](help/<file> "caption")` is a figure, but only for a
+// bundled file in HELP_MEDIA and with alt text; anything else shows as text too.
 
 type Block =
   | { kind: 'h2' | 'h3' | 'p'; text: string }
   | { kind: 'ul' | 'ol'; items: string[] }
   | { kind: 'pre'; text: string }
+  | { kind: 'fig'; text: string; alt: string; src: string; caption?: string }
+
+const FIG = /^!\[([^\]]*)\]\((\S+?)(?:\s+"([^"]*)")?\)$/
 
 function blocks(src: string): Block[] {
   const out: Block[] = []
@@ -27,6 +34,12 @@ function blocks(src: string): Block[] {
       const code: string[] = []
       while (++i < lines.length && !lines[i].trimStart().startsWith('```')) code.push(lines[i])
       out.push({ kind: 'pre', text: code.join('\n') })
+      continue
+    }
+    const fig = FIG.exec(line.trim())
+    if (fig) {
+      flush()
+      out.push({ kind: 'fig', text: line.trim(), alt: fig[1].trim(), src: fig[2], caption: fig[3]?.trim() || undefined })
       continue
     }
     const h = /^(#{2,3})\s+(.*)$/.exec(line)
@@ -73,11 +86,16 @@ function inline(text: string): ReactNode[] {
   return out
 }
 
-/** `offset` pushes the headings down (the panel puts its own title above them). */
-export function HelpBody({ source, offset = 0 }: { source: string; offset?: number }) {
+/** `offset` pushes the headings down (the panel puts its own title above them). `media`: for tests. */
+export function HelpBody({ source, offset = 0, media = HELP_MEDIA }: { source: string; offset?: number; media?: Record<string, HelpMediaInfo> }) {
   return (
     <div className="help-body">
       {blocks(source).map((b, i) => {
+        if (b.kind === 'fig') {
+          const file = mediaFile(b.src, media)
+          if (!file || !b.alt) return <p key={i}>{b.text}</p>
+          return <HelpFigure key={i} file={file} info={media[file]} alt={b.alt} caption={b.caption} />
+        }
         if (b.kind === 'pre')
           return (
             <pre key={i}>

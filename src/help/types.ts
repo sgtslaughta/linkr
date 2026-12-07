@@ -7,6 +7,13 @@ export interface HelpTopic {
   related?: string[]
 }
 
+/** One image in public/help (src/help/media.ts): pixel size, and for a GIF the still poster (its first frame). */
+export interface HelpMediaInfo {
+  width: number
+  height: number
+  poster?: string
+}
+
 /** One key of linkr.yaml, for the YAML schema reference. */
 export interface SchemaField {
   path: string

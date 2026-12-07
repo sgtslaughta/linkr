@@ -6,7 +6,9 @@ export const PWA_OPTIONS: Partial<VitePWAOptions> & { workbox: NonNullable<ViteP
   // Registered from src/pwa.ts: no injected inline script (strict CSP).
   injectRegister: false,
   workbox: {
-    globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg}'],
+    // Help screenshots and walkthrough GIFs (public/help) are precached too, so help works offline: they stay
+    // within a 6 MB budget (npm run help:media and src/help/media.test.ts enforce it).
+    globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg,gif}'],
     // Bundled icon sets are large (~9 MB each); precache them so the app works fully offline.
     maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
     runtimeCaching: [

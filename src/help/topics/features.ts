@@ -8,6 +8,16 @@ export const FEATURES: HelpTopic[] = [
     related: ['smart-collections', 'trash-and-archive', 'keyboard-shortcuts'],
     body: `Press \`/\` to search. Plain words match titles, descriptions, notes, shortnames, tags and URLs, and small typos are forgiven. Add operators to narrow the results. Every operator becomes a chip you can remove.
 
+## Search, then jump
+
+1. Press / to search.
+2. Type an operator, such as tag:dev/rust, and a space: it becomes a chip.
+3. Add words, such as book, to narrow the results.
+4. Press Esc, then Ctrl+K (⌘K on Mac) for the command palette.
+5. Type part of a name, such as rust, and press Enter to go to the top match.
+
+![Typing tag:dev/rust turns into a chip and book narrows the cards; then the command palette finds rust and Enter opens the Dev / Rust group](help/search.gif "Search, then jump with the command palette")
+
 ## Operators
 
 - \`tag:dev\` links with that tag or any tag below it, such as \`dev/rust\`.
@@ -43,6 +53,8 @@ When the search box holds only filters and ends in a space, Backspace removes th
 - Type a search with any [operators](#/help/search-operators), then save it as a smart collection.
 - Archived links stay out unless the query has \`is:archived\`.
 
+![A smart collection, Smart demo, listing the links that match its saved search tag:dev/rust type:docs, shown as filter chips](help/smart-collection.png "A smart collection")
+
 Smart collections are stored in your file under \`settings.smart\`:
 
 \`\`\`
@@ -60,9 +72,14 @@ settings:
 
 ## Set up
 
-1. Open the go-links setup page in Linkr and copy the search URL. It ends in \`?go=%s\`.
-2. In your browser settings, add a site search (custom search engine) with that URL and the keyword \`lr\`.
-3. Give your links shortnames, such as \`gh\` for GitHub.
+1. Open the Library menu and choose Capture and go-links….
+2. Under Go-links, choose Copy URL.
+3. Choose Back to library, then right-click a link and choose Edit.
+4. In Shortname, type a short, unique name, such as lin, and choose Save.
+
+![The Capture and go-links page with the search URL and Copy URL; back in the library, the Linear link's editor gets the shortname lin](help/go-links.gif "Set up go-links and a shortname")
+
+The search URL you copied ends in \`?go=%s\`. In your browser settings, add a site search (custom search engine) with that URL and the keyword \`lr\`. The page lists the steps for each browser.
 
 ## Use
 
@@ -81,6 +98,8 @@ Go-links read the copy of your file cached on this device, so they are fast and 
 1. Open the bookmarklet setup in Linkr and drag the Save to Linkr button to your bookmarks bar.
 2. On any page, click it. Linkr opens with the title, description, preview image and icon filled in.
 3. Pick a group, adjust anything you like, and save.
+
+![The Capture and go-links page: the Save to Linkr button to drag to the bookmarks bar, with Copy code for mobile](help/bookmarklet.png "Capture and go-links, under Library")
 
 Linkr also offers the bookmarklet in the Add dialog until you have used it. Turn those reminders off or on with Bookmarklet tips in the Library menu. When you type or paste a link yourself, Linkr tries to read the page's title and description from its own site; many sites block that, and the bookmarklet always works.
 
@@ -102,6 +121,17 @@ Linkr imports:
 
 You choose the group to import into. Before anything changes, Linkr looks for duplicates. URLs are compared after removing tracking parameters (\`utm_*\`, \`fbclid\`, \`gclid\`), a trailing slash, \`www.\` and letter case in the host. For each duplicate, choose skip, merge or keep both. The whole import can be undone in one step.
 
+### Import browser bookmarks
+
+1. Open the Library menu and choose Import bookmarks….
+2. Choose file… and pick the bookmarks HTML file your browser exported.
+3. Check where the links go and what happens to links you already have.
+4. Choose Import. One undo removes the whole import.
+
+![The Library menu's Import bookmarks…; after choosing a bookmarks file the dialog previews 4 links in 2 folders going into a new group, and Import adds them](help/import-bookmarks.gif "Import browser bookmarks")
+
+![The import dialog after choosing a file: Put into a new group, Skip, Merge or Keep both for links you already have, and a preview with the duplicates skipped](help/import-dedup.png "Duplicates found during an import")
+
 ## Export
 
 - Bookmarks HTML: the whole collection or one group. Import this file into any browser.
@@ -118,8 +148,13 @@ Web pages cannot write browser bookmarks directly, so export and import is how l
 
 Deleting a link or group moves it to Trash. Items stay there for 30 days, then are removed for good.
 
-- Open the Trash view to restore an item. It goes back to the group it came from.
-- Undo with Ctrl+Z (⌘Z on Mac) right after deleting.
+1. Right-click a link and choose Delete. It moves to Trash.
+2. Choose Trash in the sidebar.
+3. Choose Restore. The link goes back to its group.
+
+![Delete in the Linear link's menu moves it to Trash; the Trash list shows it with Restore, and Restore puts it back](help/trash-restore.gif "Restore a link from Trash")
+
+- Right after deleting, choose Undo in the message, or press Ctrl+Z (⌘Z on Mac).
 - Trashed items never show up in searches, views or tabs.
 
 ## Archive
@@ -137,6 +172,8 @@ Archive a link you want to keep but not see. Archived links are hidden from view
 2. Choose how to split: by domain or by type.
 3. Linkr creates one subgroup per domain or type that has at least 2 links, and moves those links in. Links that don't fit stay where they are.
 
+![The Auto-group dialog: scope, split by domain or type, and a preview of the subgroups it will create](help/auto-group.png "Auto-group")
+
 The whole change is a single undo step, so Ctrl+Z (⌘Z on Mac) puts everything back.`,
   },
   {
@@ -152,6 +189,15 @@ The whole change is a single undo step, so Ctrl+Z (⌘Z on Mac) puts everything 
 - Terminal Yellow: airport-sign style, shortnames shown as gate codes.
 
 Mode can be light, dark or system (follows your device).
+
+## Change the theme
+
+1. Open More (⋯) and choose Appearance….
+2. Choose a theme, such as Index Grid.
+3. Choose a mode: Light, Dark or System.
+4. Close the panel. The theme is saved with your library.
+
+![The Appearance panel: choosing Index Grid restyles the library, Dark switches it to dark colors, and Close closes the panel](help/themes.gif "Change the theme and mode")
 
 ## Customize
 
@@ -179,6 +225,8 @@ settings:
 
 ## When it is off
 
+![The Custom CSS section of the Appearance panel, with the CSS editor](help/custom-css.png "Appearance, Custom CSS")
+
 CSS from a file you don't control could hide or disguise parts of the page. So custom CSS is off for files opened from a URL source, and for imported presets, until you allow it. Allow it only for files you trust.`,
   },
   {
@@ -186,7 +234,9 @@ CSS from a file you don't control could hide or disguise parts of the page. So c
     title: 'YAML editor',
     keywords: ['yaml', 'editor', 'code', 'raw', 'text', 'edit file', 'comments'],
     related: ['yaml-schema', 'groups-and-links'],
-    body: `The YAML editor shows your whole file next to the visual editor. Edits in either one appear in the other straight away.
+    body: `The YAML editor shows your whole file next to the visual editor. Edits in either one appear in the other straight away. Turn it on with YAML editor in the More (⋯) menu.
+
+![The YAML editor open beside the library, showing the groups and links of the file](help/yaml-editor.png "The YAML editor")
 
 - Invalid YAML is never applied. The error shows next to the line, and the app keeps the last valid version until you fix it.
 - Problems such as a duplicate shortname or an unsafe URL are listed with their place in the file.
