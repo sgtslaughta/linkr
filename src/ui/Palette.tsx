@@ -8,7 +8,7 @@ import type { Id } from '../model/types'
 import { Dialog } from './kit/Dialog'
 import { EmptyState, Typed } from './kit/EmptyState'
 import { openLink } from './LinkList'
-import { shortLabel } from './slots/ShortName'
+import { ShortText } from './slots/ShortName'
 import { useSlots } from '../theme/useTheme'
 import { plural } from '../text/plural'
 import type { Command } from './commands'
@@ -152,7 +152,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, 
                         </span>
                         <span className="pal-t"><Hl text={o.link.title} q={q} /></span>
                         <small className="pal-m">{hostOf(o.link.url)}</small>
-                        <span className="pal-no">{shortLabel(o.link, slots)}</span>
+                        <span className="pal-no"><ShortText link={o.link} slots={slots} /></span>
                       </>
                     ) : o.kind === 'group' ? (
                       <span className="pal-t"><Hl text={o.path} q={q} /></span>

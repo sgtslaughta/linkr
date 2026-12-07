@@ -73,6 +73,7 @@
 
 /* Shortname. catalog-number keeps the .cat type (layout.css). */
 .short { font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+.short-pfx { user-select: none; } /* the theme prefix is decoration: a copy gives the shortname alone (P2-005) */
 .short-gate-code {
   display: inline-block;
   padding: 1px 6px;

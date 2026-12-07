@@ -197,11 +197,11 @@ test('read-only: the menu only opens and copies', async () => {
   expect(within(menu()).getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['OpenEnter', 'Open in new window', 'Copy URL'])
 })
 
-test('rows lead with the catalog number (LR- prefix, P2-005) and carry it whole as a tooltip', () => {
+test('rows lead with the catalog number (LR- prefix, P2-005); the tooltip is the bare shortname (the prefix is decoration)', () => {
   shell()
   const short = row().querySelector('.short')!
   expect(short).toHaveTextContent(/^LR-RS$/)
-  expect(short).toHaveAttribute('title', 'LR-RS')
+  expect(short).toHaveAttribute('title', 'RS')
 })
 
 const GH = 'l_00000001'

@@ -56,7 +56,7 @@ export function search(
 ): { hits: Hit[]; total: number; errors: string[] } {
   const q = parseQuery(query, now)
   const { ctx, byId, mini } = indexOf(c)
-  const text = q.text.trim()
+  const text = q.text.trim().replace(/^lr-(?=\S)/i, '') // a typed catalog number (LR-GH, P2-005) finds its shortname
   let found: LinkCtx[]
   if (!text) found = ctx
   else {

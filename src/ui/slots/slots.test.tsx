@@ -49,6 +49,17 @@ test('ShortName renders the slot class, nothing without a short', () => {
   expect(container).toBeEmptyDOMElement()
 })
 
+test('the LR- prefix is decoration: hidden from assistive tech, the tooltip and a copy (P2-005, review I3)', () => {
+  const { container } = render(<ShortName link={link({ short: 'gh' })} />)
+  const short = container.querySelector('.short')!
+  const pfx = short.querySelector('.short-pfx')!
+  expect(pfx).toHaveTextContent('LR-')
+  expect(pfx).toHaveAttribute('aria-hidden', 'true')
+  expect(short).toHaveAttribute('title', 'GH')
+  // the text a screen reader (or a copy, user-select: none in slots.css) gets: the shortname alone
+  expect([...short.childNodes].filter((n) => n !== pfx).map((n) => n.textContent).join('')).toBe('GH')
+})
+
 test('TagDisplay: colour-strip and chip', () => {
   const { container, rerender } = render(<TagDisplay tag="dev/rust" settings={settings()} />)
   expect(container.querySelector('.swatch')).toBeInTheDocument()

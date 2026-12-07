@@ -40,6 +40,12 @@ describe('search', () => {
     expect(titles('rs')[0]).toBe('Rust std docs')
     expect(titles('rusr')).toContain('Rust std docs')
   })
+
+  it('a typed catalog number finds its shortname: the theme prefix LR- is decoration (P2-005)', () => {
+    expect(titles('LR-RS')[0]).toBe('Rust std docs')
+    expect(titles('lr-rs')[0]).toBe('Rust std docs')
+  })
+
   it('filters by type and domain', () => {
     expect(titles('type:docs')).toEqual(['Rust std docs', 'MDN'])
     expect(titles('domain:steampowered.com')).toEqual(['Steam'])

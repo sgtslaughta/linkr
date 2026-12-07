@@ -10,11 +10,30 @@ export function shortLabel(link: Link, slots: ThemeSlots, prefix = true): string
   return slots.shortname === 'catalog-number' && prefix ? slots.shortPrefix + code : code
 }
 
-/** Every place shows the theme prefix (the catalog number, LR-GH: P2-005); rows, tiles and table cells truncate (the full name is the tooltip). */
+/**
+ * The shortname as shown: the theme prefix (LR-, P2-005) is decoration in its own span, hidden from assistive tech
+ * and left out of a copy (user-select: none, slots.css), so screen readers and copy get the shortname alone.
+ */
+export function ShortText({ link, slots }: { link: Link; slots: ThemeSlots }) {
+  const code = shortLabel(link, slots, false)
+  const pfx = shortLabel(link, slots).slice(0, -code.length || undefined)
+  return (
+    <>
+      {pfx && <span className="short-pfx" aria-hidden="true">{pfx}</span>}
+      {code}
+    </>
+  )
+}
+
+/** Every place shows the theme prefix (the catalog number, LR-GH: P2-005); rows, tiles and table cells truncate (the shortname is the tooltip). */
 export function ShortName({ link, size = 'row' }: { link: Link; size?: 'row' | 'detail' }) {
   const slots = useSlots()
   const row = size === 'row'
-  const label = shortLabel(link, slots)
-  if (!label) return null
-  return <span className={`short short-${slots.shortname} short-${size}`} title={row ? label : undefined}>{label}</span>
+  const code = shortLabel(link, slots, false)
+  if (!code) return null
+  return (
+    <span className={`short short-${slots.shortname} short-${size}`} title={row ? code : undefined}>
+      <ShortText link={link} slots={slots} />
+    </span>
+  )
 }
