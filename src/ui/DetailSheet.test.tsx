@@ -66,7 +66,7 @@ test('narrow: a touch tap on a row opens its details as a sheet, same content an
   expect(dlg).toBeInTheDocument()
   expect(within(dlg).getByRole('heading', { name: 'Rust std docs' })).toBeInTheDocument()
   expect(within(dlg).getByText('Key').tagName).toBe('STRONG')
-  for (const name of ['Open', 'Edit link', 'Move to…', 'Move to Trash']) expect(within(dlg).getByRole('button', { name })).toBeInTheDocument()
+  for (const name of ['Open', 'Edit', 'Move to…', 'Move to Trash']) expect(within(dlg).getByRole('button', { name })).toBeInTheDocument()
 })
 
 test('narrow: j/k move the cursor without opening; i opens; Esc closes and focus goes back', async () => {
@@ -89,7 +89,7 @@ test('narrow: the Close button closes; Edit closes the sheet and opens the form'
   await user.click(within(sheet()!).getByRole('button', { name: 'Close' }))
   expect(sheet()).toBeNull()
   tap(row(RS))
-  await user.click(within(sheet()!).getByRole('button', { name: 'Edit link' }))
+  await user.click(within(sheet()!).getByRole('button', { name: 'Edit' }))
   expect(sheet()).toBeNull()
   expect(screen.getByRole('dialog', { name: /Edit link/ })).toBeInTheDocument()
 })

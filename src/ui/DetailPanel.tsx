@@ -59,9 +59,16 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
             Open
           </button>
         </Tip>
+        <Tip id="edit" label={readOnly ? READ_ONLY : undefined}>
+          <button className="btn" {...gate(readOnly, onEditLink)}>
+            <Pencil size={16} strokeWidth={1.5} aria-hidden />
+            Edit
+          </button>
+        </Tip>
         <Tip id="copyUrl">
-          <button className="btn icon" onClick={copy} onBlur={() => setCopied(false)} aria-label={copied ? 'URL copied' : 'Copy URL'}>
+          <button className="btn" onClick={copy} onBlur={() => setCopied(false)} aria-live="polite">
             <Copy size={16} strokeWidth={1.5} aria-hidden />
+            {copied ? 'Copied' : 'Copy URL'}
           </button>
         </Tip>
         <Tooltip label={readOnly ? READ_ONLY : (link.pinned ? 'Remove from Pinned' : 'Show in Pinned')}>
@@ -69,19 +76,9 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
             {link.pinned ? <PinOff size={16} strokeWidth={1.5} aria-hidden /> : <Pin size={16} strokeWidth={1.5} aria-hidden />}
           </button>
         </Tooltip>
-        <Tip id="edit" label={readOnly ? READ_ONLY : undefined}>
-          <button className="btn icon" {...gate(readOnly, onEditLink)} aria-label="Edit link">
-            <Pencil size={16} strokeWidth={1.5} aria-hidden />
-          </button>
-        </Tip>
         <Tip id="moveTo" label={readOnly ? READ_ONLY : undefined}>
           <button className="btn icon" {...gate(readOnly, onMoveLink)} aria-label="Move to…">
             <FolderInput size={16} strokeWidth={1.5} aria-hidden />
-          </button>
-        </Tip>
-        <Tip id="delete" label={readOnly ? READ_ONLY : undefined}>
-          <button className="btn icon" {...gate(readOnly, onTrashLink)} aria-label="Move to Trash">
-            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
           </button>
         </Tip>
       </div>
@@ -100,7 +97,15 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
         <dt>Added</dt><dd>{day(link.added)}</dd>
         <dt>Updated</dt><dd>{day(link.updated)}</dd>
       </dl>
-      {!readOnly && <p className="d-del">Moves to Trash for 30 days</p>}
+      <div className="d-del">
+        <Tip id="delete" label={readOnly ? READ_ONLY : undefined}>
+          <button className="btn" {...gate(readOnly, onTrashLink)}>
+            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+            Move to Trash
+          </button>
+        </Tip>
+        {!readOnly && <p>Moves to Trash for 30 days</p>}
+      </div>
     </aside>
   )
 }

@@ -27,7 +27,7 @@ test('read-only: gated top-bar and detail controls ignore click, Enter and Space
     screen.getByRole('button', { name: 'Add link' }),
     screen.getByRole('button', { name: 'Undo' }),
     within(detail).getByRole('button', { name: 'Move to Trash' }),
-    within(detail).getByRole('button', { name: 'Edit link' }),
+    within(detail).getByRole('button', { name: 'Edit' }),
   ]
   for (const el of controls) {
     expect(el).toHaveAttribute('aria-disabled', 'true')

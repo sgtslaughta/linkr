@@ -136,6 +136,7 @@
 }
 .acts {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 18px 0 6px;
 }
@@ -174,7 +175,8 @@
 .d-keys { margin: 10px 0 0; color: var(--fg-3); font-size: 11px; }
 .d-keys kbd { font-size: 11px; }
 /* What the Trash action does, under the facts (IG mockup .del). */
-.d-del { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--fg-3); font-size: 12px; }
+.d-del { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--fg-3); font-size: 12px; }
+.d-del > p { margin: 0; }
 
 /* Detail sheet (DetailSheet.tsx): the pane's content where the pane is hidden; a side sheet, full screen under 768px */
 .modal.detail-sheet {

@@ -61,7 +61,7 @@ const chip = () => screen.getByRole('button', { name: /^Sync:/ })
 
 async function editTitle(user: UserEvent, from: string, to: string) {
   await user.click(await option(from))
-  await user.click(screen.getByRole('button', { name: 'Edit link' }))
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
   const title = within(screen.getByRole('dialog', { name: 'Edit link' })).getByLabelText('Title')
   await user.clear(title)
   await user.type(title, `${to}{Enter}`)

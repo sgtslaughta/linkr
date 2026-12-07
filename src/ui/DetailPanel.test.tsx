@@ -79,3 +79,12 @@ it('read-only: Move to Trash and Move to… call nothing on click, Enter or Spac
   expect(move).not.toHaveBeenCalled()
   act(() => useLibrary.setState({ readOnly: false }))
 })
+
+it('labels the main actions: Edit, Copy URL and Move to Trash, with the Trash note beside it (R15)', () => {
+  renderPanel(base)
+  for (const name of ['Open', 'Edit', 'Copy URL', 'Move to Trash']) {
+    expect(screen.getByRole('button', { name })).toHaveTextContent(name)
+  }
+  const trash = screen.getByRole('button', { name: 'Move to Trash' })
+  expect(trash.closest('.d-del')).toHaveTextContent('Moves to Trash for 30 days')
+})

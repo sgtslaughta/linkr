@@ -77,7 +77,7 @@ test('duplicate shortname is rejected', async () => {
 test('editing a link updates its title', async () => {
   const user = await openDev()
   await user.keyboard('j')
-  await user.click(screen.getByRole('button', { name: 'Edit link' }))
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
   const title = within(screen.getByRole('dialog', { name: 'Edit link' })).getByLabelText('Title')
   await user.clear(title)
   await user.type(title, 'GitHub home{Enter}')
@@ -129,7 +129,7 @@ test('read-only library disables editing with a reason', async () => {
   expect(screen.queryByRole('button', { name: 'Edit group' })).toBeNull()
   expect(screen.queryByText(/Read-only library: editing is off/)).toBeNull()
   await user.keyboard('j')
-  expect(screen.getByRole('button', { name: 'Edit link' })).toBeOff()
+  expect(screen.getByRole('button', { name: 'Edit' })).toBeOff()
 })
 
 const dev = (c =useLibrary.getState().collection) => c.groups.find((g) => g.name === 'Dev' || g.name === 'Synced')

@@ -25,7 +25,7 @@ test('an unchanged legacy shortname and tag only warn: editing the title still s
   render(<Shell />)
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: new RegExp(`^${c.groups.find((g) => g.links.includes(l))!.name}\\b`) }))
   await user.click(within(screen.getByRole('grid')).getAllByRole('row')[0])
-  await user.click(screen.getByRole('button', { name: 'Edit link' }))
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
   const form = screen.getByRole('dialog', { name: 'Edit link' })
   const short = within(form).getByLabelText('Short name')
   await user.type(within(form).getByLabelText('Title'), ' edited')
