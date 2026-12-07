@@ -155,3 +155,10 @@ test('step 2 names GitHub, not only Gist', () => {
 test('each step holds for 5000 ms', () => {
   expect(STEP_MS).toBe(5000)
 })
+
+test('step 3 scene labels the destination "Your browser" like the source "Your storage"', () => {
+  const { container } = render(<HowItWorks />)
+  const scene = container.querySelector('.s2')!
+  expect(scene).toHaveTextContent('Your storage')
+  expect(scene).toHaveTextContent('Your browser')
+})

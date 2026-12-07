@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { AppWindow } from 'lucide-react'
 
 /** Decorative line icon on a 24px grid. */
 function Ico({ d, className = 'ico' }: { d: ReactNode; className?: string }) {
@@ -122,6 +123,10 @@ export function Scenes({ step }: { step: number }) {
             </b>
             <span>Read by this tab</span>
           </div>
+        </div>
+        <div className="st br">
+          <AppWindow className="ico" strokeWidth={1.25} aria-hidden />
+          Your browser
         </div>
       </div>
       <div className={cls(3)}>
