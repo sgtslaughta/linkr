@@ -310,7 +310,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             group={plainGroup ?? null}
             onSelectGroup={pickGroup}
             collection={collection}
-            onHome={groupId && !searching ? () => select({ groupId: null, linkId: null }) : undefined}
+            onHome={groupId && !searching && views.shown === 'start' && view === 'library' ? () => select({ groupId: null, linkId: null }) : undefined}
             onOpenAll={openAll}
             onSelect={lc.onSelect}
             activeBucket={lc.activeBucket}

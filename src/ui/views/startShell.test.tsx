@@ -8,9 +8,9 @@ import { Shell } from '../Shell'
 
 const DEV = 'g_00000002'
 
-function open(groupId: string | null = null) {
+function open(groupId: string | null = null, view = 'start') {
   const c = structuredClone(SAMPLE)
-  c.settings.view = 'start'
+  c.settings.view = view as 'start'
   act(() => {
     useLibrary.getState().load(c)
     useLibrary.getState().select({ groupId, linkId: null })
@@ -61,4 +61,12 @@ test('j selects a link visibly and Enter opens it', async () => {
   expect(within(col).getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'true')).toHaveLength(1)
   await user.keyboard('{Enter}')
   expect(open_).toHaveBeenCalled()
+})
+
+test('Back to Library shows only in Start', () => {
+  for (const [view, want] of [['start', 1], ['cards', 0], ['table', 0]] as const) {
+    const { unmount } = (open(DEV, view), { unmount: () => document.body.replaceChildren() })
+    expect(within(screen.getByRole('main')).queryAllByRole('button', { name: 'Back to Library' })).toHaveLength(want)
+    unmount()
+  }
 })
