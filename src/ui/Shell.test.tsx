@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Shell } from './Shell'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
+import { useUi } from '../store/ui'
 
 beforeEach(() => {
   act(() => {
@@ -206,4 +207,11 @@ describe('open group in tabs', () => {
     await user.tab({ shift: true })
     expect(done).toHaveFocus()
   })
+})
+
+test('a dialog open when the Shell unmounts does not survive it', () => {
+  const { unmount } = render(<Shell />)
+  act(() => useUi.getState().openDialog('import'))
+  unmount()
+  expect(useUi.getState().dialog).toBeNull()
 })

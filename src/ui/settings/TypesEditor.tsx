@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useLibrary } from '../../store/library'
 import { BUILTIN_TYPES } from '../../model/detect'
 import type { TypeDef } from '../../model/types'
@@ -98,7 +98,15 @@ export function TypesEditor() {
   const why = useLockedWhy()
   const [editing, setEditing] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const keep = useRef('')
+  const refocus = useRef<'row' | 'list' | null>(null) // where focus goes once the delete question is gone
   const id = useId()
+  useEffect(() => {
+    if (deleting !== null || !refocus.current) return
+    const sel = refocus.current === 'row' ? `[data-del-btn="${CSS.escape(keep.current)}"]` : `[id="${CSS.escape(id)}-yt"]`
+    document.querySelector<HTMLElement>(sel)?.focus()
+    refocus.current = null
+  }, [deleting, id])
   const builtin = BUILTIN_TYPES.map((t) => t.id)
   const used = (except?: string) => [...builtin, ...types.map((t) => t.id)].filter((x) => x !== except)
   return (
@@ -111,7 +119,9 @@ export function TypesEditor() {
           </li>
         ))}
       </ul>
-      <h4 className="st-sub">Your types</h4>
+      <h4 className="st-sub" id={`${id}-yt`} tabIndex={-1}>
+        Your types
+      </h4>
       {types.length === 0 && <p className="st-note">No types of your own yet.</p>}
       <ul className="st-list" aria-label="Your types">
         {types.map((t) =>
@@ -137,10 +147,10 @@ export function TypesEditor() {
               {deleting === t.id ? (
                 <>
                   <span role="alert">Delete {t.name}? Links keep their type id.</span>
-                  <button type="button" className="btn danger" onClick={() => (edit((d) => void (d.settings.types = d.settings.types.filter((x) => x.id !== t.id))), setDeleting(null))}>
+                  <button type="button" className="btn danger" onClick={() => (edit((d) => void (d.settings.types = d.settings.types.filter((x) => x.id !== t.id))), (refocus.current = 'list'), setDeleting(null))}>
                     Delete type
                   </button>
-                  <button type="button" className="btn" onClick={() => setDeleting(null)} autoFocus>
+                  <button type="button" className="btn" onClick={() => ((refocus.current = 'row'), (keep.current = t.id), setDeleting(null))} autoFocus>
                     Keep
                   </button>
                 </>
@@ -149,7 +159,7 @@ export function TypesEditor() {
                   <button type="button" className="btn" disabled={!!why} aria-label={`Edit type ${t.name}`} title={why || `Change the ${t.name} type`} onClick={() => setEditing(t.id)}>
                     Edit
                   </button>
-                  <button type="button" className="btn danger" disabled={!!why} aria-label={`Delete type ${t.name}`} title={why || `Delete the ${t.name} type; links keep their type id`} onClick={() => setDeleting(t.id)}>
+                  <button type="button" className="btn danger" data-del-btn={t.id} disabled={!!why} aria-label={`Delete type ${t.name}`} title={why || `Delete the ${t.name} type; links keep their type id`} onClick={() => setDeleting(t.id)}>
                     Delete
                   </button>
                 </>

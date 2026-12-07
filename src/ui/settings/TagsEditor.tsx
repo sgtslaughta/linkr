@@ -11,7 +11,7 @@ function TagRow({ tag, color, why }: { tag: string; color: string; why: string }
   const locked = !!why
   const edit = useLibrary((s) => s.edit)
   const id = useId()
-  const f = useDraft(color, (v) => HEX.test(v), (v) => edit((d) => void (d.settings.tags[tag] = { ...d.settings.tags[tag], color: v })))
+  const f = useDraft(color, (v) => HEX.test(v), (v) => edit((d) => void (d.settings.tags[tag] = { ...d.settings.tags[tag], color: v })), true)
   return (
     <li className="st-row">
       <i className="swatch st-sw" style={{ background: color || undefined }} aria-hidden />
