@@ -10,6 +10,9 @@ export const linksIn = (x: Link | Group): Link[] => (isGroup(x) ? [...x.links, .
 export const linkCount = (g: Group) => linksIn(g).length
 export const trashLinkCount = (t: TrashEntry[]) => t.reduce((n, e) => n + linksIn(e.item).length, 0)
 
+/** The Trash table's Removed column: "in 30 days", "in 1 day", "today". */
+export const removedIn = (days: number) => (days <= 0 ? 'today' : `in ${plural(days, 'day')}`)
+
 /** "2 items" or, when groups hold more, "2 items (14 links)". */
 export function allItems(t: TrashEntry[]) {
   const m = trashLinkCount(t)

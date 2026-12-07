@@ -10,6 +10,7 @@ import { useSiteLookup } from './useSiteLookup'
 import { BookmarkletReminder } from './BookmarkletTip'
 import { useShowNudge, useShowReminder } from './bookmarkletTips'
 import { Tooltip } from './tooltip/Tooltip'
+import { undoHint } from '../text/undo'
 
 interface Props {
   linkId?: Id
@@ -116,7 +117,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   return (
     <Sheet
       title={linkId ? 'Edit link' : groupPicker ? 'Save link' : 'Add link'}
-      helper={'Only the URL is required. Changes are one undo step (Ctrl+Z).' + (draft.restored ? RESTORED : '')}
+      helper={`Only the URL is required. Changes are one undo step (${undoHint()}).` + (draft.restored ? RESTORED : '')}
       onClose={() => (draft.drop(), onClose())}
       onDismiss={stay ? null : () => (draft.keep(), onClose())}
       onSubmit={save}

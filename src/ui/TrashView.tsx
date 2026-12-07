@@ -8,7 +8,8 @@ import { EmptyState } from './kit/EmptyState'
 import { Confirm } from './kit/Confirm'
 import { READ_ONLY } from './TopBar'
 import { useTrashActions } from './useTrashActions'
-import { allItems, fromLabel, linkCount, nameOf, parentName } from './trashFormat'
+import { allItems, fromLabel, linkCount, nameOf, parentName, removedIn } from './trashFormat'
+import { undoHint } from '../text/undo'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
 import { plural } from '../text/plural'
@@ -51,15 +52,17 @@ export function TrashView() {
       <div className="mh">
         <h1 id="list-title">Trash</h1>
         <span className="n">{plural(n, 'item')}</span>
-        <Tooltip label={ro(n ? 'Delete everything in Trash for good' : 'Trash is already empty')}>
-          <button
-            className="btn danger-o"
-            {...gate(readOnly || n === 0, () => setAsk({ kind: 'all' }))}
-          >
-            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-            Empty Trash
-          </button>
-        </Tooltip>
+        {n > 0 && (
+          <Tooltip label={ro('Delete everything in Trash for good')}>
+            <button
+              className="btn danger-o"
+              {...gate(readOnly, () => setAsk({ kind: 'all' }))}
+            >
+              <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+              Empty Trash
+            </button>
+          </Tooltip>
+        )}
       </div>
       {n === 0 ? (
         <div ref={empty} className="trash-empty" tabIndex={-1}>
@@ -74,7 +77,7 @@ export function TrashView() {
                 <th scope="col" className="cap">Item</th>
                 <th scope="col" className="cap">From</th>
                 <th scope="col" className="cap">Deleted</th>
-                <th scope="col" className="cap">Kept</th>
+                <th scope="col" className="cap">Removed</th>
                 <th scope="col"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -97,7 +100,7 @@ export function TrashView() {
                     <td data-cap="Deleted">
                       <time dateTime={e.deleted} title={fullDate(e.deleted)}>{rtf.format(-ageDays(e.deleted, now), 'day')}</time>
                     </td>
-                    <td data-cap="Kept" className={days <= 3 ? 'tr-soon' : undefined}>Removed in {plural(days, 'day')}</td>
+                    <td data-cap="Removed" className={days <= 3 ? 'tr-soon' : undefined}>{removedIn(days)}</td>
                     <td className="tr-acts">
                       <Tooltip label={ro(`Restore to ${to}`)}>
                         <button
@@ -122,10 +125,12 @@ export function TrashView() {
           </table>
         </div>
       )}
-      <div className="ft">
-        <span>{plural(n, 'item')} · kept {TRASH_DAYS} days</span>
-        <span className="ft-hint">Ctrl+Z undoes a restore or delete</span>
-      </div>
+      {n > 0 && (
+        <div className="ft">
+          <span>{plural(n, 'item')} · kept {TRASH_DAYS} days</span>
+          <span className="ft-hint">{undoHint()} undoes a restore or delete</span>
+        </div>
+      )}
       {ask?.kind === 'one' && (
         <Confirm
           title="Delete forever"

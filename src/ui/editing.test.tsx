@@ -163,7 +163,7 @@ test('load() after blur refreshes the editor and later edits keep the synced dat
   dev(other)!.name = 'Synced'
   act(() => useLibrary.getState().load(other))
   expect(editor().state.doc.toString()).toContain('name: Synced')
-  setDoc((s) => s.replace('name: Pinned', 'name: Top'))
+  setDoc((s) => s.replace('name: Daily', 'name: Top'))
   await waitFor(() => expect(within(nav()).getByRole('treeitem', { name: /^Top\b/ })).toBeInTheDocument())
   expect(within(nav()).getByRole('treeitem', { name: /^Synced\b/ })).toBeInTheDocument()
 })
@@ -175,7 +175,7 @@ async function refocusAfter(change: () => void, kept: RegExp) {
   act(change)
   act(() => editor().focus())
   const text = editor().state.doc.toString()
-  setDoc((s) => s.replace('name: Pinned', 'name: Top'))
+  setDoc((s) => s.replace('name: Daily', 'name: Top'))
   await waitFor(() => expect(within(nav()).getByRole('treeitem', { name: /^Top\b/ })).toBeInTheDocument())
   expect(within(nav()).getByRole('treeitem', { name: kept })).toBeInTheDocument()
   return text

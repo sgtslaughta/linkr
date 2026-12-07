@@ -9,6 +9,10 @@ export interface Check {
 }
 
 export const UNSAFE_URL = 'Only http, https, ftp, mailto and file links are allowed'
+/** Not a web address at all: say what one looks like. */
+export const NOT_A_URL = 'Check the address. Links look like https://example.com'
+/** A mistyped http(s): htp, htps, ttps, hhttp, httpps… */
+const nearHttp = (s: string) => s.length >= 3 && s.length <= 6 && /^h*t+p+s?$/.test(s) && s !== 'http' && s !== 'https'
 export const SHORT_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const GIST_ID = /^[0-9a-f]{20,}$/i
@@ -24,13 +28,18 @@ export function validateUrl(v: string, stored?: string): Check {
   const s = v.trim()
   if (!s) return { error: 'Enter a URL' }
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(s.replace(/[\t\n\r]/g, ''))?.[1].toLowerCase()
+  if (scheme && nearHttp(scheme)) {
+    const rest = s.slice(scheme.length + 1).replace(/^\/+/, '')
+    const fix = `https://${rest}`
+    return /\s/.test(rest) || !isSafeUrl(fix) || !/^[^/?#]*(\.|localhost)/i.test(rest) ? { error: NOT_A_URL } : { error: `Did you mean ${fix}?`, fix }
+  }
   if (scheme && !SAFE_SCHEMES.has(scheme) && !HOST_PORT.test(s)) return { error: UNSAFE_URL }
   if (/\s/.test(s)) return s === stored?.trim() ? { warning: 'This URL contains a space', fix: s.replace(/\s+/g, '%20') } : { error: 'This URL contains a space' }
   if (isSafeUrl(s)) return {}
   const guess = `https://${s}`
   return isSafeUrl(guess) && /^https:\/\/[^/?#]*(\.|localhost)/i.test(guess)
     ? { error: 'Add https:// to the start', fix: guess }
-    : { error: UNSAFE_URL }
+    : { error: NOT_A_URL }
 }
 
 const every = (gs: Group[]): Link[] => gs.flatMap((g) => [...g.links, ...every(g.groups)])
@@ -44,8 +53,15 @@ export function validateShort(v: string, c: Collection, selfId: Id | null, store
     const fix = s.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|-+$/g, '')
     return legacy({ error: 'Use lowercase letters, numbers, - or _ only', ...(SHORT_RE.test(fix) && { fix }) }, same)
   }
-  const dup = every(c.groups).find((l) => l.id !== selfId && l.short === s)
-  return dup ? { error: `Shortname "${s}" is already used by ${dup.title}` } : {}
+  const links = every(c.groups)
+  const dup = links.find((l) => l.id !== selfId && l.short === s)
+  if (!dup) return {}
+  // offer the first free "<name>-2", "<name>-3"… that fits the rules
+  const taken = new Set(links.filter((l) => l.id !== selfId).map((l) => l.short))
+  let n = 2
+  while (taken.has(`${s}-${n}`)) n++
+  const free = `${s.slice(0, 31 - String(n).length)}-${n}`
+  return { error: `Shortname "${s}" is already used by ${dup.title}. Try "${free}"`, ...(SHORT_RE.test(free) && { fix: free }) }
 }
 
 export function validateTag(v: string): Check {
@@ -69,7 +85,7 @@ export function validateTags(list: string, stored?: string): Check {
 
 export function validateColor(v: string): Check {
   const s = v.trim()
-  return !s || HEX_RE.test(s) ? {} : { error: 'Use a hex colour like #1F3FFF' }
+  return !s || HEX_RE.test(s) ? {} : { error: 'Use a hex color like #1F3FFF' }
 }
 
 const token = (v: string, usual: RegExp, hint: string): Check => {

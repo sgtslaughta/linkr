@@ -17,11 +17,20 @@ describe('validate', () => {
     expect(validateUrl('https://example.com')).toEqual({})
     expect(validateUrl('mailto:a@b.co')).toEqual({})
   })
+
+  it('065: a mistyped scheme suggests the fix; junk says what a link looks like', () => {
+    expect(validateUrl('htp:/not a url').error).toMatch(/like https:\/\/example\.com/)
+    expect(validateUrl('htp://example.com')).toEqual({ error: 'Did you mean https://example.com?', fix: 'https://example.com' })
+    expect(validateUrl('htps://example.com/a')).toEqual({ error: 'Did you mean https://example.com/a?', fix: 'https://example.com/a' })
+    expect(validateUrl('ttps:/docs.rs')).toEqual({ error: 'Did you mean https://docs.rs?', fix: 'https://docs.rs' })
+    expect(validateUrl('http:/example.com').error).toBeUndefined()
+    expect(validateUrl('notaurl').error).toMatch(/like https:\/\/example\.com/)
+  })
   it('short', () => {
     expect(validateShort('', col, null)).toEqual({})
     expect(validateShort('Rust Docs', col, null)).toEqual({ error: 'Use lowercase letters, numbers, - or _ only', fix: 'rust-docs' })
     expect(validateShort('a'.repeat(33), col, null)).toEqual({ error: 'Use 32 characters or fewer' })
-    expect(validateShort('rs', col, null)).toEqual({ error: 'Shortname "rs" is already used by Rust std docs' })
+    expect(validateShort('rs', col, null)).toEqual({ error: 'Shortname "rs" is already used by Rust std docs. Try "rs-2"', fix: 'rs-2' })
     expect(validateShort('rs', col, own)).toEqual({})
   })
   it('tag', () => {
@@ -32,7 +41,7 @@ describe('validate', () => {
     expect(validateTags('a, my tag, b')).toEqual({ error: 'Use - instead of spaces', fix: 'a, my-tag, b' })
   })
   it('color', () => {
-    expect(validateColor('#12345')).toEqual({ error: 'Use a hex colour like #1F3FFF' })
+    expect(validateColor('#12345')).toEqual({ error: 'Use a hex color like #1F3FFF' })
     for (const ok of ['', '#abc', '#AABBCC', '#AABBCC80']) expect(validateColor(ok)).toEqual({})
   })
   it('tokens', () => {
@@ -56,7 +65,7 @@ describe('validate', () => {
   it('unchanged legacy values only warn; unsafe schemes and duplicates stay errors', () => {
     expect(validateShort('Legacy Short', col, null, 'Legacy Short')).toEqual({ warning: 'Use lowercase letters, numbers, - or _ only', fix: 'legacy-short' })
     expect(validateShort('Legacy Short', col, null, 'other')).toMatchObject({ error: expect.any(String) })
-    expect(validateShort('rs', col, null, 'rs')).toEqual({ error: 'Shortname "rs" is already used by Rust std docs' })
+    expect(validateShort('rs', col, null, 'rs')).toEqual({ error: 'Shortname "rs" is already used by Rust std docs. Try "rs-2"', fix: 'rs-2' })
     expect(validateTags('my tag', 'my tag')).toEqual({ warning: 'Use - instead of spaces', fix: 'my-tag' })
     expect(validateUrl('https://x.com/a b', 'https://x.com/a b')).toEqual({ warning: 'This URL contains a space', fix: 'https://x.com/a%20b' })
     expect(validateUrl('javascript:alert(1)', 'javascript:alert(1)')).toMatchObject({ error: expect.any(String) })
