@@ -36,7 +36,7 @@
 }
 
 /* Move to dialog (kit .modal): as tall as its groups need (--rows, read once at open) so filtering never makes it jump, and no empty tree below a short list */
-.modal.move { height: auto; max-height: min(560px, calc(100dvh - 32px)); }
+.modal.move { height: fit-content; max-height: min(560px, calc(100dvh - 32px)); }
 .modal.move .modal-b { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
 .modal.move .modal-b > * + * { margin-top: 12px; }
 .move-q {
