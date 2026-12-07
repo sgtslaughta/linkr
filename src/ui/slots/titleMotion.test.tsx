@@ -10,7 +10,7 @@ import { resolveTheme } from '../../theme/resolve'
 import type { ThemeId } from '../../theme/types'
 import { bootTheme } from '../../theme/useTheme'
 import { GroupHeader } from './GroupHeader'
-import { motionKey } from './TitleMotion'
+import { RAPID_MS, motionKey } from './TitleMotion'
 
 const dev = () => findGroup(useLibrary.getState().collection, SAMPLE.groups.find((g) => g.name === 'Dev')!.id)!
 const total = () => collectLinks(dev(), true).length
@@ -25,7 +25,10 @@ beforeEach(() => {
   localStorage.clear()
   act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('title motion per theme', () => {
   test('Catalog Number has none: no play class, no motion markup', () => {
@@ -78,6 +81,60 @@ describe('replay', () => {
     expect(motionKey('g1', 'Renamed')).toBe('g1')
     expect(motionKey(null, 'Search: a')).toBe(motionKey(null, 'Search: ab'))
     expect(motionKey(null, 'Reading list')).not.toBe(motionKey(null, 'Work'))
+  })
+})
+
+describe('frequent switching', () => {
+  const tmPlay = () => document.querySelector('.mh')!.classList.contains('tm-play')
+  test('a switch within RAPID_MS of the previous one lands still; a later one plays again', () => {
+    vi.useFakeTimers()
+    boot('index-grid')
+    const [a, b] = [dev(), dev().groups[0]]
+    const { rerender } = render(header(a))
+    expect(tmPlay()).toBe(true) // mount
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    rerender(header(b))
+    expect(tmPlay()).toBe(true)
+    vi.advanceTimersByTime(150)
+    rerender(header(a))
+    expect(tmPlay()).toBe(false)
+    vi.advanceTimersByTime(RAPID_MS - 100)
+    rerender(header(b))
+    expect(tmPlay()).toBe(false) // measured from the previous switch, not the last played one
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    rerender(header(a))
+    expect(tmPlay()).toBe(true)
+  })
+  test('counts move from the previous group\'s count, never on mount, and not when unchanged', () => {
+    vi.useFakeTimers()
+    boot('terminal-yellow')
+    const [a, b] = [dev(), dev().groups[0]]
+    const { rerender, container } = render(header(a))
+    const tick = () => container.querySelector<HTMLElement>('.tm-tick')!
+    expect(tick()).not.toHaveAttribute('data-tm')
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    rerender(header(b))
+    expect(tick()).toHaveAttribute('data-tm')
+    expect(tick().style.getPropertyValue('--from')).toBe(String(total()))
+    expect(tick()).toHaveTextContent(String(collectLinks(b, true).length))
+    const twin = { ...b, id: 'twin' } // same count, other group
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    rerender(header(twin))
+    expect(tick()).not.toHaveAttribute('data-tm')
+  })
+  test('odometer: only changed digits roll, by the distance from the previous digit', () => {
+    vi.useFakeTimers()
+    boot('index-grid')
+    const { rerender, container } = render(header(dev()))
+    expect(container.querySelector('.od-roll')).toBeNull()
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    const b = dev().groups[0]
+    rerender(header(b))
+    const n = collectLinks(b, true).length
+    const rolls = [...container.querySelectorAll<HTMLElement>('.od-roll')]
+    expect(rolls).toHaveLength(1) // ones digit; the tens digit of the old count just goes
+    expect(rolls[0].style.getPropertyValue('--n')).toBe(String(n - (total() % 10)))
+    expect(container.querySelector('.gh-count')).toHaveTextContent(new RegExp(`^${n}$`))
   })
 })
 

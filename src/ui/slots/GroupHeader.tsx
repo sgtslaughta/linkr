@@ -95,9 +95,6 @@ function SignTitle({ title, typed }: { title: string; typed: boolean }) {
 
 export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, onHome, tools }: Props) {
   const variant = useSlots().header
-  const { motion, play } = useTitleMotion()
-  const mk = motionKey(group?.id ?? null, title)
-  const mh = (cls: string) => `mh gh${cls}${play ? ' tm-play' : ''}`
   const groups = useLibrary((s) => s.collection.groups)
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
   const all = useMemo(() => (group ? collectLinks(group, true) : null), [group])
@@ -105,6 +102,9 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   const sum = shown ?? (all ? all.length : total)
   const own = shown ?? (group ? links.length : total)
   const here = shown === undefined && group // counts split into here / below
+  const mk = motionKey(group?.id ?? null, title)
+  const { motion, play, from } = useTitleMotion(mk, sum)
+  const mh = (cls: string) => `mh gh${cls}${play ? ' tm-play' : ''}`
   const acts = (
     <Actions
       title={title}
@@ -118,9 +118,11 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
     />
   )
   const typed = motion === 'type'
-  const h1 = typed
+  const heading = typed
     ? <h1 key={mk} id="list-title" className="gh-h1" title={title} style={{ '--n': charCount(title) } as CSSProperties}><Typed text={title} end /></h1>
     : <h1 key={mk} id="list-title" className="gh-h1" title={title}>{title}</h1>
+  // 'stamp' draws its marker rule on a wrapper: the title's own box clips (line clamp, the wipe)
+  const h1 = motion === 'stamp' ? <div key={mk} className="tm-hw">{heading}</div> : heading
   const subgroups = plural(subs.length, 'subgroup')
 
   if (variant === 'monumental-count') {
@@ -141,7 +143,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <div className="gh-tally" role="status">
-            <span key={mk} className="gh-count" aria-hidden>{motion === 'rise' ? <Odometer value={sum} /> : sum}</span>
+            <span key={mk} className="gh-count" aria-hidden>{motion === 'rise' ? <Odometer value={sum} from={from} /> : sum}</span>
             <span className="gh-cap" aria-hidden>{here ? `LINKS · ${own} HERE · ${sum - own} BELOW` : 'LINKS'}</span>
             <span className="sr-only">{here ? `${plural(sum, 'link')}, ${own} here, ${sum - own} below` : plural(sum, 'link')}</span>
           </div>
@@ -171,7 +173,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <p className="gh-meta" role="status">
-            {typed ? <><Ticker key={mk} value={sum} /> {sum === 1 ? 'link' : 'links'}</> : plural(sum, 'link')}
+            {typed ? <><Ticker key={mk} value={sum} from={from} /> {sum === 1 ? 'link' : 'links'}</> : plural(sum, 'link')}
             {subs.length > 0 && ` · ${subgroups} in this group`}
           </p>
         </div>
@@ -186,7 +188,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
         <div className="gh-plane">
           {h1}
           <div className="gh-tally" role="status">
-            <GridNumeral key={mk} value={sum} />
+            <GridNumeral key={mk} value={sum} moved={from !== null} />
             <p className="gh-note">
               <span>{here ? 'links in this group' : 'matching links'}</span>
               {subs.length > 0 && <span>{subgroups}</span>}

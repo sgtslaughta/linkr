@@ -150,14 +150,15 @@
 [data-theme='terminal-yellow'] .tile-ph .fav.picto { border-radius: 6px; }
 
 /* Title motion 'type' (slots.titleMotion, src/ui/slots/TitleMotion.tsx): the title types on one character a step
-   (--ty-step: at most 45ms, all of it within 300ms) under a block caret that blinks twice and goes; the arrow lands
-   with the last character. The count ticks up from 0 in mono over the real number, which shows once it lands. */
+   (--ty-step: at most 45ms, all of it within 300ms) under a block caret that holds one beat (180ms) and goes; the arrow
+   lands as the caret leaves. A changed count ticks from the previous group's count in mono over the real number
+   (240ms), which shows once it lands; only below 1000, as a CSS counter has no grouping separators. */
 @property --tm-tick { syntax: '<integer>'; inherits: false; initial-value: 0; }
 [data-title-motion='type'] .tm-tick { position: relative; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) {
   [data-title-motion='type'] .tm-play .gh-h1 { --ty-step: min(45ms, calc(300ms / var(--n, 1))); }
   [data-title-motion='type'] .tm-play .ty { position: relative; animation: tm-hide calc(var(--i) * var(--ty-step)); }
-  [data-title-motion='type'] .tm-play .gh-arrow { animation: tm-hide calc(var(--n, 1) * var(--ty-step)); }
+  [data-title-motion='type'] .tm-play .gh-arrow { animation: tm-hide calc((var(--n, 1) - 1) * var(--ty-step) + 180ms); }
   [data-title-motion='type'] .tm-play .ty::after {
     content: '' / '';
     position: absolute;
@@ -170,19 +171,18 @@
     pointer-events: none;
     animation: tm-show var(--ty-step) calc(var(--i) * var(--ty-step));
   }
-  [data-title-motion='type'] .tm-play .ty-end::after { animation: tm-blink 400ms calc(var(--i) * var(--ty-step)); }
-  [data-title-motion='type'] .tm-play .tm-n { animation: tm-hide 420ms; }
-  [data-title-motion='type'] .tm-play .tm-tick::before {
+  [data-title-motion='type'] .tm-play .ty-end::after { animation-duration: 180ms; }
+  [data-title-motion='type'] .tm-play .tm-tick[data-tm] .tm-n { animation: tm-hide 240ms; }
+  [data-title-motion='type'] .tm-play .tm-tick[data-tm]::before {
     content: counter(tm-n) / '';
     counter-reset: tm-n var(--tm-tick);
     position: absolute;
     inset: 0;
     text-align: right;
     opacity: 0;
-    animation: tm-count 420ms steps(6, jump-none);
+    animation: tm-count 240ms steps(4, jump-none);
   }
 }
 @keyframes tm-hide { from, to { opacity: 0; } }
 @keyframes tm-show { from, to { opacity: 1; } }
-@keyframes tm-blink { 0%, 24.9%, 50%, 74.9% { opacity: 1; } 25%, 49.9%, 75%, 100% { opacity: 0; } }
-@keyframes tm-count { from { --tm-tick: 0; opacity: 1; } to { --tm-tick: var(--to); opacity: 1; } }
+@keyframes tm-count { from { --tm-tick: var(--from); opacity: 1; } to { --tm-tick: var(--to); opacity: 1; } }

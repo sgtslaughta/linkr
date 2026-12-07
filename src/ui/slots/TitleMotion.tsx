@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type CSSProperties } from 'react'
+import { useState, useSyncExternalStore, type CSSProperties } from 'react'
 import type { ThemeSlots } from '../../theme/types'
 import { useSlots } from '../../theme/useTheme'
 import { SEARCH_TITLE } from '../useSearchView'
@@ -6,7 +6,8 @@ import { SEARCH_TITLE } from '../useSearchView'
 /* Title entry motion (slots.titleMotion). The motions are CSS in each theme's file, under
    [data-title-motion] .tm-play; this file only shapes the markup and decides when they replay.
    Replay = remount: the title and count are keyed by motionKey, so a CSS entry animation runs on mount and on a
-   group change, never on a re-render, a link edit or a count change. Text content stays the final value. */
+   group change, never on a re-render, a link edit or a count change. Text content stays the final value.
+   The count moves only on a switch that changes it, from the previous group's count (never from 0). */
 
 const RM = '(prefers-reduced-motion: reduce)'
 const subscribe = (f: () => void) => {
@@ -15,12 +16,34 @@ const subscribe = (f: () => void) => {
   return () => m?.removeEventListener?.('change', f)
 }
 const reduced = () => !!window.matchMedia?.(RM).matches
+const now = () => Date.now()
 
-/** The theme's title motion, and whether it plays (false under reduced motion: final state at once). */
-export function useTitleMotion(): { motion: ThemeSlots['titleMotion']; play: boolean } {
+/** A switch this soon after the previous one lands still: clicking through groups never replays a sequence. */
+export const RAPID_MS = 600
+
+interface Switch { key: string; at: number; play: boolean; from: number | null; count: number }
+
+export interface TitleMotion {
+  motion: ThemeSlots['titleMotion']
+  /** false: final state at once (no motion, reduced motion, or a rapid switch) */
+  play: boolean
+  /** the count to move from; null = the count stays still (first mount, unchanged, or not playing) */
+  from: number | null
+}
+
+/** The theme's title motion for the list shown under `key`, whose count is `count`. */
+export function useTitleMotion(key: string, count: number): TitleMotion {
   const motion = useSlots().titleMotion ?? 'none'
   const still = useSyncExternalStore(subscribe, reduced, () => true)
-  return { motion, play: motion !== 'none' && !still }
+  const [s, set] = useState<Switch>(() => ({ key, at: now(), play: true, from: null, count }))
+  let cur = s
+  if (key !== s.key) {
+    const t = now()
+    cur = { key, at: t, play: t - s.at >= RAPID_MS, from: s.count === count ? null : s.count, count }
+    set(cur)
+  } else if (count !== s.count) set((p) => ({ ...p, count }))
+  const play = motion !== 'none' && !still && cur.play
+  return { motion, play, from: play ? cur.from : null }
 }
 
 /** Changes with the group, search mode or smart collection shown: not with a rename, a query edit or a count. */
@@ -39,21 +62,32 @@ export function Typed({ text, from = 0, end = false }: { text: string; from?: nu
   ))
 }
 
-/** 'rise': each digit a strip rolling up to its value. Cells key by place value, so a new leading digit rolls in alone. */
-export function Odometer({ value }: { value: number }) {
-  const s = String(Math.max(0, Math.trunc(value)))
-  return [...s].map((d, i) => (
-    <span key={s.length - i} className="od" style={{ '--i': i, '--n': +d + 1 } as CSSProperties}>
-      {/* the digits below this one, drawn above it by CSS (attr()): text content stays the value */}
-      <span className="od-s" data-p={Array.from({ length: +d }, (_, k) => k).join('\n')}>{d}</span>
-    </span>
-  ))
+const digits = (n: number) => String(Math.max(0, Math.trunc(n)))
+const run = (a: number, b: number) => Array.from({ length: Math.max(0, b - a) }, (_, k) => a + k).join('\n')
+
+/** 'rise': each digit a strip (0-9 around it, drawn by CSS from data-p / data-q) that rolls from the previous
+    count's digit in its place; a digit with no previous one rolls up from blank, an unchanged one stays.
+    Cells key by place value. Text content stays the value. */
+export function Odometer({ value, from }: { value: number; from: number | null }) {
+  const s = digits(value)
+  const p = from === null ? s : digits(from).padStart(s.length, ' ').slice(-s.length)
+  return [...s].map((d, i) => {
+    const was = p[i] === ' ' ? -1 : +p[i]
+    const roll = was !== +d
+    return (
+      <span key={s.length - i} className="od">
+        <span className={roll ? 'od-s od-roll' : 'od-s'} data-p={run(0, +d)} data-q={run(+d + 1, 10)} style={roll ? ({ '--i': i, '--n': +d - was } as CSSProperties) : undefined}>{d}</span>
+      </span>
+    )
+  })
 }
 
-/** 'type': the count ticks up from 0 over the real number (CSS counter on an @property), visual only. */
-export function Ticker({ value }: { value: number }) {
+/** 'type': the count ticks from the previous one over the real number (CSS counter on an @property), visual only.
+    Only below 1000 on both ends: a CSS counter has no grouping, and the tick must read like the final text. */
+export function Ticker({ value, from }: { value: number; from: number | null }) {
+  const tick = from !== null && from < 1000 && value < 1000
   return (
-    <span className="tm-tick" style={{ '--to': value } as CSSProperties}>
+    <span className="tm-tick" data-tm={tick || undefined} style={{ '--to': value, ...(tick && { '--from': from }) } as CSSProperties}>
       <span className="tm-n">{value.toLocaleString()}</span>
     </span>
   )
