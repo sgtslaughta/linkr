@@ -41,9 +41,6 @@ export function DetailPanel({ link, group, scope, settings, onPickLink, onSearch
         <div className="d-head">
           <span className="cap">No link selected</span>
         </div>
-        <p className="hint d-keys">
-          <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
-        </p>
         {stats && <StatsCard scope={scope} onPick={onPickLink} onSearch={onSearch} />}
       </aside>
     )
@@ -75,19 +72,20 @@ export function DetailPanel({ link, group, scope, settings, onPickLink, onSearch
             {copied ? 'Copied' : 'Copy URL'}
           </button>
         </Tip>
-        <Tooltip label={readOnly ? READ_ONLY : (link.pinned ? 'Remove from Pinned' : 'Show in Pinned')}>
+        <Tooltip label={readOnly ? READ_ONLY : (link.pinned ? 'Unpin: remove from Pinned' : 'Pin: show in Pinned')}>
           <button className="btn icon" {...gate(readOnly, onTogglePin)} aria-label={link.pinned ? 'Unpin' : 'Pin'} aria-pressed={!!link.pinned}>
             {link.pinned ? <PinOff size={16} strokeWidth={1.5} aria-hidden /> : <Pin size={16} strokeWidth={1.5} aria-hidden />}
           </button>
         </Tooltip>
         <Tip id="moveTo" label={readOnly ? READ_ONLY : undefined}>
-          <button className="btn icon" {...gate(readOnly, onMoveLink)} aria-label="Move to…">
+          <button className="btn" {...gate(readOnly, onMoveLink)}>
             <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+            Move to…
           </button>
         </Tip>
       </div>
       <dl>
-        {link.short && (<><dt>Short</dt><dd><code>{link.short}</code></dd></>)}
+        {link.short && (<><dt>Shortname</dt><dd><code>{link.short}</code></dd></>)}
         {link.type && (<><dt>Type</dt><dd>{link.type}</dd></>)}
         {!!link.tags?.length && (
           <>
