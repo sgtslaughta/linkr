@@ -148,15 +148,20 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
     const sc = ul?.closest<HTMLElement>('.cards')
     if (!ul || !sc) return
     const cs = getComputedStyle(ul)
+    // the span a card takes: from a mounted card (the clamped span, as laid out), else the grid's --card-span
+    // (grid themes span cards, tiles.css); every density, fixed rows or not
     const card = ul.querySelector(':scope > .tile')
-    const cols = perRow(cs.gridTemplateColumns, card ? getComputedStyle(card).gridColumnStart : '')
+    const gridSpan = ul.matches(":is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon)") ? `span ${cs.getPropertyValue('--card-span').trim() || 1}` : ''
+    const cols = perRow(cs.gridTemplateColumns, card ? getComputedStyle(card).gridColumnStart : gridSpan)
     const next = { cols, gap: px(cs.rowGap), fixed: px(cs.gridAutoRows), off: ul.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop + px(cs.paddingTop) }
     setGeo((g) => (g && g.cols === next.cols && g.gap === next.gap && g.fixed === next.fixed && g.off === next.off ? g : next))
   }, [])
 
+  // again once the first cards are mounted (they show the span as laid out)
+  const measured = geo !== null
   useLayoutEffect(() => {
     if (on) measure()
-  }, [on, measure, lockKey])
+  }, [on, measure, lockKey, measured])
 
   const fixed = geo?.fixed ?? 0
   // row heights are good for one layout and column count only
@@ -242,6 +247,8 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
   const observe = useCallback((el: HTMLElement | null) => {
     if (!el || typeof ResizeObserver === 'undefined') return
     ro.current ??= new ResizeObserver((es) => {
+      // a card that changes size may have changed its span (--card-span), at any density: check the cards per row
+      measure()
       const { links: ls, cols, fixed: fx, key: k } = latest.current
       if (fx) return
       const seen = new Map<Id, number>()
@@ -251,8 +258,6 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
         const first = ls[Math.floor((pos - 1) / cols) * cols]
         if (pos > 0 && h > 0 && first) seen.set(first.id, h)
       }
-      // a card that changes size may have changed its span (--card-span): check the cards per row
-      measure()
       // note the anchor as it is now (a scroll may have come since); the layout effect below puts it back before paint
       record()
       flushSync(() =>
