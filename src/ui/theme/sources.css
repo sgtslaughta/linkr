@@ -11,6 +11,16 @@ h3.wz-h:focus { outline: none; box-shadow: none; } /* focused to announce the st
   margin-top: 8px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+  /* Back / Continue stay in view at every width (P1-099) */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+/* In a dialog body the footer also covers the body's bottom padding (kit.css), so nothing scrolls by below it */
+.modal-b .wz-f { --pb: 24px; bottom: calc(-1 * var(--pb)); margin-bottom: calc(-1 * var(--pb)); padding-bottom: var(--pb); }
+@media (max-width: 767px) {
+  .modal-b .wz-f { --pb: 16px; }
 }
 .wz-f .btn:first-child:not(.pri) { margin-right: auto; }
 .wz-back { align-self: flex-start; margin: 0 0 16px; border-color: transparent; padding-left: 6px; }
@@ -50,7 +60,6 @@ h3.wz-h:focus { outline: none; box-shadow: none; } /* focused to announce the st
 @media (max-width: 600px) {
   .chk-r { grid-template-columns: 24px minmax(0, 1fr); }
   .chk-t { grid-column: 2; }
-  .wz-f { position: sticky; bottom: 0; background: var(--bg); padding-bottom: 4px; }
 }
 
 /* A row menu open in a short list: let it overflow the dialog instead of being clipped by it */

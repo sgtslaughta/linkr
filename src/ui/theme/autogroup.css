@@ -1,5 +1,5 @@
 /* Auto-group dialog: scope and key pickers over a live preview. */
-.ag { display: grid; gap: 12px; }
+.ag { display: grid; gap: 12px; container-type: inline-size; } /* the modal's width is definite (kit.css) */
 .ag-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); }
 .ag-list li { padding: 6px 12px; font: 13px/1.4 var(--mono); overflow-wrap: anywhere; }
 .ag-list li + li { border-top: 1px solid var(--line-2); }
@@ -11,3 +11,11 @@
 /* The preview changes height with every option: pin the dialog's top so it doesn't jump about */
 .modal.ag-dlg { margin-top: min(12vh, 120px); margin-bottom: auto; max-height: calc(100dvh - min(12vh, 120px) - 16px); }
 .ag-preview .ag-what { margin-bottom: 8px; color: var(--fg); }
+/* Narrow (a phone's dialog): the Scope options stack, one full-width row each, rather than wrapping a lone
+   "This group and its subgroups" onto a second line (P1-092) */
+@container (max-width: 400px) {
+  .ag-f:first-child .seg { display: flex; flex-direction: column; }
+  .ag-f:first-child .seg-o { margin: 0 0 -1px; text-align: left; }
+  .ag-f:first-child .seg-o:first-child { border-radius: var(--radius) var(--radius) 0 0; }
+  .ag-f:first-child .seg-o:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+}

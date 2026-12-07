@@ -87,11 +87,12 @@
 .pal-hint span { display: inline-flex; align-items: center; gap: 4px; }
 .pal-hint span:first-child:not(:has(kbd)) { flex-basis: 100%; color: var(--fg-2); }
 
-/* Phones: a full-width sheet from the top, clear of the on-screen keyboard. */
+/* Phones: a full-screen sheet (dvh: clear of the on-screen keyboard). */
 @media (max-width: 767px) {
   .modal.palette {
     width: 100vw;
     max-width: 100vw;
+    height: 100dvh; /* the whole screen: nothing of the page shows below the list (P1-078) */
     max-height: 100dvh;
     margin: 0 0 auto;
     border-width: 0 0 1px;
