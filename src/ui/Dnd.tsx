@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, closestCenter, pointerWithin, useSensor, useSensors,
-  type Announcements, type CollisionDetection, type KeyboardCoordinateGetter, type UniqueIdentifier,
+  type Announcements, type CollisionDetection, type KeyboardCoordinateGetter, type Modifier, type UniqueIdentifier,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { getEventCoordinates } from '@dnd-kit/utilities'
 import { useLibrary } from '../store/library'
 import { findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tree'
 import type { Id } from '../model/types'
@@ -149,6 +150,17 @@ export const coordinates: KeyboardCoordinateGetter = (event, args) => {
   return sortableKeyboardCoordinates(event, args)
 }
 
+/**
+ * The chip follows the pointer, just below-right of it. dnd-kit starts the overlay on the grabbed item's
+ * corner: a wide table row grabbed on the right left it hundreds of px behind, off screen over the nav.
+ * Keyboard drags keep dnd-kit's placement.
+ */
+export const chipAtCursor: Modifier = ({ activatorEvent, draggingNodeRect, transform }) => {
+  const p = activatorEvent && getEventCoordinates(activatorEvent)
+  if (!p || !draggingNodeRect || activatorEvent instanceof KeyboardEvent) return transform
+  return { ...transform, x: transform.x + p.x - draggingNodeRect.left + 12, y: transform.y + p.y - draggingNodeRect.top + 12 }
+}
+
 const keyboardCodes = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] }
 
 /** Shared drag context for the nav tree and the link list. Touch uses long-press Move to instead. */
@@ -183,7 +195,7 @@ export function DndShell({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <DragOverlay dropAnimation={null}>{active !== null && <div className="drag-chip">{nameOf(active)}{n > 1 && <b className="drag-count" aria-label={`${n} links`}>{n}</b>}</div>}</DragOverlay>
+      <DragOverlay dropAnimation={null} modifiers={[chipAtCursor]}>{active !== null && <div className="drag-chip">{nameOf(active)}{n > 1 && <b className="drag-count" aria-label={`${n} links`}>{n}</b>}</div>}</DragOverlay>
     </DndContext>
   )
 }
