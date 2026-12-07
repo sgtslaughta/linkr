@@ -119,6 +119,7 @@
 .field small.err { color: var(--bad-fg); font-weight: 600; }
 .field small.warn { color: var(--fg-2); display: flex; align-items: center; gap: 6px; }
 .field small.warn svg { flex-shrink: 0; }
+.field .note-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .field .btn.fix { align-self: flex-start; min-height: 24px; padding: 2px 8px; font: 400 12px var(--mono); overflow-wrap: anywhere; text-align: left; }
 /* Group label color: the field with a swatch of the value beside its input */
 .gf-color { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }

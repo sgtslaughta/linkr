@@ -32,7 +32,7 @@ export function CheckNote({ id, hint, check, onFix, fixLabel, keepHint }: { id: 
   const msg = c.error || (c.warning && keepHint && hint ? `${c.warning}. ${hint}` : c.warning) || hint
   if (!msg && !c.fix) return null
   const warn = !c.error && !!c.warning
-  return (
+  const note = (
     <>
       <small id={id} className={c.error ? 'err' : warn ? 'warn' : undefined} role={c.error ? 'alert' : warn ? 'status' : undefined}>
         {warn && <TriangleAlert size={12} strokeWidth={2} aria-hidden />}
@@ -47,4 +47,6 @@ export function CheckNote({ id, hint, check, onFix, fixLabel, keepHint }: { id: 
       )}
     </>
   )
+  // the fix sits beside its message, so a verdict adds no row of its own and the fields below barely move (P2-063)
+  return c.fix && onFix ? <div className="note-fix">{note}</div> : note
 }

@@ -29,6 +29,18 @@ test('Add link always shows where the link goes: a Group select set to the curre
   expect(findLink(useLibrary.getState().collection, id)?.group.id).toBe(GAMES)
 })
 
+test('P2-063: a fix button sits beside its message, in one row, not on a row of its own', async () => {
+  const user = userEvent.setup()
+  render(<LinkForm groupId={DEV} onClose={() => {}} />)
+  const f = within(form()).getByLabelText('Shortname')
+  await user.type(f, 'gh')
+  await user.tab()
+  const fix = await within(form()).findByRole('button', { name: /^Use gh-/ })
+  const row = fix.closest('.note-fix')!
+  expect(row).not.toBeNull()
+  expect(row.querySelector('small.err')).toHaveTextContent(/already used/)
+})
+
 test('the link field is called Shortname and says how to use it', () => {
   render(<LinkForm groupId={DEV} onClose={() => {}} />)
   const f = within(form()).getByLabelText('Shortname')
