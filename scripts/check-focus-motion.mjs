@@ -1,8 +1,10 @@
+// @ts-nocheck (a dev script: page.evaluate bodies run in the browser)
 // Browser check (T7, P3-014): with motion ON, focus lands inside each surface within 400ms of opening it:
 // the drawer (390), the link sheet, a modal dialog (Export) and the docked Appearance panel (390 and 1440).
 // The shots and the other checks run with reduced motion, which hides focus lost to a running transition.
 // Usage: node scripts/check-focus-motion.mjs <base url>. Needs a running build. Exit 1 on any miss.
-import { launch, stableContext, surfaceState } from './lib/pw.mjs'
+// a non-literal import: tsc (tsconfig.node.json checks scripts/) doesn't follow it into the untyped scripts/lib
+const { launch, stableContext, surfaceState } = await import(new URL('./lib/pw.mjs', import.meta.url).href)
 
 const base = process.argv[2]
 if (!base || base.startsWith('--')) {

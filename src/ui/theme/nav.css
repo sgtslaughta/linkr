@@ -35,6 +35,8 @@
 .nav-acts .btn.icon:hover { border-color: var(--line-3); color: var(--fg); }
 /* the first section opens the rail: no gap above its header */
 .nav > .nav-sec:first-child .nav-cap { margin-top: 0; }
+/* the whole library's row (P3-046), above the groups */
+.nav-root { margin: 0 0 calc(var(--space) * 2); padding: 0; list-style: none; }
 /* Collapsed group holding the shown one: a small accent dot after its name */
 .nav-sel-dot { width: 6px; height: 6px; margin-left: -4px; border-radius: 50%; background: var(--accent-text, var(--accent)); }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Library, Trash2 } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import { Confirm } from './kit/Confirm'
 import { trashMenu, type GroupActions } from './navMenu'
@@ -36,9 +36,13 @@ interface Props {
   onSmart(s: { id: string; query: string }): void
   /** the nav rows' context menu actions (the group edits undefined when read-only) */
   actions: GroupActions
+  /** show the whole library: a root row above the groups (P3-046); no row without it */
+  onLibrary?: () => void
+  /** the whole library is shown (no group, tag, search, smart collection or Trash): the root row is current */
+  libraryActive?: boolean
 }
 
-export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hidden, onGroup, onTag, onMove, onSearch, trashCount, trashActive, onTrash, smartId, onSmart, actions }: Props) {
+export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hidden, onGroup, onTag, onMove, onSearch, trashCount, trashActive, onTrash, smartId, onSmart, actions, onLibrary, libraryActive = false }: Props) {
   const readOnly = useLibrary((s) => s.readOnly)
   const [askEmpty, setAskEmpty] = useState(false)
   const act = useTrashActions()
@@ -48,6 +52,16 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
   })
   return (
     <nav id="nav" data-tour="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
+      {onLibrary && (
+        <ul className="nav-root">
+          <li>
+            <button className="nav-item" aria-current={libraryActive || undefined} onClick={onLibrary}>
+              <Library size={16} strokeWidth={1.5} aria-hidden />
+              <span className="name">Library</span>
+            </button>
+          </li>
+        </ul>
+      )}
       <GroupList groups={groups} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} menuActions={actions} onSearch={onSearch} />
       <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>
         <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} onOpenUrls={actions.openUrls} labelId="nav-tags-label" />
