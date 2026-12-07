@@ -174,3 +174,10 @@ test('lens type in tiles mode: buckets named by type', async () => {
   expect(within(box).getByRole('rowgroup', { name: /^Docs, \d+ links$/ })).toBeInTheDocument()
   expect(within(box).getAllByRole('row')[0]).toHaveClass('tile')
 })
+
+test('P1-037: the Start view (drill-down) has its own icon, not a table-like panel', async () => {
+  const { ListTree, Table2 } = await import('lucide-react')
+  const icon = (id: string) => VIEWS.find((v) => v.id === id)!.icon
+  expect(icon('miller')).toBe(ListTree)
+  expect(icon('table')).toBe(Table2)
+})

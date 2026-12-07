@@ -1,4 +1,4 @@
-import { Columns3, LayoutGrid, PanelsTopLeft, Table2, type LucideIcon } from 'lucide-react'
+import { Columns3, LayoutGrid, ListTree, Table2, type LucideIcon } from 'lucide-react'
 import type { Collection, Group } from '../model/types'
 
 export type ViewId = 'cards' | 'table' | 'start' | 'miller'
@@ -18,7 +18,7 @@ export const VIEWS: ViewDef[] = [
   { id: 'table', label: 'Table', desc: 'sortable rows with a detail panel', icon: Table2, available: true },
   // labels swapped from the ids (saved prefs keep the ids): `start` is the vertical columns view, `miller` the drill-down
   { id: 'start', label: 'Columns', desc: 'groups side by side, each a column of links', icon: Columns3, available: true },
-  { id: 'miller', label: 'Start', desc: 'walk from the library down, column by column', icon: PanelsTopLeft, available: true },
+  { id: 'miller', label: 'Start', desc: 'walk from the library down, column by column', icon: ListTree, available: true },
 ]
 
 /** "Columns view: groups side by side, each a column of links" (the switcher's tooltips). */
