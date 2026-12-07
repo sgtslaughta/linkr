@@ -50,6 +50,9 @@ build:
 offline:
   stage: offline
   needs: [build]
+  # node built-ins only (scripts/check-offline.mjs): no npm ci
+  before_script: []
+  cache: []
   script:
     - npm run check:offline:dist
 
