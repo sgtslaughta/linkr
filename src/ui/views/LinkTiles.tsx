@@ -7,7 +7,7 @@ import { useLayout, useResolvedTheme } from '../../theme/useTheme'
 import { plural } from '../format'
 import type { Bucket } from '../../views/lens'
 import type { RowMenuAt } from './rowPointer'
-import { Card, optionId, type CardStyle } from './Card'
+import { bucketLabelId, Card, optionId, type CardStyle } from './Card'
 import { forgetColumns } from './gridStep'
 import { useTileWindow } from './tileWindow'
 
@@ -51,11 +51,11 @@ export function activeOption(links: Link[], buckets: Bucket[] | null | undefined
 }
 
 /** A lens bucket: a labelled row group of the grid (the visible label is presentational; the group carries the name). */
-export function BucketGroup({ b, children, as: El = 'li' }: { b: Bucket; children: ReactNode; as?: 'li' | 'div' }) {
+export function BucketGroup({ b, i, children, as: El = 'li' }: { b: Bucket; i: number; children: ReactNode; as?: 'li' | 'div' }) {
   return (
     <El role="rowgroup" className="bucket" aria-label={`${b.label}, ${plural(b.links.length, 'link')}`}>
       <div className="bucket-h" aria-hidden>
-        <span className="bucket-t">{b.label}</span>
+        <span className="bucket-t" id={bucketLabelId(i)}>{b.label}</span>
         <span className="bucket-n">{b.links.length}</span>
       </div>
       {children}
@@ -91,7 +91,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
     return (
       <div className="tiles-lens" role="grid" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
-          <BucketGroup key={b.key} b={b} as="div">
+          <BucketGroup key={b.key} b={b} i={i} as="div">
             <div ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</div>
           </BucketGroup>
         ))}

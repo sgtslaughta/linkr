@@ -24,6 +24,8 @@ export type CardStyle = Layout['cardStyle']
 
 /** Option id: `row-<id>`, or `row-b<bucket>-<id>` in a lens, where a link can show twice. */
 export const optionId = (id: Id, bucket?: number) => (bucket === undefined ? `row-${id}` : `row-b${bucket}-${id}`)
+/** A lens bucket's label: its rows point at it (aria-describedby), as rowgroup names are rarely read on entry. */
+export const bucketLabelId = (bucket: number) => `bucket-${bucket}`
 
 /** The type cell: the type's name, detected from the host when unset; '' when none. */
 export const typeLabel = (l: Link, s: Settings) => {
@@ -111,6 +113,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
       role="row"
       aria-selected={sel.any ? sel.on : selected}
       aria-rowindex={pos && pos.i + 1}
+      aria-describedby={bucket === undefined ? undefined : bucketLabelId(bucket)}
       data-cur={sel.any && selected ? '' : undefined}
       className={`tile${isDragging ? ' dragging' : ''}`}
     >

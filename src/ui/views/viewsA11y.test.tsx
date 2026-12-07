@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { expectNoA11yViolations } from '../../e2e/a11y'
@@ -51,7 +51,10 @@ describe('every view passes axe, with a selected link', () => {
   test('Cards grouped by domain (lens buckets)', async () => {
     const user = open(view('cards'))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Group by' }), 'domain')
-    expect(screen.getAllByRole('rowgroup').length).toBeGreaterThan(0)
+    const [first] = screen.getAllByRole('rowgroup')
+    // each row says which bucket it is in (a rowgroup's name is rarely read when focus enters it)
+    const row = within(first).getAllByRole('row')[0]
+    expect(row).toHaveAccessibleDescription(first.querySelector('.bucket-t')!.textContent!)
     await expectNoA11yViolations(screen.getByRole('main'))
   })
 

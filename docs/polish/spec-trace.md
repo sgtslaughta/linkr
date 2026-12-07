@@ -185,3 +185,22 @@ background image (data: URL) and local file (blob: URL), YAML editor (CodeMirror
 ## Open gaps
 
 None. G1–G4 are closed; see rows 8.11, 10.3, 12.14, 13.2, 14.5, 17.3 and 9.19 above.
+
+## Manual screen reader check (release item)
+
+jsdom and axe can't hear a screen reader, so the link grids need one manual pass before each release. Cards and Table
+rows are grid rows: the grid keeps focus and points at the selected row with aria-activedescendant. Columns (id
+`start`) focuses the list itself. Start (id `miller`) columns are grids with roving focus on their rows. Check each pair, and note any miss here.
+
+| Check | NVDA + Chrome | VoiceOver + Safari |
+| --- | --- | --- |
+| Cards: j/k and arrows read the new row's title and "selected" | ☐ | ☐ |
+| Cards grouped by a lens: a row also reads its bucket name | ☐ | ☐ |
+| Cards: Shift+j and Ctrl+A read the selection change; Tab reaches the row's buttons | ☐ | ☐ |
+| Columns (id `start`): j/k read the row; Enter opens; `i` opens details | ☐ | ☐ |
+| Start (id `miller`): arrows move between rows and columns, reading each row | ☐ | ☐ |
+| Table: j/k read the row; Home/End reach the first and last row | ☐ | ☐ |
+| Add link: Tab into an auto-filled title reads it as selected | ☐ | ☐ |
+
+If VoiceOver doesn't read the row as focus moves, point aria-activedescendant at the row's gridcell instead (give it
+`cell-<id>`) and keep aria-selected on the row.
