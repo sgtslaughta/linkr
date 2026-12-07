@@ -8,6 +8,7 @@ import { EmptyState } from '../kit/EmptyState'
 import { MenuButton, type MenuItem } from '../kit/Menu'
 import { toast } from '../kit/toast'
 import { Field } from '../Sheet'
+import { HelpLink } from '../help/HelpLink'
 import { useSwitchGuard } from '../SwitchGuard'
 import { syncsWith, whereOf } from './kinds'
 import { PassForm } from './PassForm'
@@ -27,6 +28,8 @@ interface Props {
 export function SourceList({ onDone, onPanel }: Props) {
   const { sources, activeId } = useSources()
   const readOnly = useLibrary((s) => s.readOnly)
+  // the in-use source's trouble, as the status chip that opened this says it, with a way to fix it
+  const trouble = useLibrary((s) => (s.status === 'error' || s.status === 'offline' ? s.statusMessage : ''))
   const [row, setRow] = useState<RowMode | null>(null)
   const [name, setName] = useState('')
   const { guard, dialog } = useSwitchGuard()
@@ -111,6 +114,11 @@ export function SourceList({ onDone, onPanel }: Props) {
                   )}
                   <MenuButton label={`More for ${s.name}`} title="Check, sync, rename or remove this source" icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items(s, active)} />
                 </div>
+              )}
+              {active && trouble && (
+                <p className="note warn src-err">
+                  {trouble} <HelpLink topic="troubleshooting" />
+                </p>
               )}
               {mine?.mode === 'rename' && (
                 <form
