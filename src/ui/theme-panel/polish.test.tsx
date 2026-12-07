@@ -182,9 +182,8 @@ test('panel CSS: readable chrome, ink range thumb, placeholders, scroll padding,
   expect(css).toMatch(/input\[type='range'\][^}]*accent-color: var\(--fg\)/)
   expect(css).toMatch(/\.tp ::placeholder \{ color: var\(--fg-3\)/)
   expect(css).toMatch(/scroll-padding-top/)
-  // R21: the panel reserves its width only from 1440px; below that it overlays
-  const reserve = [...css.matchAll(/@media ([^{]+)\{[^{}]*\{[^}]*padding-right: 420px/g)].map((m) => m[1].trim())
-  expect(reserve).toEqual(['(min-width: 1440px)'])
+  // the panel's own old .shell reserve (R21) is gone: layout.css reserves its width on <body> from 1280px (P2-018)
+  expect(css).not.toMatch(/padding-right: 420px/)
 })
 
 test('no UK "colour" in the panel or settings', () => {

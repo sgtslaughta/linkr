@@ -191,5 +191,5 @@ test('the footer counts subgroup links too, matching the header total', () => {
   boot('monumental-count')
   act(() => useLibrary.getState().select({ groupId: dev.id, linkId: null }))
   render(<Shell />)
-  expect(document.querySelector('.ft')).toHaveTextContent(`${own} links · ${total - own} in subgroups`)
+  expect(document.querySelector('.ft')).toHaveTextContent(`${own} links here · ${total - own} in subgroups`)
 })

@@ -33,6 +33,15 @@ test('a docked panel folds the tools to the room it leaves, from 1280px (P2-018)
   expect(foldedAt(1100, undefined, DOCK.appearance)).toEqual(foldedAt(1100)) // below 1280 the panel covers the app
 })
 
+test('the link/group sheet reserves its width as the docked panels do, so the bar is never under it (tail item 8)', async () => {
+  const fs = await import(/* @vite-ignore */ 'node:fs')
+  const layout = fs.readFileSync('src/ui/theme/layout.css', 'utf8')
+  const block = layout.slice(layout.indexOf('@media (min-width: 1280px)'))
+  expect(block).toMatch(/body:has\(\.sheet\) \{ padding-right: 440px; \}/)
+  expect(DOCK.sheet).toBe(440)
+  expect(foldedAt(1440, undefined, DOCK.sheet)).toEqual(foldedAt(1000))
+})
+
 const props = {
   query: '', onQuery() {}, navOpen: false, onToggleNav() {}, onAddGroup() {}, yamlOpen: false, onToggleYaml() {},
   onSources() {}, onAppearance() {}, onStatus() {}, menu: { onImport() {}, onExport() {}, onDuplicates() {}, onTrash() {} },
