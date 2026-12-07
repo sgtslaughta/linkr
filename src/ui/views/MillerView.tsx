@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronLeft } from 'lucide-react'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Collection, Group, Id, Link } from '../../model/types'
-import { collectLinks, findGroup } from '../../model/tree'
+import { findGroup } from '../../model/tree'
+import { sortedLinks } from '../../model/sort'
 import { isSafeUrl } from '../../model/url'
 import { copyId, GROUP, isDragging } from '../Dnd'
 import { openLink } from '../openLink'
@@ -91,7 +92,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
       return
     }
     const kid = g.groups[0]
-    const firstLink = collectLinks(g, false)[0]
+    const firstLink = sortedLinks(g, false)[0]
     focusNext.current = kid?.id ?? firstLink?.id ?? null
     onPath([...path.slice(0, i), g.id, ...(kid ? [kid.id] : [])])
   }
@@ -154,6 +155,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
           const i = cols.indexOf(c)
           const items = itemsOf(c)
           const name = title(c)
+          const sorted = !!c.parentId && (findGroup(collection, c.parentId)?.sort ?? 'manual') !== 'manual'
           const anchor = items.findIndex((x) => (x.kind === 'group' ? x.g.id === c.selected : x.l.id === selectedLinkId))
           return items.length === 0 ? (
             <section className="miller-col" key={i} aria-label={name}>
@@ -171,7 +173,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
                   return it.kind === 'group' ? (
                     <MillerGroup key={id} g={it.g} selected={c.selected === id} roving={roving} onClick={() => onPath([...path.slice(0, i), id])} />
                   ) : (
-                    <MillerLink key={id} l={it.l} current={selectedLinkId === id} roving={roving} onSelect={onSelectLink} onOpen={open} onMenu={onMenu} />
+                    <MillerLink key={id} l={it.l} sorted={sorted} current={selectedLinkId === id} roving={roving} onSelect={onSelectLink} onOpen={open} onMenu={onMenu} />
                   )
                 })}
               </SortableContext>

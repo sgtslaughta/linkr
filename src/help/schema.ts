@@ -45,7 +45,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'groups[].icon', type: 'icon', desc: ICON },
   { path: 'groups[].color', type: 'color', desc: 'Group color.' },
   { path: 'groups[].desc', type: 'string', desc: 'Short description.' },
-  { path: 'groups[].sort', type: 'manual | title | added | updated | domain', default: 'manual', desc: 'Link order in this group. `manual` keeps your drag order.' },
+  { path: 'groups[].sort', type: 'manual | title | added | updated | domain', default: 'manual', desc: 'Link order in this group, in every view. `manual` keeps the file order (your drag order). `title` is A to Z (numbers in order), `added` and `updated` put the newest first, `domain` sorts by site then title. Anything else is removed when the file loads. Change it with the Sort menu above the list; dragging to reorder works only in `manual`.' },
   { path: 'groups[].added', type: 'date', default: 'load time', desc: DATE },
   { path: 'groups[].updated', type: 'date', default: 'load time', desc: DATE },
   { path: 'groups[].links', type: 'list', default: '[]', desc: 'Links in this group.' },

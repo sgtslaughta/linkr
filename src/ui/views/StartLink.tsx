@@ -18,6 +18,8 @@ interface Props {
   l: Link
   /** the Pinned column's copy: draggable out, never a drop target (pins have no order of their own) */
   pinned: boolean
+  /** its group is sorted: dragging out works, dropping on it to reorder does not */
+  sorted?: boolean
   /** the j/k cursor (the detail pane's link) */
   current: boolean
   onSelect(id: Id): void
@@ -31,11 +33,11 @@ interface Props {
  * starts selecting. Editable libraries drag the row (with the selection, when it is part of one) onto
  * another column, a link, or a nav group; Space on the focused name picks it up.
  */
-export function StartLink({ l, pinned, current, onSelect, onMenu }: Props) {
+export function StartLink({ l, pinned, sorted = false, current, onSelect, onMenu }: Props) {
   const ro = useLibrary((s) => s.readOnly)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: pinned ? copyId(l.id, 'pin') : l.id,
-    disabled: { draggable: ro, droppable: ro || pinned },
+    disabled: { draggable: ro, droppable: ro || pinned || sorted },
   })
   const safe = isSafeUrl(l.url)
   const sel = useSelected(l.id)

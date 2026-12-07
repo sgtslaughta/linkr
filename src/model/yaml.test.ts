@@ -263,3 +263,19 @@ describe('settings.table', () => {
     expect(serializeCollection(empty.collection)).not.toContain('table')
   })
 })
+
+describe('groups[].sort', () => {
+  it('keeps the five keys', () => {
+    for (const k of ['manual', 'title', 'added', 'updated', 'domain']) {
+      const r = ok(`groups:\n  - { id: g1, name: G, sort: ${k} }\n`)
+      expect(r.collection.groups[0].sort).toBe(k)
+      expect(r.issues).toEqual([])
+    }
+  })
+  it('drops an unknown sort with an issue, nested too', () => {
+    const r = ok('groups:\n  - id: g1\n    name: G\n    sort: bogus\n    groups:\n      - { id: g2, name: H, sort: 3 }\n')
+    expect(r.collection.groups[0].sort).toBeUndefined()
+    expect(r.collection.groups[0].groups[0].sort).toBeUndefined()
+    expect(r.issues.map((i) => i.path)).toEqual(['groups[0].sort', 'groups[0].groups[0].sort'])
+  })
+})

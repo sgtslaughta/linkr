@@ -126,7 +126,7 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
         {col.all.length === 0 && <p className="start-empty">No links</p>}
         <ul>
           <SortableContext items={items} strategy={verticalListSortingStrategy}>
-            {shown.map((l) => <StartLink key={l.id} l={l} pinned={pinned} current={l.id === selectedId} onSelect={onSelect} onMenu={onMenu} />)}
+            {shown.map((l) => <StartLink key={l.id} l={l} pinned={pinned} sorted={col.sorted} current={l.id === selectedId} onSelect={onSelect} onMenu={onMenu} />)}
           </SortableContext>
         </ul>
         {(hidden > 0 || (open && col.links.length > SHOWN)) && (

@@ -5,6 +5,7 @@ import { isRemoteIcon, isSafeIcon } from './iconUrl'
 import { isGlyphId } from './glyphId'
 import { isSafeUrl } from './url'
 import { normTable } from './tableSettings'
+import { SORT_KEYS } from './sort'
 
 export interface Issue {
   path: string
@@ -97,12 +98,16 @@ function normLink(raw: Raw, path: string, ctx: Ctx): Link | null {
 
 function normGroup(raw: Raw, path: string, ctx: Ctx): Group {
   const id = fixId(raw, 'group', path, ctx)
+  const g = { ...raw }
+  if ('sort' in g && !SORT_KEYS.includes(g.sort as never)) {
+    ctx.issues.push({ path: `${path}.sort`, message: `Unknown sort "${str(g.sort)}" removed` })
+    delete g.sort
+  }
   const links = arr(raw.links).flatMap((l, i) => {
     const p = `${path}.links[${i}]`
     return isObj(l) ? normLink(l, p, ctx) ?? [] : (ctx.issues.push({ path: p, message: 'Invalid link removed' }), [])
   })
   const groups = normGroups(arr(raw.groups), `${path}.groups`, ctx)
-  const g = { ...raw }
   checkIcon(g, path, ctx)
   return { ...g, id, name: str(raw.name) || 'Untitled', ...stamps(raw, ctx), links, groups } as Group
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useBlocked, useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
+import { sortedLinks } from '../model/sort'
 import type { Collection, Group, Id, Link } from '../model/types'
 import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
@@ -51,6 +52,7 @@ import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
 import { ViewSwitcher } from './views/ViewSwitcher'
 import { LensSelect } from './views/LensSelect'
+import { SortSelect } from './views/SortSelect'
 import type { GroupActions } from './navMenu'
 import { shown as shownOrder } from './selection/store'
 import { useSelectionKeys } from './selection/useSelectionKeys'
@@ -136,8 +138,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [title, listed, hidden] = useMemo((): [string, Link[], number] => {
     if (searching) return [smart?.name ?? sv.title, sv.links, 0]
     if (!group) return ['Library', startHome ? collection.groups.flatMap((g) => collectLinks(g, true)) : [], 0]
-    if (flat) return [group.name, collectLinks(group, true), archivedIn(group)]
-    const live = collectLinks(group, false)
+    if (flat) return [group.name, sortedLinks(group, true), archivedIn(group)]
+    const live = sortedLinks(group, false)
     return [group.name, live, group.links.length - live.length]
   }, [searching, smart, sv.title, sv.links, group, flat, startHome, collection.groups])
   const { settings } = collection
@@ -338,7 +340,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onOrder={setTableRows}
             order={order}
             bulk={<BulkActions openList={openList} />}
-            tools={<div className="mh-tools">{views.shown === 'table' && <FilterToggle />}<LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
+            tools={<div className="mh-tools">{views.shown === 'table' && <FilterToggle />}{plainGroup && !flat && <SortSelect group={plainGroup} />}<LensSelect value={lens} onChange={(l) => (lc.reset(), setLens(l))} /><ViewSwitcher value={views.view} onChange={views.choose} /></div>}
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}
             onSelectGroup={pickGroup}

@@ -60,3 +60,4 @@
   .vs-opt { padding: 0 8px; }
   .mh-tools { margin-left: 0; }
 }
+.sort-hint { font-size: 12px; color: var(--fg-2); }

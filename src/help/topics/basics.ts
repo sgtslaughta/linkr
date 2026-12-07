@@ -136,6 +136,6 @@ Show links as a tree, by domain, by tag, by type, or as one flat list. Density c
 
 ## Sort
 
-Each group sorts by manual (your drag order), title, added, updated or domain.`,
+Each group sorts by manual (your drag order), title, added, updated (newest first) or domain. Choose it in the Sort menu above the list: it applies in every view and is one undo step. j/k, Home/End and range select follow the sorted order. Dragging to reorder works only in Manual; the list says so when it is off. In the table, a column sort wins while it is on. A read-only library can't change a group's sort.`,
   },
 ]

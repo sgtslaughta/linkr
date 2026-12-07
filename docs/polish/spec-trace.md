@@ -35,7 +35,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 8.8 | `shortcuts` in settings, rebindable | keys/useShortcuts.test.tsx :: user overrides rebind; ui/keys.test.tsx :: rebinding next to n… | done |
 | 8.9 | `theme` in settings | theme/edit.test.ts; ui/theme-panel/panel.test.tsx | done |
 | 8.10 | `smart` saved queries | ui/search.test.tsx (Save search); ui/navMenu.test.ts :: smart: open, open all, rename, delete | done |
-| 8.11 | Group fields (icon, color, desc, view, sort, dates) | model/yaml.test.ts :: validates group and type icons; ui/groupAppearance.test.tsx. `sort` is stored but not validated or applied (see 12.14) | partial (G4) |
+| 8.11 | Group fields (icon, color, desc, view, sort, dates) | model/yaml.test.ts :: validates group and type icons, groups[].sort (unknown value dropped with an issue); ui/groupAppearance.test.tsx | done |
 | 8.12 | Link fields (short, notes, tags, type, icon, pinned, archived, preview, source) | model/yaml.test.ts :: validates preview, validates icon; import/apply.test.ts :: assigns ids and source | done |
 | 8.13 | Trash entries `{item, from, deleted}`, 30-day purge | model/trash.test.ts :: moves a link to the front of trash…, drops entries older than 30 days | done |
 | 8.14 | Missing IDs assigned on load; duplicates regenerated | model/yaml.test.ts :: fills missing timestamps and ids, regenerates duplicate ids | done |
@@ -106,7 +106,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 12.11 | Filter chips build the same query | search/query.test.ts :: parses tag/type with text and chips; ui/search.test.tsx :: tag:dev… shows a chip | done |
 | 12.12 | Smart collections | ui/navContextMenu.test.tsx :: smart collection menu…; ui/search.test.tsx | done |
 | 12.13 | Trash excluded everywhere but Trash view; archived hidden unless `is:archived` | search/engine.test.ts :: hides archived and trash unless is:archived; ui/Shell.test.tsx :: archived links are hidden; ui/palette.test.tsx :: archived links are not offered | done |
-| 12.14 | Sort manual/title/added/updated/domain per group | `Group.sort` only turns off drag (ui/Shell.tsx); nothing reorders by title/added/updated/domain or validates the value. ui/dnd.test.tsx :: non-manual sort shows no Drag buttons… proves only that | gap (G4) |
+| 12.14 | Sort manual/title/added/updated/domain per group | model/sort.test.ts (every mode); ui/views/groupSort.test.tsx (Sort control, one undo, hint, read-only, j/k, Columns/Start/Table); ui/dnd.test.tsx :: non-manual sort shows no Drag buttons. Applied in Cards, Table (column sort wins), Columns and Start via model/sort.ts | done |
 | 12.15 | ⌘K palette: links/groups/commands, exact short first, Enter opens | ui/palette.test.tsx :: the exact-shortname link comes first and Enter opens it, a command runs on Enter | done |
 | 12.16 | Go-links `#/go?q=`, setup page, exact short redirects, else palette; Safari noted | app/go.test.ts; ui/go.test.tsx; app/opensearch.test.ts; manual: #/setup names Safari | done |
 | 12.17 | Bookmarklet: title, description, og:image, favicon → `#/add?…` | capture/bookmarklet.test.ts; ui/capture.test.tsx :: Save adds the link… | done |
@@ -196,8 +196,3 @@ background image (data: URL) and local file (blob: URL), YAML editor (CodeMirror
   cache the CryptoKey per source+salt in memory for the session, reuse the salt until the passphrase changes, ~1 h
   with tests); sealed set-aside entries are write-only (no restore UI; plan: list them in Sources → "Set-aside
   copies" with Restore/Download, ~2 h).
-- **G4 — per-group sort not built (§8 `sort`, §12 Sort).** Help (help/topics/basics.ts, help/schema.ts) already
-  promises it. Plan, ~2 h: validate `sort` in model/yaml (manual|title|added|updated|domain, else drop with an issue);
-  apply it in Shell's list builder for plain groups (title: locale compare; added/updated: newest first; domain:
-  hostOf then title; manual: file order); a Sort control in the group menu/header (one undo step); tests per mode,
-  drag still off for non-manual, Home/End and j/k follow the sorted order.

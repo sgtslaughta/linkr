@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { Collection, Group, Id, Link } from '../../model/types'
 import { collectLinks, findGroup } from '../../model/tree'
+import { sortedLinks } from '../../model/sort'
 import { isSectionOpen, type SectionState } from './startSections'
 
 /** Links shown per column before "Show n more". */
@@ -17,16 +18,19 @@ export interface Col {
   groups: Group[]
   /** every link the column holds, sections included: the count, Open all */
   all: Link[]
+  /** the group orders its links itself (not manual): no reorder drops */
+  sorted?: boolean
 }
 
+const isSorted = (g: Group) => (g.sort ?? 'manual') !== 'manual'
 const collectAll = (gs: Group[]): Link[] => gs.flatMap((g) => collectLinks(g, true))
 
 /** Columns for the view: Pinned + a column per top-level group, or In {group} + a column per subgroup. */
 export function columnsOf(c: Collection, groupId: Id | null): Col[] {
   const g = groupId ? findGroup(c, groupId) : undefined
-  const flat = (key: string, name: string, links: Link[], id?: Id): Col => ({ key, name, id, links, groups: [], all: links })
-  const sub = (x: Group): Col => ({ key: x.id, id: x.id, name: x.name, links: collectLinks(x, false), groups: x.groups, all: collectLinks(x, true) })
-  if (g) return [flat(`in:${g.id}`, `In ${g.name}`, collectLinks(g, false), g.id), ...g.groups.map(sub)]
+  const flat = (key: string, name: string, links: Link[], id?: Id, sorted?: boolean): Col => ({ key, name, id, links, groups: [], all: links, sorted })
+  const sub = (x: Group): Col => ({ key: x.id, id: x.id, name: x.name, links: sortedLinks(x, false), sorted: isSorted(x), groups: x.groups, all: collectLinks(x, true) })
+  if (g) return [flat(`in:${g.id}`, `In ${g.name}`, sortedLinks(g, false), g.id, isSorted(g)), ...g.groups.map(sub)]
   const pinned = collectAll(c.groups).filter((l) => l.pinned)
   return [...(pinned.length ? [flat('pinned', 'Pinned links', pinned)] : []), ...c.groups.map(sub)]
 }

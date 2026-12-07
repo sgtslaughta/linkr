@@ -50,6 +50,8 @@ export function MillerGroup({ g, selected, roving, onClick }: { g: Group; select
 
 interface LinkProps {
   l: Link
+  /** its group is sorted: no reorder drops */
+  sorted?: boolean
   /** the detail pane's link (the cursor) */
   current: boolean
   roving: Roving
@@ -63,9 +65,9 @@ interface LinkProps {
  * multi-select. It drags (with the selection, when part of one) by the row or its grip onto a group,
  * a link (its place) or a nav group.
  */
-export function MillerLink({ l, current, roving, onSelect, onOpen, onMenu }: LinkProps) {
+export function MillerLink({ l, sorted = false, current, roving, onSelect, onOpen, onMenu }: LinkProps) {
   const ro = useLibrary((s) => s.readOnly)
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: l.id, disabled: { draggable: ro, droppable: ro } })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: l.id, disabled: { draggable: ro, droppable: ro || sorted } })
   const select = () => onSelect(l.id)
   const rp = useRowPointer(l, select, onMenu)
   const sel = useSelected(l.id)

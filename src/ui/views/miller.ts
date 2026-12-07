@@ -1,5 +1,6 @@
 import type { Collection, Group, Id, Link } from '../../model/types'
-import { collectLinks, findGroup } from '../../model/tree'
+import { findGroup } from '../../model/tree'
+import { sortedLinks } from '../../model/sort'
 
 export interface MillerColumn {
   /** the group this column lists the children of; null for the library root */
@@ -24,7 +25,7 @@ export function millerColumns(c: Collection, path: Id[]): MillerColumn[] {
     parentId = id
   }
   const last = parentId ? findGroup(c, parentId) : undefined
-  cols.push({ parentId, groups, links: last ? collectLinks(last, false) : [], selected: null })
+  cols.push({ parentId, groups, links: last ? sortedLinks(last, false) : [], selected: null })
   return cols
 }
 

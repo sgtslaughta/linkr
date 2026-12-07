@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { collectLinks } from '../../model/tree'
+import { sortedLinks } from '../../model/sort'
 import type { Group, Id } from '../../model/types'
 import { contrast } from '../../theme/contrast'
 import { useResolvedTheme } from '../../theme/useTheme'
@@ -46,7 +47,7 @@ export function StartSection({ g, depth, selectedId, onSelect, onMenu }: Props) 
     const t = setTimeout(() => openForDrag(g.id), HOVER_OPEN_MS)
     return () => clearTimeout(t)
   }, [isOver, open, g.id])
-  const links = collectLinks(g, false)
+  const links = sortedLinks(g, false)
   const n = collectLinks(g, true).length
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
@@ -75,7 +76,7 @@ export function StartSection({ g, depth, selectedId, onSelect, onMenu }: Props) 
           <>
             <ul>
               <SortableContext items={links.map((l) => l.id)} strategy={verticalListSortingStrategy}>
-                {links.map((l) => <StartLink key={l.id} l={l} pinned={false} current={l.id === selectedId} onSelect={onSelect} onMenu={onMenu} />)}
+                {links.map((l) => <StartLink key={l.id} l={l} pinned={false} sorted={(g.sort ?? 'manual') !== 'manual'} current={l.id === selectedId} onSelect={onSelect} onMenu={onMenu} />)}
               </SortableContext>
             </ul>
             {g.groups.map((s) => <StartSection key={s.id} g={s} depth={depth + 1} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} />)}
