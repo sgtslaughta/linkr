@@ -30,6 +30,13 @@ it('P3-081: schema help names the Appearance panel section for `slots`', () => {
   expect(SCHEMA_FIELDS.find((f) => f.path === 'settings.theme.slots')!.desc).toMatch(/^Theme details \(`slots`\)/)
 })
 
+it('P3-075: the Keyboard shortcuts body shows a scroll shadow from tokens (local cover over scroll shade)', () => {
+  const rule = /\.kh \.modal-b\s*\{([^}]*)\}/.exec(readFileSync('src/ui/theme/keys.css', 'utf8'))![1]
+  expect(rule).toMatch(/\blocal\b/)
+  expect(rule).toMatch(/\bscroll\b/)
+  expect(rule).not.toMatch(/#[0-9a-f]{3,6}|rgba?\(/i)
+})
+
 it('P3-076: the docked help footer wraps whole buttons, never a label inside one', () => {
   expect(css).toMatch(/\.help-panel \.modal-f\s*\{[^}]*flex-wrap:\s*wrap/)
   expect(css).toMatch(/\.help-panel \.modal-f \.btn\s*\{[^}]*white-space:\s*nowrap/)
