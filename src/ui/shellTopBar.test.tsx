@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test } from 'vitest'
 import { Shell } from './Shell'
@@ -13,5 +13,11 @@ test('an empty library: the top-bar "+ Link" is live, as the empty state\'s Add 
   expect(add.closest('header')).not.toBeNull()
   expect(add).not.toHaveAttribute('aria-disabled')
   await userEvent.click(add)
-  expect(screen.getByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
+  const form = screen.getByRole('dialog', { name: 'Add link' })
+  expect(useLibrary.getState().collection.groups).toHaveLength(0) // opening makes nothing
+  await userEvent.type(within(form).getByLabelText('URL'), 'https://example.com/')
+  await userEvent.click(within(form).getByRole('button', { name: 'Save' }))
+  const groups = useLibrary.getState().collection.groups
+  expect(groups.map((g) => g.name)).toEqual(['Inbox']) // saving makes one Inbox, holding the link
+  expect(groups[0].links.map((l) => l.url)).toEqual(['https://example.com/'])
 })

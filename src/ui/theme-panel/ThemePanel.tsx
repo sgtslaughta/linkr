@@ -14,10 +14,14 @@ import { CustomCssSection, PresetsSection, SlotsSection } from './sections-advan
 const typing = (t: EventTarget) =>
   t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && !['radio', 'checkbox', 'range', 'color', 'file'].includes(t.type))
 
+/** Opened from More (its item is gone on close): focus returns to the bar's Appearance button, else to More. */
+const back = () =>
+  document.querySelector<HTMLElement>('.top button[aria-label=Appearance]') ?? document.querySelector<HTMLElement>('.top button[aria-label=More]')
+
 /** The Appearance panel: a non-blocking Dialog docked right; the app beside it is the live preview, a press there closes it. */
 export function ThemePanel({ open, onClose }: { open: boolean; onClose(): void }) {
   return (
-    <Dialog open={open} title="Appearance" onClose={onClose} wide lightDismiss className="theme-panel">
+    <Dialog open={open} title="Appearance" onClose={onClose} wide lightDismiss className="theme-panel" fallbackFocus={back}>
       <HelpLink topic="themes">About themes</HelpLink>
       <PanelBody />
     </Dialog>

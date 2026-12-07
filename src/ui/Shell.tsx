@@ -264,7 +264,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   }
   const showTrash = () => (setView('trash'), setNavOpen(false), (focusList.current = true))
   const palette = usePalette({
-    newLink: () => group && setForm({ kind: 'link', groupId: group.id }),
+    newLink: () => setForm(group ? { kind: 'link', groupId: group.id } : { kind: 'link' }), // as the top-bar + Link
     newGroup: () => setForm({ kind: 'group' }),
     trash: () => (setView('trash'), setNavOpen(false)),
     toggleYaml: () => setYamlOpen((o) => !o),
@@ -321,6 +321,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onAppearance={() => setThemeOpen(true)}
             onStatus={onStatus}
             dock={dock}
+            appearanceOpen={themeOpen}
             menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openKeys }}
           />
           {banner}

@@ -46,20 +46,24 @@ export const appWidth = (width: number, dock = 0) => (width >= DOCK_FROM ? width
 export const foldedAt = (width: number, theme?: ThemeId, dock = 0): FoldId[] =>
   FOLD_ORDER.filter((t) => appWidth(width, dock) <= atOf(t, theme)).map((t) => t.id)
 
-const mqls = (theme: ThemeId, dock: number) => FOLD_ORDER.map((t) => window.matchMedia?.(query(atOf(t, theme), dock)))
+const mqls = (theme: ThemeId, dock: number, own?: FoldId) =>
+  FOLD_ORDER.map((t) => window.matchMedia?.(query(atOf(t, theme), t.id === own ? 0 : dock)))
 
-/** Live set of folded tools in the current theme (empty where matchMedia is missing); `dock`: a docked panel's width. */
-export function useFolded(dock = 0): Set<FoldId> {
+/**
+ * Live set of folded tools in the current theme (empty where matchMedia is missing). `dock`: a docked panel's width;
+ * `own`: that panel's own button, which the dock never folds away (it was just pressed, and focus returns to it).
+ */
+export function useFolded(dock = 0, own?: FoldId): Set<FoldId> {
   const theme = useResolvedTheme().id
   const subscribe = useCallback((cb: () => void) => {
-    const list = mqls(theme, dock)
+    const list = mqls(theme, dock, own)
     for (const m of list) m?.addEventListener('change', cb)
     return () => list.forEach((m) => m?.removeEventListener('change', cb))
-  }, [theme, dock])
+  }, [theme, dock, own])
   const snapshot = useCallback(() => {
-    const list = mqls(theme, dock)
+    const list = mqls(theme, dock, own)
     return FOLD_ORDER.filter((_, i) => list[i]?.matches).map((t) => t.id).join()
-  }, [theme, dock])
+  }, [theme, dock, own])
   const key = useSyncExternalStore(subscribe, snapshot, () => '')
   return new Set(key ? (key.split(',') as FoldId[]) : [])
 }
