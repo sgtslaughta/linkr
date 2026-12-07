@@ -9,7 +9,7 @@ import { idbAdapter } from '../storage/local'
 import { useLibrary } from '../store/library'
 import { getActive, listSources, saveSource, setActive } from '../storage/sources'
 import { resolveConflicts, getPendingConflicts } from '../storage/sync'
-import { runWizard } from './sources/wizardTestkit'
+import { runWizard, toFinish } from './sources/wizardTestkit'
 
 vi.mock('../storage/sync', async (orig) => ({
   ...(await orig<typeof import('../storage/sync')>()),
@@ -192,9 +192,13 @@ test('a warning is per repo: another repo is checked again', async () => {
   await within(dlg).findByRole('button', { name: 'Save unencrypted' })
   await user.click(within(dlg).getByRole('button', { name: /Connect/ })) // the stepper: back to a completed step
   await user.type(within(dlg).getByLabelText('Repository'), '2')
-  await runWizard(user, dlg)
+  const repoCalls = () => f.mock.calls.filter(([u]) => String(u).endsWith('/repos/me/pub2')).length
+  // Check looks the repo up too: count only what Finish adds, i.e. the public-repo check itself
+  const finish = await toFinish(user, dlg)
+  const before = repoCalls()
+  await user.click(finish)
   await within(dlg).findByRole('button', { name: 'Save unencrypted' })
-  expect(f.mock.calls.filter(([u]) => String(u).endsWith('/repos/me/pub2')).length).toBeGreaterThan(0)
+  expect(repoCalls() - before).toBe(1)
 })
 
 test('Save here to a saved public repo file warns first', async () => {

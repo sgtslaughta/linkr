@@ -14,6 +14,16 @@ export const nextButton = (dlg: HTMLElement) =>
     return b
   })
 
+/** Continue up to the last step; returns its (enabled) Finish button, not pressed. */
+export async function toFinish(user: UserEvent, dlg: HTMLElement) {
+  for (let i = 0; i < 6; i++) {
+    const b = await nextButton(dlg)
+    if (FINISH.test(b.textContent ?? '')) return b
+    await user.click(b)
+  }
+  throw new Error('The wizard never reached Finish')
+}
+
 /** Continue through every remaining step and press Finish. */
 export async function runWizard(user: UserEvent, dlg: HTMLElement) {
   for (let i = 0; i < 6; i++) {
