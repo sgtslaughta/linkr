@@ -9,6 +9,8 @@ export interface AddDraft {
   preview: string
   icon: string
   rejected: boolean
+  /** Sent by the bookmarklet (it always carries `desc` and `icon`), not a share target. */
+  bookmarklet?: boolean
 }
 
 export type Route =
@@ -57,6 +59,7 @@ export function sanitizeDraft(p: URLSearchParams): AddDraft {
     preview: imgUrl(p.get('preview')),
     icon: iconUrl(p.get('icon'), ok ? raw : ''),
     rejected: raw !== '' && !ok,
+    bookmarklet: p.has('desc') && p.has('icon'),
   }
 }
 

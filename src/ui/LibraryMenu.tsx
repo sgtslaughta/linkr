@@ -3,6 +3,7 @@ import { Library } from 'lucide-react'
 import { navigate } from '../app/route'
 import { MenuButton } from './kit/Menu'
 import { useImportBlocked } from './readOnly'
+import { setAutoLookup, setTipsOff, useTips } from './bookmarkletTips'
 import { openFillMissing } from './FillMissingDialog'
 import { readOnlyWhy } from './useExternalDrop'
 import { useLibrary } from '../store/library'
@@ -24,6 +25,8 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
   const [, rerender] = useReducer((n: number) => n + 1, 0)
   const ask = askBeforeOpen()
   const readOnly = useLibrary((s) => s.readOnly)
+  const tipsOff = useTips((s) => s.off)
+  const noLookup = useTips((s) => s.noLookup)
   return (
     <MenuButton
       label="Library"
@@ -54,6 +57,18 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
             setAskBeforeOpen(!ask)
             rerender()
           },
+        },
+        {
+          label: 'Bookmarklet tips',
+          title: tipsOff ? 'Off on this device. Choose to show the Save to Linkr reminders again' : 'On: reminders about the Save to Linkr bookmarklet. Choose to hide them on this device',
+          checked: !tipsOff,
+          onSelect: () => setTipsOff(!tipsOff),
+        },
+        {
+          label: 'Look up page titles automatically',
+          title: noLookup ? 'Off on this device. Adding a link only fills a title made from its address' : 'On: a link you type or paste has its own site asked for its title and description',
+          checked: !noLookup,
+          onSelect: () => setAutoLookup(noLookup),
         },
         { label: 'Help', title: 'How Linkr works and every help topic', onSelect: () => navigate('#/help') },
         ...(onHelp ? [{ label: 'Keyboard shortcuts…', title: 'See and change every shortcut', onSelect: onHelp }] : []),

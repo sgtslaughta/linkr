@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTips } from './bookmarkletTips'
 import { fetchSiteMeta, titleFromUrl } from '../capture/siteMeta'
 
 const DEBOUNCE_MS = 300
@@ -9,13 +10,14 @@ type Key = keyof Fields
  * New-link helper: when `url` becomes a valid web address, fill an empty title with a readable fallback
  * at once, then (after a short pause) look the page up and fill the title and description the user has
  * not typed into. `touch(k)` marks a field as the user's. Aborts on URL change and unmount.
- * Returns true while a lookup is running.
+ * Returns `loading` while a lookup runs and `blocked` once the page could not be read (CORS, offline, no data).
  */
 export function useSiteLookup<T extends Fields>(url: string, enabled: boolean, value: T, setValue: (f: (p: T) => T) => void) {
   const now = useRef<Fields>(value)
   const touched = useRef<Partial<Record<Key, boolean>>>({})
   const auto = useRef<Partial<Fields>>({}) // what we filled in: still replaceable until the user edits it
   const [busy, setBusy] = useState('')
+  const [none, setNone] = useState('') // the url the page could not be read for
   useEffect(() => void (now.current = value))
 
   const free = (k: Key) => !touched.current[k] && (!now.current[k] || now.current[k] === auto.current[k])
@@ -30,6 +32,7 @@ export function useSiteLookup<T extends Fields>(url: string, enabled: boolean, v
     const fallback = enabled ? titleFromUrl(url) : ''
     if (!fallback) return
     put('title', fallback)
+    if (useTips.getState().noLookup) return // the user switched page lookups off on this device
     if (!free('title') && !free('desc')) return
     const ac = new AbortController()
     const timer = setTimeout(async () => {
@@ -38,6 +41,7 @@ export function useSiteLookup<T extends Fields>(url: string, enabled: boolean, v
       if (ac.signal.aborted) return
       put('title', meta?.title)
       put('desc', meta?.description)
+      setNone(meta ? '' : url)
       setBusy('')
     }, DEBOUNCE_MS)
     return () => (clearTimeout(timer), ac.abort())
@@ -45,5 +49,5 @@ export function useSiteLookup<T extends Fields>(url: string, enabled: boolean, v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, enabled])
 
-  return { loading: busy !== '' && busy === url, touch: (k: Key) => void (touched.current[k] = true) }
+  return { loading: busy !== '' && busy === url, blocked: none !== '' && none === url, touch: (k: Key) => void (touched.current[k] = true) }
 }

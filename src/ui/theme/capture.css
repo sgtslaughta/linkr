@@ -39,7 +39,19 @@
 
 /* Add form: site lookup status and bookmarklet tip */
 .lookup { min-height: 1.4em; color: var(--fg-2); }
-.lookup-tip { margin: 0; color: var(--fg-2); line-height: 1.5; }
+/* Bookmarklet onboarding: reminder in the Add dialog, steps in Welcome */
+.bm-tip { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 2px solid var(--line-3); }
+.bm-tip p { margin: 0; line-height: 1.5; color: var(--fg-2); }
+.bm-tip-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.bm-small, .bm-big { text-decoration: none; cursor: grab; }
+.bm-off { background: none; border: 0; padding: 0; min-height: 24px; color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
+.bm-off:hover { color: var(--fg); }
+.welcome-bm { margin-top: 12px; }
+.welcome-bm summary { cursor: pointer; color: var(--fg-2); min-height: 24px; }
+.welcome-bm[open] summary { margin-bottom: 8px; }
+.bm-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.bm-big { padding: 12px 20px; font-size: 16px; }
+.bm-steps ol { margin: 0; padding-left: 20px; line-height: 1.55; color: var(--fg-2); max-width: 46ch; }
 
 /* Setup page: go-links */
 .go-url-r { display: flex; flex-wrap: wrap; gap: 8px; }

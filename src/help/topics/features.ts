@@ -81,6 +81,8 @@ Go-links read the copy of your file cached on this device, so they are fast and 
 2. On any page, click it. Linkr opens with the title, description, preview image and icon filled in.
 3. Pick a group, adjust anything you like, and save.
 
+Linkr also offers the bookmarklet in the Add dialog until you have used it. Turn those reminders off or on with Bookmarklet tips in the Library menu. When you type or paste a link yourself, Linkr tries to read the page's title and description from its own site; many sites block that, and the bookmarklet always works.
+
 The bookmarklet copies the page's icon into the link as a small image, so Linkr never has to fetch it. If the browser does not allow that (for example, the icon is on another site), Linkr stores the icon's address instead.
 
 Linkr only receives what the bookmarklet reads from the page you chose. Unsafe URLs, such as \`javascript:\` links, are refused.`,

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
+import { markBookmarkletDone, OFF_KEY, reloadTips, setAutoLookup, setTipsOff } from './bookmarkletTips'
 import { LinkForm } from './LinkForm'
 
 const GROUP = SAMPLE.groups[0].id
@@ -16,6 +17,7 @@ const wait = (ms: number) => act(() => new Promise<void>((r) => setTimeout(r, ms
 beforeEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
+  reloadTips()
   act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
 })
 const open = () => render(<LinkForm groupId={GROUP} onClose={() => {}} />)
@@ -91,26 +93,77 @@ test('unmount aborts the lookup', async () => {
   expect(signals[0].aborted).toBe(true)
 })
 
-test('offline: the fallback title stays and nothing is announced', async () => {
+test('offline: the fallback title stays and only the gentle nudge shows', async () => {
   mockFetch(async () => Promise.reject(new TypeError('Failed to fetch')))
   open()
   await paste('https://a.example/hello-world')
   await wait(600)
-  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  expect(screen.getByRole('status')).toHaveTextContent(/^Next time/)
   expect(title()).toHaveValue('a.example › hello world')
   expect(desc()).toHaveValue('')
 })
 
-test('unsafe URLs start no lookup; the bookmarklet tip links to setup; editing has no tip', async () => {
+test('unsafe URLs start no lookup', async () => {
   const f = vi.fn(async () => html('x'))
   vi.stubGlobal('fetch', f)
-  const { unmount } = open()
+  open()
   await paste('ftp://a.example/file')
   await wait(600)
   expect(f).not.toHaveBeenCalled()
   expect(title()).toHaveValue('')
-  expect(screen.getByRole('link', { name: /Save to Linkr bookmarklet/ })).toHaveAttribute('href', '#/setup')
+})
+
+test('with automatic lookups off, only the URL fallback is filled and nothing is fetched', async () => {
+  const f = vi.fn(async () => html('Page', 'D'))
+  vi.stubGlobal('fetch', f)
+  setAutoLookup(false)
+  open()
+  await paste('https://a.example/hello')
+  await wait(600)
+  expect(f).not.toHaveBeenCalled()
+  expect(title()).toHaveValue('a.example › hello')
+  expect(screen.queryByText(/Next time/)).toBeNull()
+  setAutoLookup(true)
+})
+
+const NUDGE = /Next time, use Save to Linkr/
+
+test('the nudge shows only when the page could not be read, and the tips switch hides it', async () => {
+  mockFetch(async () => html('Page', 'D'))
+  const { unmount } = open()
+  await paste('https://a.example/ok')
+  await waitFor(() => expect(title()).toHaveValue('Page'))
+  expect(screen.queryByText(NUDGE)).toBeNull()
   unmount()
+
+  mockFetch(async () => Promise.reject(new TypeError('Failed to fetch')))
+  open()
+  await paste('https://a.example/blocked')
+  expect(await screen.findByText(NUDGE)).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent(NUDGE)
+  act(() => setTipsOff(true))
+  expect(screen.queryByText(NUDGE)).toBeNull()
+})
+
+test('the reminder offers the draggable bookmarklet, persists "Don\'t show again", and is off when tips are off or the bookmarklet was used', async () => {
+  const { unmount } = open()
+  const link = screen.getByRole('link', { name: 'Save to Linkr' })
+  expect(link.getAttribute('href')).toMatch(/^javascript:/)
+  expect(screen.getByRole('link', { name: 'Set up' })).toHaveAttribute('href', '#/setup')
+  await userEvent.click(screen.getByRole('button', { name: 'Don’t show again' }))
+  expect(screen.queryByRole('note')).toBeNull()
+  expect(localStorage.getItem(OFF_KEY)).toBe('1')
+  unmount()
+  reloadTips()
+  open().unmount()
+  expect(screen.queryByRole('note')).toBeNull()
+  setTipsOff(false)
+  act(() => markBookmarkletDone())
+  open()
+  expect(screen.queryByRole('note')).toBeNull()
+})
+
+test('editing a link shows no reminder', () => {
   render(<LinkForm linkId="l_00000001" onClose={() => {}} />)
-  expect(screen.queryByRole('link', { name: /bookmarklet/ })).toBeNull()
+  expect(screen.queryByRole('note')).toBeNull()
 })

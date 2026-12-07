@@ -5,6 +5,7 @@ import { groupPaths } from '../model/tree'
 import type { Collection, Group, Id, Link } from '../model/types'
 import { useSources } from '../storage/connect'
 import { useLibrary } from '../store/library'
+import { markBookmarkletDone } from './bookmarkletTips'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
 import { LinkForm } from './LinkForm'
@@ -71,6 +72,11 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
   const inSample = sample && !hasSource // an editable sandbox that is never saved
   const paths = useMemo(() => groupPaths(collection.groups), [collection.groups])
   const saved = useMemo(() => findSaved(collection, draft.url), [collection, draft.url])
+
+  // Linkr received a bookmarklet save: its how-to has done its job on this device.
+  useEffect(() => {
+    if (draft.bookmarklet) markBookmarkletDone()
+  }, [draft.bookmarklet])
 
   // The Shell sits behind this sheet: keep keyboard focus out of it while open.
   useEffect(() => {

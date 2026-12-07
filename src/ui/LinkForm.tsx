@@ -6,6 +6,8 @@ import type { Collection, Group, Id, Link } from '../model/types'
 import { Check, Field, RESTORED, Sheet, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { useSiteLookup } from './useSiteLookup'
+import { BookmarkletReminder } from './BookmarkletTip'
+import { useShowNudge, useShowReminder } from './bookmarkletTips'
 
 export const UNSAFE_URL = 'Only http, https, ftp, mailto and file links are allowed'
 
@@ -54,6 +56,8 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   const [f, setF] = [draft.value, draft.set]
   const [tried, setTried] = useState(false)
   const url = f.url.trim()
+  const reminder = useShowReminder()
+  const nudge = useShowNudge()
   const lookup = useSiteLookup(url, !linkId, f, setF)
   const set = (k: keyof typeof f) => (v: string | boolean) => {
     if (k === 'title' || k === 'desc') lookup.touch(k)
@@ -109,11 +113,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       onSubmit={save}
     >
       {notice}
-      {!linkId && !stay && (
-        <p className="lookup-tip">
-          Tip: the <a href="#/setup">Save to Linkr bookmarklet</a> fills title and description from any page
-        </p>
-      )}
+      {!linkId && !stay && reminder && <BookmarkletReminder />}
       {paths && (
         <div className="field">
           <label htmlFor="lf-group">Group</label>
@@ -126,7 +126,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono error={tried ? errors.url : ''} hint="http, https, ftp, mailto or file" />
       {!linkId && (
         <small className="lookup" role="status" aria-live="polite">
-          {lookup.loading ? 'Looking up title…' : ''}
+          {lookup.loading ? 'Looking up title…' : lookup.blocked && nudge && !stay ? 'Next time, use Save to Linkr on the page to get its title and description' : ''}
         </small>
       )}
       <Field label="Title" value={f.title} onChange={set('title')} hint="Leave empty to use the domain" />
