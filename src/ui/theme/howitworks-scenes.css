@@ -1,7 +1,8 @@
 /* "How Linkr works": the four scene drawings. Base styles are each scene's end frame. */
-@keyframes hiw-typein { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* Only transform and opacity animate: typing slides a background-coloured cover away; presses fade an overlay. */
+@keyframes hiw-uncover { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes hiw-fadein { from { opacity: 0; } }
-@keyframes hiw-pop { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes hiw-pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes hiw-blink { 50% { opacity: 0; } }
 .hiw .file { position: absolute; border: 1px solid var(--line-3); background: var(--bg); }
 .hiw .file .fh { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-bottom: 3px double var(--line); font: 700 10.5px var(--mono); color: var(--fg); }
@@ -15,7 +16,9 @@
 .hiw .s0 .file { inset: 10px 12px; }
 .hiw .s0 .code { counter-reset: ln; }
 .hiw .s0 .code span::before { counter-increment: ln; content: counter(ln); display: inline-block; width: 18px; color: var(--line-3); }
-.hiw .s0.on .code span { animation: hiw-typein .34s steps(16) both; animation-delay: calc(.2s + var(--i) * .36s); }
+.hiw .s0 .code span { position: relative; }
+.hiw .code .cv { position: absolute; inset: 0; background: var(--bg); transform: scaleX(0); transform-origin: right; }
+.hiw .s0.on .code .cv { animation: hiw-uncover .34s steps(16) both; animation-delay: calc(.2s + var(--i) * .36s); }
 .hiw .s0 .code span:last-child::after { content: ''; display: inline-block; width: 6px; height: 12px; margin-left: 2px; vertical-align: -2px; background: var(--accent); }
 .hiw .s0.on .code span:last-child::after { animation: hiw-blink .7s steps(1) 2.4s infinite; }
 
@@ -66,9 +69,10 @@
 .hiw .srch { display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 6px; border: 1px solid var(--line-3); font: 500 10px var(--mono); color: var(--fg); }
 .hiw .srch .ico { width: 11px; height: 11px; color: var(--fg-3); }
 .hiw .srch span { white-space: pre; }
+.hiw .srch span i { font-style: normal; }
 .hiw .gh { display: flex; align-items: center; gap: 6px; margin: 6px 0 5px; font-size: 11px; font-weight: 700; color: var(--fg); }
 .hiw .gh i { width: 16px; height: 6px; background: var(--fg-3); }
-.hiw .gh em { margin-left: auto; font: 600 9.5px var(--sans); font-style: normal; padding: 2px 6px; border: 1px solid var(--line-3); }
+.hiw .gh em { position: relative; margin-left: auto; font: 600 9.5px var(--sans); font-style: normal; padding: 2px 6px; border: 1px solid var(--line-3); }
 .hiw .tls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .hiw .tl .ti { border: 1px solid var(--line); padding: 5px 6px; min-width: 0; color: var(--fg); }
 .hiw .tl .sh { font: 700 12px/1 var(--mono); padding-bottom: 4px; border-bottom: 3px double var(--line); }
@@ -76,9 +80,11 @@
 .hiw .tl:first-child .ti { border-color: var(--fg); }
 .hiw .tl:not(:first-child) .ti { opacity: .38; }
 .hiw .s3.on .tl { animation: hiw-pop .4s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.15s + var(--i) * .15s); }
-.hiw .s3.on .srch span { animation: hiw-typein .4s steps(4) 1s both; }
+.hiw .s3.on .srch span i { animation: hiw-fadein .01s linear both; animation-delay: calc(1s + var(--i) * .1s); }
 .hiw .s3.on .tl .ti { animation: hiw-undim .3s ease-out 1.5s both; }
-@keyframes hiw-undim { from { opacity: 1; border-color: var(--line); } }
-.hiw .s3.on .gh em { animation: hiw-press .5s ease-out 2s both; }
-@keyframes hiw-press { 0%, 60% { background: color-mix(in srgb, var(--fg) 12%, transparent); border-color: var(--fg); } }
+@keyframes hiw-undim { from { opacity: 1; } }
+/* the pressed look is an overlay that fades out */
+.hiw .gh em::before { content: ''; position: absolute; inset: -1px; border: 1px solid var(--fg); background: color-mix(in srgb, var(--fg) 12%, transparent); opacity: 0; }
+.hiw .s3.on .gh em::before { animation: hiw-press .5s ease-out 2s both; }
+@keyframes hiw-press { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .hiw .s3.on .tab.new { animation: hiw-pop .35s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(2.3s + var(--i) * .15s); }

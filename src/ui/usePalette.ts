@@ -50,7 +50,8 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       duplicates: () => a.dialog('duplicates'),
       trash: a.trash,
       toggleYaml: a.toggleYaml,
-      help: a.help,
+      help: () => navigate('#/help'),
+      shortcuts: a.help, // the `help` action key (?) opens the shortcut list
       setup: () => navigate('#/setup'),
       undo,
       redo,

@@ -45,6 +45,7 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
             rerender()
           },
         },
+        { label: 'Help', title: 'How Linkr works and every help topic', onSelect: () => navigate('#/help') },
         ...(onHelp ? [{ label: 'Keyboard shortcuts…', title: 'See and change every shortcut', onSelect: onHelp }] : []),
       ]}
     />

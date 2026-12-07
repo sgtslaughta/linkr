@@ -16,7 +16,7 @@
 .hiw .beat.on { opacity: 1; visibility: visible; transform: none; transition: opacity .2s ease-out, transform .4s cubic-bezier(.16, 1, .3, 1); }
 .hiw .beat .n { font: 700 12px/1 var(--mono); color: var(--fg-3); letter-spacing: .06em; }
 .hiw .beat .n b { color: var(--fg); border-bottom: 2px solid var(--accent); } /* accent as a rule: a yellow numeral is unreadable on light */
-.hiw .beat h4 { margin: 8px 0 6px; font: 700 17px/1.25 var(--sans); color: var(--fg); }
+.hiw .beat h3 { margin: 8px 0 6px; font: 700 17px/1.25 var(--sans); color: var(--fg); }
 .hiw .beat p { margin: 0; color: var(--fg-2); line-height: 1.5; max-width: 44ch; text-wrap: pretty; }
 
 /* Progress bars: one button per step; the fill runs the 3.5 s the stepper waits. */

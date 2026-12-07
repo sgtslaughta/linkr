@@ -122,7 +122,7 @@ test('the result count is announced', async () => {
 })
 
 const noop = () => {}
-const ALL = { newLink: noop, newGroup: noop, importFile: noop, exportFile: noop, duplicates: noop, trash: noop, toggleYaml: noop, help: noop, setup: noop, undo: noop, redo: noop }
+const ALL = { newLink: noop, newGroup: noop, importFile: noop, exportFile: noop, duplicates: noop, trash: noop, toggleYaml: noop, help: noop, shortcuts: noop, setup: noop, undo: noop, redo: noop }
 
 test('read-only disables editing commands with a reason', () => {
   const cmds = buildCommands(ALL, { readOnly: 'Read-only library: editing is off.' })
@@ -133,8 +133,9 @@ test('read-only disables editing commands with a reason', () => {
 })
 
 test('an unwired command is absent', () => {
-  const labels = buildCommands({ ...ALL, help: undefined, setup: undefined }).map((c) => c.label)
+  const labels = buildCommands({ ...ALL, help: undefined, shortcuts: undefined, setup: undefined }).map((c) => c.label)
   expect(labels).not.toContain('Keyboard shortcuts')
+  expect(labels).not.toContain('Help')
   expect(labels).not.toContain('Capture and go-links')
   expect(labels).toContain('Import bookmarks…')
 })

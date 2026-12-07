@@ -74,7 +74,9 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
   const close = () => (setRecording(null), setNote(null), onClose())
   const footer = (
     <>
-      <p className="note kh-foot">Shortcuts sync with your library file.</p>
+      <p className="note kh-foot">
+        Shortcuts sync with your library file. <a href="#/help/how-it-works">How Linkr works</a> · <a href="#/help">All help</a>
+      </p>
       <button
         type="button"
         className="btn"

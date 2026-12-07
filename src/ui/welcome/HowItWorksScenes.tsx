@@ -30,7 +30,7 @@ export interface Step {
 /** The copy carries the meaning; the scenes only illustrate it. */
 export const STEPS: Step[] = [
   { title: 'Your links, one file', text: 'Every group, link and tag is written into one plain YAML file. You can read and edit it.' },
-  { title: 'Saved where you choose', text: 'The file is saved where you pick: this browser, a drive, a Gist, GitLab or an S3 bucket.' },
+  { title: 'Saved where you choose', text: 'The file is saved where you pick: this browser, a drive, GitHub, GitLab or an S3 bucket.' },
   { title: 'Read straight from storage', text: 'Your browser fetches the file directly from there. Nothing passes through a Linkr server.' },
   { title: 'Your library, ready', text: 'Your browser turns the file into groups and cards. Search, open links in tabs, edit.' },
 ]
@@ -43,7 +43,7 @@ const CODE: [string, boolean][][] = [
   [['        url: github.com/pulls', false]],
   [['        ', false], ['tags:', true], [' [code, daily]', false]],
 ]
-const HOMES = ['This browser', 'Local or shared drive', 'GitHub Gist', 'GitLab', 'S3 bucket']
+const HOMES = ['This browser', 'Local or shared drive', 'GitHub', 'GitLab', 'S3 bucket']
 const TILES = [['PR', 'Pull requests'], ['CAL', 'Team calendar'], ['MDN', 'MDN docs']]
 const STORE = (
   <>
@@ -68,6 +68,7 @@ export function Scenes({ step }: { step: number }) {
             {CODE.map((line, i) => (
               <span key={i} style={idx(i)}>
                 {line.map(([t, k], j) => (k ? <b key={j} className="k">{t}</b> : t))}
+                <i className="cv" />
               </span>
             ))}
           </pre>
@@ -135,7 +136,11 @@ export function Scenes({ step }: { step: number }) {
           <div className="lib">
             <div className="srch">
               <Ico d={<><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></>} />
-              <span>pull</span>
+              <span>
+                {[...'pull'].map((c, i) => (
+                  <i key={i} style={idx(i)}>{c}</i>
+                ))}
+              </span>
             </div>
             <div className="gh">
               <i />

@@ -50,7 +50,7 @@ function ModalDialog({ title, onClose, children, footer, wide, className, hideTi
     const pop = modal ? pushModal(dlg) : () => {}
     const first =
       dlg.querySelector<HTMLElement>('[autofocus]') ??
-      dlg.querySelector<HTMLElement>(`.modal-b :is(${FOCUSABLE}), .modal-f :is(${FOCUSABLE})`) ??
+      dlg.querySelector<HTMLElement>(`:is(.modal-b, .modal-f) :is(${FOCUSABLE}):not([data-no-autofocus] *)`) ??
       dlg.querySelector<HTMLElement>(FOCUSABLE)
     first?.focus()
     return () => {

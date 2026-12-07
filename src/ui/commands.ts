@@ -25,6 +25,7 @@ export interface CommandActions {
   trash?(): void
   toggleYaml?(): void
   help?(): void
+  shortcuts?(): void
   setup?(): void
   undo?(): void
   redo?(): void
@@ -54,7 +55,8 @@ const SPECS: Spec[] = [
   ['duplicates', 'Find duplicates…', 'List links that point to the same address'],
   ['trash', 'Open Trash', 'Show trashed links and groups; kept 30 days'],
   ['toggleYaml', 'Toggle YAML editor', 'Show or hide the library as editable YAML'],
-  ['help', 'Keyboard shortcuts', 'List every shortcut', false, 'help'],
+  ['help', 'Help', 'Open the help topics, starting with how Linkr works'],
+  ['shortcuts', 'Keyboard shortcuts', 'List every shortcut', false, 'help'],
   ['setup', 'Capture and go-links', 'Set up the bookmarklet and address-bar go-links'],
   ['undo', 'Undo', 'Undo the last change', true, 'undo'],
   ['redo', 'Redo', 'Redo the last undone change', true, 'redo'],

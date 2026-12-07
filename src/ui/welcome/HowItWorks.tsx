@@ -87,6 +87,7 @@ export function HowItWorks({ large = false }: { large?: boolean }) {
       className={`hiw${large ? ' lg' : ''}`}
       aria-label="How Linkr works, in four steps"
       data-step={step}
+      data-no-autofocus="" // Dialog opens on its primary action, not on the pause button
       data-paused={paused || undefined}
       data-still={still || undefined}
       onMouseEnter={() => setHover(true)}
@@ -101,7 +102,7 @@ export function HowItWorks({ large = false }: { large?: boolean }) {
             className="pp"
             aria-label="Pause animation"
             aria-pressed={userPause}
-            title={userPause ? 'Play animation' : 'Pause animation'}
+            title="Pause or play the animation"
             onClick={() => setUserPause((p) => !p)}
           >
             {userPause ? <Play size={12} strokeWidth={1.5} aria-hidden /> : <Pause size={12} strokeWidth={1.5} aria-hidden />}
@@ -114,7 +115,7 @@ export function HowItWorks({ large = false }: { large?: boolean }) {
               <span className="n">
                 <b>{i + 1}</b> / {STEPS.length}
               </span>
-              <h4>{s.title}</h4>
+              <h3>{s.title}</h3>
               <p>{s.text}</p>
             </div>
           ))}

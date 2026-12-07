@@ -134,3 +134,20 @@ test('reduced motion: no auto-advance, no pause button, bars still jump', () => 
   wait(STEP_MS * 2)
   expect(current()).toBe(2)
 })
+
+test('Dialog does not open on the pause button', async () => {
+  const { Dialog } = await import('../kit/Dialog')
+  render(
+    <Dialog open title="T" onClose={() => {}}>
+      <HowItWorks />
+      <button type="button">Start fresh</button>
+    </Dialog>,
+  )
+  expect(screen.getByRole('button', { name: 'Start fresh' })).toHaveFocus()
+})
+
+test('step 2 names GitHub, not only Gist', () => {
+  render(<HowItWorks />)
+  expect(screen.getByText(/this browser, a drive, GitHub, GitLab or an S3 bucket/)).toBeInTheDocument()
+  expect(screen.queryByText(/Gist/)).toBeNull()
+})

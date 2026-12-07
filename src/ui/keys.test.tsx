@@ -151,7 +151,18 @@ test('Ctrl+S saves, or asks for file access first', async () => {
   expect(sync.grant).toHaveBeenCalledTimes(1)
 })
 
-test('palette help command opens the shortcut list', async () => {
+test('palette Help command opens #/help; the shortcuts dialog links to the help pages', async () => {
+  const user = await openDev()
+  await user.keyboard('{Control>}k{/Control}')
+  await user.click(screen.getByRole('option', { name: /^Help/ }))
+  expect(location.hash).toBe('#/help')
+  location.hash = ''
+  const dlg = await openHelp(user)
+  expect(within(dlg).getByRole('link', { name: 'How Linkr works' })).toHaveAttribute('href', '#/help/how-it-works')
+  expect(within(dlg).getByRole('link', { name: 'All help' })).toHaveAttribute('href', '#/help')
+})
+
+test('palette shortcuts command opens the shortcut list', async () => {
   const user = await openDev()
   await user.keyboard('{Control>}k{/Control}')
   await user.click(screen.getByRole('option', { name: /Keyboard shortcuts/ }))

@@ -10,7 +10,7 @@ export const HOW_ID = 'how-it-works'
 const NEXT = [
   ['Choose a home', 'Pick where your file lives. You can move it or add another place later.'],
   ['Add your links', 'Import your browser’s bookmarks, or add links as you go.'],
-  ['Open it anywhere', 'Point Linkr at the same file on any device. It keeps working offline.'],
+  ['Open it anywhere', 'If your file is in GitHub, GitLab, S3 or a shared drive, point Linkr at it from any device. A file kept in this browser stays on this device.'],
 ]
 
 function HowPage() {
@@ -18,7 +18,7 @@ function HowPage() {
     <>
       <h1>How Linkr works</h1>
       <p className="lede">
-        Linkr is a page that runs in your browser. Your bookmarks are one YAML file, kept wherever you choose. Linkr never
+        Linkr is a page that runs in your browser. Your bookmarks are one YAML file, kept wherever you choose. No Linkr server ever
         sees it.
       </p>
       <HowItWorks large />
@@ -45,11 +45,11 @@ export function HelpPage({ topic }: { topic: string }) {
       <button
         type="button"
         className="btn"
-        onClick={() => navigate(topic ? '#/help' : '#/')}
-        title={topic ? 'Back to the help index' : 'Return to your links'}
+        onClick={() => navigate(t || topic === HOW_ID ? '#/help' : '#/')}
+        title={t || topic === HOW_ID ? 'Back to the help index' : 'Return to your links'}
       >
         <ArrowLeft {...I} />
-        {topic ? 'All help' : 'Back to library'}
+        {t || topic === HOW_ID ? 'All help' : 'Back to library'}
       </button>
       {topic === HOW_ID ? (
         <HowPage />
