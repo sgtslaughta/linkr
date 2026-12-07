@@ -16,7 +16,7 @@ import { cleanShareUrl, parseRoute } from './app/route'
 import { loadBrands } from './icons/resolve'
 import { bootTheme } from './theme/useTheme'
 import { registerPwa, reloadForUpdate } from './pwa'
-import { toast } from './ui/kit/toast'
+import { showUpdate } from './ui/updateNotice'
 
 // Before first paint: re-resolve the cached theme inputs against today's system mode, so nothing flashes.
 bootTheme()
@@ -34,5 +34,5 @@ async function start() {
     </StrictMode>,
   )
 }
-registerPwa(() => toast.persist('Update available', { label: 'Reload', run: reloadForUpdate }))
+registerPwa(() => showUpdate(reloadForUpdate))
 void start()

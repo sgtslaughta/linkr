@@ -67,6 +67,8 @@ export const toast = Object.assign((message: string, action?: ToastAction) => sh
   success: (message: string, action?: ToastAction) => show('success', message, action),
   error: (message: string, action?: ToastAction) => show('error', message, action),
   loading: (message: string) => show('loading', message),
+  /** Benign news that stays until dismissed (an update is ready): the info glyph, not the warning one. */
+  notice: (message: string, action?: ToastAction) => show('info', message, action, undefined, true),
   /** A warning that stays until dismissed. Pass the returned `id` to update it in place. */
   persist: (message: string, action?: ToastAction, id?: number) => show('warn', message, action, id, true),
   dismiss,

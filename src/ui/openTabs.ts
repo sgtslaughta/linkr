@@ -12,7 +12,7 @@ export interface OpenCount {
  * No 'noopener' feature: it makes window.open return null even on success,
  * so the opener is cleared by hand and null means the pop-up was blocked.
  */
-export function openTabs(urls: string[]): OpenCount {
+export function openTabs(urls: string[], failed?: string[]): OpenCount {
   // ponytail: no 'noreferrer' because it nulls the return value. The default referrer policy
   // (strict-origin-when-cross-origin) sends the origin only; the hash route is never sent.
   const r: OpenCount = { opened: 0, blocked: 0 }
@@ -21,7 +21,10 @@ export function openTabs(urls: string[]): OpenCount {
     if (w) {
       w.opener = null
       r.opened++
-    } else r.blocked++
+    } else {
+      r.blocked++
+      failed?.push(url)
+    }
   }
   return r
 }
@@ -37,6 +40,13 @@ export function askBeforeOpen(): boolean {
     return true
   }
 }
+
+/** Above this many tabs Open all always asks, even after "Don't ask again": thousands of tabs can crash the browser. */
+export const ALWAYS_ASK_ABOVE = 50
+
+/** Ask before opening `n` tabs? Above the user's limit (unless this device opted out), and always above 50. */
+export const mustAsk = (n: number, confirmAbove: number): boolean =>
+  n > ALWAYS_ASK_ABOVE || (n > confirmAbove && askBeforeOpen())
 
 /** With blocked storage the choice is simply not kept. */
 export function setAskBeforeOpen(ask: boolean) {
