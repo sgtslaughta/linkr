@@ -4,8 +4,13 @@
   display: grid;
   grid-template-columns: var(--start-cols);
   gap: 24px 28px;
-  padding: 20px 0 8px;
+  align-content: start;
   align-items: start;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--main-x));
+  padding: 20px var(--main-x) 8px;
 }
 .start-col { min-width: 0; border-top: 2px solid var(--fg); }
 .start-h { display: flex; align-items: center; gap: 6px; min-height: 40px; border-bottom: 1px solid var(--line); }
