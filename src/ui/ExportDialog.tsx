@@ -45,6 +45,9 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
   const footer = (
     <div className="exp-f">
       <HelpLink topic="import-export" />
+      <Tooltip label="Close without exporting">
+        <button type="button" className="btn" onClick={onClose}>Cancel</button>
+      </Tooltip>
       <Tooltip label={empty || noHtml ? 'Nothing to export in this format yet' : 'Save the file to your Downloads folder'}>
         <button type="button" className="btn pri" {...gate(empty || noHtml, download)} >
           Download

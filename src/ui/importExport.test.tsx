@@ -125,6 +125,18 @@ test('090: export defaults to Linkr YAML, the full backup', async () => {
   expect(vi.mocked(downloadText).mock.calls[0][0]).toBe('linkr-2026-12-05.yaml')
 })
 
+test('P2-073: export has Cancel before the primary Download, as the other dialogs', async () => {
+  const user = userEvent.setup()
+  const onClose = vi.fn()
+  render(<ExportDialog open onClose={onClose} />)
+  const names = screen.getAllByRole('button').map((b) => b.textContent)
+  expect(names.indexOf('Cancel')).toBeGreaterThan(-1)
+  expect(names.indexOf('Cancel')).toBeLessThan(names.indexOf('Download'))
+  await user.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(onClose).toHaveBeenCalled()
+  expect(downloadText).not.toHaveBeenCalled()
+})
+
 test('export downloads HTML and JSON', async () => {
   const user = userEvent.setup()
   render(<ExportDialog open onClose={() => {}} />)

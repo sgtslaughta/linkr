@@ -53,7 +53,8 @@
 .imp-preview strong { color: var(--fg); font-weight: 700; }
 .imp-preview .note { margin-top: 4px; }
 
-.exp-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; width: 100%; }
+.exp-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+.exp-f .note { flex-basis: 100%; margin: 0; }
 
 /* Import preview: the duplicates line expands to the links it means (P1-089) */
 .imp-dups summary { cursor: pointer; }
