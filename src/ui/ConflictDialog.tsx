@@ -78,7 +78,7 @@ function Picker({ onClose }: { onClose(): void }) {
       <div className="form-acts">
         <Tooltip label="Apply the choices above and save">
           <button type="button" className="btn pri" onClick={() => void done(Object.fromEntries(conflicts.map((x) => [x.key, pick(x)])), 'Conflicts resolved. Saving.')}>
-            Apply
+            Apply choices
           </button>
         </Tooltip>
         <Tooltip label="Keep this device’s version of every item and save now">

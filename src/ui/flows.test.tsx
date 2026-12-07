@@ -292,6 +292,6 @@ test('Apply sends each pick, mixed', async () => {
   act(() => useLibrary.getState().setStatus('conflict', '2 conflicts to resolve'))
   const dlg = await screen.findByRole('dialog', { name: /conflict/i })
   await user.click(within(dlg).getAllByRole('radio', { name: /^This browser/ })[1])
-  await user.click(within(dlg).getByRole('button', { name: 'Apply' }))
+  await user.click(within(dlg).getByRole('button', { name: 'Apply choices' }))
   expect(resolveConflicts).toHaveBeenCalledWith({ 'l_a:title': 'mine', 'l_b:url': 'theirs' })
 })
