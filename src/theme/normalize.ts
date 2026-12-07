@@ -21,6 +21,7 @@ const SLOT_ENUMS: Record<string, readonly string[]> = {
   accentRule: ['everywhere', 'active-path-only'],
   detailPlot: ['none', 'stats'],
   texture: ['none', 'topo'],
+  titleMotion: ['none', 'rise', 'stamp', 'type'],
 }
 const LAYOUT_ENUMS: Record<string, readonly string[]> = {
   sidebar: ['left', 'right', 'floating', 'hidden'],

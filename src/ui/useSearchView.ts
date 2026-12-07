@@ -20,6 +20,9 @@ export function useDebounced<T>(value: T, ms = 100): T {
 
 const safeCount = (c: Parameters<typeof search>[0], q: string) => search(c, q, new Date()).hits.filter((h) => isSafeUrl(h.link.url)).length
 
+/** The list title's prefix in search mode. */
+export const SEARCH_TITLE = 'Search: '
+
 export interface SearchView {
   active: boolean
   title: string
@@ -48,7 +51,7 @@ export function useSearchView(query: string): SearchView {
   const result = useMemo(() => (q.trim() ? search(collection, q, new Date(), SEARCH_LIMIT) : null), [collection, q])
   return {
     active,
-    title: `Search: ${query.trim()}`,
+    title: `${SEARCH_TITLE}${query.trim()}`,
     links: useMemo(() => result?.hits.map((h) => h.link) ?? [], [result]),
     total: result?.total ?? 0,
     errors: q === query ? (result?.errors ?? []) : [],

@@ -53,7 +53,8 @@ export function resolveTheme({ settings, device, url, systemDark }: ResolveInput
   return {
     id: def.id,
     mode,
-    slots: Object.assign({ ...def.slots }, ...layers.map((l) => l.slots)),
+    // a user preset is a custom theme: no title motion unless it (or the settings over it) opts in
+    slots: Object.assign({ ...def.slots, ...(preset && { titleMotion: 'none' }) }, ...layers.map((l) => l.slots)),
     layout: Object.assign({ ...def.layout }, ...layers.map((l) => l.layout)),
     tokens,
     background: bg.bg,
