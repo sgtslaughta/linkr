@@ -40,6 +40,7 @@
   background: var(--bg);
   color: var(--fg);
   container-type: inline-size;
+  flex-wrap: wrap; /* narrow: the actions take a row of their own rather than run off the edge */
 }
 :root[data-bg] .bulk { background: var(--surface); }
 .bulk .btn.danger-o[aria-disabled='true'], .bulk-panel .btn.danger-o[aria-disabled='true'] { border-color: var(--line-3); }
@@ -49,7 +50,7 @@
 .bulk-acts .btn { white-space: nowrap; }
 /* Narrower still: the label goes under its icon in small type (touch has no tooltips, so it never goes away) */
 @container (max-width: 680px) {
-  .bulk .bulk-acts { gap: 2px; }
+  .bulk .bulk-acts { gap: 2px; flex-wrap: wrap; }
   .bulk .bulk-acts > .btn, .bulk .bulk-acts .mb > .btn { flex-direction: column; gap: 2px; height: auto; min-height: 44px; padding: 4px 6px; font-size: 11px; line-height: 1.1; }
 }
 .bulk-panel { flex-wrap: wrap; margin: 16px 0 0; }
