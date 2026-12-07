@@ -132,4 +132,13 @@ describe('HelpBody images', () => {
     expect(within(dlg).getByRole('button', { name: 'Play animation' })).toBeInTheDocument()
     expect(within(dlg).getByRole('img').getAttribute('src')).toMatch(/poster\.png$/)
   })
+
+  it('P3-079: the lightbox picture scrolls by keyboard: its scroller is focusable and named', async () => {
+    const user = userEvent.setup()
+    r('![The table view](help/views.png "Table view")')
+    await user.click(screen.getByRole('button', { name: 'Open full size' }))
+    const pic = within(screen.getByRole('dialog')).getByRole('group', { name: /scrolls sideways/ })
+    expect(pic).toHaveAttribute('tabindex', '0')
+    expect(pic).toHaveClass('help-lightbox-pic')
+  })
 })

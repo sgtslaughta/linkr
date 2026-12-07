@@ -43,7 +43,21 @@ test('a cold #/help/<topic> opens the panel over the library; #/help and unknown
   }
 })
 
-test('a topic chosen on the full help page reads full width there: no panel, All help goes back to the index', async () => {
+test('P3-078: Open full help from a panel topic, then Back, returns to that topic in the panel', async () => {
+  await withSource()
+  const user = userEvent.setup()
+  location.hash = ''
+  render(<App />)
+  act(() => useUi.getState().openHelp('yaml-schema'))
+  await user.click(within(await screen.findByRole('dialog', { name: 'Help' })).getByRole('button', { name: 'Open full help' }))
+  expect(location.hash).toBe('#/help/yaml-schema?page')
+  expect(await screen.findByRole('main')).toHaveClass('help-page')
+  act(() => history.back())
+  const panel = await screen.findByRole('dialog', { name: 'Help' })
+  expect(within(panel).getByRole('heading', { level: 3, name: /YAML/ })).toBeInTheDocument()
+})
+
+test('a topic chosen on the full help page reads full width there: no panel, All topics goes back to the index', async () => {
   await withSource()
   const user = userEvent.setup()
   location.hash = '#/help'
@@ -60,7 +74,7 @@ test('a topic chosen on the full help page reads full width there: no panel, All
   await user.click(related)
   expect(location.hash).toMatch(/^#\/help\/[a-z0-9-]+\?page$/)
   expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'All help' }))
+  await user.click(screen.getByRole('button', { name: 'All topics' }))
   expect(location.hash).toBe('#/help')
   expect(await screen.findByRole('heading', { level: 1, name: 'Help' })).toBeInTheDocument()
 })

@@ -63,7 +63,7 @@ export function HelpFigure({ file, info, alt, caption }: { file: string; info: H
         </button>
       </span>
       <Dialog open={big} title={caption ?? alt} onClose={() => setBig(false)} wide className="help-lightbox" footer={anim ? <PlayButton play={play} onToggle={toggle} /> : undefined}>
-        <div className="help-lightbox-pic">
+        <div className="help-lightbox-pic" tabIndex={0} role="group" aria-label="Full-size picture, scrolls sideways">
           <Picture {...media} play={play} />
         </div>
       </Dialog>

@@ -12,15 +12,25 @@ import { Tooltip } from '../tooltip/Tooltip'
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const byId = (id: string | null) => HELP_TOPICS.find((t) => t.id === id)
 
+/** A phone: focusing search would pop the keyboard, so Close takes focus; the scrim stays (P3-077). */
+const coarseFocus = (dlg: HTMLDialogElement) =>
+  window.matchMedia?.('(pointer: coarse)').matches ? dlg.querySelector<HTMLElement>('.modal-h .btn') : null
+
 /**
  * The docked help panel: search, results, one topic at a time. State lives in useUi.help so any
  * control can open it. `onTour` adds a "Take the tour" footer button (the tour is wired in by the Shell).
  */
 export function HelpPanel({ onTour }: { onTour?(): void }) {
   const { open, topicId } = useUi((s) => s.help)
-  return <Dialog open={open} title="Help" onClose={() => useUi.getState().closeHelp()} wide className="help-panel" footer={<Footer onTour={onTour} topicId={topicId} />}>
+  return <Dialog open={open} title="Help" onClose={() => useUi.getState().closeHelp()} wide className="help-panel" initialFocus={coarseFocus} footer={<Footer onTour={onTour} topicId={topicId} />}>
     <Body topic={byId(topicId)} />
   </Dialog>
+}
+
+/** Pushes the full page; first records the panel topic as this entry's hash so Back returns to it (P3-078). */
+function openFull(topicId: string | null) {
+  if (topicId && !new URLSearchParams(location.search).has('go')) history.replaceState(null, '', `${location.pathname}${location.search}#/help/${topicId}`)
+  navigate(topicId ? `#/help/${topicId}?page` : '#/help')
 }
 
 /** Open full help: the topic showing (else the index) on the full help page, in place of the library. */
@@ -29,7 +39,7 @@ function Footer({ onTour, topicId }: { onTour?(): void; topicId: string | null }
   return (
     <>
       <Tooltip label={topicId ? 'Read this topic on the full help page' : 'Browse every topic on the full help page'}>
-        <button type="button" className="btn" onClick={leave(() => navigate(topicId ? `#/help/${topicId}?page` : '#/help'))}>
+        <button type="button" className="btn" onClick={leave(() => openFull(topicId))}>
           Open full help
         </button>
       </Tooltip>
