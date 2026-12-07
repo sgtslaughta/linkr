@@ -27,6 +27,7 @@
 @import './theme/header.css';
 @import './theme/keys.css';
 @import './theme/appearance.css';
+@import './theme/settings.css';
 @import './theme/views.css';
 @import './theme/table.css';
 @import './theme/start.css';

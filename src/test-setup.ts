@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
 import { configure } from '@testing-library/react'
+import { useUi } from './store/ui'
 
 // ponytail: CI and parallel agents load the CPU; 1 s findBy/waitFor flakes there. Tests still fail fast on real bugs (15 s test cap).
 configure({ asyncUtilTimeout: 5000 })
@@ -44,3 +45,6 @@ if (typeof Document !== 'undefined' && !('adoptedStyleSheets' in Document.protot
     },
   })
 }
+
+// The dialog store is module state: no test inherits another's open dialog.
+afterEach(() => useUi.setState({ dialog: null, help: { open: false, topicId: null } }))

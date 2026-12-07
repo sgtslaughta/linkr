@@ -7,14 +7,14 @@ import { useShortcuts } from '../keys/useShortcuts'
 import { saveFromGesture } from './useShellKeys'
 import { buildCommands, type Command } from './commands'
 import { useImportBlocked, READ_ONLY_NEWER } from './readOnly'
-import type { LibraryDialog } from './LibraryDialogs'
+import type { DialogId } from '../store/ui'
 
 interface Actions {
   newLink(): void
   newGroup(): void
   trash(): void
   toggleYaml(): void
-  dialog(d: LibraryDialog): void
+  dialog(d: DialogId): void
   help(): void
 }
 
@@ -53,6 +53,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       help: () => navigate('#/help'),
       shortcuts: a.help, // the `help` action key (?) opens the shortcut list
       setup: () => navigate('#/setup'),
+      settings: () => a.dialog('settings'),
       undo,
       redo,
       save: saveFromGesture,

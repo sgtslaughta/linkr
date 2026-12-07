@@ -27,6 +27,7 @@ export interface CommandActions {
   help?(): void
   shortcuts?(): void
   setup?(): void
+  settings?(): void
   undo?(): void
   redo?(): void
   save?(): void
@@ -57,6 +58,7 @@ const SPECS: Spec[] = [
   ['toggleYaml', 'Toggle YAML editor', 'Show or hide the library as editable YAML'],
   ['help', 'Help', 'Open the help topics, starting with how Linkr works'],
   ['shortcuts', 'Keyboard shortcuts', 'List every shortcut', false, 'help'],
+  ['settings', 'Settings…', 'Change autosave, icons, link types, tag colors and this device\'s options'],
   ['setup', 'Capture and go-links', 'Set up the bookmarklet and address-bar go-links'],
   ['undo', 'Undo', 'Undo the last change', true, 'undo'],
   ['redo', 'Redo', 'Redo the last undone change', true, 'redo'],

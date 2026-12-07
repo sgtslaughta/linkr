@@ -7,7 +7,8 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { AddFromPage } from './AddFromPage'
 import { DONE_KEY, OFF_KEY, reloadTips } from './bookmarkletTips'
-import { LibraryMenu } from './LibraryMenu'
+import { useUi } from '../store/ui'
+import { SettingsPanel } from './settings/SettingsPanel'
 import { Welcome } from './Welcome'
 
 const draft = (d: Partial<AddDraft> = {}): AddDraft => ({ url: 'https://new.example', title: 'New', desc: '', preview: '', icon: '', rejected: false, ...d })
@@ -31,16 +32,15 @@ test('receiving a bookmarklet add sets the per-device done flag', () => {
   expect(localStorage.getItem(DONE_KEY)).toBe('1')
 })
 
-test('the Library menu toggle switches tips off and on, per device', async () => {
-  render(<LibraryMenu onImport={() => {}} onExport={() => {}} onDuplicates={() => {}} onTrash={() => {}} />)
-  await userEvent.click(screen.getByRole('button', { name: 'Library' }))
-  const item = () => screen.getByRole('menuitemcheckbox', { name: 'Bookmarklet tips' })
-  expect(item()).toBeChecked()
-  await userEvent.click(item())
+test('the Settings dialog switch turns tips off and on, per device', async () => {
+  render(<SettingsPanel />)
+  act(() => useUi.getState().openDialog('settings'))
+  const sw = () => screen.getByRole('switch', { name: 'Bookmarklet tips' })
+  expect(sw()).toBeChecked()
+  await userEvent.click(sw())
   expect(localStorage.getItem(OFF_KEY)).toBe('1')
-  await userEvent.click(screen.getByRole('button', { name: 'Library' }))
-  expect(item()).not.toBeChecked()
-  await userEvent.click(item())
+  expect(sw()).not.toBeChecked()
+  await userEvent.click(sw())
   expect(localStorage.getItem(OFF_KEY)).toBeNull()
 })
 

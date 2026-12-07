@@ -22,7 +22,8 @@ import { useSearchView } from './useSearchView'
 import { FilterChips, NoMatch } from './FilterChips'
 import { EmptyState } from './kit/EmptyState'
 import { UnsavedToast } from './UnsavedToast'
-import { LibraryDialogs, type LibraryDialog } from './LibraryDialogs'
+import { LibraryDialogs } from './LibraryDialogs'
+import { useUi, type DialogId } from '../store/ui'
 import { DropLayer } from './DropLayer'
 import { useShellKeys } from './useShellKeys'
 import { KeyboardHelp } from './KeyboardHelp'
@@ -88,7 +89,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [navOpen, setNavOpen] = useState(false)
   const [view, setView] = useState<'library' | 'trash'>('library')
   const [askGroup, setAskGroup] = useState<Id | null>(null)
-  const [dialog, setDialog] = useState<LibraryDialog>(null)
+  const setDialog = (id: DialogId) => useUi.getState().openDialog(id)
   const [helpOpen, setHelpOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
   const [lens, setLens] = useState<Lens>('tree') // per session, never saved
@@ -386,7 +387,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         />
       )}
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} parentId={form.parentId} onClose={() => setForm(null)} />}
-      <LibraryDialogs open={dialog} onClose={() => setDialog(null)} groupId={plainGroup?.id} />
+      <LibraryDialogs groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
       <KeyboardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />

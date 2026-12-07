@@ -1,0 +1,134 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { SAMPLE } from '../../sample'
+import { useLibrary } from '../../store/library'
+import { useUi } from '../../store/ui'
+import { collectLinks } from '../../model/tree'
+import { linkType } from '../../model/linkType'
+import { TagList } from '../TagList'
+import { LibraryMenu } from '../LibraryMenu'
+import { SettingsPanel } from './SettingsPanel'
+
+const settings = () => useLibrary.getState().collection.settings
+const user = () => userEvent.setup()
+
+function open(readOnly = false) {
+  act(() => {
+    const c = structuredClone(SAMPLE)
+    c.settings.tags = {} // the sample colours its tags; start clean
+    useLibrary.getState().load(c, readOnly)
+    useUi.setState({ dialog: null })
+  })
+  render(<SettingsPanel />)
+  act(() => useUi.getState().openDialog('settings'))
+}
+
+beforeEach(() => localStorage.clear())
+
+test('Autosave switch writes settings.autosave in one undoable edit', async () => {
+  open()
+  const u = user()
+  await u.click(screen.getByRole('switch', { name: 'Autosave' }))
+  expect(settings().autosave).toBe(false)
+  act(() => useLibrary.getState().undo())
+  expect(settings().autosave).toBe(true)
+})
+
+test('icon service and default view write settings', async () => {
+  open()
+  const u = user()
+  await u.selectOptions(screen.getByLabelText('Icon service'), 'google')
+  expect(settings().iconService).toBe('google')
+  expect(screen.getByText(/None makes no icon requests/)).toBeInTheDocument()
+  await u.selectOptions(screen.getByLabelText('Default view'), 'Columns')
+  expect(settings().view).toBe('start')
+})
+
+test('tabs threshold: 0 is rejected and leaves the store alone; 12 is saved', async () => {
+  open()
+  const u = user()
+  const f = screen.getByLabelText(/Ask before opening more than/)
+  await u.clear(f)
+  await u.type(f, '0')
+  expect(screen.getByRole('alert')).toHaveTextContent('Use a number from 1 to 200')
+  expect(settings().openTabsConfirmAbove).toBe(3)
+  await u.clear(f)
+  await u.type(f, '12')
+  expect(settings().openTabsConfirmAbove).toBe(12)
+})
+
+test('adding a type makes its domain detect as that type; a duplicate id is an error', async () => {
+  open()
+  const u = user()
+  const form = () => screen.getByRole('form', { name: 'Add a type' })
+  const fill = async (id: string) => {
+    await u.type(within(form()).getByLabelText('Id'), id)
+    await u.type(within(form()).getByLabelText('Name'), 'Games')
+    await u.type(within(form()).getByLabelText('Domains'), 'itch.io')
+    await u.click(within(form()).getByRole('button', { name: 'Add type' }))
+  }
+  await fill('games')
+  expect(settings().types).toEqual([{ id: 'games', name: 'Games', domains: ['itch.io'] }])
+  const l = { ...collectLinks(useLibrary.getState().collection.groups[0], true)[0], url: 'https://itch.io/x', type: undefined }
+  expect(linkType(l, settings())).toBe('games')
+  await fill('games')
+  expect(screen.getByRole('alert')).toHaveTextContent('A type with id "games" already exists')
+  expect(settings().types).toHaveLength(1)
+})
+
+test('a user type can be edited and deleted', async () => {
+  open()
+  act(() => useLibrary.getState().edit((d) => void d.settings.types.push({ id: 'games', name: 'Games' })))
+  const u = user()
+  await u.click(screen.getByRole('button', { name: 'Edit' }))
+  const f = screen.getByRole('form', { name: 'Edit type Games' })
+  await u.clear(within(f).getByLabelText('Name'))
+  await u.type(within(f).getByLabelText('Name'), 'Play')
+  await u.click(within(f).getByRole('button', { name: 'Save type' }))
+  expect(settings().types[0].name).toBe('Play')
+  await u.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(settings().types).toEqual([])
+})
+
+test('tag colour reaches the nav swatch; Reset removes it', async () => {
+  open()
+  const u = user()
+  await u.type(screen.getByLabelText('dev/rust'), '#E4002B')
+  expect(settings().tags['dev/rust']).toEqual({ color: '#E4002B' })
+  const { container } = render(<TagList tagCounts={[['dev/rust', 3]]} settings={settings()} tag={null} onTag={() => {}} onOpenUrls={() => {}} labelId="x" />)
+  expect(container.querySelector<HTMLElement>('[data-tag="dev/rust"] .swatch')!.style.background).toBe('rgb(228, 0, 43)')
+  await u.click(screen.getByRole('button', { name: 'Reset dev/rust' }))
+  expect(settings().tags['dev/rust']).toBeUndefined()
+})
+
+test('a bad tag colour shows an error and is not saved', async () => {
+  open()
+  await user().type(screen.getByLabelText('dev/rust'), 'red')
+  expect(screen.getByRole('alert')).toHaveTextContent('Use a hex color like #E4002B')
+  expect(settings().tags['dev/rust']).toBeUndefined()
+})
+
+test('Keyboard shortcuts opens the help topic and closes Settings', async () => {
+  open()
+  await user().click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
+  expect(useUi.getState().dialog).toBeNull()
+  expect(useUi.getState().help).toEqual({ open: true, topicId: 'keyboard-shortcuts' })
+  expect(location.hash).toBe('#/help/keyboard-shortcuts')
+})
+
+test('read-only: collection settings are disabled with a reason, device settings still work', async () => {
+  open(true)
+  expect(screen.getByRole('switch', { name: 'Autosave' })).toBeDisabled()
+  expect(screen.getByLabelText('Icon service')).toBeDisabled()
+  await user().click(screen.getByRole('switch', { name: 'Look up page titles automatically' }))
+  expect(localStorage.getItem('linkr:no-auto-lookup')).toBe('1')
+})
+
+test('Library menu Settings… opens the dialog', async () => {
+  act(() => useUi.setState({ dialog: null }))
+  render(<LibraryMenu onImport={() => {}} onExport={() => {}} onDuplicates={() => {}} onTrash={() => {}} />)
+  const u = user()
+  await u.click(screen.getByRole('button', { name: 'Library' }))
+  await u.click(screen.getByRole('menuitem', { name: 'Settings…' }))
+  expect(useUi.getState().dialog?.id).toBe('settings')
+})
