@@ -23,8 +23,6 @@
 .enc { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 .lnk { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
 .lnk:hover { color: var(--fg); }
-.btn.danger { border-color: var(--bad-fg); color: var(--bad-fg); }
-.btn.danger:hover { background: var(--bad); border-color: var(--bad); color: #fff; }
 
 /* Welcome */
 .welcome-q { margin: 24px 0 0; font-size: 18px; font-weight: 700; }

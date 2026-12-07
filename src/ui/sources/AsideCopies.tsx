@@ -114,7 +114,7 @@ export function AsideCopies() {
               <button type="button" className="btn" title="Save this copy as a plain, unencrypted .yaml file" onClick={() => void run(c, 'download')}>
                 Download
               </button>
-              <button type="button" className="btn danger" title="Delete this copy from this device" onClick={() => setPending({ kind: 'delete', copy: c })}>
+              <button type="button" className="btn danger-o" title="Delete this copy from this device" onClick={() => setPending({ kind: 'delete', copy: c })}>
                 Delete
               </button>
             </div>
