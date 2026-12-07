@@ -43,7 +43,9 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
   const ready = useSources((s) => s.ready)
   const sample = useSources((s) => s.sample)
   const openFailed = useLibrary((s) => s.openFailed)
-  const bannerUp = ready && (status === 'error' || status === 'offline') && !openFailed && !sample
+  // ...unless a modal is open: the toast shows inside it, and the banner is behind the backdrop
+  const modalOpen = useModalStack((s) => s.stack.length > 0)
+  const bannerUp = ready && (status === 'error' || status === 'offline') && !openFailed && !sample && !modalOpen
   // not reactive on its own: every change of it comes with a rev or status change
   const unsaved = !readOnly && !!name && hasUnsaved()
   const [late, setLate] = useState(false)

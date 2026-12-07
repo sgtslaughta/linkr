@@ -33,6 +33,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  useModalStack.setState({ stack: [] })
   useSources.setState({ sources: [], activeId: null })
 })
 
@@ -69,6 +70,13 @@ test('no toast while the error banner says it (P2-021)', () => {
   expect(toasts()).toHaveLength(0)
   sync.needs = true
   status('error', 'Linkr needs your OK to save to links.yaml. Choose Allow saving.')
+  expect(toasts()).toHaveLength(0)
+  sync.needs = false
+  status('error', 'boom')
+  // a modal over the banner: the toast is the only place the failure shows
+  act(() => useModalStack.setState({ stack: [document.body.appendChild(document.createElement('dialog'))] }))
+  expect(toasts()).toHaveLength(1)
+  act(() => useModalStack.setState({ stack: [] }))
   expect(toasts()).toHaveLength(0)
   status('conflict', '1 conflict')
   expect(toasts()).toHaveLength(1)
