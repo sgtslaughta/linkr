@@ -74,17 +74,21 @@
   to { rotate: 360deg; }
 }
 
-/* Phones: top-centre under the top bar (56px), full width minus margins; the stack grows down. */
+/* Phones: full width minus margins. Over the library, bottom as on desktop (above the list footer), so a toast
+   never sits on the banner under the top bar or its actions (P2-020). In a full-screen dialog its footer holds
+   the actions: there, top-centre under the dialog head; the stack grows down. */
 @media (max-width: 640px) {
   .toasts {
-    --dir: 1;
-    top: 64px;
-    bottom: auto;
     left: 12px;
     right: 12px;
     width: auto;
   }
-  .toast {
+  dialog .toasts {
+    --dir: 1;
+    top: 64px;
+    bottom: auto;
+  }
+  dialog .toast {
     top: 0;
     bottom: auto;
     transform-origin: 50% 100%;
@@ -114,5 +118,5 @@
   .toast[data-kind='loading'] .toast-i { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 640px) {
-  .toasts { flex-direction: column; }
+  dialog .toasts { flex-direction: column; }
 }
