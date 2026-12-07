@@ -1,4 +1,4 @@
-import { useCallback, type CSSProperties, type ReactNode } from 'react'
+import { useCallback, useId, type CSSProperties, type ReactNode } from 'react'
 import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import type { Group, Id, Link, Settings } from '../../model/types'
 import { collectLinks } from '../../model/tree'
@@ -7,7 +7,7 @@ import { useLayout, useResolvedTheme } from '../../theme/useTheme'
 import { plural } from '../format'
 import type { Bucket } from '../../views/lens'
 import type { RowMenuAt } from './rowPointer'
-import { bucketLabelId, Card, optionId, type CardStyle } from './Card'
+import { Card, optionId, type CardStyle } from './Card'
 import { forgetColumns } from './gridStep'
 import { useTileWindow } from './tileWindow'
 
@@ -51,11 +51,11 @@ export function activeOption(links: Link[], buckets: Bucket[] | null | undefined
 }
 
 /** A lens bucket: a labelled row group of the grid (the visible label is presentational; the group carries the name). */
-export function BucketGroup({ b, i, children, as: El = 'li' }: { b: Bucket; i: number; children: ReactNode; as?: 'li' | 'div' }) {
+export function BucketGroup({ b, labelId, children, as: El = 'li' }: { b: Bucket; labelId?: string; children: ReactNode; as?: 'li' | 'div' }) {
   return (
     <El role="rowgroup" className="bucket" aria-label={`${b.label}, ${plural(b.links.length, 'link')}`}>
       <div className="bucket-h" aria-hidden>
-        <span className="bucket-t" id={bucketLabelId(i)}>{b.label}</span>
+        <span className="bucket-t" id={labelId}>{b.label}</span>
         <span className="bucket-n">{b.links.length}</span>
       </div>
       {children}
@@ -82,8 +82,10 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   // above ~200 links the plain list renders its visible rows only (lens buckets are small and render whole)
   const { on, setRef, setProbe, slots: tileSlots, ulProps } = useTileWindow(buckets ? [] : links, selectedId, `${style}|${JSON.stringify(layout)}|${slots.grid}|${fields.join()}`)
   const ref = useCallback((ul: HTMLDivElement | null) => (setRef(ul), forgetOnUnmount(ul)), [setRef])
+  const uid = useId()
+  const bucketLabel = (i: number) => `${uid}b${i}`
   const card = (l: Link, bucket?: number, pos?: { i: number; n: number }, inert?: boolean) => (
-    <Card key={l.id} l={l} settings={settings} selected={!inert && l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined && !inert} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} pos={pos} />
+    <Card key={l.id} l={l} settings={settings} selected={!inert && l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined && !inert} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} describedBy={bucket === undefined ? undefined : bucketLabel(bucket)} pos={pos} />
   )
   const cls = `tiles tiles-${style}`
   const probe = on && <div ref={setProbe} className={`${cls} tiles-probe`} data-density={density} style={cols} aria-hidden inert>{card(PROBE, undefined, undefined, true)}</div>
@@ -91,7 +93,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
     return (
       <div className="tiles-lens" role="grid" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
-          <BucketGroup key={b.key} b={b} i={i} as="div">
+          <BucketGroup key={b.key} b={b} labelId={bucketLabel(i)} as="div">
             <div ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</div>
           </BucketGroup>
         ))}
