@@ -2,6 +2,7 @@ import { SAMPLE } from '../sample'
 import { boot, useSources } from '../storage/connect'
 import { useLibrary } from '../store/library'
 import { EmptyState } from './kit/EmptyState'
+import { toast } from './kit/toast'
 
 /** Fill an empty library with the sample collection, as one undoable edit. A library that has groups is never touched. */
 export function loadSample() {
@@ -45,7 +46,7 @@ export function OpenFailed({ onSources }: { onSources(): void }) {
     <EmptyState
       title={name ? `Couldn't open ${name}` : "Couldn't open your library"}
       helper="Linkr couldn't reach your storage. Your library hasn't changed."
-      actions={[{ label: 'Try again', onClick: () => void boot() }, { label: 'Open Sources', onClick: onSources }]}
+      actions={[{ label: 'Try again', onClick: () => void boot().catch(() => toast.error("Couldn't try again. Choose Open Sources to check the connection.")) }, { label: 'Open Sources', onClick: onSources }]}
       help="troubleshooting"
     />
   )

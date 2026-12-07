@@ -137,21 +137,27 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       onContextMenu={keyMenu}
     >
       {filters}
-      <GroupHeader
-        group={group}
-        title={title}
-        links={links}
-        total={total}
-        shown={shown}
-        openCount={openCount}
-        openTitle={openTitle}
-        onOpenAll={onOpenAll}
-        onAdd={onAddLink}
-        onAutoGroup={onAutoGroup}
-        onSelectGroup={onSelectGroup}
-        onHome={onHome}
-        tools={tools}
-      />
+      {blocked ? (
+        <div className="mh">
+          <h1 id="list-title">{title}</h1>
+        </div>
+      ) : (
+        <GroupHeader
+          group={group}
+          title={title}
+          links={links}
+          total={total}
+          shown={shown}
+          openCount={openCount}
+          openTitle={openTitle}
+          onOpenAll={onOpenAll}
+          onAdd={onAddLink}
+          onAutoGroup={onAutoGroup}
+          onSelectGroup={onSelectGroup}
+          onHome={onHome}
+          tools={tools}
+        />
+      )}
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       <SelectionStatus />
       {blocked ? (
@@ -170,14 +176,14 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           {group && <SubgroupTiles group={group} onSelectGroup={onSelectGroup} />}
         </div>
       )}
-      <div className="ft">
+      {!blocked && <div className="ft">
         <span>
           {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
           {hidden > 0 && ` · ${hidden} archived ${hidden === 1 ? 'link' : 'links'} hidden`}
         </span>
         {hidden > 0 && onShowArchived && <button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button>}
         <span className="ft-hint">j / k to move · Enter to open</span>
-      </div>
+      </div>}
       {menu && <RowMenu link={menu.l} x={menu.x} y={menu.y} actions={actions} onMove={onMove} onClose={closeMenu} />}
     </main>
   )

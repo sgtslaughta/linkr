@@ -1,5 +1,5 @@
 import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Search, Undo2 } from 'lucide-react'
-import { useLibrary, type SaveStatus as Status } from '../store/library'
+import { BLOCKED, useBlocked, useLibrary, type SaveStatus as Status } from '../store/library'
 import { LogoMark } from './LogoMark'
 import { SaveStatus } from './SaveStatus'
 import { useShortcutHint } from '../keys/useShortcutHint'
@@ -38,9 +38,9 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const { undo, redo } = useLibrary.getState()
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
-  const blocked = useLibrary((s) => s.loading || s.openFailed)
+  const blocked = useBlocked()
   const readOnly = useLibrary((s) => s.readOnly) || blocked
-  const why = blocked ? 'Available once your library has opened' : READ_ONLY
+  const why = blocked ? BLOCKED : READ_ONLY
   const undoKey = useShortcutHint('undo')
   const redoKey = useShortcutHint('redo')
   const folded = useFolded()

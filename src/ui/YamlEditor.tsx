@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from 'react'
 import CodeMirror, { EditorView } from '@uiw/react-codemirror'
 import { X } from 'lucide-react'
-import { useLibrary } from '../store/library'
+import { BLOCKED, useBlocked, useLibrary } from '../store/library'
 import { serializeCollection } from '../model/yaml'
 import type { Collection } from '../model/types'
 import { checkYaml } from './yamlCheck'
@@ -18,7 +18,8 @@ type Draft = { text: string; base: Collection; focused: boolean; error: string |
 /** Live editor over the whole collection. Valid edits apply as one undo step each. */
 export function YamlEditor({ onClose }: { onClose(): void }) {
   const collection = useLibrary((s) => s.collection)
-  const readOnly = useLibrary((s) => s.readOnly)
+  const blocked = useBlocked()
+  const readOnly = useLibrary((s) => s.readOnly) || blocked
   const undoKey = useShortcutHint('undo')
   const serialized = useMemo(() => serializeCollection(collection), [collection])
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -103,9 +104,8 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
         </ul>
       )}
       {!live?.error && !live?.warnings.length && (
-        <p className="yaml-help">{readOnly ? 'Read only: this file is from a newer version.' : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
+        <p className="yaml-help">{blocked ? `${BLOCKED}.` : readOnly ? 'Read only: this file is from a newer version.' : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
       )}
-      {!readOnly && <p className="yaml-help">Visual edits may drop comments in your YAML.</p>}
       <p id="yaml-keys" className="yaml-help yaml-keys">Comments are not kept in the saved file. Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the editor.</p>
     </section>
   )

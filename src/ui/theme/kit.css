@@ -164,3 +164,4 @@
   .skel-row i { background: linear-gradient(90deg, var(--line-2) 0 35%, var(--line-3) 50%, var(--line-2) 65% 100%) 0 0 / 300% 100%; animation: skel 1.2s linear infinite; }
 }
 @keyframes skel { to { background-position: -300% 0; } }
+.nav .skel { padding-inline: 24px; }

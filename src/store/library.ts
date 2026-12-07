@@ -59,8 +59,8 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     set({ collection: purgeExpired(c, new Date()), readOnly, loading: false, openFailed: false, ...flags() })
   },
   edit(recipe) {
-    const { readOnly, collection, rev } = get()
-    if (readOnly) return
+    const { readOnly, collection, rev, loading, openFailed } = get()
+    if (readOnly || loading || openFailed) return // nothing to edit until the source has opened
     const [next, patches, inverse] = produceWithPatches(collection, recipe)
     if (!patches.length) return
     past.push({ patches, inverse })
@@ -87,3 +87,7 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   setLoading: (loading) => set({ loading }),
   setOpenFailed: (openFailed) => set({ openFailed }),
 }))
+
+/** The source has not opened (loading, or failed with no copy): nothing shows or edits until it does. */
+export const useBlocked = () => useLibrary((s) => s.loading || s.openFailed)
+export const BLOCKED = 'Available once your library has opened'

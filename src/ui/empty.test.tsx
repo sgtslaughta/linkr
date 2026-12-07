@@ -10,6 +10,8 @@ import { useLibrary } from '../store/library'
 import { useSources } from '../storage/connect'
 import { useUi } from '../store/ui'
 import * as connect from '../storage/connect'
+import { YamlEditor } from './YamlEditor'
+import { useToasts } from './kit/toast'
 
 const GAMES = 'g_00000006'
 const DEV = 'g_00000002'
@@ -148,7 +150,7 @@ test('an idle chip says it is checking the source by name', () => {
 test('with no cached copy the list is a busy skeleton until the library loads', () => {
   act(() => useLibrary.getState().setLoading(true))
   const { container } = render(<Shell />)
-  const busy = container.querySelector('[aria-busy="true"]')!
+  const busy = main().querySelector('[aria-busy="true"]')!
   expect(busy).toHaveTextContent('Loading your library…')
   expect(busy.querySelectorAll('.skel-row')).toHaveLength(8)
   act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
@@ -217,4 +219,64 @@ test('Start (miller): an empty column has Add link and is not a status region', 
   expect(col.closest('[role=status]')).toBeNull()
   await user.click(within(col).getByRole('button', { name: 'Add link' }))
   expect(await screen.findByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
+})
+
+describe('nothing edits a library that is not open', () => {
+  const block = (what: 'loading' | 'failed') =>
+    act(() => (what === 'loading' ? useLibrary.getState().setLoading(true) : useLibrary.getState().setOpenFailed(true)))
+
+  test.each(['loading', 'failed'] as const)('%s: the store refuses edits', (what) => {
+    block(what)
+    act(() => useLibrary.getState().edit((d) => void d.groups.pop()))
+    expect(useLibrary.getState().collection.groups).toHaveLength(SAMPLE.groups.length)
+  })
+
+  test.each(['loading', 'failed'] as const)('%s: no counts, no nav tree, no stats', (what) => {
+    block(what)
+    render(<Shell />)
+    expect(main().textContent).not.toMatch(/\d+ links?/)
+    expect(screen.queryByRole('treeitem')).toBeNull()
+    expect(screen.queryByText('Pinned')).toBeNull()
+    expect(document.querySelector('.detail, .stats')).toBeNull()
+  })
+
+  test('palette New group does nothing while blocked', async () => {
+    const user = userEvent.setup()
+    block('loading')
+    render(<Shell />)
+    await user.keyboard('{Control>}k{/Control}new group')
+    const opt = await screen.findAllByRole('option')
+    await user.click(opt[0])
+    expect(screen.queryByRole('dialog', { name: /group/i })).toBeNull()
+    expect(useLibrary.getState().collection.groups).toHaveLength(SAMPLE.groups.length)
+  })
+
+  test('the YAML editor is read-only while blocked and says why', () => {
+    block('failed')
+    render(<YamlEditor onClose={() => {}} />)
+    expect(screen.getByRole('button', { name: /Format/ })).toBeDisabled()
+    expect(screen.getByText(/once your library has opened/i)).toBeInTheDocument()
+  })
+
+  test('the YAML editor shows one comments notice', () => {
+    render(<YamlEditor onClose={() => {}} />)
+    expect(screen.getAllByText(/comments/i).filter((e) => e.classList.contains('yaml-help'))).toHaveLength(1)
+  })
+
+  test('Try again toasts a plain message when boot rejects', async () => {
+    const user = userEvent.setup()
+    useToasts.setState({ items: [] })
+    vi.spyOn(connect, 'boot').mockRejectedValue(new Error('ghp_secret_token failed'))
+    act(() => {
+      useSources.setState({ sources: [{ id: 's', name: 'Work gist' } as never], activeId: 's' })
+      useLibrary.getState().load(emptyCollection())
+      useLibrary.getState().setOpenFailed(true)
+    })
+    render(<Shell />)
+    await user.click(empty().getByRole('button', { name: 'Try again' }))
+    await vi.waitFor(() => expect(useToasts.getState().items).toHaveLength(1))
+    expect(JSON.stringify(useToasts.getState().items)).not.toContain('ghp_secret')
+    vi.restoreAllMocks()
+    act(() => useSources.setState({ sources: [], activeId: null }))
+  })
 })

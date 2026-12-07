@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useLibrary } from '../store/library'
+import { useBlocked, useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
 import type { Collection, Group, Id, Link } from '../model/types'
 import { TopBar } from './TopBar'
@@ -88,7 +88,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const select = useLibrary((s) => s.select)
   const loading = useLibrary((s) => s.loading)
   const openFailed = useLibrary((s) => s.openFailed)
-  const blocked = loading || openFailed // nothing to show or edit until the source opens
+  const blocked = useBlocked() // nothing to show or edit until the source opens
   const readOnly = useLibrary((s) => s.readOnly) || blocked
   const [form, setForm] = useState<Form>(null)
   const [yamlOpen, setYamlOpen] = useState(false)
@@ -296,25 +296,31 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
           />
           {banner}
           <CustomCssStyle />
-          <GroupTree
-            groups={collection.groups}
-            settings={collection.settings}
-            tagCounts={tagCounts}
-            groupId={view === 'trash' || searching ? null : (group?.id ?? null)}
-            tag={view === 'trash' ? null : tag}
-            open={navOpen}
-            hidden={navAside && !navOpen}
-            onGroup={pickGroup}
-            onTag={pickTag}
-            onMove={readOnly ? undefined : setMoveId}
-            onSearch={runQuery}
-            smartId={view === 'trash' ? null : (smart?.id ?? null)}
-            onSmart={(s) => runQuery(s.query)}
-            actions={navActions}
-            trashCount={collection.trash.length}
-            trashActive={view === 'trash'}
-            onTrash={showTrash}
-          />
+          {blocked ? (
+            <nav id="nav" className={`nav${navOpen ? ' open' : ''}`} aria-label="Library" aria-busy="true" hidden={navAside && !navOpen}>
+              <LoadingRows quiet />
+            </nav>
+          ) : (
+            <GroupTree
+              groups={collection.groups}
+              settings={collection.settings}
+              tagCounts={tagCounts}
+              groupId={view === 'trash' || searching ? null : (group?.id ?? null)}
+              tag={view === 'trash' ? null : tag}
+              open={navOpen}
+              hidden={navAside && !navOpen}
+              onGroup={pickGroup}
+              onTag={pickTag}
+              onMove={readOnly ? undefined : setMoveId}
+              onSearch={runQuery}
+              smartId={view === 'trash' ? null : (smart?.id ?? null)}
+              onSmart={(s) => runQuery(s.query)}
+              actions={navActions}
+              trashCount={collection.trash.length}
+              trashActive={view === 'trash'}
+              onTrash={showTrash}
+            />
+          )}
           <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => (setNavOpen(false), document.querySelector<HTMLElement>('.top .menu')?.focus())} aria-hidden />
           {view === 'trash' ? <TrashView /> : <LinkList
             title={title}
@@ -363,7 +369,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         </GroupLayoutCtx.Provider>
         {yamlOpen ? (
           <YamlEditor onClose={() => setYamlOpen(false)} />
-        ) : view === 'trash' ? null : (
+        ) : view === 'trash' || blocked ? null : (
           <SelectionDetail settings={collection.settings} openList={openList}>
           <DetailPanel
             link={found?.link}

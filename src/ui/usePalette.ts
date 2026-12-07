@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { create } from 'zustand'
 import { navigate } from '../app/route'
 import { FORMAT_VERSION } from '../model/types'
-import { useLibrary } from '../store/library'
+import { BLOCKED, useBlocked, useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
 import { saveFromGesture } from './useShellKeys'
 import { buildCommands, type Command } from './commands'
@@ -36,6 +36,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
     setTaken(request.n)
     setState({ open: true, query: request.query })
   }
+  const blocked = useBlocked()
   const readOnly = useLibrary((s) => s.readOnly)
   const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
   const noGroups = useLibrary((s) => s.collection.groups.length === 0)
@@ -62,7 +63,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       save: saveFromGesture,
     },
     {
-      readOnly: readOnly ? (newer ? READ_ONLY_NEWER : 'Read-only library: editing is off.') : null,
+      readOnly: blocked ? `${BLOCKED}.` : readOnly ? (newer ? READ_ONLY_NEWER : 'Read-only library: editing is off.') : null,
       importBlocked,
       noGroups,
       shortcuts,
