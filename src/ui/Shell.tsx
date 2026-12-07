@@ -267,6 +267,10 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     focusList.current = true
     select({ groupId: id, linkId: null })
   }
+  /** The sidebar "Library" row: back to the launchpad (Start/Columns only; other views have no root). */
+  const home = views.shown === 'start' || views.shown === 'miller'
+    ? () => (setView('library'), setQuery(''), setNavOpen(false), (focusList.current = true), select({ groupId: null, linkId: null }))
+    : undefined
   const move = (id: Id) => {
     if (readOnly) return
     select({ linkId: id })
@@ -359,6 +363,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
               trashCount={collection.trash.length}
               trashActive={view === 'trash'}
               onTrash={showTrash}
+              onLibrary={home}
+              libraryActive={startHome && !searching}
             />
           )}
           <div className={`scrim${navOpen ? ' open' : ''}`} onClick={() => (setNavOpen(false), document.querySelector<HTMLElement>('.top .menu')?.focus())} aria-hidden />
