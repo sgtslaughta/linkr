@@ -68,9 +68,9 @@ test('a bad date shows a specific inline error and marks the chip', async () => 
 test('no match shows the empty state with a next step', async () => {
   const user = setup()
   await user.type(box(), 'zzzzqq')
-  expect(await screen.findByText('No links match')).toBeInTheDocument()
-  expect(screen.getByText(/Try fewer filters or check the spelling/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Help: Search tips' })).toBeInTheDocument()
+  expect(await screen.findByText('No links match “zzzzqq”')).toBeInTheDocument()
+  expect(screen.getByText('Check the spelling or remove a filter.')).toBeInTheDocument()
+  expect(within(screen.getByRole('main').querySelector<HTMLElement>('.empty-state')!).getByRole('button', { name: 'Help: Search operators' })).toBeInTheDocument()
 })
 
 test('Open all counts only links with a safe URL', async () => {

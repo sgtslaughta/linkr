@@ -73,3 +73,5 @@
 @media (pointer: coarse) {
   .row-open { opacity: 1; }
 }
+.ft { align-items: center; gap: 12px; }
+.ft-archived { margin-inline-end: auto; min-height: 24px; padding-block: 0; font-size: 12px; }

@@ -86,6 +86,7 @@ export function TagList({ tagCounts, settings, tag, onTag, onOpenUrls, labelId }
     if (next !== field.current) next?.scrollIntoView?.({ block: 'nearest' })
   }
 
+  if (tagCounts.length === 0) return <p className="nav-none">No tags yet. Add tags to links to filter by them.</p>
   return (
     <>
       {tagCounts.length > FIND_FROM && (

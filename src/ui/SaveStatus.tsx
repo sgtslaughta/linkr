@@ -5,6 +5,7 @@ import { useSources } from '../storage/connect'
 import { AT_RISK, SAVE_TO_DOWNLOAD, updatedFrom } from '../storage/messages'
 import { grantFileAccess, needsFileAccess } from '../storage/sync'
 import { DemoChip } from './DemoChip'
+import { HelpLink } from './help/HelpLink'
 
 const COLOR: Record<Status, string> = {
   idle: 'var(--fg-3)',
@@ -41,14 +42,14 @@ const TIP: Partial<Record<Status, string>> = {
 
 const PERMISSION = "Linkr can't"
 
-function labelFor(status: Status, message: string, name: string, allow: boolean): string {
+function labelFor(status: Status, message: string, name: string, allow: boolean, loading: boolean): string {
   if (allow) {
     // a later error must stay visible next to the pending permission request
     const other = status === 'error' && message && !message.startsWith(PERMISSION)
     return other ? `Error — ${message} · Allow saving` : 'Allow saving'
   }
   return {
-    idle: 'Opening…',
+    idle: loading ? 'Opening…' : `Checking ${name} for changes…`,
     saving: 'Saving…',
     // "Updated from <source>" after a silent reload of an outside change
     saved: message || `Saved · ${name}`,
@@ -64,10 +65,11 @@ function labelFor(status: Status, message: string, name: string, allow: boolean)
 export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const status = useLibrary((s) => s.status)
   const message = useLibrary((s) => s.statusMessage)
+  const loading = useLibrary((s) => s.loading)
   const name = useSources((s) => s.sources.find((x) => x.id === s.activeId)?.name)
   const allow = !!name && (status === 'error' || status === 'offline') && needsFileAccess()
   if (!name) return <DemoChip />
-  const label = labelFor(status, message, name, allow)
+  const label = labelFor(status, message, name, allow, loading)
   const action = allow
     ? 'Allow Linkr to save to this file'
     : status === 'unsaved'
@@ -89,6 +91,7 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
         {short && <span className="sync-short" aria-hidden>{short}</span>}
       </button>
       <span className="sr-only" role="status">{`Sync: ${label}`}</span>
+      {status === 'error' && <HelpLink topic="troubleshooting" />}
     </>
   )
 }

@@ -19,8 +19,8 @@ import { TrashView } from './TrashView'
 import { useTrashActions } from './useTrashActions'
 import { linkCount, plural } from './trashFormat'
 import { useSearchView } from './useSearchView'
-import { FilterChips, NoMatch } from './FilterChips'
-import { EmptyState } from './kit/EmptyState'
+import { FilterChips } from './FilterChips'
+import { LibraryEmpty, NoMatch, SmartEmpty } from './EmptyViews'
 import { UnsavedToast } from './UnsavedToast'
 import { LibraryDialogs } from './LibraryDialogs'
 import { useUi, type DialogId } from '../store/ui'
@@ -57,7 +57,7 @@ import { BulkActions } from './selection/BulkActions'
 import { BulkDialogs } from './selection/BulkDialogs'
 import { SelectionDetail } from './selection/SelectionSummary'
 
-type Form = { kind: 'link'; linkId?: Id; groupId?: Id } | { kind: 'group'; groupId?: Id; parentId?: Id } | null
+type Form = { kind: 'link'; linkId?: Id; groupId?: Id; picker?: boolean } | { kind: 'group'; groupId?: Id; parentId?: Id } | null
 
 /** Archived links in a group and its subgroups. */
 const archivedIn = (g: Group): number => g.links.filter((l) => l.archived).length + g.groups.reduce((n, s) => n + archivedIn(s), 0)
@@ -119,6 +119,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   }, [everything])
 
   const views = useViewMode()
+  const loading = useLibrary((s) => s.loading)
   // Start with nothing chosen is the library's launchpad: no first-group fallback
   const startHome = (views.shown === 'start' || views.shown === 'miller') && view === 'library' && !groupId && collection.groups.length > 0
   const group = startHome ? undefined : (groupId && findGroup(collection, groupId)) || collection.groups[0]
@@ -346,22 +347,13 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             total={searching ? sv.total : undefined}
             empty={
               searching ? (
-                <NoMatch onClear={() => runQuery('')} />
+                smart ? <SmartEmpty query={smart.query} onEdit={() => document.getElementById('search')?.focus()} /> : <NoMatch query={query} onClear={() => runQuery('')} />
               ) : collection.groups.length === 0 ? (
-                <EmptyState title="Empty library" helper="Start with a group, a shelf for related links. Then add links to it.">
-                  {!readOnly && (
-                    <>
-                      <button className="btn pri" onClick={() => setForm({ kind: 'group' })} title="Add a top-level group">
-                        Add a group
-                      </button>
-                      <button className="btn" onClick={() => setDialog('import')} title="Choose the bookmarks HTML file your browser exports">
-                        Import browser bookmarks
-                      </button>
-                    </>
-                  )}
-                </EmptyState>
+                <LibraryEmpty readOnly={readOnly} onAdd={() => setForm({ kind: 'link', picker: true })} onImport={() => setDialog('import')} />
               ) : undefined
             }
+            onShowArchived={() => runQuery('is:archived')}
+            loading={loading}
           />}
         </DndShell>
         </GroupLayoutCtx.Provider>
@@ -382,7 +374,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
           </SelectionDetail>
         )}
       </div>
-      {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} onClose={() => setForm(null)} />}
+      {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} groupPicker={form.picker} onClose={() => setForm(null)} />}
       {guide}
       <BulkDialogs />
       {moveId && <MoveToMenu itemId={moveId} onClose={() => setMoveId(null)} onTrash={() => (setMoveId(null), askTrash(moveId))} />}

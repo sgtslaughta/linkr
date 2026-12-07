@@ -71,7 +71,7 @@ export function SourceList({ onDone, onPanel }: Props) {
     { label: 'Remove…', title: `Forget ${s.name} on this device`, onSelect: () => setRow({ id: s.id, mode: 'confirm' }) },
   ]
 
-  if (!sources.length) return <EmptyState level={3} title="No sources yet" helper="Add one. Your library is saved there and synced from there." />
+  if (!sources.length) return <EmptyState level={3} title="Not connected to any storage" helper="This library is saved in this browser only. Connect GitHub, GitLab or a file to use it on other devices." help="storage-overview" />
   return (
     <section aria-labelledby="src-saved">
       <h3 id="src-saved" className="cap">Saved on this device</h3>

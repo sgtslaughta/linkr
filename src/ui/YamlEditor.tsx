@@ -105,6 +105,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
       {!live?.error && !live?.warnings.length && (
         <p className="yaml-help">{readOnly ? 'Read only: this file is from a newer version.' : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
       )}
+      {!readOnly && <p className="yaml-help">Visual edits may drop comments in your YAML.</p>}
       <p id="yaml-keys" className="yaml-help yaml-keys">Comments are not kept in the saved file. Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the editor.</p>
     </section>
   )

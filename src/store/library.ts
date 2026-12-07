@@ -21,6 +21,8 @@ export interface LibraryState {
   selection: { groupId: Id | null; linkId: Id | null }
   status: SaveStatus
   statusMessage: string
+  /** A source is opening with no copy on this device yet: the list is a skeleton until it loads. */
+  loading: boolean
   canUndo: boolean
   canRedo: boolean
   load(c: Collection, readOnly?: boolean): void
@@ -29,6 +31,7 @@ export interface LibraryState {
   redo(): void
   select(sel: Partial<LibraryState['selection']>): void
   setStatus(s: SaveStatus, message?: string): void
+  setLoading(on: boolean): void
 }
 
 let past: Entry[] = []
@@ -42,13 +45,14 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   selection: { groupId: null, linkId: null },
   status: 'idle',
   statusMessage: '',
+  loading: false,
   canUndo: false,
   canRedo: false,
   load(c, readOnly = false) {
     past = []
     future = []
     // expired Trash entries go on load; not an undo step, saved with the next save
-    set({ collection: purgeExpired(c, new Date()), readOnly, ...flags() })
+    set({ collection: purgeExpired(c, new Date()), readOnly, loading: false, ...flags() })
   },
   edit(recipe) {
     const { readOnly, collection, rev } = get()
@@ -76,4 +80,5 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   },
   select: (sel) => set((s) => ({ selection: { ...s.selection, ...sel } })),
   setStatus: (status, message = '') => set({ status, statusMessage: message }),
+  setLoading: (loading) => set({ loading }),
 }))

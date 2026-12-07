@@ -102,7 +102,7 @@
 /* Empty state */
 .empty-state {
   padding: 48px 0;
-  max-width: 44ch;
+  max-width: 54ch;
 }
 .empty-state-t {
   margin: 0 0 6px;
@@ -154,3 +154,13 @@
 @media (max-width: 767px) {
   .drop-hint { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
+
+/* Loading skeleton: bars in --line-2; the shimmer only runs when motion is welcome */
+.skel { display: flex; flex-direction: column; gap: 12px; padding: 16px 0; }
+.skel-row { display: flex; align-items: center; gap: 12px; height: var(--row-h, 32px); }
+.skel-row i { display: block; height: 12px; background: var(--line-2); }
+.skel-row i:first-child { width: 16px; height: 16px; flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .skel-row i { background: linear-gradient(90deg, var(--line-2) 0 35%, var(--line-3) 50%, var(--line-2) 65% 100%) 0 0 / 300% 100%; animation: skel 1.2s linear infinite; }
+}
+@keyframes skel { to { background-position: -300% 0; } }

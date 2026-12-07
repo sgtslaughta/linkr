@@ -10,6 +10,7 @@ import { toast } from '../kit/toast'
 import { millerColumns, type MillerColumn } from './miller'
 import { MillerGroup, MillerLink, UNSAFE } from './MillerItem'
 import type { RowMenuAt } from './rowPointer'
+import { EmptyState } from '../kit/EmptyState'
 /** Below this width only the last column shows, with a back control. */
 const PHONE = 560
 
@@ -155,7 +156,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
           const anchor = items.findIndex((x) => (x.kind === 'group' ? x.g.id === c.selected : x.l.id === selectedLinkId))
           return items.length === 0 ? (
             <section className="miller-col" key={i} aria-label={name}>
-              <p className="miller-empty">{c.parentId ? 'Nothing in this group' : 'No groups'}</p>
+              <EmptyState level={3} title={`${name} is empty`} helper="Drag links here or add one." />
             </section>
           ) : (
             <div className="miller-col" key={i} role="listbox" aria-label={name} aria-orientation="vertical">

@@ -96,12 +96,12 @@ test('Explore the demo closes Welcome and leaves the demo open', async () => {
   expect(screen.getByText(/Demo library/)).toBeInTheDocument()
 })
 
-test('right after setup the empty library offers Import browser bookmarks', async () => {
+test('right after setup the empty library offers Import bookmarks', async () => {
   const user = userEvent.setup()
   render(<App />)
   await startAt(user, await welcome(), 'Local', 'Browser storage')
   await runWizard(user, screen.getByRole('dialog', { name: 'Add a source' }))
-  await user.click(await screen.findByRole('button', { name: 'Import browser bookmarks' }))
+  await user.click(await screen.findByRole('button', { name: 'Import bookmarks' }))
   expect(await screen.findByRole('dialog', { name: 'Import bookmarks' })).toBeInTheDocument()
 })
 
@@ -112,7 +112,7 @@ test('Start fresh → empty library; edits save after 2 s', async () => {
   await startAt(user, dlg, 'Local', 'Browser storage')
   await runWizard(user, dlg)
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a source' })).toBeNull())
-  expect(await screen.findByText('Empty library')).toBeInTheDocument()
+  expect(await screen.findByText('No links yet')).toBeInTheDocument()
   expect(await screen.findByText('Saved · This browser')).toBeInTheDocument()
   const id = await getActive()
 

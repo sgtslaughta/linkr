@@ -48,11 +48,9 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
   return (
     <nav id="nav" data-tour="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
       <GroupList groups={groups} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} menuActions={actions} onSearch={onSearch} />
-      {tagCounts.length > 0 && (
-        <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>
-          <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} onOpenUrls={actions.openUrls} labelId="nav-tags-label" />
-        </NavSection>
-      )}
+      <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>
+        <TagList tagCounts={tagCounts} settings={settings} tag={tag} onTag={onTag} onOpenUrls={actions.openUrls} labelId="nav-tags-label" />
+      </NavSection>
       <SmartList activeId={smartId} onRun={onSmart} onOpenUrls={actions.openUrls} />
       <ul className="nav-end" {...menu.handlers}>
         <li>

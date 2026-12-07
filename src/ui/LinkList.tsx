@@ -3,6 +3,7 @@ import type { Collection, Group, Id, Link, Settings } from '../model/types'
 import { collectLinks } from '../model/tree'
 import { useLayout, useResolvedTheme } from '../theme/useTheme'
 import { EmptyState } from './kit/EmptyState'
+import { LoadingRows } from './LoadingRows'
 import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
@@ -24,6 +25,10 @@ const noop = () => {}
 interface Props {
   /** Replaces the plain "No links here." when the list is empty. */
   empty?: ReactNode
+  /** Show the loading skeleton in place of the list. */
+  loading?: boolean
+  /** Shows the library's archived links (the footer's Show archived button). */
+  onShowArchived?: () => void
   title: string
   links: Link[]
   hidden: number
@@ -79,7 +84,7 @@ interface Props {
   bulk?: ReactNode
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, loading, onShowArchived, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -148,14 +153,10 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       />
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       <SelectionStatus />
-      {links.length === 0 && !start && !miller ? (
-        (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
-          {onAddLink && (
-            <button className="btn" onClick={onAddLink} title="Add a link to this group">
-              + Link
-            </button>
-          )}
-        </EmptyState>)
+      {loading ? (
+        <LoadingRows />
+      ) : links.length === 0 && !start && !miller ? (
+        (empty ?? <EmptyState title={`${group?.name ?? title} is empty`} helper="Drag links here or add one." actions={onAddLink ? [{ label: 'Add link', onClick: onAddLink }] : undefined} />)
       ) : miller ? (
         <MillerView collection={collection!} path={millerPath} onPath={onPath!} selectedLinkId={selectedId} onSelectLink={onSelect} onMenu={onMenu} />
       ) : start ? (
@@ -171,8 +172,9 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       <div className="ft">
         <span>
           {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
-          {hidden > 0 && ` · ${hidden} archived hidden`}
+          {hidden > 0 && ` · ${hidden} archived ${hidden === 1 ? 'link' : 'links'} hidden`}
         </span>
+        {hidden > 0 && onShowArchived && <button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button>}
         <span className="ft-hint">j / k to move · Enter to open</span>
       </div>
       {menu && <RowMenu link={menu.l} x={menu.x} y={menu.y} actions={actions} onMove={onMove} onClose={closeMenu} />}

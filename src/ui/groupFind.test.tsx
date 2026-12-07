@@ -20,6 +20,7 @@ beforeEach(() => {
 })
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
+const live = () => nav().querySelector<HTMLElement>('[aria-live=polite]')
 const find = () => within(nav()).getByRole('searchbox', { name: 'Find group' })
 const rows = () => [...nav().querySelectorAll<HTMLElement>('[data-group-id]')]
 const names = () => rows().map((b) => b.querySelector('.name')!.textContent)
@@ -45,10 +46,10 @@ test('typing keeps matches and their ancestors, highlights the match, counts mat
   expect(rows()[0]).toHaveClass('ctx')
   expect(rows()[1]).not.toHaveClass('ctx')
   expect(rows()[1].querySelector('mark')).toHaveTextContent('Rus')
-  expect(within(nav()).getByRole('status')).toHaveTextContent('1 group')
+  expect(live()).toHaveTextContent('1 group')
   await user.clear(find())
   await user.type(find(), 'e')
-  expect(within(nav()).getByRole('status')).toHaveTextContent(/^\d+ groups$/)
+  expect(live()).toHaveTextContent(/^\d+ groups$/)
 })
 
 test('Esc clears and restores the full tree with focus in the box; a second Esc leaves the box', async () => {
@@ -92,7 +93,7 @@ test('no match offers to search links instead', async () => {
   render(<Shell />)
   await user.type(find(), 'zzz')
   expect(rows()).toHaveLength(0)
-  expect(within(nav()).getByRole('status')).toHaveTextContent('No groups match “zzz”')
+  expect(live()).toHaveTextContent('No groups match “zzz”')
   await user.click(within(nav()).getByRole('button', { name: 'Search links instead' }))
   expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('zzz')
 })

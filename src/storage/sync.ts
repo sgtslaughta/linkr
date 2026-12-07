@@ -205,6 +205,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     if (corrupt && cached.dirty) aside = me.keepCache ? notKept(cfg.name) : setAside(cfg.name)
     if (me !== session) return
     if (cached && parsed) show(me, parsed, cached.version, cachedRaw!)
+    else lib().setLoading(true)
     if (draft) {
       lib().load(draft.collection, lib().readOnly)
       me.syncedRev = -1
@@ -241,6 +242,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     if (dirty(me)) scheduleSave()
   } catch (e) {
     if (gen !== opens) return
+    lib().setLoading(false)
     fail(e)
     if (aside) lib().setStatus(lib().status, `${lib().statusMessage} ${aside}`)
     if (e instanceof StorageError && e.code === 'network' && session?.base && dirty(session)) retryLater()

@@ -252,11 +252,9 @@ test('an empty group explains how to fill it and offers + Link', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Games\b/ }))
-  expect(screen.getByRole('heading', { name: 'No links here' })).toBeInTheDocument()
-  expect(screen.getByText('Add a link with + Link, drop a URL here, or move links in with Move to.')).toBeInTheDocument()
-  const add = within(screen.getByRole('main')).getByRole('button', { name: '+ Link' })
-  expect(add).toHaveAttribute('title')
-  await user.click(add)
+  expect(screen.getByRole('heading', { name: 'Games is empty' })).toBeInTheDocument()
+  expect(screen.getByText('Drag links here or add one.')).toBeInTheDocument()
+  await user.click(within(screen.getByRole('main').querySelector<HTMLElement>('.empty-state')!).getByRole('button', { name: 'Add link' }))
   expect(screen.getByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
 })
 
@@ -267,7 +265,7 @@ test('read-only empty group has no + Link action', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Games\b/ }))
-  expect(screen.getByRole('heading', { name: 'No links here' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Games is empty' })).toBeInTheDocument()
   expect(within(screen.getByRole('main')).queryByRole('button', { name: '+ Link' })).not.toBeInTheDocument()
 })
 
