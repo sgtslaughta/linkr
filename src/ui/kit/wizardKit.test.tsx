@@ -30,7 +30,7 @@ describe('Stepper', () => {
     // upcoming and current steps are not buttons
     expect(screen.queryByRole('button', { name: /Done/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Check/ })).toBeNull()
-    expect(screen.getByText('Step 3 of 4 · Check')).toBeInTheDocument()
+    expect(screen.getByText('Step 3 of 4 · Check')).not.toHaveAttribute('aria-hidden') // the narrow form must reach screen readers
   })
 })
 

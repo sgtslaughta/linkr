@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useLibrary } from '../../store/library'
 import { checkSource, type CheckResult, type CheckRow } from '../../storage/checks'
 import { repoRisk } from '../../storage/connect'
 import { finishSetup, type FirstSync } from '../../storage/setup'
@@ -17,7 +18,9 @@ export interface WizardOpts {
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** State of the source setup wizard: form, steps, live checks, first-sync and sync choices, finish. */
-export function useWizard({ kind, fresh }: WizardOpts) {
+export function useWizard({ kind, fresh: noLibrary }: WizardOpts) {
+  // a library that can't be written (newer format) has nothing to merge or save from either
+  const fresh = useLibrary((s) => noLibrary || s.readOnly)
   const [f, setF] = useState<SourceForm>({ ...emptyForm, kind: kind ?? emptyForm.kind })
   const [at, setAt] = useState<StepId>(kind ? 'connect' : 'where')
   const [touched, setTouched] = useState(false)

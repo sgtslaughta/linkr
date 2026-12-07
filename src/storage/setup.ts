@@ -50,7 +50,7 @@ async function mergeInto(d: Draft) {
 /** Finish the setup wizard: store the source and run the chosen first sync. Throws a token-free message. */
 export async function finishSetup(d: Draft, how: FirstSync, opts: FinishOpts = {}): Promise<void> {
   if (opts.file) {
-    await openFileCopy(opts.file.name, opts.file.text)
+    await openFileCopy(opts.file.name, opts.file.text, undefined, opts.leaveUnsaved)
     // an encrypted copy opens locked: unlock it with the passphrase Check verified (kept for this session only)
     if (d.passphrase) await unlock(d.passphrase, false)
     return

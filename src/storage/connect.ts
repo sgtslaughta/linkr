@@ -302,7 +302,7 @@ export async function keepSampleCopy(): Promise<void> {
  * Open a picked file. With a handle (File System Access, Chromium) it becomes a `file` source that saves
  * back to the same file; without one (input type=file) it becomes a browser copy.
  */
-export async function openFileCopy(name: string, text: string, handle?: FileHandle): Promise<void> {
+export async function openFileCopy(name: string, text: string, handle?: FileHandle, leaveUnsaved = false): Promise<void> {
   if (!isEncrypted(text)) {
     const r = parseCollection(text)
     if (!r.ok) throw new Error(`${name} is not a valid linkr.yaml: ${r.error}`)
@@ -312,12 +312,12 @@ export async function openFileCopy(name: string, text: string, handle?: FileHand
     const cfg: SourceConfig = { id: newId(), name, kind: 'file', encrypted }
     await setFileHandle(cfg.id, handle)
     await remember(cfg)
-    return activate(cfg)
+    return activate(cfg, leaveUnsaved)
   }
   const cfg: SourceConfig = { id: newId(), name, kind: 'idb', encrypted }
   await idbAdapter(cfg.id).save(text, null)
   await remember(cfg)
-  await activate(cfg)
+  await activate(cfg, leaveUnsaved)
 }
 
 /** Token and passphrase kept for a saved source, to check it again. Never shown. */

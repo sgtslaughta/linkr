@@ -45,7 +45,8 @@ export function Stepper({ steps, current, onGo }: Props) {
           )
         })}
       </ol>
-      <p className="stp-c" aria-hidden>
+      {/* only one of the list and this line is displayed (CSS), so screen readers get exactly one */}
+      <p className="stp-c">
         Step {current + 1} of {steps.length} · {steps[current]?.label}
       </p>
     </nav>

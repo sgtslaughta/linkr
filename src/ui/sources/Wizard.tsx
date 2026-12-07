@@ -4,6 +4,7 @@ import { KIND_LABEL } from '../../storage/connect'
 import { ChoiceTiles } from '../kit/Choice'
 import { Stepper } from '../kit/Stepper'
 import { toast } from '../kit/toast'
+import { useLibrary } from '../../store/library'
 import { useSwitchGuard } from '../SwitchGuard'
 import { Field } from '../Sheet'
 import { toDraft, type AddKind } from '../sourceForm'
@@ -45,7 +46,10 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
   const finish = async (plainOk?: boolean, leave?: boolean) => {
     const name = w.f.name.trim() || w.picked?.name || toDraft(w.f).cfg.name
     if (await w.finish(plainOk, leave)) {
-      toast.success(w.how === 'use' ? `Opened ${name}.` : w.how === 'create' ? `${name} is ready. Your library lives there now.` : `Saved the library to ${name}.`)
+      // the open after Finish reports its trouble in the status (offline, error, locked): say that, not success
+      const { status, statusMessage } = useLibrary.getState()
+      if (status === 'error' || status === 'offline') toast.error(`${name} was added, but: ${statusMessage}`)
+      else toast.success(w.how === 'use' ? `Opened ${name}.` : w.how === 'create' ? `${name} is ready. Your library lives there now.` : `Saved the library to ${name}.`)
       onDone()
     }
   }
