@@ -1,6 +1,7 @@
 import type { FileHandle } from './file'
 import { gistOwner, repoAccess, tokenInfo } from './github'
 import { ACCESS_NAME, gitlabUserId, projectAccessLevel, snippetAuthorId } from './gitlab'
+import type { S3Adapter } from './s3'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
 /** A check row's outcome, before the runner scrubs it. */
@@ -8,7 +9,7 @@ export interface Outcome {
   status: 'pass' | 'fail' | 'na'
   text: string
   hint?: string
-  action?: 'grant'
+  action?: 'grant' | 'passphrase'
 }
 
 export const TOKEN_HOWTO: Partial<Record<SourceConfig['kind'], string>> = {
@@ -68,6 +69,9 @@ export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeI
       }
       case 'github-file': {
         const r = await repoAccess(cfg.owner, cfg.repo, token)
+        // a classic token says what it may do: push permission is the user's role, not the token's
+        const scoped = !r.scopes || r.scopes.includes('repo') || (!r.private && r.scopes.includes('public_repo'))
+        if (!scoped) return fail('This token lacks the repo scope: it can’t write here.', TOKEN_HOWTO['github-file'])
         return r.push ? pass(`Token can write to ${cfg.owner}/${cfg.repo}.`) : fail('Token can read this repo but not write to it.', TOKEN_HOWTO['github-file'])
       }
       case 'gitlab-file': {
@@ -84,9 +88,11 @@ export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeI
       }
       case 's3': {
         if (!remote) return na('Will create on finish.', 'The object is created only if it still doesn’t exist then.')
-        // the same bytes, only if unchanged (If-Match): proves PutObject without changing the content
-        await adapter.save(remote.text, remote.version)
-        return pass('Write allowed: the same bytes were written back, nothing changed.')
+        // never writes on a store that honours conditions; one that doesn't rewrote the same bytes (never retried)
+        const how = await (adapter as S3Adapter).checkWrite(remote.text)
+        return how === 'allowed'
+          ? pass('Write allowed. Checked without writing anything.')
+          : na('Couldn’t confirm: this store ignores conditional writes.', 'Linkr finds out on the first save. Concurrent edits from other devices aren’t protected here.')
       }
     }
   } catch (e) {

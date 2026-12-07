@@ -49,7 +49,14 @@ const sha256 = async (text: string) =>
 /** Proxies (e.g. nginx gzip) weaken ETags to W/"…"; If-Match compares strongly, so keep the strong form. */
 const strong = (e: string) => e.replace(/^W\//, '')
 
-export function s3Adapter(t: S3Target, token: string): StorageAdapter {
+/** Write-permission check: 'allowed' (412: a write would be accepted, nothing written) or 'ignored' (the store wrote). */
+export type WriteCheck = 'allowed' | 'ignored'
+export type S3Adapter = StorageAdapter & { checkWrite(text: string): Promise<WriteCheck> }
+
+/** An If-Match no object ever has: a store that honours conditions answers 412 without writing. */
+const NEVER = '"linkr-write-check-never-matches"'
+
+export function s3Adapter(t: S3Target, token: string): S3Adapter {
   if (!secureHost(t.endpoint)) throw new StorageError('auth', 'S3 endpoint must use https')
   const url = s3Url(t)
   const call = async (method: 'GET' | 'HEAD' | 'PUT', headers: Record<string, string> = {}, body?: string, signal?: AbortSignal): Promise<Response> => {
@@ -78,6 +85,16 @@ export function s3Adapter(t: S3Target, token: string): StorageAdapter {
   }
   return {
     label: `S3 ${t.bucket}/${t.key}`,
+    /** PUT the same bytes with an If-Match that can't match: permission is checked before the condition. */
+    async checkWrite(text) {
+      try {
+        await call('PUT', { 'If-Match': NEVER, 'Content-Type': 'application/yaml' }, text)
+        return 'ignored'
+      } catch (e) {
+        if (e instanceof StorageError && e.code === 'conflict') return 'allowed'
+        throw e
+      }
+    },
     canWrite: true,
     async load() {
       const res = await call('GET')

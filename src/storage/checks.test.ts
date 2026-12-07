@@ -94,6 +94,11 @@ describe('checkSource: GitHub repo file', () => {
     expect(row(r, 'read').status).toBe('fail')
     noSecret(r)
   })
+  it('a classic token without the repo scope fails write even with push permission', async () => {
+    serve((u) => (u.includes('/contents/') ? file.clone() : json({ private: true, permissions: { push: true } }, 200, { 'x-oauth-scopes': 'read:user, gist' })))
+    const r = await checkSource({ cfg: ghFile, token: TOKEN })
+    expect(row(r, 'write')).toMatchObject({ status: 'fail', text: expect.stringMatching(/repo scope/) })
+  })
   it('no push permission → write fails', async () => {
     serve((u) => (u.includes('/contents/') ? file.clone() : json({ private: true, permissions: { push: false } })))
     expect(row(await checkSource({ cfg: ghFile, token: TOKEN }), 'write').status).toBe('fail')
@@ -127,20 +132,39 @@ describe('checkSource: GitLab repo file', () => {
 
 describe('checkSource: S3', () => {
   const creds = packS3Creds('AKID', 'S3_SUPERSECRET_key')
-  it('existing object: write is proven by an If-Match PUT of the same bytes', async () => {
+  /** An existing object; PUTs answer `put` and are recorded. */
+  function bucket(put: number) {
     const puts: { body: string; ifMatch: string | null }[] = []
-    const f = vi.fn(async (r: Request) => {
-      if (r.method === 'PUT') {
-        puts.push({ body: await r.text(), ifMatch: r.headers.get('if-match') })
-        return new Response(null, { status: 200, headers: { ETag: '"e1"' } })
-      }
-      return new Response(r.method === 'HEAD' ? null : LIB, { status: 200, headers: { ETag: '"e1"' } })
-    })
-    vi.stubGlobal('fetch', f)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (r: Request) => {
+        if (r.method === 'PUT') {
+          puts.push({ body: await r.text(), ifMatch: r.headers.get('if-match') })
+          return new Response(null, { status: put, headers: { ETag: '"e1"' } })
+        }
+        return new Response(r.method === 'HEAD' ? null : LIB, { status: 200, headers: { ETag: '"e1"' } })
+      }),
+    )
+    return puts
+  }
+  it('write check: a PUT with a deliberately wrong If-Match; 412 → allowed, nothing written', async () => {
+    const puts = bucket(412)
     const r = await checkSource({ cfg: s3, token: creds })
     expect(st(r)).toEqual({ reach: 'pass', read: 'pass', write: 'pass', library: 'pass' })
-    expect(puts).toEqual([{ body: LIB, ifMatch: '"e1"' }])
+    expect(puts).toHaveLength(1)
+    expect(puts[0].body).toBe(LIB)
+    expect(puts[0].ifMatch).not.toBe('"e1"')
     expect(JSON.stringify(r.rows)).not.toContain('SUPERSECRET')
+  })
+  it('write check: 403 → write fails', async () => {
+    bucket(403)
+    expect(row(await checkSource({ cfg: s3, token: creds }), 'write').status).toBe('fail')
+  })
+  it('write check: 2xx → the store ignores conditional writes: –, no retry', async () => {
+    const puts = bucket(200)
+    const r = await checkSource({ cfg: s3, token: creds })
+    expect(row(r, 'write')).toMatchObject({ status: 'na', text: expect.stringMatching(/ignores conditional writes/) })
+    expect(puts).toHaveLength(1)
   })
   it('missing object: will create on finish, no write now', async () => {
     const f = serve(() => new Response(null, { status: 404 }))
@@ -207,7 +231,13 @@ describe('checkSource: encryption', () => {
     const sealed = await encrypt(LIB, 'pw pw pw pw')
     serve(() => new Response(sealed))
     const r = await checkSource({ cfg: url })
-    expect(row(r, 'encryption')).toMatchObject({ status: 'fail', text: expect.stringMatching(/encrypted/) })
+    expect(row(r, 'encryption')).toMatchObject({ status: 'fail', text: expect.stringMatching(/encrypted/), action: 'passphrase' })
+  })
+  it('a wrong passphrase can be tried again from the row', async () => {
+    const sealed = await encrypt(LIB, 'pw pw pw pw')
+    serve(() => new Response(sealed))
+    const r = await checkSource({ cfg: url, passphrase: 'nope nope' })
+    expect(row(r, 'encryption')).toMatchObject({ status: 'fail', action: 'passphrase' })
   })
   it('reports rows as they finish', async () => {
     serve(() => new Response(LIB))

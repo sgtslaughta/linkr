@@ -17,8 +17,8 @@ export interface CheckRow {
   status: RowStatus
   text: string
   hint?: string
-  /** The row offers a button that needs a user gesture (file permission). */
-  action?: 'grant'
+  /** The row offers a control: a button needing a user gesture (file permission), or a passphrase field. */
+  action?: 'grant' | 'passphrase'
 }
 export interface CheckInput {
   cfg: SourceConfig
@@ -168,10 +168,10 @@ export async function checkSource(inp: CheckInput, onUpdate?: (rows: CheckRow[])
       if (remote.encrypted) plain = await decrypt(text!, passphrase)
       set('encryption', { status: 'pass', text: remote.encrypted ? 'The passphrase opens this file.' : 'Encrypts and decrypts with this passphrase.' })
     } catch {
-      set('encryption', { status: 'fail', text: 'This passphrase doesn’t open the file.', hint: 'Use the passphrase it was encrypted with. Check for typos.' })
+      set('encryption', { status: 'fail', text: 'This passphrase doesn’t open the file.', hint: 'Use the passphrase it was encrypted with. Check for typos.', action: remote.encrypted ? 'passphrase' : undefined })
     }
   } else if (remote.encrypted) {
-    set('encryption', { status: 'fail', text: 'This file is encrypted.', hint: 'Turn on encryption with its passphrase (or unlock it), then check again.' })
+    set('encryption', { status: 'fail', text: 'This file is encrypted.', hint: 'Enter its passphrase to check that it opens.', action: 'passphrase' })
   }
 
   if (!text) set('library', { status: 'na', text: 'Empty: nothing there yet.' })
