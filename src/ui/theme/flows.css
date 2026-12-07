@@ -93,6 +93,7 @@ button.sync {
   font-size: 12px;
   cursor: pointer;
   max-width: 280px;
+  flex: none; /* the search box gives way first; only a label over 280px ellipsizes */
 }
 button.sync span { overflow: hidden; text-overflow: ellipsis; }
 button.sync:hover { border-color: var(--line-3); }
@@ -104,6 +105,9 @@ button.sync[data-demo]:hover { border-color: var(--fg); }
 @media (min-width: 1020px) and (max-width: 1599px) {
   button.sync[data-demo] .sync-long, button.sync[data-demo] .sync-act { display: none; }
   button.sync[data-demo] .sync-short { display: inline; }
+  /* a source's chip: one status word (never "Sampl…"); the whole label is in its tooltip and aria-label */
+  button.sync:not([data-demo]) .sync-long { display: none; }
+  button.sync:not([data-demo]) .sync-mid { display: inline; }
 }
 /* Last fold (topFold.ts): below 1020px the chip is its dot or glyph (error and conflict keep one short word); the text stays in its title and aria-label */
 @media (max-width: 1019px) {

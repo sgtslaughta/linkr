@@ -9,7 +9,7 @@ export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history'
  *  2. Lower-priority tools move into More, widest and least used first. Each folds when the window is
  *     `at` px or narrower (sized for Terminal Yellow, whose bar loses 240px to the nav): density, then
  *     Appearance, YAML, Sources, and on phones Undo / Redo. Library stays: it is a menu already.
- *  3. The save status shortens to its dot (tooltip + aria-label), below 1020px: flows.css.
+ *  3. The save status shortens to one word below 1600px, then to its dot (tooltip + aria-label) below 1020px: flows.css.
  * Keep the widths in step with the "top bar" notes in forms.css and flows.css; scripts/check-topbar.mjs sweeps them.
  */
 export const FOLD_ORDER: { id: FoldId; at: number }[] = [

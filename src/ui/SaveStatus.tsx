@@ -22,6 +22,18 @@ const GLYPH: Partial<Record<Status, LucideIcon>> = { error: CircleAlert, conflic
 /** Compact mode (below 1020px) drops the text but keeps these two words: they need the user. */
 const SHORT: Partial<Record<Status, string>> = { error: 'Error', conflict: 'Conflict' }
 
+/** A full top bar (1020–1599px) shows one word; the whole label stays in the tooltip and aria-label. */
+const MID: Record<Status, string> = {
+  idle: 'Opening…',
+  saving: 'Saving…',
+  saved: 'Saved',
+  unsaved: 'Unsaved',
+  offline: 'Offline',
+  conflict: 'Conflict',
+  error: 'Error',
+  locked: 'Locked',
+}
+
 const TIP: Partial<Record<Status, string>> = {
   conflict: 'Review the conflicting edits',
   locked: 'Enter the passphrase to unlock',
@@ -56,11 +68,13 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const allow = !!name && (status === 'error' || status === 'offline') && needsFileAccess()
   if (!name) return <DemoChip />
   const label = labelFor(status, message, name, allow)
-  const tip = allow
+  const action = allow
     ? 'Allow Linkr to save to this file'
     : status === 'unsaved'
       ? 'Save now'
-      : (TIP[status] ?? (message ? `${message}. Open Sources` : 'Open Sources'))
+      : (TIP[status] ?? 'Open Sources')
+  const tip = `${label}. ${action}`
+  const mid = allow ? 'Allow saving' : status === 'saved' && message ? 'Updated' : MID[status]
   // Saving here, not from a dialog: the permission prompt and the download need this click's user activation
   const color = COLOR[status]
   const Glyph = GLYPH[status]
@@ -71,6 +85,7 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
       <button type="button" className="sync" data-short={short ? '' : undefined} onClick={click} title={tip} aria-label={`Sync: ${label}`}>
         {Glyph ? <Glyph size={14} strokeWidth={2} aria-hidden style={{ color }} /> : <i data-s={status} style={{ '--c': color } as CSSProperties} aria-hidden />}
         <span className="sync-long" aria-hidden>{label}</span>
+        <span className="sync-mid" aria-hidden>{mid}</span>
         {short && <span className="sync-short" aria-hidden>{short}</span>}
       </button>
       <span className="sr-only" role="status">{`Sync: ${label}`}</span>

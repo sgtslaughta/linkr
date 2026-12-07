@@ -47,6 +47,22 @@ test('saving pulses, saved is a plain dot (no short label)', () => {
   expect(saved).toHaveAttribute('title')
 })
 
+test.each<[Status, string, string]>([
+  ['saved', '', 'Saved'],
+  ['saved', 'Updated from Home', 'Updated'],
+  ['saving', '', 'Saving…'],
+  ['unsaved', '', 'Unsaved'],
+  ['offline', '', 'Offline'],
+  ['error', 'x', 'Error'],
+  ['locked', '', 'Locked'],
+])('in a full top bar, %s %j shows one word and keeps the whole label in its tooltip', (s, msg, word) => {
+  const b = show(s, msg)
+  expect(b.querySelector('.sync-mid')).toHaveTextContent(new RegExp(`^${word}$`))
+  expect(b.querySelector('.sync-mid')).toHaveAttribute('aria-hidden', 'true')
+  const label = b.getAttribute('aria-label')!.replace(/^Sync: /, '')
+  expect(b.getAttribute('title')).toContain(label)
+})
+
 test('a file that needs permission offers "Allow saving"', () => {
   sync.needs = true
   const b = show('error', "Linkr can't save to links.yaml until you allow it. Select Allow saving.")

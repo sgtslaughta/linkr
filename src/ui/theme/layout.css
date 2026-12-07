@@ -67,7 +67,7 @@
 .sync i[data-s='saving'] { animation: sync-pulse 1.2s ease-out infinite; }
 @keyframes sync-pulse { from { box-shadow: 0 0 0 0 var(--c); } to { box-shadow: 0 0 0 6px transparent; } }
 @media (prefers-reduced-motion: reduce) { .sync i[data-s='saving'] { animation: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--c); } } /* a still ring */
-.sync-short, .sync-act { display: none; }
+.sync-short, .sync-act, .sync-mid { display: none; }
 /* Demo chip: a marker dot that rings twice (usePulse), then rests; the action is always findable */
 .sync i[data-s='demo'] { background: var(--marker); position: relative; }
 .sync i.pulse::after { content: ''; position: absolute; inset: 0; background: var(--marker); animation: demo-ring 1.4s cubic-bezier(0.16, 1, 0.3, 1) 2; }
