@@ -221,8 +221,8 @@ export function ColorField({ label, path, against, min = 4.5, desc }: { label: s
 
 const fmt = (n: number) => String(Number(n.toFixed(3)))
 
-/** `percent`: a 0–1 value shown as %. */
-export function RangeField({ label, path, min, max, step, unit = '', hint, desc, disabled, percent }: { label: string; path: string; min: number; max: number; step: number; unit?: string; hint?: ReactNode; desc?: string; disabled?: boolean; percent?: boolean }) {
+/** `percent`: a 0–1 value shown as %. `format`: the readout (and spoken value) instead of value+unit. `preview`: more live CSS while dragging. */
+export function RangeField({ label, path, min, max, step, unit = '', hint, desc, disabled, percent, format, preview }: { label: string; path: string; min: number; max: number; step: number; unit?: string; hint?: ReactNode; desc?: string; disabled?: boolean; percent?: boolean; format?(x: number): string; preview?(x: number): void }) {
   const { resolved } = usePanel()
   const set = useSet()
   const id = useId()
@@ -236,7 +236,7 @@ export function RangeField({ label, path, min, max, step, unit = '', hint, desc,
     if (x !== value) set(path, token ? `${fmt(x)}${unit}` : x)
   })
   const shown = live ?? value
-  const show = (x: number) => (percent ? `${Math.round(x * 100)}%` : `${fmt(x)}${unit}`)
+  const show = (x: number) => (format ? format(x) : percent ? `${Math.round(x * 100)}%` : `${fmt(x)}${unit}`)
   return (
     <Row label={label} path={path} id={id} hint={hint} desc={desc}>
       <Tooltip label={`${label}: ${show(min)} to ${show(max)} · release to apply`}>
@@ -257,6 +257,7 @@ export function RangeField({ label, path, min, max, step, unit = '', hint, desc,
             setLive(x)
             // Live preview without a store edit: applyTheme rewrites the var on commit.
             if (token) document.documentElement.style.setProperty(tokenVar(path.split('.')[1] as TokenKey), `${fmt(x)}${unit}`)
+            preview?.(x)
           }}
         />
       </Tooltip>

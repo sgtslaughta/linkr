@@ -1,20 +1,55 @@
 import { useId, useState } from 'react'
 import { isImageFieldUrl, saveLocalBackground } from '../../theme/background'
+import { SPAN_PX, cardSpan } from '../../theme/apply'
+import { BUILTINS } from '../../theme/builtins'
 import { setThemeField } from '../../theme/edit'
 import type { Background, CardField } from '../../theme/types'
 import { DENSITIES } from '../views/density'
 import { ChoiceField, CommitText, RangeField, ResetButton, Section, ToggleField, usePanel, useSet } from './fields'
 import { Tooltip } from '../tooltip/Tooltip'
 
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+const spanLabel = (n: number) => (n === 1 ? '1 column' : `${n} columns`)
+
 export function ShapeSection() {
+  const { resolved } = usePanel()
+  const themeRowH = parseFloat(BUILTINS[resolved.id]?.[resolved.mode].rowH ?? '') || 48
+  const root = document.documentElement.style
+  // Grid themes (IG, CG): cards snap to grid tracks, so Card width picks a span of 1–3 tracks (written as SPAN_PX, read back by cardSpan).
+  const grid = resolved.slots.grid !== 'none'
   return (
     <Section title="Shape">
       <RangeField label="Corner radius" path="tokens.radius" min={0} max={16} step={1} unit="px" desc="Rounding of cards, buttons and fields" />
       <RangeField label="Spacing" path="tokens.space" min={4} max={16} step={1} unit="px" desc="Gaps and padding in cards, rows, sidebar and details" />
-      <RangeField label="Row height" path="tokens.rowH" min={32} max={80} step={1} unit="px" desc="Rows in Table, Columns, Start and the sidebar" />
+      <RangeField
+        label="Row height"
+        path="tokens.rowH"
+        min={32}
+        max={80}
+        step={1}
+        unit="px"
+        format={(x) => signed(x - themeRowH)}
+        preview={(x) => root.setProperty('--row-d', `${x - themeRowH}px`)}
+        desc="Taller (+) or shorter (−) than the theme's own rows, in Table, Columns, Start and the sidebar"
+      />
       <RangeField label="Icon size" path="tokens.iconSize" min={12} max={32} step={1} unit="px" desc="Link and sidebar icons in every view" />
       <RangeField label="Border width" path="tokens.borderW" min={0} max={3} step={0.5} unit="px" desc="Lines around cards, rows, columns and panels" />
-      <RangeField label="Card width" path="tokens.cardW" min={120} max={320} step={4} unit="px" desc="Cards in Cards view are at least about 1.5× this wide (Comfortable density), then stretch to fill each row" />
+      {grid ? (
+        <RangeField
+          key="span"
+          label="Card width"
+          path="tokens.cardW"
+          min={SPAN_PX[0]}
+          max={SPAN_PX[2]}
+          step={SPAN_PX[1] - SPAN_PX[0]}
+          unit="px"
+          format={(x) => spanLabel(cardSpan(`${x}px`))}
+          preview={(x) => root.setProperty('--card-span', String(cardSpan(`${x}px`)))}
+          desc="Cards span 1–3 grid columns"
+        />
+      ) : (
+        <RangeField key="px" label="Card width" path="tokens.cardW" min={120} max={320} step={4} unit="px" desc="Minimum card width; cards stretch to fill the row" />
+      )}
     </Section>
   )
 }

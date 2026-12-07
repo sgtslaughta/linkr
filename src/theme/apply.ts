@@ -5,7 +5,7 @@ import type { ResolvedTheme } from './types'
 
 const ATTR_VALUE = /^[a-z0-9-]{1,40}$/
 /** Token vars, plus the background vars BackgroundLayer owns. */
-const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS, '--row-d', '--border-d', '--mono-code'])
+const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS, '--row-d', '--border-d', '--mono-code', '--card-span'])
 
 const pxOf = (v: string) => (/^-?\d+(\.\d+)?px$/.test(v.trim()) ? Number.parseFloat(v) : Number.NaN)
 /** A px token minus the theme's own (px); 0 when either isn't px. */
@@ -15,6 +15,15 @@ function delta(t: ResolvedTheme, k: 'rowH' | 'borderW'): number {
 }
 /** Row height minus the theme's own (px). Views add it to their row heights (--row-d), so the default changes nothing. */
 export const rowDelta = (t: ResolvedTheme): number => delta(t, 'rowH')
+
+/** Card width (px) per grid-theme card span 1–3: the Card width control writes these in Index Grid and Construction Grid. */
+export const SPAN_PX = [168, 244, 320] as const
+/** Grid tracks a card spans in grid themes (1–3): the nearest of SPAN_PX to the Card width token. */
+export function cardSpan(cardW: string): number {
+  const w = pxOf(cardW)
+  if (!Number.isFinite(w)) return 1
+  return SPAN_PX.reduce((best, px, i) => (Math.abs(px - w) < Math.abs(SPAN_PX[best - 1] - w) ? i + 1 : best), 1)
+}
 
 /** ':root{--bg:#000000;…}', one declaration per token. Only safe values (normalize already enforced it). */
 export function themeCss(t: ResolvedTheme): string {
@@ -43,6 +52,7 @@ function setVars(root: HTMLElement, t: ResolvedTheme) {
     else root.style.removeProperty(tokenVar(k))
   }
   root.style.setProperty('--row-d', `${rowDelta(t)}px`)
+  root.style.setProperty('--card-span', String(cardSpan(t.tokens.cardW))) // grid themes: tiles.css spans this many tracks
   // Border width minus the theme's own: for lines that are not 1× the border (the Columns 2px rule)
   root.style.setProperty('--border-d', `${delta(t, 'borderW')}px`)
   // a mono font that is not the theme's own: themes that swap code to JetBrains Mono use it instead (CG, TY)

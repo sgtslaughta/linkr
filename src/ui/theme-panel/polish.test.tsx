@@ -125,12 +125,12 @@ test('a font stack with its own fallbacks shows as Other font…, in full', asyn
   expect(within(sec).getByRole('textbox', { name: 'Text font name' })).toHaveValue("'Manrope', Arial, sans-serif")
 })
 
-test('Shape: the four view tokens have sliders that say where they apply, and Card width states the real minimum (P1-127)', async () => {
+test('Shape: the four view tokens have sliders that say where they apply, and Card width states what it sets (P1-127, P2-036)', async () => {
   const { user, panel } = await openPanel()
   const sec = await section(user, panel, 'Shape')
   for (const name of ['Spacing', 'Row height', 'Icon size', 'Border width']) expect(within(sec).getByRole('slider', { name: new RegExp(name) })).toBeInTheDocument()
-  expect(within(sec).getByText('Rows in Table, Columns, Start and the sidebar')).toBeInTheDocument()
-  expect(within(sec).getByText(/about 1\.5× this/)).toBeInTheDocument()
+  expect(within(sec).getByText(/in Table, Columns, Start and the sidebar$/)).toBeInTheDocument()
+  expect(within(sec).getByText('Minimum card width; cards stretch to fill the row')).toBeInTheDocument()
 })
 
 test('R12: presets list only your own, with an intro and an Active mark', async () => {
