@@ -15,8 +15,8 @@ type View = { mode: 'list' } | { mode: 'add' } | { mode: 'check' | 'sync'; s: So
 const TITLE = (v: View) => (v.mode === 'list' ? 'Sources' : v.mode === 'add' ? 'Add a source' : v.mode === 'check' ? `Check ${v.s.name}` : `Sync settings: ${v.s.name}`)
 
 /** Saved sources (manage view), and "Add a source": the setup wizard in the same dialog. */
-export function SourceDialog({ open, onClose }: { open: boolean; onClose(): void }) {
-  const [view, setView] = useState<View>({ mode: 'list' })
+export function SourceDialog({ open, start = 'list', onClose }: { open: boolean; start?: 'list' | 'add'; onClose(): void }) {
+  const [view, setView] = useState<View>({ mode: start })
   const { touched, guard, confirm, reset } = useDiscard()
   const fresh = useSources((s) => s.sample || !s.activeId)
   const close = () => {

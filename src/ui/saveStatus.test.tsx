@@ -84,10 +84,9 @@ describe('demo chip (no source)', () => {
   test('says demo, names the action, and pulses on entry', () => {
     mm(false)
     render(<SaveStatus onClick={() => {}} />)
-    const b = screen.getByRole('button', { name: 'Demo, not saved. Get started' })
-    expect(b).toHaveTextContent('Demo · not saved')
+    const b = screen.getByRole('button', { name: "Get started: the demo isn't saved" })
     expect(b).toHaveTextContent('Get started')
-    expect(tipText(b)).toEqual(expect.stringContaining('nothing is saved'))
+    expect(tipText(b)).toEqual(expect.stringContaining("demo isn't saved"))
     expect(b.querySelector('i')).toHaveClass('pulse')
   })
 
@@ -96,7 +95,7 @@ describe('demo chip (no source)', () => {
     const fn = vi.fn()
     window.addEventListener('linkr:welcome', fn)
     render(<SaveStatus onClick={() => {}} />)
-    await userEvent.click(screen.getByRole('button', { name: /Demo, not saved/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Get started/ }))
     expect(fn).toHaveBeenCalledOnce()
     window.removeEventListener('linkr:welcome', fn)
   })

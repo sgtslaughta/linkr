@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useRoute } from './app/route'
-import { FORMAT_VERSION } from './model/types'
-import { boot, keepSampleCopy, useSources } from './storage/connect'
+import { boot, useSources } from './storage/connect'
 import { scheduleSave } from './storage/sync'
 import { useLibrary, type SaveStatus } from './store/library'
 import { AddFromPage } from './ui/AddFromPage'
+import { Banner } from './ui/Banner'
 import { ConflictDialog } from './ui/ConflictDialog'
 import { ImportDialog } from './ui/ImportDialog'
 import { PassphraseDialog } from './ui/PassphraseDialog'
@@ -14,62 +14,15 @@ import { SetupPage } from './ui/SetupPage'
 import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
 import { goToPalette, useGoRoute } from './ui/useGoRoute'
-import { toast } from './ui/kit/toast'
 import { Welcome } from './ui/Welcome'
 import { onWelcomeRequest } from './ui/welcomeRequest'
 import { autoStartTour, tourReady } from './ui/tour/tourStore'
 import { SAMPLE } from './sample'
 import { parseUrlParams } from './urlParams'
-import { Tooltip } from './ui/tooltip/Tooltip'
 
 const TOUR_DELAY = 400
 
-type Open = 'welcome' | 'sources' | 'conflict' | 'locked' | 'import' | null
-
-/** The notice under the top bar, or null: the sample, or a read-only library. */
-function useBanner(onStart: () => void, demo: boolean) {
-  const ready = useSources((s) => s.ready) || demo
-  const hasSource = useSources((s) => !!s.activeId)
-  const readOnly = useLibrary((s) => s.readOnly)
-  const sample = useSources((s) => s.sample)
-  const status = useLibrary((s) => s.status)
-  const message = useLibrary((s) => s.statusMessage)
-  const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
-  if (!ready) return null
-  const keep = () => keepSampleCopy().catch(() => toast.error('This browser would not let Linkr store data. Private windows can block it. Try a normal window.'))
-  if (!hasSource)
-    return (
-      <div className="banner" role="note">
-        <span className="banner-tag">Demo</span>
-        <span>Demo library: changes aren't saved</span>
-        <Tooltip label="Save the demo as it is now, as a library in this browser">
-          <button type="button" className="btn" onClick={keep}>
-            Keep a copy
-          </button>
-        </Tooltip>
-        <Tooltip label="Choose where your own library lives">
-          <button type="button" className="btn pri" onClick={onStart}>
-            Get started
-          </button>
-        </Tooltip>
-      </div>
-    )
-  if (!readOnly) return null
-  // a chosen source has not loaded: the sample behind is read-only so nothing typed into it is lost
-  if (sample)
-    return (
-      <div className="banner" role="note">
-        <span className="banner-tag">Demo</span>
-        <span>{status === 'error' || status === 'offline' ? `Your library couldn't be opened. ${message}` : 'Loading your library…'}</span>
-      </div>
-    )
-  return (
-    <div className="banner" role="note">
-      <span className="banner-tag">Read-only</span>
-      <span>{newer ? 'This file was made by a newer Linkr. Read-only.' : 'This source is read-only. To edit, use Sources and save the library to another place.'}</span>
-    </div>
-  )
-}
+type Open = 'welcome' | 'sources' | 'save-copy' | 'conflict' | 'locked' | 'import' | null
 
 export default function App() {
   const ready = useSources((s) => s.ready)
@@ -125,7 +78,7 @@ export default function App() {
 
   // `#/help` and unknown topics are the full page; a known topic is the docked panel over the library.
   const fullHelp = route.kind === 'help' && !HELP_TOPICS.some((t) => t.id === route.topic)
-  const banner = useBanner(() => setOpen('welcome'), demo)
+  const banner = <Banner demo={demo} onUnlock={() => setOpen('locked')} onSources={() => setOpen('sources')} onSaveCopy={() => setOpen('save-copy')} />
   const onStatus = (s: SaveStatus) => setOpen(!hasSource ? 'welcome' : s === 'conflict' ? 'conflict' : s === 'locked' ? 'locked' : 'sources')
 
   return (
@@ -134,7 +87,7 @@ export default function App() {
       {/* The add route waits behind Welcome / passphrase, and shows once the library is loaded. */}
       {route.kind === 'add' && ready && !open && status !== 'locked' && <AddFromPage key={JSON.stringify(route.draft)} draft={route.draft} onStart={() => setOpen('welcome')} onSources={() => setOpen('sources')} />}
       {open === 'welcome' && !fullHelp && <Welcome onClose={close} onImport={() => setOpen('import')} />}
-      <SourceDialog open={open === 'sources'} onClose={close} />
+      <SourceDialog key={open === 'save-copy' ? 'add' : 'list'} open={open === 'sources' || open === 'save-copy'} start={open === 'save-copy' ? 'add' : 'list'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
       <PassphraseDialog open={open === 'locked'} onClose={closeLocked} goQuery={route.kind === 'go' ? route.q : undefined} />
       <ImportDialog open={open === 'import'} onClose={close} fromWelcome />

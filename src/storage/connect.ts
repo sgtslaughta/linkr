@@ -291,7 +291,7 @@ export async function startFresh(): Promise<void> {
   await activate(cfg)
 }
 
-/** "Keep a copy": the sample as it is now becomes a library in this browser, and opens. */
+/** "Keep in this browser": the sample as it is now becomes a library in this browser, and opens. */
 export async function keepSampleCopy(): Promise<void> {
   const cfg: SourceConfig = { id: newId(), name: 'This browser', kind: 'idb' }
   await idbAdapter(cfg.id).save(serializeCollection(lib().collection), null)

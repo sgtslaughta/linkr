@@ -1,3 +1,6 @@
+import { useSources } from '../storage/connect'
+import { useLibrary } from '../store/library'
+
 const ROWS = Array.from({ length: 8 }, (_, i) => i)
 
 /** Stand-in for the list while a library with no copy on this device is first read. Still under reduced motion. */
@@ -13,4 +16,11 @@ export function LoadingRows({ quiet = false }: { quiet?: boolean }) {
       ))}
     </div>
   )
+}
+
+/** A chosen source is opening while the demo is still in the store: show skeletons, never the demo as if it were the library. */
+export function useOpening(): boolean {
+  const pending = useSources((s) => s.sample && !!s.activeId)
+  const idle = useLibrary((s) => s.status === 'idle')
+  return pending && idle
 }

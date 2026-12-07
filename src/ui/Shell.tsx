@@ -24,7 +24,7 @@ import { plural } from '../text/plural'
 import { useSearchView } from './useSearchView'
 import { FilterChips } from './FilterChips'
 import { LibraryEmpty, NoMatch, OpenFailed, SmartEmpty } from './EmptyViews'
-import { LoadingRows } from './LoadingRows'
+import { LoadingRows, useOpening } from './LoadingRows'
 import { UnsavedToast } from './UnsavedToast'
 import { LibraryDialogs } from './LibraryDialogs'
 import { useUi, type DialogId } from '../store/ui'
@@ -92,7 +92,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const select = useLibrary((s) => s.select)
   const loading = useLibrary((s) => s.loading)
   const openFailed = useLibrary((s) => s.openFailed)
-  const blocked = useBlocked() // nothing to show or edit until the source opens
+  const opening = useOpening()
+  const blocked = useBlocked() || opening // nothing to show or edit until the source opens
   const readOnly = useLibrary((s) => s.readOnly) || blocked
   const [form, setForm] = useState<Form>(null)
   const [yamlOpen, setYamlOpen] = useState(false)
@@ -377,7 +378,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
               ) : undefined
             }
             onShowArchived={() => runQuery('is:archived')}
-            blocked={loading ? <LoadingRows /> : openFailed ? <OpenFailed onSources={onSources} /> : undefined}
+            blocked={loading || opening ? <LoadingRows /> : openFailed ? <OpenFailed onSources={onSources} /> : undefined}
             onAddTo={readOnly ? undefined : (id) => setForm({ kind: 'link', groupId: id })}
           />}
         </DndShell>

@@ -23,24 +23,23 @@ function usePulse(): number {
   return n
 }
 
-/** The top-bar chip while no source is chosen: the demo is not saved, and this is the way to start for real. */
+/** The top-bar chip while no source is chosen: the one way to start for real (the banner says the demo isn't saved). */
 export function DemoChip() {
   const pulse = usePulse()
   return (
     <>
-      <Tooltip label="Demo: nothing is saved. Choose where your library lives">
+      <Tooltip label="The demo isn't saved. Choose where your own library lives">
         <button
           type="button"
           className="sync"
           data-demo=""
           data-short=""
           onClick={requestWelcome}
-          aria-label="Demo, not saved. Get started"
+          aria-label="Get started: the demo isn't saved"
         >
           <i key={pulse} data-s="demo" className={pulse ? 'pulse' : undefined} aria-hidden />
-          <span className="sync-long" aria-hidden>Demo · not saved</span>
-          <span className="sync-short" aria-hidden>Demo</span>
           <span className="sync-act" aria-hidden>Get started</span>
+          <span className="sync-short" aria-hidden>Start</span>
           <ArrowRight size={14} strokeWidth={2} aria-hidden />
         </button>
       </Tooltip>

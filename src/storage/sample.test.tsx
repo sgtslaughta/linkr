@@ -49,11 +49,11 @@ test('reload brings back the pristine sample', async () => {
   expect(title()).toBe(SAMPLE.groups[0].links[0].title)
 })
 
-test('Keep a copy makes a browser library holding the edits', async () => {
+test('Keep in this browser makes a browser library holding the edits', async () => {
   render(<App />)
   await screen.findByText("Demo library: changes aren't saved")
   rename()
-  await userEvent.click(screen.getByRole('button', { name: 'Keep a copy' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Keep in this browser' }))
   await vi.waitFor(() => expect(useSources.getState().activeId).not.toBeNull())
   await vi.waitFor(() => expect(screen.queryByText("Demo library: changes aren't saved")).toBeNull())
   expect(useSources.getState().sources[0].kind).toBe('idb')

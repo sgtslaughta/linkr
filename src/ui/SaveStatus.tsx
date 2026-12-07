@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { CircleAlert, GitMerge, Lock, WifiOff, type LucideIcon } from 'lucide-react'
+import { CircleAlert, Eye, GitMerge, Lock, WifiOff, type LucideIcon } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
 import { AT_RISK, SAVE_TO_DOWNLOAD, updatedFrom } from '../storage/messages'
@@ -21,8 +21,16 @@ const COLOR: Record<Status, string> = {
 
 /** Shape beside colour (WCAG 1.4.1): states that need action get a glyph; saving pulses (CSS); the rest are dots. */
 const GLYPH: Partial<Record<Status, LucideIcon>> = { error: CircleAlert, conflict: GitMerge, offline: WifiOff, locked: Lock }
-/** Compact mode (below 1020px) drops the text but keeps these two words: they need the user. */
-const SHORT: Partial<Record<Status, string>> = { error: 'Error', conflict: 'Conflict' }
+/** Compact mode (below 1020px) drops the text but keeps one word for every state but Saved (the plain dot). */
+const SHORT: Partial<Record<Status, string>> = {
+  idle: 'Opening',
+  saving: 'Saving',
+  unsaved: 'Unsaved',
+  offline: 'Offline',
+  error: 'Error',
+  conflict: 'Conflict',
+  locked: 'Locked',
+}
 
 /** A full top bar (1020–1599px) shows one word; the whole label stays in the tooltip and aria-label. */
 const MID: Record<Status, string> = {
@@ -68,20 +76,24 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const message = useLibrary((s) => s.statusMessage)
   const loading = useLibrary((s) => s.loading)
   const name = useSources((s) => s.sources.find((x) => x.id === s.activeId)?.name)
+  // a read-only library that opened fine is not "Saved": nothing is ever written
+  const readOnly = useLibrary((s) => s.readOnly)
+  const sample = useSources((s) => s.sample)
+  const viewOnly = readOnly && !sample && status === 'saved'
   const allow = !!name && (status === 'error' || status === 'offline') && needsFileAccess()
   if (!name) return <DemoChip />
-  const label = labelFor(status, message, name, allow, loading)
+  const label = viewOnly ? `Read-only · ${name}` : labelFor(status, message, name, allow, loading)
   const action = allow
     ? 'Allow Linkr to save to this file'
     : status === 'unsaved'
       ? 'Save now'
       : (TIP[status] ?? 'Open Sources')
   const tip = `${label}. ${action}`
-  const mid = allow ? 'Allow saving' : status === 'saved' && message.startsWith(updatedFrom('')) ? 'Updated' : MID[status]
+  const mid = viewOnly ? 'Read-only' : allow ? 'Allow saving' : status === 'saved' && message.startsWith(updatedFrom('')) ? 'Updated' : MID[status]
   // Saving here, not from a dialog: the permission prompt and the download need this click's user activation
-  const color = COLOR[status]
-  const Glyph = GLYPH[status]
-  const short = SHORT[status]
+  const color = viewOnly ? 'var(--fg-2)' : COLOR[status]
+  const Glyph = viewOnly ? Eye : GLYPH[status]
+  const short = viewOnly ? 'Read-only' : SHORT[status]
   const click = () => (allow || status === 'unsaved' ? void grantFileAccess() : onClick(status))
   return (
     <>
