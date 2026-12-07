@@ -13,6 +13,7 @@ import { readOnlyWhy } from './useExternalDrop'
 import { requestWelcome } from './welcomeRequest'
 import { useSources } from '../storage/connect'
 import { EmptyState } from './kit/EmptyState'
+import { HelpLink } from './help/HelpLink'
 
 const searchBox = () => document.getElementById('search') as HTMLInputElement | null
 
@@ -182,9 +183,7 @@ export function NoMatch({ onClear }: { onClear(): void }) {
       <button className="btn" onClick={onClear} title="Clear the search and show the group again">
         Clear search
       </button>
-      <a className="btn" href="#/help/search-operators" title="How tag:, type:, added: and the other operators work">
-        Search operators
-      </a>
+      <HelpLink topic="search-operators">Search tips</HelpLink>
     </EmptyState>
   )
 }

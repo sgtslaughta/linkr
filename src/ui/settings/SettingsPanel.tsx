@@ -50,7 +50,7 @@ function General({ ask }: { ask: boolean }) {
     (v) => edit((d) => void (d.settings.openTabsConfirmAbove = +v)),
   )
   return (
-    <Section title="General" id={`${id}-g`} why={why}>
+    <Section title="General" id={`${id}-g`} why={why} help="sync-and-conflicts">
       <Switch
         label="Autosave"
         desc="Write changes to the file as you make them"
@@ -98,7 +98,7 @@ function Device({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
   const noLookup = useTips((s) => s.noLookup)
   const id = useId()
   return (
-    <Section title="This device" id={id}>
+    <Section title="This device" id={id} help="privacy-security">
       <p className="st-note">These stay on this device and are never saved to your library.</p>
       <Switch label="Ask before opening many tabs" desc="Open all asks first when a group has more links than the limit under General" checked={ask} onChange={onAsk} />
       <Switch label="Bookmarklet tips" desc="Reminders about the Save to Linkr bookmarklet" checked={!off} onChange={(on) => setTipsOff(!on)} />
@@ -110,7 +110,7 @@ function Device({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
 function Shortcuts() {
   const id = useId()
   return (
-    <Section title="Shortcuts" id={id}>
+    <Section title="Shortcuts" id={id} help="keyboard-shortcuts">
       <button
         type="button"
         className="btn"

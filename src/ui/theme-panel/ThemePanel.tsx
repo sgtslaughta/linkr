@@ -3,6 +3,7 @@ import { isMac, matchesCombo, resolveShortcuts } from '../../keys/keymap'
 import { useLibrary } from '../../store/library'
 import { useDeviceTheme, useResolvedTheme } from '../../theme/useTheme'
 import { Dialog } from '../kit/Dialog'
+import { HelpLink } from '../help/HelpLink'
 import { PanelCtx, type Scope } from './fields'
 import { ColorsSection, ThemeSection, TypeSection } from './sections-look'
 import { BackgroundSection, LayoutSection, ShapeSection } from './sections-layout'
@@ -16,6 +17,7 @@ const typing = (t: EventTarget) =>
 export function ThemePanel({ open, onClose }: { open: boolean; onClose(): void }) {
   return (
     <Dialog open={open} title="Appearance" onClose={onClose} wide lightDismiss className="theme-panel">
+      <HelpLink topic="themes">About themes</HelpLink>
       <PanelBody />
     </Dialog>
   )

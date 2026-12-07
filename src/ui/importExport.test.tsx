@@ -1,3 +1,4 @@
+import { useUi } from '../store/ui'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear } from 'idb-keyval'
@@ -50,8 +51,8 @@ test('Library menu lists its items in order', async () => {
   expect(items.map((i) => i.textContent)).toEqual(['Import bookmarks…', 'Export…', 'Find duplicates…', 'Fill in missing titles & descriptions…', 'Trash', 'Capture and go-links…', 'Settings…', 'Help'])
   items.forEach((i) => expect(i).toHaveAttribute('title'))
   await user.click(screen.getByRole('menuitem', { name: 'Help' }))
-  expect(location.hash).toBe('#/help')
-  location.hash = ''
+  expect(useUi.getState().help.open).toBe(true)
+  useUi.getState().closeHelp()
 })
 
 test('Import is disabled in a read-only library', async () => {

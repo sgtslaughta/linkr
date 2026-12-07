@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useLibrary } from '../../store/library'
+import { HelpLink } from '../help/HelpLink'
 import { readOnlyWhy } from '../useExternalDrop'
 
 /** Why collection settings can't be changed, or '' when they can. */
@@ -8,10 +9,14 @@ export function useLockedWhy(): string {
   return readOnly ? readOnlyWhy() : ''
 }
 
-export function Section({ title, id, why, children }: { title: string; id: string; why?: string; children: ReactNode }) {
+/** `help` is the topic its "?" opens. */
+export function Section({ title, id, why, help, children }: { title: string; id: string; why?: string; help?: string; children: ReactNode }) {
   return (
     <section className="st-sec" aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
+      <div className="st-h">
+        <h3 id={id}>{title}</h3>
+        {help && <HelpLink topic={help} />}
+      </div>
       {why && <p className="st-note">{why}</p>}
       {children}
     </section>

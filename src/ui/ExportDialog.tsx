@@ -7,6 +7,7 @@ import { serializeCollection } from '../model/yaml'
 import { useLibrary } from '../store/library'
 import { useSources } from '../storage/connect'
 import { Dialog } from './kit/Dialog'
+import { HelpLink } from './help/HelpLink'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
 
@@ -40,6 +41,7 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
 
   const footer = (
     <div className="exp-f">
+      <HelpLink topic="import-export" />
       <button type="button" className="btn pri" disabled={empty || noHtml} onClick={download} title={empty || noHtml ? 'Nothing to export in this format yet' : 'Save the file to your Downloads folder'}>
         Download
       </button>

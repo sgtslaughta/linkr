@@ -14,6 +14,19 @@ import { EncryptFields, FilePick, KindFields } from './ConnectFields'
 import { STEP_LABEL } from './kinds'
 import { useWizard, type WizardOpts, type Wiz } from './useWizard'
 import { DoneStep, SyncStep } from './WizardSteps'
+import { HelpLink } from '../help/HelpLink'
+
+/** The help topic that explains each storage kind. */
+const KIND_TOPIC: Record<AddKind, string> = {
+  gist: 'storage-github',
+  'github-file': 'storage-github',
+  'gitlab-snippet': 'storage-gitlab',
+  'gitlab-file': 'storage-gitlab',
+  s3: 'storage-s3',
+  url: 'storage-url',
+  file: 'storage-file',
+  idb: 'storage-device',
+}
 
 const I = { size: 20, strokeWidth: 1.5 } as const
 const KIND_ICON: Record<AddKind, ReactNode> = {
@@ -130,7 +143,10 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
     case 'connect':
       return (
         <>
-          <Heading>{`Connect: ${KIND_LABEL[w.f.kind]}`}</Heading>
+          <div className="wz-hrow">
+            <Heading>{`Connect: ${KIND_LABEL[w.f.kind]}`}</Heading>
+            <HelpLink topic={KIND_TOPIC[w.f.kind]} />
+          </div>
           <TriedContext.Provider value={w.tried}>
             <div className="stack">
               {w.f.kind === 'file' && <FilePick picked={w.picked} onPick={w.pickFile} error={w.errors.file || undefined} />}

@@ -2,7 +2,8 @@
 .st { display: flex; flex-direction: column; gap: 24px; }
 .st-sec { display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
 .st-sec:last-child { border-bottom: 0; }
-.st-sec > h3 { margin: 0; font: 600 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-2); }
+.st-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-h > h3 { margin: 0; font: 600 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-2); }
 .st-note { margin: 0; font-size: 12px; color: var(--fg-2); }
 .st-err { color: var(--bad-fg); font-size: 12px; }
 .st .field small { font-size: 12px; color: var(--fg-2); }

@@ -4,6 +4,7 @@ import { groupPaths } from '../model/tree'
 import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
+import { HelpLink } from './help/HelpLink'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
 import { useShortcutHint } from '../keys/useShortcutHint'
@@ -100,15 +101,18 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
   }
 
   const footer = (
-    <button
-      type="button"
-      className="btn pri"
-      disabled={!plan || nothing || !!blocked}
-      onClick={run}
-      title={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : `Add these links. One Undo (${undoKey}) removes the whole import.`)}
-    >
-      Import
-    </button>
+    <>
+      <HelpLink topic="import-export" />
+      <button
+        type="button"
+        className="btn pri"
+        disabled={!plan || nothing || !!blocked}
+        onClick={run}
+        title={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : `Add these links. One Undo (${undoKey}) removes the whole import.`)}
+      >
+        Import
+      </button>
+    </>
   )
 
   return (

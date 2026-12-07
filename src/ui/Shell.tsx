@@ -27,6 +27,8 @@ import { useUi, type DialogId } from '../store/ui'
 import { DropLayer } from './DropLayer'
 import { useShellKeys } from './useShellKeys'
 import { KeyboardHelp } from './KeyboardHelp'
+import { HelpPanel } from './help/HelpPanel'
+import { useHelpRoute } from './help/useHelpRoute'
 import { addToken } from '../search/query'
 import { Palette } from './Palette'
 import { usePalette } from './usePalette'
@@ -207,7 +209,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const shownId = view === 'library' ? (plainGroup?.id ?? null) : null
   const over = useMemo(() => groupOverride(collection, shownId), [collection, shownId])
   const shellVars = useMemo(() => groupVars(over, theme), [over, theme])
-  const openHelp = useCallback(() => useUi.getState().openDialog('keyboard'), [])
+  const openHelp = useCallback(() => useUi.getState().openHelp(), [])
+  const openKeys = () => useUi.getState().openDialog('keyboard')
+  useHelpRoute()
   useShellKeys({
     links: keyList ?? lc.keyLinks, cursor: keyList ? undefined : lc.cursor, pick: keyList ? undefined : lc.pick, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
     askTrash, onMove: setMoveId, onEscape: closeNav,
@@ -247,6 +251,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     toggleYaml: () => setYamlOpen((o) => !o),
     dialog: setDialog,
     help: openHelp,
+    keys: openKeys,
   })
   const navActions: GroupActions = readOnly
     ? { openUrls: openList }
@@ -280,7 +285,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onSources={onSources}
             onAppearance={() => setThemeOpen(true)}
             onStatus={onStatus}
-            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openHelp }}
+            menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openKeys }}
           />
           {banner}
           <CustomCssStyle />
@@ -392,6 +397,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <LibraryDialogs groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
+      <HelpPanel />
       <KeyboardHelp open={helpOpen} onClose={() => useUi.getState().closeDialog()} />
       <ThemePanel open={themeOpen} onClose={() => setThemeOpen(false)} />
       <UnsavedToast onStatus={onStatus} />

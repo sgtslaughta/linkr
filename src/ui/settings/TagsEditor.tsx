@@ -49,7 +49,7 @@ export function TagsEditor() {
     return [...set].sort((a, b) => a.localeCompare(b))
   }, [collection])
   return (
-    <Section title="Tags" id={id} why={why}>
+    <Section title="Tags" id={id} why={why} help="groups-and-links">
       {tags.length === 0 ? (
         <p className="st-note">No tags yet. Tags you add to links appear here.</p>
       ) : (

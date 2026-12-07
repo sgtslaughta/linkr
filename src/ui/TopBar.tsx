@@ -7,6 +7,7 @@ import { LibraryMenu, type LibraryMenuProps } from './LibraryMenu'
 import { DensityControl } from './DensityControl'
 import { TopMore } from './TopMore'
 import { useFolded } from './topFold'
+import { HelpLink } from './help/HelpLink'
 
 interface Props {
   query: string
@@ -72,6 +73,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
         />
         <kbd aria-hidden>/</kbd>
       </label>
+      <HelpLink topic="search-operators" />
       {/* Four quiet groups split by hairlines: history | create | view | settings */}
       <div className="tools">
         {!folded.has('history') && (

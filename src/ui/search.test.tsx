@@ -70,7 +70,7 @@ test('no match shows the empty state with a next step', async () => {
   await user.type(box(), 'zzzzqq')
   expect(await screen.findByText('No links match')).toBeInTheDocument()
   expect(screen.getByText(/Try fewer filters or check the spelling/)).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Search operators' })).toHaveAttribute('href', '#/help/search-operators')
+  expect(screen.getByRole('button', { name: 'Help: Search tips' })).toBeInTheDocument()
 })
 
 test('Open all counts only links with a safe URL', async () => {

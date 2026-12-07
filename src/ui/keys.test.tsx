@@ -43,13 +43,14 @@ async function openDev() {
 
 async function openHelp(user: ReturnType<typeof userEvent.setup>) {
   ;(document.activeElement as HTMLElement | null)?.blur()
-  await user.keyboard('?')
+  await user.keyboard('{Control>}k{/Control}')
+  await user.click(screen.getByRole('option', { name: /Keyboard shortcuts/ }))
   return screen.getByRole('dialog', { name: 'Keyboard shortcuts' })
 }
 
 const row = (dlg: HTMLElement, label: string) => within(dlg).getByRole('row', { name: new RegExp(`^${label}`) })
 
-test('? opens the shortcut list with the current combos', async () => {
+test('the palette opens the shortcut list with the current combos', async () => {
   const user = await openDev()
   const dlg = await openHelp(user)
   expect(row(dlg, 'Command palette')).toHaveTextContent('Ctrl+K')
@@ -151,12 +152,12 @@ test('Ctrl+S saves, or asks for file access first', async () => {
   expect(sync.grant).toHaveBeenCalledTimes(1)
 })
 
-test('palette Help command opens #/help; the shortcuts dialog links to the help pages', async () => {
+test('palette Help command opens the help panel; the shortcuts dialog links to the help pages', async () => {
   const user = await openDev()
   await user.keyboard('{Control>}k{/Control}')
   await user.click(screen.getByRole('option', { name: /^Help/ }))
-  expect(location.hash).toBe('#/help')
-  location.hash = ''
+  expect(screen.getByRole('dialog', { name: 'Help' })).toBeInTheDocument()
+  await user.keyboard('{Escape}')
   const dlg = await openHelp(user)
   expect(within(dlg).getByRole('link', { name: 'How Linkr works' })).toHaveAttribute('href', '#/help/how-it-works')
   expect(within(dlg).getByRole('link', { name: 'All help' })).toHaveAttribute('href', '#/help')

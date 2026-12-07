@@ -43,7 +43,7 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
         { label: 'Trash', title: 'Deleted links and groups, kept for 30 days', onSelect: onTrash },
         { label: 'Capture and go-links…', title: 'Set up the bookmarklet and address-bar go-links', onSelect: () => navigate('#/setup') },
         { label: 'Settings…', title: 'Autosave, icons, link types, tag colors and options for this device', onSelect: () => useUi.getState().openDialog('settings') },
-        { label: 'Help', title: 'How Linkr works and every help topic', onSelect: () => navigate('#/help') },
+        { label: 'Help', title: 'Search the help topics', onSelect: () => useUi.getState().openHelp() },
         ...(onHelp ? [{ label: 'Keyboard shortcuts…', title: 'See and change every shortcut', onSelect: onHelp }] : []),
       ]}
     />

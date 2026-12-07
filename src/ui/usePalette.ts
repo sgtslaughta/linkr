@@ -16,6 +16,7 @@ interface Actions {
   toggleYaml(): void
   dialog(d: DialogId): void
   help(): void
+  keys(): void
 }
 
 /** Requests to open the palette from outside the Shell, numbered so each opens it once. */
@@ -50,8 +51,8 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       duplicates: () => a.dialog('duplicates'),
       trash: a.trash,
       toggleYaml: a.toggleYaml,
-      help: () => navigate('#/help'),
-      shortcuts: a.help, // the `help` action key (?) opens the shortcut list
+      help: a.help,
+      shortcuts: a.keys,
       setup: () => navigate('#/setup'),
       settings: () => a.dialog('settings'),
       undo,

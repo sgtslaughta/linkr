@@ -110,7 +110,7 @@ export function TypesEditor() {
   const builtin = BUILTIN_TYPES.map((t) => t.id)
   const used = (except?: string) => [...builtin, ...types.map((t) => t.id)].filter((x) => x !== except)
   return (
-    <Section title="Types" id={id} why={why}>
+    <Section title="Types" id={id} why={why} help="groups-and-links">
       <h4 className="st-sub">Built-in</h4>
       <ul className="st-list" aria-label="Built-in types">
         {BUILTIN_TYPES.map((t) => (
