@@ -19,6 +19,9 @@
 .modal.wide { width: min(760px, calc(100vw - 32px)); }
 /* fallback: older engines do not inherit custom properties into ::backdrop */
 .modal::backdrop { background: var(--scrim, rgba(0, 0, 0, 0.55)); }
+/* Welcome: the app behind is a preview, not the task: blur it so the choice reads first */
+.modal.welcome-modal::backdrop { backdrop-filter: blur(10px); }
+@media (prefers-reduced-transparency: reduce) { .modal.welcome-modal::backdrop { backdrop-filter: none; } }
 .modal-h {
   display: flex;
   align-items: center;

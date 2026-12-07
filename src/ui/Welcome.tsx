@@ -40,6 +40,7 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
       <Dialog
         open
         wide
+        className="welcome-modal"
         title={scope ? 'Add a source' : 'Welcome to Linkr'}
         onClose={() => guard(onClose)}
         footer={

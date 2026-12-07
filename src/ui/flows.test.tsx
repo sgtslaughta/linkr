@@ -54,6 +54,12 @@ test('no active source → Welcome: local, remote or the demo, with the demo lab
   expect(screen.getByText(/Demo library/)).toBeInTheDocument()
 })
 
+test('Welcome dialog carries the welcome-modal class (blurs the app behind it)', async () => {
+  render(<App />)
+  const dlg = await welcome()
+  expect(dlg).toHaveClass('welcome-modal')
+})
+
 const kindsShown = (dlg: HTMLElement) => within(dlg).getAllByRole('radio').map((r) => r.querySelector('.ch-t')?.textContent)
 
 test('Local shows only local kinds; Remote only remote ones; all kinds stay one click away', async () => {
