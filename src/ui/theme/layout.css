@@ -166,6 +166,8 @@
 .d-head { display: grid; justify-items: start; gap: 10px; }
 .d-keys { margin: 10px 0 0; color: var(--fg-3); font-size: 11px; }
 .d-keys kbd { font-size: 11px; }
+/* What the Trash action does, under the facts (IG mockup .del). */
+.d-del { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--fg-3); font-size: 12px; }
 
 @media (max-width: 1099px) {
   .search { min-width: 200px; } /* the nav still takes 240px: search gives a little before any tool does (topFold.ts) */

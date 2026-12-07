@@ -84,6 +84,7 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
         <dt>Added</dt><dd>{day(link.added)}</dd>
         <dt>Updated</dt><dd>{day(link.updated)}</dd>
       </dl>
+      {!readOnly && <p className="d-del">Moves to Trash for 30 days</p>}
     </aside>
   )
 }

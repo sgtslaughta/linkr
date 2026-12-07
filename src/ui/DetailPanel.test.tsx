@@ -43,3 +43,12 @@ it('the pin button is disabled when the library is read-only', () => {
   renderPanel(base)
   expect(screen.getByRole('button', { name: 'Pin' })).toBeDisabled()
 })
+
+it('notes that Delete keeps the link in Trash for 30 days, except when read-only', () => {
+  const { unmount } = render(<DetailPanel link={base} settings={structuredClone(SAMPLE.settings)} onEditLink={vi.fn()} onMoveLink={vi.fn()} onTrashLink={vi.fn()} onTogglePin={vi.fn()} />)
+  expect(screen.getByText('Moves to Trash for 30 days')).toBeInTheDocument()
+  unmount()
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
+  renderPanel(base)
+  expect(screen.queryByText('Moves to Trash for 30 days')).toBeNull()
+})
