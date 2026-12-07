@@ -11,7 +11,7 @@ import { MAX_IMPORT_BYTES, TOO_BIG } from './importPreview'
 import { toast } from './kit/toast'
 import { plural } from './trashFormat'
 
-export const SAMPLE_READ_ONLY = "The sample can't be changed. Choose Get started to add your own links."
+export const SAMPLE_READ_ONLY = "The demo can't be changed. Choose Get started to add your own links."
 export const LIBRARY_READ_ONLY = 'This library is read-only.'
 /** Why nothing can be dropped or pasted here: the sample has no source behind it. */
 export const readOnlyWhy = () => {

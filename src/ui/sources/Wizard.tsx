@@ -10,7 +10,7 @@ import { Field } from '../Sheet'
 import { toDraft, type AddKind } from '../sourceForm'
 import { CheckRows } from './CheckRows'
 import { EncryptFields, FilePick, KindFields } from './ConnectFields'
-import { KIND_TILES, STEP_LABEL } from './kinds'
+import { STEP_LABEL } from './kinds'
 import { useWizard, type WizardOpts, type Wiz } from './useWizard'
 import { DoneStep, SyncStep } from './WizardSteps'
 
@@ -117,8 +117,13 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
             label="Where the linkr.yaml lives"
             value={w.f.kind}
             onChange={w.pickKind}
-            options={KIND_TILES().map((t) => ({ value: t.kind, title: KIND_LABEL[t.kind], desc: t.desc, badges: t.badges, icon: KIND_ICON[t.kind] }))}
+            options={w.tiles.map((t) => ({ value: t.kind, title: KIND_LABEL[t.kind], desc: t.desc, badges: t.badges, icon: KIND_ICON[t.kind] }))}
           />
+          {w.scope && (
+            <button type="button" className="btn wz-alt" title="Show every place the library can live" onClick={w.showAll}>
+              Show all storage types
+            </button>
+          )}
         </>
       )
     case 'connect':

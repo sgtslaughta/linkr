@@ -7,7 +7,8 @@ import { downloadText } from '../export/download'
 import { FIXTURE } from '../import/fixtures'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
-import { useSources } from '../storage/connect'
+import { KIND_LABEL, useSources } from '../storage/connect'
+import { startAt } from './sources/wizardTestkit'
 import { serializeCollection } from '../model/yaml'
 import { emptyCollection, FORMAT_VERSION } from '../model/types'
 import { ExportDialog } from './ExportDialog'
@@ -174,8 +175,7 @@ test('Welcome: opening a file over 20 MB is refused with the same message', asyn
   const user = userEvent.setup()
   render(<App />)
   const welcome = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
-  await user.click(within(welcome).getByRole('button', { name: /Open URL or file/ }))
-  await user.click(within(welcome).getByRole('button', { name: /Open a file instead/ }))
+  await startAt(user, welcome, 'Local', KIND_LABEL.file)
   const big = new File(['x'], 'huge.yaml', { type: 'application/yaml' })
   Object.defineProperty(big, 'size', { value: 21 * 1024 * 1024 })
   await user.upload(fileInput(), big)

@@ -11,7 +11,7 @@ import { useSources } from '../storage/connect'
 import { idbAdapter } from '../storage/local'
 import { saveSource, setActive } from '../storage/sources'
 import { useLibrary } from '../store/library'
-import { runWizard } from './sources/wizardTestkit'
+import { runWizard, startAt } from './sources/wizardTestkit'
 import { AddFromPage } from './AddFromPage'
 import { SetupPage } from './SetupPage'
 
@@ -80,7 +80,7 @@ test('no source: Welcome first, then Start fresh opens the palette with the quer
   visit('/?go=gh')
   render(<App />)
   const dlg = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
-  await user.click(within(dlg).getByRole('button', { name: /Start fresh/ }))
+  await startAt(user, dlg, 'Local', 'Browser storage')
   await runWizard(user, dlg)
   expect(await screen.findByRole('combobox', { name: PALETTE })).toHaveValue('gh')
   expect(location.search).not.toContain('go=')

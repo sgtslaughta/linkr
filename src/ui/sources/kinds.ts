@@ -18,10 +18,15 @@ export const KIND_TILES = (): { kind: AddKind; desc: string; badges: string[] }[
   { kind: 'gitlab-snippet', desc: 'A private snippet on GitLab or your own GitLab.', badges: [SYNCS_DEVICES] },
   { kind: 'gitlab-file', desc: 'A linkr.yaml in a GitLab project.', badges: [SYNCS_DEVICES] },
   { kind: 's3', desc: 'An object in AWS S3, MinIO or Ceph.', badges: [SYNCS_DEVICES] },
-  { kind: 'file', desc: supportsFileAccess() ? 'A linkr.yaml on this computer or a shared drive.' : 'Open a linkr.yaml as a copy; saving downloads it.', badges: [fileBadge()] },
   { kind: 'idb', desc: 'Kept in this browser. Nothing leaves this device.', badges: ['This device only'] },
+  { kind: 'file', desc: supportsFileAccess() ? 'A linkr.yaml on this computer or a shared drive.' : 'Open a linkr.yaml as a copy; saving downloads it.', badges: [fileBadge()] },
   { kind: 'url', desc: 'A linkr.yaml anyone can read on the web.', badges: ['Read-only'] },
 ]
+
+/** Local: on this device (or a drive it sees). Remote: reachable from any device. */
+export type Scope = 'local' | 'remote'
+const LOCAL: AddKind[] = ['idb', 'file']
+export const inScope = (kind: AddKind, scope?: Scope) => !scope || LOCAL.includes(kind) === (scope === 'local')
 
 /** The source keeps a remote copy in sync (a file only with a File System Access handle). */
 export const syncsWith = (kind: AddKind, hasHandle: boolean) => SYNCS.includes(kind) && (kind !== 'file' || hasHandle)

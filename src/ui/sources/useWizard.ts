@@ -5,12 +5,14 @@ import { repoRisk } from '../../storage/connect'
 import { finishSetup, type FirstSync } from '../../storage/setup'
 import { canEncrypt, emptyForm, hasErrors, toDraft, validate, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
 import type { Picked } from './ConnectFields'
-import { defaultFirstSync, stepsFor, syncsWith, type StepId } from './kinds'
+import { defaultFirstSync, inScope, KIND_TILES, stepsFor, syncsWith, type Scope, type StepId } from './kinds'
 import { SYNC_DEFAULTS, type SyncValue } from './SyncControls'
 
 export interface WizardOpts {
   /** Preselected kind: the wizard starts at Connect. */
   kind?: AddKind
+  /** Start at Where showing only local or remote kinds ("Show all storage types" lifts it). */
+  only?: Scope
   /** No real library yet (first run, the sample): nothing to merge or save from. */
   fresh: boolean
 }
@@ -18,10 +20,12 @@ export interface WizardOpts {
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** State of the source setup wizard: form, steps, live checks, first-sync and sync choices, finish. */
-export function useWizard({ kind, fresh: noLibrary }: WizardOpts) {
+export function useWizard({ kind, only, fresh: noLibrary }: WizardOpts) {
   // a library that can't be written (newer format) has nothing to merge or save from either
   const fresh = useLibrary((s) => noLibrary || s.readOnly)
-  const [f, setF] = useState<SourceForm>({ ...emptyForm, kind: kind ?? emptyForm.kind })
+  const [scope, setScope] = useState(only)
+  const tiles = KIND_TILES().filter((t) => inScope(t.kind, scope))
+  const [f, setF] = useState<SourceForm>(() => ({ ...emptyForm, kind: kind ?? KIND_TILES().find((t) => inScope(t.kind, only))!.kind }))
   const [at, setAt] = useState<StepId>(kind ? 'connect' : 'where')
   const [touched, setTouched] = useState(false)
   const [tried, setTried] = useState(false)
@@ -168,7 +172,7 @@ export function useWizard({ kind, fresh: noLibrary }: WizardOpts) {
   }
 
   return {
-    f, set, at, steps, go, next, back, touched, errors, picked, pickKind, pickFile, rows, result, checking, runCheck, grant, unlock,
+    f, set, at, steps, go, next, back, touched, errors, picked, pickKind, pickFile, rows, result, checking, runCheck, grant, unlock, tiles, scope, showAll: () => setScope(undefined),
     writeFailed, readOnly, continueReadOnly, checkOk, how, setFirst, choice, replaceOk, setReplaceOk, sync, setSync, syncs, warn,
     encryptFirst, busy, error, finish, fresh,
   }

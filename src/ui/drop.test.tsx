@@ -70,7 +70,7 @@ test('read-only libraries refuse drops', async () => {
   act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
   render(<Shell />)
   fireEvent.drop(navRow('Games'), { dataTransfer: uris('https://new.example') })
-  await screen.findAllByText("The sample can't be changed. Choose Get started to add your own links.")
+  await screen.findAllByText("The demo can't be changed. Choose Get started to add your own links.")
   expect(groupNamed('Games').links).toHaveLength(1)
 })
 

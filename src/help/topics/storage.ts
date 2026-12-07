@@ -32,7 +32,7 @@ Never written to your file: your list of sources, the active source, access toke
     title: 'This device (browser storage)',
     keywords: ['device', 'browser', 'indexeddb', 'local', 'start fresh', 'storage'],
     related: ['storage-overview', 'import-export'],
-    body: `Start fresh keeps your file in this browser's storage. It needs no setup and works offline, but it does not sync.
+    body: `Browser storage (Welcome → Local) keeps your file in this browser's storage. It needs no setup and works offline, but it does not sync.
 
 - Only this browser, on this device, can see it. Other browsers and private windows can't.
 - Clearing site data for Linkr deletes it.
@@ -93,7 +93,7 @@ A classic token with \`repo\` (private repositories) or \`public_repo\` (public 
 
 ## Connect
 
-- Gist: choose Connect GitHub Gist and paste the token into Linkr. Linkr creates a secret Gist with \`linkr.yaml\`, or enter the id of an existing one (the last part of its URL).
+- Gist: choose Remote, then GitHub Gist, and paste the token into Linkr. Linkr creates a secret Gist with \`linkr.yaml\`, or enter the id of an existing one (the last part of its URL).
 - Repository: enter the owner, repository, branch and file path, such as \`linkr.yaml\`.
 
 Paste your token only into Linkr. Never share it in an issue, chat or email.

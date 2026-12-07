@@ -27,53 +27,14 @@
 .btn.danger:hover { background: var(--bad); border-color: var(--bad); color: #fff; }
 
 /* Welcome */
-.welcome-lede { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.55; color: var(--fg-2); }
-.modal-b > .paths { margin-top: 24px; }
-.paths { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.path { border-bottom: 1px solid var(--line); }
-.path-h {
-  display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) auto;
-  align-items: center;
-  width: 100%;
-  min-height: 52px;
-  padding: 14px 12px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-/* The whole row (title + description) is the button's hit area; the focus ring wraps it too. */
-.path-top { position: relative; }
-.path-h::after { content: ''; position: absolute; inset: 0; }
-.path-h:focus-visible { outline: none; box-shadow: none; }
-.path-top:has(> .path-h:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
-[data-mode='light'] .path-top:has(> .path-h:focus-visible) { box-shadow: inset 0 0 0 4px var(--fg); }
-.path-no { font: 700 13px/1 var(--mono); letter-spacing: 0.06em; color: var(--fg-3); }
-.path-t { font-size: 16px; font-weight: 700; }
-.path-i { color: var(--fg-2); transition: transform 0.15s ease-out; }
-.path-h[aria-expanded='true'] .path-i { transform: rotate(180deg); }
-.path-d { margin: 2px 0 0; padding: 0 12px 14px 68px; color: var(--fg-3); line-height: 1.5; }
-.path-top:has(> .path-h:not(:disabled):hover) { background: var(--hover); }
-.path-top:has(> .path-h:not(:disabled):hover) .path-i { color: var(--fg); }
-.path-h:not(:disabled):hover .path-no,
-.path.open .path-no { color: var(--fg); }
-.path-h:disabled { cursor: default; color: var(--fg-3); }
-.path-h:disabled + .path-d { color: var(--fg-3); }
-.path-soon {
-  font: 600 11px/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-2);
-  border: 1px solid var(--line-3);
-  padding: 5px 7px;
-}
-.path-p { padding: 0 12px 20px 68px; }
-.path-form { display: flex; flex-direction: column; gap: 16px; max-width: 520px; }
-.path-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.path-acts .or { color: var(--fg-3); font-size: 12px; }
+.welcome-q { margin: 24px 0 0; font-size: 18px; font-weight: 700; }
+.modal-b > .welcome-where { margin-top: 12px; }
+/* two big choices: side by side from ~560px of dialog, stacked below */
+.welcome-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(272px, 1fr)); gap: 12px; }
+.welcome-o { width: 100%; min-height: 96px; padding: 16px; }
+.welcome-o .ch-t { font-size: 16px; font-weight: 700; }
+.welcome-o .ch-d { color: var(--fg-2); line-height: 1.5; }
+.welcome-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .modal-f .welcome-f { margin-right: auto; align-self: center; color: var(--fg-3); font-size: 12px; }
 
 /* Sources */
@@ -169,14 +130,13 @@ button.sync:hover { border-color: var(--line-3); }
 }
 
 @media (max-width: 767px) {
-  .path-h { grid-template-columns: 40px minmax(0, 1fr) auto; }
-  .path-d { padding-left: 40px; }
-  .path-soon { grid-column: 2; justify-self: start; margin-top: 8px; }
-  .path-p { padding-left: 0; padding-right: 0; }
   .field-row,
   .conflicts fieldset { grid-template-columns: minmax(0, 1fr); }
   .banner { padding: 8px 16px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .path-i { transition: none; }
+@media (max-width: 599px) {
+  /* footer: the note, then Import and the demo full-width, demo last */
+  .welcome-acts { flex-direction: column; width: 100%; }
+  .welcome-acts .btn { width: 100%; justify-content: center; }
 }
+

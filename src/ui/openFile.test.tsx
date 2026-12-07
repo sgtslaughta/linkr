@@ -6,7 +6,8 @@ import { emptyCollection } from '../model/types'
 import { serializeCollection } from '../model/yaml'
 import { useLibrary } from '../store/library'
 import { listSources } from '../storage/sources'
-import { runWizard } from './sources/wizardTestkit'
+import { runWizard, startAt } from './sources/wizardTestkit'
+import { KIND_LABEL } from '../storage/connect'
 import { encrypt } from '../crypto/crypto'
 
 // Real file handles are structured-cloneable; this fake (it has methods) is not, so idb keeps values by reference.
@@ -39,8 +40,7 @@ test('Open file with a picked handle makes the file itself the source', async ()
   const user = userEvent.setup()
   render(<App />)
   const dlg = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
-  await user.click(within(dlg).getByRole('button', { name: /Open URL or file/ }))
-  await user.click(within(dlg).getByRole('button', { name: /Open a file instead/ }))
+  await startAt(user, dlg, 'Local', KIND_LABEL.file)
   await user.click(within(dlg).getByRole('button', { name: /Choose file/ }))
   await runWizard(user, dlg)
   await waitFor(async () => expect(await listSources()).toMatchObject([{ kind: 'file', name: 'links.yaml' }]))
@@ -64,8 +64,7 @@ test('an encrypted file picked with a handle unlocks in Check and opens unlocked
   const user = userEvent.setup()
   render(<App />)
   const dlg = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
-  await user.click(within(dlg).getByRole('button', { name: /Open URL or file/ }))
-  await user.click(within(dlg).getByRole('button', { name: /Open a file instead/ }))
+  await startAt(user, dlg, 'Local', KIND_LABEL.file)
   await user.click(within(dlg).getByRole('button', { name: /Choose file/ }))
   await user.click(within(dlg).getByRole('button', { name: 'Continue' }))
   await user.type(await within(dlg).findByLabelText('Passphrase', { selector: 'input' }), PASS)

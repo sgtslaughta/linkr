@@ -114,7 +114,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
           )
         }
       >
-        <p className="note">This is the sample library, and nothing here is saved. Choose where your own library lives to save this page.</p>
+        <p className="note">This is the demo library, and nothing here is saved. Choose where your own library lives to save this page.</p>
       </Notice>
     )
   if (readOnly)

@@ -9,7 +9,8 @@ import { idbAdapter } from '../storage/local'
 import { useLibrary } from '../store/library'
 import { getActive, listSources, saveSource, setActive } from '../storage/sources'
 import { resolveConflicts, getPendingConflicts } from '../storage/sync'
-import { runWizard, toFinish } from './sources/wizardTestkit'
+import { runWizard, startAt, toFinish } from './sources/wizardTestkit'
+import { KIND_LABEL } from '../storage/connect'
 
 vi.mock('../storage/sync', async (orig) => ({
   ...(await orig<typeof import('../storage/sync')>()),
@@ -41,19 +42,57 @@ async function withSource() {
   await setActive('s_test0001')
 }
 
-test('no active source → Welcome, with the sample labeled behind it', async () => {
+test('no active source → Welcome: local, remote or the demo, with the demo labeled behind it', async () => {
   render(<App />)
   const dlg = await welcome()
-  expect(within(dlg).getByRole('button', { name: /Start fresh/ })).toBeInTheDocument()
-  expect(within(dlg).getByRole('button', { name: /Import browser bookmarks/ })).toBeEnabled()
-  expect(screen.getByText(/Sample library/)).toBeInTheDocument()
+  expect(within(dlg).getByRole('heading', { name: 'Where should your library live?' })).toBeInTheDocument()
+  expect(within(dlg).getByRole('button', { name: /^Local/ })).toBeInTheDocument()
+  expect(within(dlg).getByRole('button', { name: /^Remote/ })).toBeInTheDocument()
+  expect(within(dlg).getByRole('button', { name: 'Import browser bookmarks' })).toBeEnabled()
+  expect(within(dlg).getByRole('button', { name: 'Explore the demo' })).toBeInTheDocument()
+  expect(within(dlg).queryByText(/Choose where your YAML file lives/)).toBeNull()
+  expect(screen.getByText(/Demo library/)).toBeInTheDocument()
+})
+
+const kindsShown = (dlg: HTMLElement) => within(dlg).getAllByRole('radio').map((r) => r.querySelector('.ch-t')?.textContent)
+
+test('Local shows only local kinds; Remote only remote ones; all kinds stay one click away', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  let dlg = await welcome()
+  await user.click(within(dlg).getByRole('button', { name: /^Local/ }))
+  expect(kindsShown(dlg)).toEqual(['Browser storage', KIND_LABEL.file])
+  await user.click(within(dlg).getByRole('button', { name: 'Show all storage types' }))
+  expect(kindsShown(dlg)).toHaveLength(8)
+  await user.click(within(dlg).getByRole('button', { name: /Ways to start/ }))
+  dlg = await welcome()
+  await user.click(within(dlg).getByRole('button', { name: /^Remote/ }))
+  expect(kindsShown(dlg)).toEqual(['GitHub Gist', 'GitHub repo file', 'GitLab snippet', 'GitLab repo file', 'S3 / S3-compatible', 'URL, read-only'])
+})
+
+test('Explore the demo closes Welcome and leaves the demo open', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  const dlg = await welcome()
+  await user.click(within(dlg).getByRole('button', { name: 'Explore the demo' }))
+  expect(screen.queryByRole('dialog', { name: 'Welcome to Linkr' })).toBeNull()
+  expect(screen.getByText(/Demo library/)).toBeInTheDocument()
+})
+
+test('right after setup the empty library offers Import browser bookmarks', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await startAt(user, await welcome(), 'Local', 'Browser storage')
+  await runWizard(user, screen.getByRole('dialog', { name: 'Add a source' }))
+  await user.click(await screen.findByRole('button', { name: 'Import browser bookmarks' }))
+  expect(await screen.findByRole('dialog', { name: 'Import bookmarks' })).toBeInTheDocument()
 })
 
 test('Start fresh → empty library; edits save after 2 s', async () => {
   const user = userEvent.setup()
   render(<App />)
   const dlg = await welcome()
-  await user.click(within(dlg).getByRole('button', { name: /Start fresh/ }))
+  await startAt(user, dlg, 'Local', 'Browser storage')
   await runWizard(user, dlg)
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add a source' })).toBeNull())
   expect(await screen.findByText('Empty library')).toBeInTheDocument()
@@ -119,7 +158,7 @@ test('Connect GitHub Gist creates a secret Gist and never shows the token', asyn
   const user = userEvent.setup()
   render(<App />)
   const dlg = await welcome()
-  await user.click(within(dlg).getByRole('button', { name: /Connect GitHub Gist/ }))
+  await startAt(user, dlg, 'Remote', 'GitHub Gist')
   expect(dlg).toHaveTextContent(
     'Secret Gists are unlisted, not private: anyone with the link can read them. Turn on encryption to keep links private.',
   )
@@ -138,7 +177,7 @@ test('a rejected Gist token shows what to do, without the token', async () => {
   const user = userEvent.setup()
   render(<App />)
   const dlg = await welcome()
-  await user.click(within(dlg).getByRole('button', { name: /Connect GitHub Gist/ }))
+  await startAt(user, dlg, 'Remote', 'GitHub Gist')
   await user.type(within(dlg).getByLabelText('GitHub token'), TOKEN)
   await user.click(within(dlg).getByRole('button', { name: 'Continue' }))
   expect(await within(dlg).findByText(/GitHub rejected this token/)).toBeInTheDocument()

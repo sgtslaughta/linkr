@@ -35,9 +35,9 @@ function useBanner(onStart: () => void, demo: boolean) {
   if (!hasSource)
     return (
       <div className="banner" role="note">
-        <span className="banner-tag">Sample</span>
-        <span>Sample library: changes aren't saved</span>
-        <button type="button" className="btn" onClick={keep} title="Save the sample as it is now, as a library in this browser">
+        <span className="banner-tag">Demo</span>
+        <span>Demo library: changes aren't saved</span>
+        <button type="button" className="btn" onClick={keep} title="Save the demo as it is now, as a library in this browser">
           Keep a copy
         </button>
         <button type="button" className="btn pri" onClick={onStart} title="Choose where your own library lives">
@@ -50,7 +50,7 @@ function useBanner(onStart: () => void, demo: boolean) {
   if (sample)
     return (
       <div className="banner" role="note">
-        <span className="banner-tag">Sample</span>
+        <span className="banner-tag">Demo</span>
         <span>{status === 'error' || status === 'offline' ? `Your library couldn't be opened. ${message}` : 'Loading your library…'}</span>
       </div>
     )

@@ -53,7 +53,7 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const message = useLibrary((s) => s.statusMessage)
   const name = useSources((s) => s.sources.find((x) => x.id === s.activeId)?.name)
   const allow = !!name && (status === 'error' || status === 'offline') && needsFileAccess()
-  const label = name ? labelFor(status, message, name, allow) : 'Sample · not saved'
+  const label = name ? labelFor(status, message, name, allow) : 'Demo · not saved'
   const tip = !name
     ? 'Nothing is saved yet. Choose where your library lives.'
     : allow

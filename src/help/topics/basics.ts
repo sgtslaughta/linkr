@@ -22,14 +22,14 @@ export const BASICS: HelpTopic[] = [
 
 ## Choose where your links live
 
-The welcome screen offers four ways in:
+The welcome screen asks where your library should live:
 
-- Start fresh: keep links in this browser only. Good for trying Linkr out. See [Device storage](#/help/storage-device).
-- Connect GitHub Gist: sync across devices through a secret Gist. See [GitHub](#/help/storage-github).
-- Open URL or file: load an existing \`linkr.yaml\`. See [Local file](#/help/storage-file) and [URL](#/help/storage-url).
-- Import browser bookmarks: bring in a bookmarks HTML file exported from your browser. See [Import and export](#/help/import-export).
+- Local: this browser, or a \`linkr.yaml\` on this computer or a shared drive. See [Device storage](#/help/storage-device) and [Local file](#/help/storage-file).
+- Remote: a GitHub Gist or repo, GitLab, S3, or a web address, so you can open it from any device. See [GitHub](#/help/storage-github) and [URL](#/help/storage-url).
 
-Until you choose, a sample collection shows what Linkr looks like. It is sample data, not yours.
+Either one opens setup with the matching storage types; Show all storage types lists every one. Import browser bookmarks starts a library in this browser and brings in the bookmarks HTML file your browser exports. See [Import and export](#/help/import-export).
+
+Until you choose, a demo library shows what Linkr looks like. It is demo data, not yours.
 
 ## Next steps
 
@@ -126,7 +126,7 @@ Press \`o\` to open every link in the group and its subgroups, in display order.
 - Cards: sidebar tree with a card grid. This is the default.
 - Table: a dense table with a detail panel for the selected link.
 
-The view you choose applies to every group and is remembered in \`settings.view\`, as are density and the table's columns. A read-only library (the sample, a URL source) remembers them on this device instead.
+The view you choose applies to every group and is remembered in \`settings.view\`, as are density and the table's columns. A read-only library (the demo, a URL source) remembers them on this device instead.
 
 ## Arrange by
 

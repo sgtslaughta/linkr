@@ -321,9 +321,14 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
               ) : collection.groups.length === 0 ? (
                 <EmptyState title="Empty library" helper="Start with a group, a shelf for related links. Then add links to it.">
                   {!readOnly && (
-                    <button className="btn pri" onClick={() => setForm({ kind: 'group' })} title="Add a top-level group">
-                      Add a group
-                    </button>
+                    <>
+                      <button className="btn pri" onClick={() => setForm({ kind: 'group' })} title="Add a top-level group">
+                        Add a group
+                      </button>
+                      <button className="btn" onClick={() => setDialog('import')} title="Choose the bookmarks HTML file your browser exports">
+                        Import browser bookmarks
+                      </button>
+                    </>
                   )}
                 </EmptyState>
               ) : undefined

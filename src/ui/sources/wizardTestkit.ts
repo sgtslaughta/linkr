@@ -14,6 +14,13 @@ export const nextButton = (dlg: HTMLElement) =>
     return b
   })
 
+/** From Welcome: choose Local or Remote, then the storage kind, then Continue to Connect. */
+export async function startAt(user: UserEvent, dlg: HTMLElement, where: 'Local' | 'Remote', kind: string) {
+  await user.click(within(dlg).getByRole('button', { name: new RegExp(`^${where}`) }))
+  await user.click(within(dlg).getAllByRole('radio').find((r) => r.querySelector('.ch-t')?.textContent === kind)!)
+  await user.click(within(dlg).getByRole('button', { name: 'Continue' }))
+}
+
 /** Continue up to the last step; returns its (enabled) Finish button, not pressed. */
 export async function toFinish(user: UserEvent, dlg: HTMLElement) {
   for (let i = 0; i < 6; i++) {

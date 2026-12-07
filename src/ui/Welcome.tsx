@@ -1,46 +1,23 @@
-import { useId, useState } from 'react'
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, Cloud, HardDrive } from 'lucide-react'
 import { startFresh } from '../storage/connect'
 import { Dialog } from './kit/Dialog'
-import type { AddKind } from './sourceForm'
+import type { Scope } from './sources/kinds'
 import { useDiscard } from './sources/useDiscard'
 import { Wizard } from './sources/Wizard'
 import { HowItWorks } from './welcome/HowItWorks'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
+const BIG = { size: 24, strokeWidth: 1.5 } as const
 
-interface RowProps {
-  no: string
-  title: string
-  desc: string
-  tip: string
-  onClick?: () => void
-}
+const WHERE: { scope: Scope; title: string; desc: string; icon: typeof HardDrive }[] = [
+  { scope: 'local', title: 'Local', desc: 'This browser, or a linkr.yaml on this computer or a shared drive.', icon: HardDrive },
+  { scope: 'remote', title: 'Remote', desc: 'GitHub, GitLab, S3 or a web address. Open it from any device.', icon: Cloud },
+]
 
-/** One way in: catalog number, title, one-line description. */
-function Row({ no, title, desc, tip, onClick }: RowProps) {
-  const id = useId()
-  return (
-    <li className="path">
-      <div className="path-top">
-        <button type="button" className="path-h" onClick={onClick} aria-describedby={`${id}-d`} title={tip}>
-          <span className="path-no" aria-hidden>
-            {no}
-          </span>
-          <span className="path-t">{title}</span>
-          <ArrowRight {...I} className="path-i" />
-        </button>
-        <p id={`${id}-d`} className="path-d">
-          {desc}
-        </p>
-      </div>
-    </li>
-  )
-}
-
-/** First run: ways to give the library a home; each opens the setup wizard at Connect. The labeled sample stays behind. */
+/** First run: local or remote (each opens the setup wizard at Where, narrowed), import, or explore the demo behind. */
 export function Welcome({ onClose, onImport }: { onClose(): void; /** After the fresh library exists. */ onImport?: () => void }) {
-  const [kind, setKind] = useState<AddKind | null>(null)
+  const [scope, setScope] = useState<Scope | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { touched, guard, confirm, reset } = useDiscard()
@@ -63,48 +40,52 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
       <Dialog
         open
         wide
-        title={kind ? 'Add a source' : 'Welcome to Linkr'}
+        title={scope ? 'Add a source' : 'Welcome to Linkr'}
         onClose={() => guard(onClose)}
         footer={
-          !kind && (
+          !scope && (
             <>
               <span className="welcome-f">
-                Nothing is saved until you choose a home.{' '}
+                Nothing is saved until you choose where it lives. ·{' '}
                 <a className="welcome-how" href="#/help/how-it-works" title="A short illustrated explanation of how Linkr works">
                   How Linkr works
                 </a>
               </span>
-              <button type="button" className="btn" onClick={onClose} title="Close this and browse the sample library. Reopen with Get started.">
-                Explore the sample first
-              </button>
+              <span className="welcome-acts">
+                <button type="button" className="btn" disabled={busy} onClick={() => void freshThenImport()} title="Start a library in this browser, then choose your browser's bookmarks HTML file">
+                  Import browser bookmarks
+                </button>
+                <button type="button" className="btn pri" onClick={onClose} title="Close this and browse the demo library. Reopen with Get started.">
+                  Explore the demo
+                </button>
+              </span>
             </>
           )
         }
       >
-        {kind ? (
+        {scope ? (
           <>
-            <button type="button" className="btn wz-back" title="Back to the ways to start" onClick={() => guard(() => (reset(), setKind(null)))}>
+            <button type="button" className="btn wz-back" title="Back to the ways to start" onClick={() => guard(() => (reset(), setScope(null)))}>
               <ArrowLeft {...I} />
               Ways to start
             </button>
-            <Wizard key={kind} kind={kind} fresh touchedRef={touched} onDone={() => undefined} />
+            <Wizard key={scope} only={scope} fresh touchedRef={touched} onDone={() => undefined} />
           </>
         ) : (
           <>
             <HowItWorks />
-            <p className="welcome-lede">Choose where your YAML file lives. You can add more places or move it later from Sources.</p>
-            <ol className="paths">
-              <Row no="01" title="Start fresh" desc="Keep your library in this browser. Nothing leaves this device." tip="Set up an empty library stored in this browser" onClick={() => setKind('idb')} />
-              <Row no="02" title="Connect GitHub Gist" desc="Sync across devices through a secret Gist in your GitHub account." tip="Store the library in a GitHub Gist, using a token you provide" onClick={() => setKind('gist')} />
-              <Row no="03" title="Open URL or file" desc="Open a linkr.yaml from the web, read-only, or from this computer." tip="Open an existing linkr.yaml" onClick={() => setKind('url')} />
-              <Row
-                no="04"
-                title="Import browser bookmarks"
-                desc="Bring in the bookmarks file your browser exports."
-                tip="Start a library in this browser, then choose your browser's bookmarks HTML file"
-                onClick={busy ? undefined : () => void freshThenImport()}
-              />
-            </ol>
+            <h2 className="welcome-q">Where should your library live?</h2>
+            <div className="welcome-where">
+              {WHERE.map(({ scope: s, title, desc, icon: Icon }) => (
+                <button key={s} type="button" className="ch-o welcome-o" onClick={() => setScope(s)} title={desc}>
+                  <span className="ch-i" aria-hidden>
+                    <Icon {...BIG} />
+                  </span>
+                  <span className="ch-t">{title}</span>
+                  <span className="ch-d">{desc}</span>
+                </button>
+              ))}
+            </div>
             {error && (
               <p className="form-err" role="alert">
                 {error}

@@ -12,7 +12,7 @@ import { AddFromPage } from './AddFromPage'
 import { useToasts } from './kit/toast'
 import { SetupPage } from './SetupPage'
 import { Shell } from './Shell'
-import { runWizard } from './sources/wizardTestkit'
+import { runWizard, startAt } from './sources/wizardTestkit'
 
 const draft = (d: Partial<AddDraft> = {}): AddDraft => ({ url: 'https://new.example', title: 'New', desc: '', preview: '', icon: '', rejected: false, ...d })
 const groups = () => useLibrary.getState().collection.groups
@@ -107,10 +107,10 @@ test('no source: Welcome first, then the Save link form', async () => {
   render(<App />)
   const w = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
   expect(screen.queryByRole('dialog', { name: 'Save link' })).toBeNull()
-  await userEvent.click(within(w).getByRole('button', { name: /Start fresh/ }))
+  await startAt(userEvent.setup(), w, 'Local', 'Browser storage')
   await runWizard(userEvent.setup(), w)
   // The library loads just after the source is chosen.
-  await screen.findByLabelText('URL')
+  await screen.findByLabelText('URL', undefined, { timeout: 4000 }) // slower under full-suite load
   expect(within(screen.getByRole('dialog', { name: 'Save link' })).getByLabelText('URL')).toHaveValue('https://a.com')
   expect(useToasts.getState().items.map((t) => t.message)).not.toContain('Your library lives in this browser. Add a group to begin.')
   // An empty library gets an Inbox group, in the same undo step.

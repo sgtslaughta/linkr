@@ -20,7 +20,7 @@ test('?demo=1: editable sample, Sample banner, no Welcome, never saved; saves on
   render(<App />)
   const nav = screen.getByRole('navigation', { name: 'Library' })
   expect(await within(nav).findByRole('treeitem', { name: /^Dev\b/ })).toBeInTheDocument()
-  expect(screen.getByRole('note')).toHaveTextContent('Sample library')
+  expect(screen.getByRole('note')).toHaveTextContent('Demo library')
   expect(screen.queryByRole('dialog')).toBeNull()
   edit()
   expect(scheduleSave).not.toHaveBeenCalled()
