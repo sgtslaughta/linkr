@@ -31,13 +31,17 @@ export async function toFinish(user: UserEvent, dlg: HTMLElement) {
   throw new Error('The wizard never reached Finish')
 }
 
-/** Continue through every remaining step and press Finish. */
+/**
+ * Continue through every remaining step, press Finish and wait until it is done (no longer "Working…", or the dialog
+ * closed). Returning at the click would let the open's last writes (e.g. markEncrypted's saveSource) run on into the
+ * next test, after its IndexedDB was cleared.
+ */
 export async function runWizard(user: UserEvent, dlg: HTMLElement) {
   for (let i = 0; i < 6; i++) {
     const b = await nextButton(dlg)
     const last = FINISH.test(b.textContent ?? '')
     await user.click(b)
-    if (last) return
+    if (last) return waitFor(() => expect(dlg.isConnected && within(dlg).queryByRole('button', { name: 'Working…' })).toBeFalsy())
   }
   throw new Error('The wizard never reached Finish')
 }

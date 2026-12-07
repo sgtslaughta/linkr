@@ -20,18 +20,7 @@ const b64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(
 const steps = () => [...screen.getByRole('navigation', { name: 'Setup steps' }).querySelectorAll('.stp-t')].map((e) => e.textContent)
 const heading = () => screen.getByRole('heading', { level: 3 }).textContent
 
-/**
- * Finish the wizard and wait for its whole open to end (onDone): a test that stops once the links show leaves
- * the open's last writes (markEncrypted's saveSource) running into the next test, after its cleared IndexedDB.
- */
-const done = vi.fn()
-async function finished(user: ReturnType<typeof userEvent.setup>) {
-  await runWizard(user, document.body)
-  await waitFor(() => expect(done).toHaveBeenCalledOnce())
-}
-
 beforeEach(async () => {
-  done.mockClear()
   // 600k-round PBKDF2, run ~5× per encrypted test, outlasts the timeouts on a loaded machine: same KDF, fewer rounds
   const derive = crypto.subtle.deriveKey.bind(crypto.subtle)
   vi.spyOn(crypto.subtle, 'deriveKey').mockImplementation((alg, ...rest) => derive({ ...(alg as Pbkdf2Params), iterations: 1000 }, ...rest))
@@ -178,11 +167,11 @@ describe('encrypted files and URLs', () => {
     const sealed = await encrypt(yaml(coll(link('l_aaaaaaa1'))), PASS)
     vi.stubGlobal('fetch', vi.fn(async () => new Response(sealed)))
     const user = userEvent.setup()
-    render(<Wizard kind="url" fresh onDone={done} />)
+    render(<Wizard kind="url" fresh onDone={() => {}} />)
     await user.type(screen.getByLabelText('URL'), 'https://x.test/linkr.yaml')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await unlockInCheck(user)
-    await finished(user)
+    await runWizard(user, document.body)
     await waitFor(() => expect(ids()).toEqual(['l_aaaaaaa1']))
     expect(useLibrary.getState().status).not.toBe('locked')
     expect(document.body.innerHTML).not.toContain(PASS)
@@ -191,12 +180,12 @@ describe('encrypted files and URLs', () => {
   it('file: passphrase in Check, then its copy opens unlocked', async () => {
     const sealed = await encrypt(yaml(coll(link('l_aaaaaaa1'))), PASS)
     const user = userEvent.setup()
-    const { container } = render(<Wizard kind="file" fresh onDone={done} />)
+    const { container } = render(<Wizard kind="file" fresh onDone={() => {}} />)
     await user.upload(container.querySelector<HTMLInputElement>('input[type=file]')!, new File([sealed], 'mine.yaml'))
     await screen.findByText('Chosen: mine.yaml')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     await unlockInCheck(user)
-    await finished(user)
+    await runWizard(user, document.body)
     await waitFor(() => expect(ids()).toEqual(['l_aaaaaaa1']))
     expect(useLibrary.getState().status).not.toBe('locked')
     expect(await listSources()).toMatchObject([{ name: 'mine.yaml', encrypted: true }])
@@ -227,7 +216,7 @@ describe('Sources dialog', () => {
 describe('file without File System Access', () => {
   it('a new user can start a new file; no error before Next', async () => {
     const user = userEvent.setup()
-    render(<Wizard kind="file" fresh onDone={done} />)
+    render(<Wizard kind="file" fresh onDone={() => {}} />)
     expect(screen.queryByText('Choose a file, or create a new one.')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Create new file…' })).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Continue' }))
@@ -235,7 +224,7 @@ describe('file without File System Access', () => {
     await user.click(screen.getByRole('button', { name: 'Start an empty library' }))
     expect(screen.getByText('New library: linkr.yaml downloads now, and again each time you save. Your browser asks where if it’s set to.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Continue' }))
-    await finished(user)
+    await runWizard(user, document.body)
     await waitFor(async () => expect(await listSources()).toMatchObject([{ name: 'linkr.yaml', kind: 'file' }]))
     expect(useLibrary.getState().collection.groups.flatMap((g) => g.links)).toEqual([])
   })
