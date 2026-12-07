@@ -39,9 +39,13 @@ interface Options {
   readOnly?: string | null
   /** Why importing is off (may differ from readOnly). */
   importBlocked?: string | null
+  /** No groups yet: Add link still works, and its form makes Inbox. */
+  noGroups?: boolean
   /** `settings.shortcuts` overrides. */
   shortcuts?: Record<string, string>
 }
+
+const NO_GROUP_TITLE = 'Add a link; with no groups yet, it goes in a new Inbox group'
 
 type Spec = [id: keyof CommandActions, label: string, title: string, edits?: boolean, key?: Action]
 
@@ -72,6 +76,7 @@ export function buildCommands(a: CommandActions, o: Options = {}): Command[] {
     if (!run) return []
     // Add link stays on with no groups, as the top-bar + Link: its form picks a group, or saves to Inbox (P2-055)
     const why = (id === 'importFile' ? o.importBlocked : edits && o.readOnly) || ''
-    return [{ id, label, title: why || title, shortcut: key && formatCombo(keys[key], mac), run, disabled: !!why }]
+    const tip = id === 'newLink' && o.noGroups ? NO_GROUP_TITLE : title
+    return [{ id, label, title: why || tip, shortcut: key && formatCombo(keys[key], mac), run, disabled: !!why }]
   })
 }

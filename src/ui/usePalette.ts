@@ -37,6 +37,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
   }
   const blocked = useBlocked()
   const readOnlyWhy = useReadOnlyWhy()
+  const noGroups = useLibrary((s) => s.collection.groups.length === 0)
   const shortcuts = useLibrary((s) => s.collection.settings.shortcuts)
   const importBlocked = useImportBlocked()
   useShortcuts({ palette: () => setState({ open: true, query: '' }) })
@@ -62,6 +63,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
     {
       readOnly: blocked ? `${BLOCKED}.` : readOnlyWhy,
       importBlocked,
+      noGroups,
       shortcuts,
     },
   )

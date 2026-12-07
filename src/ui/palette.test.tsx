@@ -175,6 +175,9 @@ test('Add link works with no groups, as the top-bar + Link (its form picks a gro
   const add = buildCommands(ALL).find((c) => c.label === 'Add link')!
   expect(add.disabled).toBe(false)
   expect(add.title).toBe('Add a link to the open group')
+  // with no groups it says where the link will go (review p2T minor 2)
+  const none = buildCommands(ALL, { noGroups: true }).find((c) => c.label === 'Add link')!
+  expect(none).toMatchObject({ disabled: false, title: 'Add a link; with no groups yet, it goes in a new Inbox group' })
 })
 
 test('Ctrl+K inside the palette is swallowed and closes it', async () => {
