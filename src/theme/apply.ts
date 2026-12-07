@@ -5,7 +5,7 @@ import type { ResolvedTheme } from './types'
 
 const ATTR_VALUE = /^[a-z0-9-]{1,40}$/
 /** Token vars, plus the background vars BackgroundLayer owns. */
-const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS, '--row-d'])
+const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS, '--row-d', '--mono-code'])
 
 const pxOf = (v: string) => (/^-?\d+(\.\d+)?px$/.test(v.trim()) ? Number.parseFloat(v) : Number.NaN)
 /** Row height minus the theme's own (px). Views add it to their row heights (--row-d), so the default changes nothing. */
@@ -41,6 +41,10 @@ function setVars(root: HTMLElement, t: ResolvedTheme) {
     else root.style.removeProperty(tokenVar(k))
   }
   root.style.setProperty('--row-d', `${rowDelta(t)}px`)
+  // a mono font that is not the theme's own: themes that swap code to JetBrains Mono use it instead (CG, TY)
+  const mono = t.tokens.mono
+  if (mono !== BUILTINS[t.id]?.[t.mode].mono && isSafeTokenValue(mono)) root.style.setProperty('--mono-code', mono)
+  else root.style.removeProperty('--mono-code')
 }
 
 export function applyTheme(t: ResolvedTheme, doc: Document = document): void {

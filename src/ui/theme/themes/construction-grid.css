@@ -37,8 +37,8 @@
   color: var(--fg);
 }
 [data-theme='construction-grid'] .empty-state-t { letter-spacing: 0; text-transform: none; }
-/* code reads as code: this theme's --mono is its sans (labels, counts) */
-[data-theme='construction-grid'] :is(code, kbd, samp, pre, .code, .yaml-err, .cm-editor) { --mono: 'JetBrains Mono', ui-monospace, monospace; }
+/* code reads as code: this theme's --mono is its sans (labels, counts); a mono you pick reaches code (--mono-code, apply.ts) */
+[data-theme='construction-grid'] :is(code, kbd, samp, pre, .code, .yaml-err, .cm-editor) { --mono: var(--mono-code, 'JetBrains Mono', ui-monospace, monospace); }
 [data-theme='construction-grid'] .nav .cap {
   display: flex;
   align-items: center;

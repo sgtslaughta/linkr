@@ -26,6 +26,15 @@ describe('applyTheme', () => {
     expect(document.querySelectorAll('meta[name="theme-color"]')).toHaveLength(1)
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#000000')
   })
+  it('--mono-code carries a mono font you picked to code; the theme default leaves it unset (review B)', () => {
+    const ty = resolveTheme({ settings: { base: 'terminal-yellow' }, device: null, url: null, systemDark: true })
+    applyTheme(ty)
+    expect(root().style.getPropertyValue('--mono-code')).toBe('')
+    applyTheme({ ...ty, tokens: { ...ty.tokens, mono: "'Fira Code', monospace" } })
+    expect(root().style.getPropertyValue('--mono-code')).toBe("'Fira Code', monospace")
+    applyTheme(ty)
+    expect(root().style.getPropertyValue('--mono-code')).toBe('')
+  })
   it('themeCss is one declaration per token', () => {
     expect(themeCss(resolved)).toMatch(/^:root\{--bg:#000000;.*\}$/)
   })
