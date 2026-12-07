@@ -3,8 +3,8 @@
    Contrast is asserted in themes.test.tsx. */
 
 [data-theme='terminal-yellow'] ::selection { background: var(--fg); color: var(--bg); } /* the shared --focus ground is ~3.9:1 in light */
-/* controls, fields, menus and dialogs read --radius everywhere (T2); the search field, nav items and tag chips round here */
-[data-theme='terminal-yellow'] :is(.search, .nav-item, .chip) { border-radius: var(--radius); }
+/* controls, fields, menus and dialogs read --radius everywhere (T2); the search field and nav items round here (chips own theirs: slots.css, search.css) */
+[data-theme='terminal-yellow'] :is(.search, .nav-item) { border-radius: var(--radius); }
 [data-theme='terminal-yellow'] .btn { font-weight: 600; }
 [data-theme='terminal-yellow'] :is(.top, .detail) { background: var(--surface); }
 /* code reads as code: this theme's --mono is its sans (labels, counts); a mono you pick reaches code (--mono-code, apply.ts) */
