@@ -12,7 +12,22 @@ export const UNSAFE_URL = 'Only http, https, ftp, mailto and file links are allo
 /** Not a web address at all: say what one looks like. */
 export const NOT_A_URL = 'Check the address. Links look like https://example.com'
 /** A mistyped http(s): htp, htps, ttps, hhttp, httpps… */
-const nearHttp = (s: string) => s.length >= 3 && s.length <= 6 && /^h*t+p+s?$/.test(s) && s !== 'http' && s !== 'https'
+const nearHttp = (s: string) => s.length >= 3 && s.length <= 6 && /^h*t+p*s?$/.test(s) && s !== 'http' && s !== 'https'
+/** "htp:/", "ttps://", or a right scheme missing its colon ("http//") */
+const SCHEME_TYPO = /^([a-z]{3,6})(:\/*|\/\/+)/i
+/** a host worth suggesting: labels with no empty one ("x.com", not ".com"), or localhost; an optional port */
+const GOOD_HOST = /^(([\p{L}\d][\p{L}\d-]*\.)+[\p{L}\d-]+|localhost)(:\d+)?$/iu
+
+/** "Did you mean https://…?" for a mistyped scheme; null when it isn't one. Never suggests credentials. */
+function schemeTypo(s: string): Check | null {
+  const m = SCHEME_TYPO.exec(s)
+  const scheme = m?.[1].toLowerCase()
+  if (!m || !scheme || !(nearHttp(scheme) || (!m[2].startsWith(':') && (scheme === 'http' || scheme === 'https')))) return null
+  const rest = s.slice(m[0].length).replace(/^[^/?#@]*@/, '')
+  const fix = `https://${rest}`
+  const ok = !/\s/.test(rest) && isSafeUrl(fix) && GOOD_HOST.test(/^[^/?#]*/.exec(rest)![0])
+  return ok ? { error: `Did you mean ${fix}?`, fix } : { error: NOT_A_URL }
+}
 export const SHORT_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const GIST_ID = /^[0-9a-f]{20,}$/i
@@ -27,12 +42,9 @@ const SAFE_SCHEMES = new Set(['http', 'https', 'ftp', 'mailto', 'file'])
 export function validateUrl(v: string, stored?: string): Check {
   const s = v.trim()
   if (!s) return { error: 'Enter a URL' }
+  const typo = schemeTypo(s)
+  if (typo) return typo
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(s.replace(/[\t\n\r]/g, ''))?.[1].toLowerCase()
-  if (scheme && nearHttp(scheme)) {
-    const rest = s.slice(scheme.length + 1).replace(/^\/+/, '')
-    const fix = `https://${rest}`
-    return /\s/.test(rest) || !isSafeUrl(fix) || !/^[^/?#]*(\.|localhost)/i.test(rest) ? { error: NOT_A_URL } : { error: `Did you mean ${fix}?`, fix }
-  }
   if (scheme && !SAFE_SCHEMES.has(scheme) && !HOST_PORT.test(s)) return { error: UNSAFE_URL }
   if (/\s/.test(s)) return s === stored?.trim() ? { warning: 'This URL contains a space', fix: s.replace(/\s+/g, '%20') } : { error: 'This URL contains a space' }
   if (isSafeUrl(s)) return {}

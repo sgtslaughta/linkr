@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addGroup, addLink } from './tree'
 import { emptyCollection } from './types'
 import {
-  validateColor, validateGistId, validateGithubToken, validateGitlabToken, validateHost, validatePassphrase, validateShort, validateTag, validateTags, validateUrl,
+  validateColor, validateGistId, validateGithubToken, validateGitlabToken, validateHost, validatePassphrase, validateShort, validateTag, validateTags, validateUrl, NOT_A_URL,
 } from './validate'
 
 const col = emptyCollection()
@@ -25,6 +25,14 @@ describe('validate', () => {
     expect(validateUrl('ttps:/docs.rs')).toEqual({ error: 'Did you mean https://docs.rs?', fix: 'https://docs.rs' })
     expect(validateUrl('http:/example.com').error).toBeUndefined()
     expect(validateUrl('notaurl').error).toMatch(/like https:\/\/example\.com/)
+  })
+  it('065 review: no fix for an empty host, none with credentials; missing colon and htt:// are caught', () => {
+    expect(validateUrl('htp://.com')).toEqual({ error: NOT_A_URL })
+    expect(validateUrl('hhtp://user:pw@x.com')).toEqual({ error: 'Did you mean https://x.com?', fix: 'https://x.com' })
+    expect(validateUrl('http//example.com')).toEqual({ error: 'Did you mean https://example.com?', fix: 'https://example.com' })
+    expect(validateUrl('https//example.com/a')).toEqual({ error: 'Did you mean https://example.com/a?', fix: 'https://example.com/a' })
+    expect(validateUrl('htt://example.com')).toEqual({ error: 'Did you mean https://example.com?', fix: 'https://example.com' })
+    expect(validateUrl('htp://localhost:8080/x').fix).toBe('https://localhost:8080/x')
   })
   it('short', () => {
     expect(validateShort('', col, null)).toEqual({})
