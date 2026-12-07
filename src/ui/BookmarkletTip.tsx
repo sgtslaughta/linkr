@@ -50,7 +50,9 @@ export function BookmarkletReminder() {
     <div className="bm-tip" role="note">
       <p>Tip: save pages in one click and fill title and description from any page.</p>
       <div className="bm-tip-r">
-        <BookmarkletLink className="btn bm-small" />
+        <span className="bm-drag">
+          Drag to bookmarks bar: <BookmarkletLink className="bm-chip" />
+        </span>
         <Tooltip label="More about the Save to Linkr bookmarklet">
           <a href="#/setup">Set up</a>
         </Tooltip>

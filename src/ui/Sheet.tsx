@@ -14,6 +14,8 @@ interface SheetProps {
   onDismiss?: (() => void) | null
   onSubmit(): void
   children: ReactNode
+  /** Below Save and Cancel (e.g. the bookmarklet tip): never between the fields and the actions. */
+  footer?: ReactNode
 }
 
 /**
@@ -21,7 +23,7 @@ interface SheetProps {
  * swallowed). Esc closes; Tab stays inside; focus returns to the invoker unless the press put it somewhere.
  */
 // Deliberately not kit/Dialog: a full-height side panel form, not a centred modal.
-export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }: SheetProps) {
+export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children, footer }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
   // The invoker, read once (a StrictMode effect re-run would see the sheet's own field).
@@ -90,6 +92,7 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }:
               <button type="button" className="btn" onClick={onClose}>Cancel</button>
             </Tooltip>
           </div>
+          {footer}
         </form>
       </div>
     </>

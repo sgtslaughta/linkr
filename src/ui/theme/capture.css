@@ -39,11 +39,18 @@
 
 /* Add form: site lookup status and bookmarklet tip */
 .lookup { min-height: 1.4em; color: var(--fg-2); }
+/* nothing to say: out of the flow (no gap under the URL), still a live region */
+.lookup:empty { position: absolute; min-height: 0; }
 /* Bookmarklet onboarding: reminder in the Add dialog, steps in Welcome */
 .bm-tip { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 2px solid var(--line-3); }
 .bm-tip p { margin: 0; line-height: 1.5; color: var(--fg-2); }
 .bm-tip-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .bm-small, .bm-big { text-decoration: none; cursor: grab; }
+.bm-drag { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
+/* the draggable bookmarklet: a chip, never a button beside the form's own Save */
+.bm-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px dashed var(--line-3); border-radius: var(--radius); background: var(--chip); color: var(--fg); font-weight: 600; text-decoration: none; cursor: grab; }
+.bm-chip:hover { border-color: var(--fg); }
+.sheet-f + .bm-tip { margin: 0 24px 16px; }
 .bm-off { background: none; border: 0; padding: 0; min-height: 24px; color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
 .bm-off:hover { color: var(--fg); }
 .welcome-bm { margin-top: 12px; }

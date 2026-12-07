@@ -27,7 +27,7 @@ test('an unchanged legacy shortname and tag only warn: editing the title still s
   await user.click(within(screen.getByRole('grid')).getAllByRole('row')[0])
   await user.click(screen.getByRole('button', { name: 'Edit' }))
   const form = screen.getByRole('dialog', { name: 'Edit link' })
-  const short = within(form).getByLabelText('Short name')
+  const short = within(form).getByLabelText('Shortname')
   await user.type(within(form).getByLabelText('Title'), ' edited')
   await user.click(short)
   await user.tab()

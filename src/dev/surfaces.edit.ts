@@ -58,7 +58,7 @@ export const edits = [
     show(G.dev)
     await press('Add link')
     await typeInto('URL', 'htp:/not a url')
-    await typeInto('Short name', 'gh') // already taken by GitHub ("Shortname" matches too)
+    await typeInto('Shortname', 'gh') // already taken by GitHub
     await typeInto('Tags', 'ok, bad tag!')
     ;(document.activeElement as HTMLElement | null)?.blur() // the tag error shows on blur
     await tick(100)

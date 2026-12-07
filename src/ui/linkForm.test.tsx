@@ -1,0 +1,45 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { LinkForm } from './LinkForm'
+import { SAMPLE } from '../sample'
+import { useLibrary } from '../store/library'
+import { findLink } from '../model/tree'
+import { reloadTips } from './bookmarkletTips'
+
+const DEV = 'g_00000002'
+const GAMES = 'g_00000006'
+
+beforeEach(() => {
+  localStorage.clear()
+  reloadTips()
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
+})
+
+const form = () => screen.getByRole('dialog', { name: 'Add link' })
+
+test('Add link always shows where the link goes: a Group select set to the current group (R17)', async () => {
+  const user = userEvent.setup()
+  render(<LinkForm groupId={DEV} onClose={() => {}} />)
+  const group = within(form()).getByRole('combobox', { name: 'Group' })
+  expect(group).toHaveValue(DEV)
+  await user.selectOptions(group, GAMES)
+  await user.type(within(form()).getByLabelText('URL'), 'https://moved.example')
+  await user.click(within(form()).getByRole('button', { name: 'Save' }))
+  const id = useLibrary.getState().selection.linkId!
+  expect(findLink(useLibrary.getState().collection, id)?.group.id).toBe(GAMES)
+})
+
+test('the link field is called Shortname and says how to use it', () => {
+  render(<LinkForm groupId={DEV} onClose={() => {}} />)
+  const f = within(form()).getByLabelText('Shortname')
+  expect(f).toHaveAccessibleDescription(/Unique\. Type lr <shortname> in the address bar to open it/)
+})
+
+test('the bookmarklet is a draggable chip below the form actions, not a button', () => {
+  render(<LinkForm groupId={DEV} onClose={() => {}} />)
+  const chip = within(form()).getByRole('link', { name: 'Save to Linkr' })
+  expect(chip).not.toHaveClass('btn')
+  expect(chip.closest('.bm-tip')).toHaveTextContent('Drag to bookmarks bar:')
+  const save = within(form()).getByRole('button', { name: 'Save' })
+  expect(save.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})

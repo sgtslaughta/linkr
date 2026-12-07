@@ -35,7 +35,9 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   const { edit, select } = useLibrary.getState()
   const link = linkId ? findLink(collection, linkId)?.link : initial
   const [gid, setGid] = useState(groupId ?? '')
-  const paths = groupPicker ? groupPaths(collection.groups) : null
+  // a new link always shows (and can change) where it goes; an edited one stays put (Move to… moves it)
+  const picker = groupPicker || !linkId
+  const paths = picker ? groupPaths(collection.groups) : null
   // A remembered or chosen group may be gone (undo, another tab): fall back to the first; '' → Inbox on save.
   const pick = paths && !paths.has(gid) ? ([...paths.keys()][0] ?? '') : gid
   const draft = useDraft(linkId ? `link:${linkId}` : `new:${groupId ?? ''}:${initial?.url ?? ''}`, () => ({
@@ -84,20 +86,32 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       ...(!linkId && initial?.preview ? { preview: initial.preview } : {}),
     }
     let id = linkId
-    let to = groupPicker ? pick : groupId
+    let to = picker ? pick : groupId
     edit((d) => {
       if (linkId) {
         updateLink(d, linkId, data)
         return
       }
-      if (groupPicker && !to) to = addGroup(d, null, INBOX)
+      if (picker && !to) to = addGroup(d, null, INBOX)
       if (to) id = addLink(d, to, data)
     })
-    if (id) select(groupPicker ? { groupId: to, linkId: id } : { linkId: id })
+    if (id) select(picker && to !== groupId ? { groupId: to, linkId: id } : { linkId: id })
     draft.drop()
     onClose() // first: the form is gone before onSaved shows its toast
     if (id && to && !linkId) onSaved?.(id, to)
   }
+
+  const groupField = paths && (
+    <div className="field">
+      <label htmlFor="lf-group">Group</label>
+      <Tooltip label="Where the link is saved">
+        <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} aria-description={groupPicker ? 'Remembered for the next page you save' : undefined}>
+          {paths.size === 0 && <option value="">{INBOX} (new group)</option>}
+          {[...paths].map(([id, path]) => <option key={id} value={id}>{path}</option>)}
+        </select>
+      </Tooltip>
+    </div>
+  )
 
   return (
     <Sheet
@@ -106,34 +120,25 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       onClose={() => (draft.drop(), onClose())}
       onDismiss={stay ? null : () => (draft.keep(), onClose())}
       onSubmit={save}
+      footer={!linkId && !stay && reminder ? <BookmarkletReminder /> : undefined}
     >
       {notice}
-      {!linkId && !stay && reminder && <BookmarkletReminder />}
-      {paths && (
-        <div className="field">
-          <label htmlFor="lf-group">Group</label>
-          <Tooltip label="Where the link is saved">
-            <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} aria-description="Remembered for the next page you save">
-              {paths.size === 0 && <option value="">{INBOX} (new group)</option>}
-              {[...paths].map(([id, path]) => <option key={id} value={id}>{path}</option>)}
-            </select>
-          </Tooltip>
-        </div>
-      )}
+      {groupPicker && groupField}
       <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file" />
       {!linkId && (
         <small className="lookup" role="status" aria-live="polite">
           {lookup.loading ? 'Looking up title…' : lookup.blocked && nudge && !stay ? 'Next time, use Save to Linkr on the page to get its title and description' : ''}
         </small>
       )}
+      {!groupPicker && groupField}
       <Field label="Title" value={f.title} onChange={set('title')} hint="Leave empty to use the domain" replaceOnType={lookup.auto('title')} />
-      <Field label="Short name" value={f.short} onChange={set('short')} mono check={checks.short} hint="Unique; becomes the catalog number" />
+      <Field label="Shortname" value={f.short} onChange={set('short')} mono check={checks.short} hint="Unique. Type lr <shortname> in the address bar to open it" />
       <Field label="Tags" value={f.tags} onChange={set('tags')} placeholder="dev/rust, docs" check={checks.tags} hint="Comma separated" />
       <Field label="Type" value={f.type} onChange={set('type')} list="link-types" placeholder="repo, docs, video…" />
       <datalist id="link-types">
         {collection.settings.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
       </datalist>
-      <IconField label="Icon" value={f.icon} onChange={set('icon')} hint="Pick a glyph or brand, or leave automatic for the site's own favicon. Image URLs (YAML) load only from the link's own site." />
+      <IconField label="Icon" value={f.icon} onChange={set('icon')} hint="Pick a glyph or brand, or leave it automatic to use the site's favicon. An image URL must be on the link's own site" />
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline replaceOnType={lookup.auto('desc')} />
       <Field label="Notes" value={f.notes} onChange={set('notes')} multiline hint="Markdown: **bold**, *italic*, `code`, [link](https://…)" />
       <div className="checks">

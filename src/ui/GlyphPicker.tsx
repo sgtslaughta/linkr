@@ -32,9 +32,11 @@ export function IconField({ label, value, onChange, hint }: FieldProps) {
       <label id={`${id}-l`} htmlFor={id}>{label}</label>
       <Tooltip label={`Choose ${label.toLowerCase()}`}>
         <button id={id} type="button" className="gp-field" aria-labelledby={`${id}-l ${id}-v`} aria-haspopup="dialog" aria-describedby={hint ? `${id}-n` : undefined} onClick={() => setOpen(true)}>
-          <span className="gp-prev" aria-hidden>
-            {custom(value) ? value : <Glyph value={value} />}
-          </span>
+          {value && (
+            <span className="gp-prev" aria-hidden>
+              {custom(value) ? value : <Glyph value={value} />}
+            </span>
+          )}
           <span id={`${id}-v`} className={value ? 'gp-val' : 'gp-val auto'}>{value || AUTO}</span>
           <ChevronDown size={16} strokeWidth={1.5} aria-hidden />
         </button>

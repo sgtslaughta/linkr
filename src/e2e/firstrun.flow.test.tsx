@@ -33,7 +33,7 @@ describe('first run', { timeout: 60_000 }, () => {
     const lf = screen.getByRole('dialog', { name: 'Add link' })
     await user.type(within(lf).getByLabelText('URL'), 'https://doc.rust-lang.org/std/')
     await user.type(within(lf).getByLabelText('Title'), 'Rust std docs')
-    await user.type(within(lf).getByLabelText('Short name'), 'rs')
+    await user.type(within(lf).getByLabelText('Shortname'), 'rs')
     await user.click(within(lf).getByRole('button', { name: 'Save' }))
     expect(await screen.findByRole('row', { name: /Rust std docs/ })).toBeInTheDocument()
     await waitFor(async () => expect(await storedYaml()).toContain('Rust std docs')) // the 2 s autosave

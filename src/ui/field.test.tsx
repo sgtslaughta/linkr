@@ -37,7 +37,7 @@ test('LinkForm: a verdict shows on blur, links to its field, and its fix button 
 
 test('LinkForm: once an error shows it follows typing; submit focuses the first wrong field', async () => {
   const { user, form } = await openForm()
-  const short = within(form).getByLabelText('Short name')
+  const short = within(form).getByLabelText('Shortname')
   await user.type(short, 'Rust Docs')
   await user.tab()
   expect(within(form).getByText('Use lowercase letters, numbers, - or _ only')).toBeInTheDocument()
