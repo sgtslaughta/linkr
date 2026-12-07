@@ -7,6 +7,7 @@ import { MenuButton } from './Menu'
 import { Toaster, toast, useToasts } from './toast'
 import { EmptyState } from './EmptyState'
 import { tipText } from '../tooltip/testkit'
+import { Switch } from './Switch'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -389,5 +390,23 @@ describe('MenuButton in context', () => {
     expect(screen.queryByRole('menu')).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'More' })).toHaveFocus()
+  })
+})
+
+describe('Switch', () => {
+  it('disabled: click, Enter and Space change nothing, and it keeps focus', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Switch label="Auto" checked={false} disabled why="Read-only library" onChange={onChange} />)
+    const sw = screen.getByRole('switch')
+    await user.click(sw)
+    act(() => sw.focus())
+    expect(sw).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(sw).toHaveAttribute('aria-disabled', 'true')
+    act(() => sw.blur())
+    expect(tipText(sw)).toBe('Read-only library')
   })
 })

@@ -61,3 +61,21 @@ it('notes render as safe markdown: bold, code and a safe link; script and javasc
   expect(screen.queryByRole('link', { name: 'bad' })).toBeNull()
   expect(screen.getByText(/\[bad\]\(javascript:alert\(1\)\) <script>x<\/script>/)).toBeInTheDocument()
 })
+
+it('read-only: Move to Trash and Move to… call nothing on click, Enter or Space', async () => {
+  const user = userEvent.setup()
+  const trash = vi.fn()
+  const move = vi.fn()
+  act(() => useLibrary.setState({ readOnly: true }))
+  render(<DetailPanel link={base} settings={structuredClone(SAMPLE.settings)} onEditLink={vi.fn()} onMoveLink={move} onTrashLink={trash} onTogglePin={vi.fn()} />)
+  for (const name of ['Move to Trash', 'Move to…']) {
+    const b = screen.getByRole('button', { name })
+    await user.click(b)
+    act(() => b.focus())
+    await user.keyboard('{Enter}')
+    await user.keyboard(' ')
+  }
+  expect(trash).not.toHaveBeenCalled()
+  expect(move).not.toHaveBeenCalled()
+  act(() => useLibrary.setState({ readOnly: false }))
+})

@@ -1,6 +1,7 @@
 import { WATCH_CHOICES } from '../../storage/syncPrefs'
 import type { SyncSettings } from '../../storage/types'
 import { Segmented } from '../kit/Choice'
+import { comboText } from '../../help/tips'
 import { Switch } from '../kit/Switch'
 import { WATCH_LABEL } from './kinds'
 
@@ -14,9 +15,10 @@ export function SyncControls({ value, onChange, readOnly }: { value: SyncValue; 
     <div className="stack">
       <Switch
         label="Save changes automatically"
-        desc={value.autosave && !readOnly ? 'Each change is saved a moment after you make it.' : 'Save with Ctrl+S or the save button.'}
+        desc={value.autosave && !readOnly ? 'Each change is saved a moment after you make it.' : `Save with ${comboText('mod+s')} or the save button.`}
         checked={value.autosave && !readOnly}
         disabled={readOnly}
+        why={readOnly ? 'Read-only library: nothing is saved' : undefined}
         onChange={(autosave) => onChange({ ...value, autosave })}
       />
       <div className="field">

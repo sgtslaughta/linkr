@@ -7,6 +7,8 @@ import { Tooltip } from './Tooltip'
 import { Dialog } from '../kit/Dialog'
 import { useDraggable } from '@dnd-kit/core'
 import { DndShell, isDragging } from '../Dnd'
+import { ViewSwitcher } from '../views/ViewSwitcher'
+import type { ViewId } from '../../views/registry'
 
 const VP = { w: 1440, h: 900 }
 const TIP = { w: 80, h: 24 }
@@ -301,5 +303,32 @@ describe('Tooltip', () => {
     await user.unhover(btn)
     act(() => void vi.advanceTimersByTime(100))
     expect(btn).toHaveAttribute('title', 'Unpin link')
+  })
+})
+
+describe('keyboard intent in the view switcher', () => {
+  const Harness = () => {
+    const [v, setV] = useState<ViewId>('cards')
+    return <ViewSwitcher value={v} onChange={setV} />
+  }
+  const tip = () => document.getElementById('lr-tooltip')
+
+  it('ArrowRight moves focus and shows the tooltip of the new radio', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.tab()
+    await user.keyboard('{ArrowRight}')
+    const on = screen.getAllByRole('radio').find((r) => r === document.activeElement)!
+    expect(on.getAttribute('aria-describedby') ?? '').toContain('lr-tooltip')
+    expect(tip()!.hidden).toBe(false)
+  })
+
+  it('a letter key is not keyboard intent: focus moved afterwards shows no tooltip', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.keyboard('x')
+    const [, second] = screen.getAllByRole('radio')
+    act(() => second.focus())
+    expect(second.getAttribute('aria-describedby') ?? '').not.toContain('lr-tooltip')
   })
 })
