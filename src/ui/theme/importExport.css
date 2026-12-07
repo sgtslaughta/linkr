@@ -15,6 +15,9 @@
 .choice-row:hover { background: var(--hover); }
 .choice-row:has(input:checked) { border-color: var(--line-3); background: var(--sel); }
 .choice-row input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
+/* the native unchecked ring is ~2.5:1 on dark grounds: draw it in --line-3 (>=3:1), the dot in --fg */
+.choice-row input[type='radio'] { appearance: none; box-sizing: border-box; border: 1.5px solid var(--line-3); border-radius: 50%; }
+.choice-row input[type='radio']:checked { border-color: var(--fg); background: radial-gradient(circle, var(--fg) 0 3.5px, transparent 4px); }
 .choice-row small { grid-column: 2; font-size: 12px; line-height: 1.45; color: var(--fg-3); }
 
 .imp-file {

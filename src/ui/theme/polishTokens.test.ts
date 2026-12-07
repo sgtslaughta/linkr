@@ -70,6 +70,28 @@ test('P1-018: CG disabled controls read as disabled yet legible', () => {
   }
 })
 
+test('P1-019 (R13): TY current step is framed in ink (--fg), yellow progress inside', () => {
+  const t = BUILTINS['terminal-yellow'].light
+  expect(contrast(t.fg, t.bg)).toBeGreaterThanOrEqual(3)
+  expect(contrast(t.fg, t.line)).toBeGreaterThanOrEqual(3) // the inactive segments
+  expect(css('themes/terminal-yellow.css')).toMatch(/\] \.hiw \.dots button\[aria-current\]::before\s*\{[^}]*var\(--fg\)/)
+})
+
+test('P1-020: code, kbd, pre and the YAML editor are monospace in CG and TY', () => {
+  for (const f of ['construction-grid', 'terminal-yellow'])
+    expect(css(`themes/${f}.css`), f).toMatch(/:is\(code, kbd, samp, pre, \.code, \.yaml-err, \.cm-editor\)\s*\{[^}]*--mono:\s*'JetBrains Mono'/)
+  expect(css('tokens.css')).toMatch(/:where\([^)]*\) > code\s*\{[^}]*background:\s*var\(--chip\)/)
+})
+
+test('P1-022: native checkboxes and radios take the theme ink', () => {
+  expect(css('tokens.css')).toMatch(/:where\(input\[type='checkbox'\], input\[type='radio'\]\)\s*\{[^}]*accent-color:\s*var\(--fg\)/)
+})
+
+test('P1-023: import/export radios draw a --line-3 ring (>= 3:1 everywhere)', () => {
+  expect(css('importExport.css')).toMatch(/\.choice-row input\[type='radio'\]\s*\{[^}]*appearance:\s*none[^}]*border:[^;]*var\(--line-3\)/)
+  for (const id of ids) for (const m of modes) expect(contrast(BUILTINS[id][m].line3, BUILTINS[id][m].bg), `${id} ${m}`).toBeGreaterThanOrEqual(3)
+})
+
 test('P1-025: a focused disabled menu item is not painted as selected', () => {
   const tokens = rules('tokens.css')
   for (const r of tokens) expect(split(r.sel.replace(/^:is\(|\)\s*:focus-visible$|\):focus-visible$/g, ''))).not.toContain(".mb-i[aria-disabled='true']:focus")

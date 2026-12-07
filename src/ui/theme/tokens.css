@@ -122,6 +122,10 @@ body {
   color: var(--fg-3);
 }
 .mono { font-family: var(--mono); }
+/* Native checks and radios take the theme ink, not the UA blue */
+:where(input[type='checkbox'], input[type='radio']) { accent-color: var(--fg); }
+/* Inline code in prose: a tint so it reads as code in every theme */
+:where(p, li, td, dd, small, .note) > code { padding: 0 4px; border-radius: 2px; background: var(--chip); }
 .swatch {
   display: inline-block;
   width: 20px;

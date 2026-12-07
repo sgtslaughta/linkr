@@ -6,6 +6,8 @@
 [data-theme='terminal-yellow'] :is(.btn, .density, .search, .nav-item, .chip) { border-radius: var(--radius); }
 [data-theme='terminal-yellow'] .btn { font-weight: 600; }
 [data-theme='terminal-yellow'] :is(.top, .detail) { background: var(--surface); }
+/* code reads as code: this theme's --mono is its sans (labels, counts) */
+[data-theme='terminal-yellow'] :is(code, kbd, samp, pre, .code, .yaml-err, .cm-editor) { --mono: 'JetBrains Mono', ui-monospace, monospace; }
 
 /* Top bar: a framed search; tools stay borderless (forms.css). Group-header and detail buttons in --line-3 */
 [data-theme='terminal-yellow'] .search { border: var(--border-w) solid var(--fg); background: var(--surface); }
@@ -124,6 +126,10 @@
 
 /* Detail */
 [data-theme='terminal-yellow'] .detail h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+
+/* Yellow indicators pair with ink (R13: yellow is 1.4:1 on the light ground). The current "How Linkr works" step is
+   an --fg frame (light: 17:1 on the ground, 13:1 against the grey segments); the yellow progress runs inside it. */
+[data-theme='terminal-yellow'] .hiw .dots button[aria-current]::before { top: 8px; height: 5px; background: none; box-shadow: inset 0 0 0 1px var(--fg); }
 
 /* Cards: white signboards with a yellow rule across the top, the gate code as the sign's big word,
    the pictogram square beside it and a labelled Open on every card. */
