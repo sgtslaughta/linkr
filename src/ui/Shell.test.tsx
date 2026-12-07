@@ -203,9 +203,11 @@ describe('open group in tabs', () => {
     const close = screen.getByRole('button', { name: 'Close' })
     expect(done).toHaveFocus()
     await user.tab()
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
+    await user.tab()
     expect(close).toHaveFocus()
     await user.tab({ shift: true })
-    expect(done).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Try again' })).toHaveFocus()
   })
 })
 
