@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear } from 'idb-keyval'
+import { encrypt } from '../../crypto/crypto'
 import { emptyCollection } from '../../model/types'
+import { listSources } from '../../storage/sources'
 import { useSources } from '../../storage/connect'
+import { closeSession } from '../../storage/sync'
 import { coll, link, yaml } from '../../storage/testkit'
 import { useLibrary } from '../../store/library'
 import { SourceDialog } from '../SourceDialog'
 import { Wizard } from './Wizard'
-import { nextButton } from './wizardTestkit'
+import { nextButton, runWizard } from './wizardTestkit'
 
 const TOKEN = 'ghp_SUPERSECRET_abc123'
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -21,7 +24,10 @@ beforeEach(async () => {
   await clear()
   act(() => useLibrary.getState().load(emptyCollection()))
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(async () => {
+  vi.unstubAllGlobals()
+  await closeSession()
+})
 
 /** A GitHub repo file holding `text`; `push` says whether the token may write. */
 function github(text: string | null, push = true) {
@@ -119,6 +125,51 @@ describe('setup wizard', () => {
     expect(await screen.findByText(/GitHub rejected this token/)).toBeInTheDocument()
     expect(document.body.innerHTML).not.toContain(TOKEN)
     expect(document.body.innerHTML).not.toContain('SUPERSECRET')
+  })
+})
+
+describe('encrypted files and URLs', () => {
+  const PASS = 'right horse battery'
+  const ids = () => useLibrary.getState().collection.groups.flatMap((g) => g.links.map((l) => l.id))
+  /** In Check: the Encryption row asks for the passphrase; a wrong one is refused, the right one passes. */
+  async function unlockInCheck(user: ReturnType<typeof userEvent.setup>) {
+    expect(await screen.findByText('This file is encrypted.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    await user.type(screen.getByLabelText('Passphrase', { selector: 'input' }), 'wrong one!')
+    await user.click(screen.getByRole('button', { name: 'Unlock' }))
+    expect(await screen.findByText('This passphrase doesn’t open the file.')).toBeInTheDocument()
+    const field = screen.getByLabelText('Passphrase', { selector: 'input' })
+    await user.clear(field)
+    await user.type(field, PASS)
+    await user.click(screen.getByRole('button', { name: 'Unlock' }))
+    expect(await screen.findByText('The passphrase opens this file.')).toBeInTheDocument()
+    expect(screen.getByText('Found 1 link in 1 group')).toBeInTheDocument()
+  }
+  it('URL: passphrase in Check, then it opens unlocked', async () => {
+    const sealed = await encrypt(yaml(coll(link('l_aaaaaaa1'))), PASS)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(sealed)))
+    const user = userEvent.setup()
+    render(<Wizard kind="url" fresh onDone={() => {}} />)
+    await user.type(screen.getByLabelText('URL'), 'https://x.test/linkr.yaml')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await unlockInCheck(user)
+    await runWizard(user, document.body)
+    await waitFor(() => expect(ids()).toEqual(['l_aaaaaaa1']))
+    expect(useLibrary.getState().status).not.toBe('locked')
+    expect(document.body.innerHTML).not.toContain(PASS)
+  })
+  it('file: passphrase in Check, then its copy opens unlocked', async () => {
+    const sealed = await encrypt(yaml(coll(link('l_aaaaaaa1'))), PASS)
+    const user = userEvent.setup()
+    const { container } = render(<Wizard kind="file" fresh onDone={() => {}} />)
+    await user.upload(container.querySelector<HTMLInputElement>('input[type=file]')!, new File([sealed], 'mine.yaml'))
+    await screen.findByText('Chosen: mine.yaml')
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await unlockInCheck(user)
+    await runWizard(user, document.body)
+    await waitFor(() => expect(ids()).toEqual(['l_aaaaaaa1']))
+    expect(useLibrary.getState().status).not.toBe('locked')
+    expect(await listSources()).toMatchObject([{ name: 'mine.yaml', encrypted: true }])
   })
 })
 

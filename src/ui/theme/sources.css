@@ -56,3 +56,5 @@
 /* A row menu open in a short list: let it overflow the dialog instead of being clipped by it */
 .modal:has(.srcs .mb-list),
 .modal:has(.srcs .mb-list) .modal-b { overflow: visible; }
+.chk-pass { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; max-width: 360px; color: var(--fg); font-weight: 400; }
+.chk-pass .field { align-self: stretch; }

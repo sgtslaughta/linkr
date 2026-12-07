@@ -136,7 +136,7 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
       return (
         <>
           <Heading>Check the connection</Heading>
-          <CheckRows rows={w.rows} busy={w.checking} onAgain={() => void w.runCheck()} onGrant={() => void w.grant()} />
+          <CheckRows rows={w.rows} busy={w.checking} onAgain={() => void w.runCheck()} onGrant={() => void w.grant()} onPassphrase={w.unlock} />
           {w.writeFailed && w.result?.canContinue && !w.readOnly && (
             <p className="note warn">Linkr can read this source but not save to it. Fix the access and check again, or continue read-only.</p>
           )}

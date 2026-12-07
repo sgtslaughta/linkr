@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { Check, LoaderCircle, Minus, X } from 'lucide-react'
 import type { CheckRow } from '../../storage/checks'
+import { SecretField } from '../kit/SecretField'
 
 const ICON = { pending: LoaderCircle, pass: Check, fail: X, na: Minus }
 const WORD = { pending: 'Checking', pass: 'Passed', fail: 'Failed', na: 'Not applicable' }
@@ -11,8 +13,32 @@ export function summary(rows: CheckRow[]): string {
   return failed.length ? `Checks done. Failed: ${failed.join(', ')}.` : 'Checks done. Everything that applies passed.'
 }
 
+/** The passphrase of an encrypted file, inside its row: checked right away, never stored here. */
+function Unlock({ onPassphrase }: { onPassphrase(p: string): void }) {
+  const [p, setP] = useState('')
+  const go = () => p && onPassphrase(p)
+  return (
+    // Enter unlocks (not the wizard's Continue)
+    <div className="chk-pass" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), go())}>
+      <SecretField label="Passphrase" initial="" onChange={setP} hint="Kept in memory for this session unless you choose otherwise later." />
+      <button type="button" className="btn" title="Check that this passphrase opens the file" onClick={go}>
+        Unlock
+      </button>
+    </div>
+  )
+}
+
+interface Props {
+  rows: CheckRow[]
+  onGrant?(): void
+  /** The file is encrypted: try this passphrase. */
+  onPassphrase?(p: string): void
+  onAgain(): void
+  busy: boolean
+}
+
 /** The check results: each row an icon plus a word (never colour alone), plain text and a fix hint. */
-export function CheckRows({ rows, onGrant, onAgain, busy }: { rows: CheckRow[]; onGrant?(): void; onAgain(): void; busy: boolean }) {
+export function CheckRows({ rows, onGrant, onPassphrase, onAgain, busy }: Props) {
   return (
     <div className="chk">
       <ul className="chk-l">
@@ -30,6 +56,7 @@ export function CheckRows({ rows, onGrant, onAgain, busy }: { rows: CheckRow[]; 
               <span className="chk-t">
                 {r.text}
                 {r.hint && <small className="chk-h">{r.hint}</small>}
+                {r.action === 'passphrase' && onPassphrase && <Unlock onPassphrase={onPassphrase} />}
                 {r.action === 'grant' && onGrant && (
                   <button type="button" className="btn" title="Let Linkr save to this file (the browser asks)" onClick={onGrant}>
                     Allow saving

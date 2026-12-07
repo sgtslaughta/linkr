@@ -1,6 +1,6 @@
 import { emptyCollection, type Collection } from '../model/types'
 import { useLibrary } from '../store/library'
-import { activate, activeSource, encode, explain, openDraft, openFileCopy, remember, saveDraftHere, type Draft } from './connect'
+import { activate, activeSource, encode, explain, openDraft, openFileCopy, remember, saveDraftHere, unlock, type Draft } from './connect'
 import { setFileHandle, type FileHandle } from './file'
 import { createAdapter } from './registry'
 import { writeCache } from './sources'
@@ -49,7 +49,12 @@ async function mergeInto(d: Draft) {
 
 /** Finish the setup wizard: store the source and run the chosen first sync. Throws a token-free message. */
 export async function finishSetup(d: Draft, how: FirstSync, opts: FinishOpts = {}): Promise<void> {
-  if (opts.file) return openFileCopy(opts.file.name, opts.file.text)
+  if (opts.file) {
+    await openFileCopy(opts.file.name, opts.file.text)
+    // an encrypted copy opens locked: unlock it with the passphrase Check verified (kept for this session only)
+    if (d.passphrase) await unlock(d.passphrase, false)
+    return
+  }
   if (opts.handle) await setFileHandle(d.cfg.id, opts.handle)
   if (how === 'merge') return mergeInto(d)
   if (how === 'use') return openDraft(d, undefined, opts.leaveUnsaved)

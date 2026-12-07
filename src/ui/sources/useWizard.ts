@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { checkSource, type CheckResult, type CheckRow } from '../../storage/checks'
 import { repoRisk } from '../../storage/connect'
 import { finishSetup, type FirstSync } from '../../storage/setup'
-import { emptyForm, hasErrors, toDraft, validate, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
+import { canEncrypt, emptyForm, hasErrors, toDraft, validate, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
 import type { Picked } from './ConnectFields'
 import { defaultFirstSync, stepsFor, syncsWith, type StepId } from './kinds'
 import { SYNC_DEFAULTS, type SyncValue } from './SyncControls'
@@ -23,6 +23,8 @@ export function useWizard({ kind, fresh }: WizardOpts) {
   const [touched, setTouched] = useState(false)
   const [tried, setTried] = useState(false)
   const [picked, setPicked] = useState<Picked | null>(null)
+  /** File and URL sources can't be encrypted here, but can be encrypted already: the passphrase that opens them. */
+  const [unlockPass, setUnlockPass] = useState('')
   const [rows, setRows] = useState<CheckRow[]>([])
   const [result, setResult] = useState<CheckResult | null>(null)
   const [checking, setChecking] = useState(false)
@@ -56,12 +58,14 @@ export function useWizard({ kind, fresh }: WizardOpts) {
     if (k === f.kind) return
     setF({ ...emptyForm, kind: k })
     setPicked(null)
+    setUnlockPass('')
     setTried(false)
     setTouched(true)
     stale()
   }
   const pickFile = (p: Picked) => {
     setPicked(p)
+    setUnlockPass('')
     setTouched(true)
     stale()
   }
@@ -69,15 +73,30 @@ export function useWizard({ kind, fresh }: WizardOpts) {
   const errors: FormErrors & { file?: string } = tried ? { ...validate(f), file: f.kind === 'file' && !picked ? 'Choose a file, or create a new one.' : '' } : {}
   const connectOk = !hasErrors(validate(f)) && (f.kind !== 'file' || !!picked)
 
-  const runCheck = async () => {
+  /** The draft to check and finish with; an unlock passphrase goes with file and URL sources. */
+  const draftOf = (form: SourceForm, unlock: string) => {
+    const d = toDraft(form)
+    return { ...d, passphrase: d.passphrase ?? (unlock || undefined) }
+  }
+  const runCheck = async (form = f, unlock = unlockPass) => {
     const my = ++gen.current
     setChecking(true)
     setResult(null)
-    const d = toDraft(f)
+    const d = draftOf(form, unlock)
     const r = await checkSource({ cfg: d.cfg, token: d.token, passphrase: d.passphrase, handle: picked?.handle, text: picked?.text }, (rs) => my === gen.current && setRows(rs))
     if (my !== gen.current) return
     setResult(r)
     setChecking(false)
+  }
+  /** Check found an encrypted file: try this passphrase (kinds that encrypt turn encryption on with it). */
+  const unlock = (p: string) => {
+    if (canEncrypt(f.kind)) {
+      const next = { ...f, encrypt: true, pass: p, pass2: p }
+      setF(next)
+      return void runCheck(next, '')
+    }
+    setUnlockPass(p)
+    void runCheck(f, p)
   }
   const grant = async () => {
     const h = picked?.handle
@@ -114,7 +133,7 @@ export function useWizard({ kind, fresh }: WizardOpts) {
     setBusy(true)
     setError('')
     try {
-      const d = toDraft(f)
+      const d = draftOf(f, unlockPass)
       if (picked && !f.name.trim()) d.cfg = { ...d.cfg, name: picked.name }
       if (syncs) d.cfg = { ...d.cfg, sync: { ...sync, autosave: sync.autosave && !readOnly } }
       if (how !== 'use' && !plainOk) {
@@ -141,7 +160,7 @@ export function useWizard({ kind, fresh }: WizardOpts) {
   }
 
   return {
-    f, set, at, steps, go, next, back, touched, errors, picked, pickKind, pickFile, rows, result, checking, runCheck, grant,
+    f, set, at, steps, go, next, back, touched, errors, picked, pickKind, pickFile, rows, result, checking, runCheck, grant, unlock,
     writeFailed, readOnly, continueReadOnly, checkOk, how, setFirst, choice, replaceOk, setReplaceOk, sync, setSync, syncs, warn,
     encryptFirst, busy, error, finish, fresh,
   }
