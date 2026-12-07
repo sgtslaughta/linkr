@@ -76,8 +76,8 @@ export default function App() {
     if (route.kind === 'go' && useLibrary.getState().status === 'locked') goToPalette(route.q)
   }
 
-  // `#/help` and unknown topics are the full page; a known topic is the docked panel over the library.
-  const fullHelp = route.kind === 'help' && !HELP_TOPICS.some((t) => t.id === route.topic)
+  // `#/help`, `#/help/<id>?page` and unknown topics are the full page; a bare known topic is the docked panel over the library.
+  const fullHelp = route.kind === 'help' && (!!route.page || !HELP_TOPICS.some((t) => t.id === route.topic))
   const banner = <Banner demo={demo} onUnlock={() => setOpen('locked')} onSources={() => setOpen('sources')} onSaveCopy={() => setOpen('save-copy')} />
   const onStatus = (s: SaveStatus) => setOpen(!hasSource ? 'welcome' : s === 'conflict' ? 'conflict' : s === 'locked' ? 'locked' : 'sources')
 

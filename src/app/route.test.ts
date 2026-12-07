@@ -17,6 +17,8 @@ describe('parseRoute', () => {
     expect(p('', '#/setup')).toEqual({ kind: 'setup' })
     expect(p('', '#/help')).toEqual({ kind: 'help', topic: '' })
     expect(p('', '#/help/how-it-works')).toEqual({ kind: 'help', topic: 'how-it-works' })
+    expect(p('', '#/help/views?page')).toEqual({ kind: 'help', topic: 'views', page: true })
+    expect(p('', '#/help?page')).toEqual({ kind: 'help', topic: '' })
     expect(p('', '#/whatever')).toEqual({ kind: 'home' })
     expect(p('')).toEqual({ kind: 'home' })
   })

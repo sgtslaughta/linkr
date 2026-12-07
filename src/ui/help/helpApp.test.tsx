@@ -43,6 +43,28 @@ test('a cold #/help/<topic> opens the panel over the library; #/help and unknown
   }
 })
 
+test('a topic chosen on the full help page reads full width there: no panel, All help goes back to the index', async () => {
+  await withSource()
+  const user = userEvent.setup()
+  location.hash = '#/help'
+  render(<App />)
+  await user.click(await screen.findByRole('link', { name: 'Groups and links' }))
+  expect(location.hash).toBe('#/help/groups-and-links?page')
+  const main = await screen.findByRole('main')
+  expect(main).toHaveClass('help-page')
+  expect(within(main).getByRole('heading', { level: 1, name: 'Groups and links' })).toHaveFocus()
+  expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
+  expect(document.querySelector('.help-panel')).toBeNull()
+  // a link to another topic stays on the page
+  const related = within(main).getAllByRole('link').find((a) => a.getAttribute('href')?.endsWith('?page'))!
+  await user.click(related)
+  expect(location.hash).toMatch(/^#\/help\/[a-z0-9-]+\?page$/)
+  expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'All help' }))
+  expect(location.hash).toBe('#/help')
+  expect(await screen.findByRole('heading', { level: 1, name: 'Help' })).toBeInTheDocument()
+})
+
 test('help opened from the Welcome wizard keeps the wizard, even when the app re-renders', async () => {
   const user = userEvent.setup()
   render(<App />)

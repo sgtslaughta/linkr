@@ -18,17 +18,18 @@ const byId = (id: string | null) => HELP_TOPICS.find((t) => t.id === id)
  */
 export function HelpPanel({ onTour }: { onTour?(): void }) {
   const { open, topicId } = useUi((s) => s.help)
-  return <Dialog open={open} title="Help" onClose={() => useUi.getState().closeHelp()} wide className="help-panel" footer={<Footer onTour={onTour} />}>
+  return <Dialog open={open} title="Help" onClose={() => useUi.getState().closeHelp()} wide className="help-panel" footer={<Footer onTour={onTour} topicId={topicId} />}>
     <Body topic={byId(topicId)} />
   </Dialog>
 }
 
-function Footer({ onTour }: { onTour?(): void }) {
+/** Open full help: the topic showing (else the index) on the full help page, in place of the library. */
+function Footer({ onTour, topicId }: { onTour?(): void; topicId: string | null }) {
   const leave = (then: () => void) => () => (useUi.getState().closeHelp(), then())
   return (
     <>
-      <Tooltip label="Read every topic on one page">
-        <button type="button" className="btn" onClick={leave(() => navigate('#/help'))}>
+      <Tooltip label={topicId ? 'Read this topic on the full help page' : 'Browse every topic on the full help page'}>
+        <button type="button" className="btn" onClick={leave(() => navigate(topicId ? `#/help/${topicId}?page` : '#/help'))}>
           Open full help
         </button>
       </Tooltip>

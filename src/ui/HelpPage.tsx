@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, Search } from 'lucide-react'
 import { searchHelp } from '../help/search'
 import { navigate } from '../app/route'
 import { HelpBody } from '../help/HelpBody'
 import { HELP_SECTIONS, HELP_TOPICS } from '../help/topics'
+import { HelpShortcuts } from './help/HelpShortcuts'
 import { HowItWorks } from './welcome/HowItWorks'
 import { Tooltip } from './tooltip/Tooltip'
 import { plural } from '../text/plural'
@@ -21,7 +22,7 @@ const NEXT = [
 function HowPage() {
   return (
     <>
-      <h1>How Linkr works</h1>
+      <h1 tabIndex={-1}>How Linkr works</h1>
       <p className="lede">{LEDE}</p>
       <HowItWorks large />
       <ol className="hiw-next">
@@ -44,6 +45,8 @@ const LEDE = 'Linkr is a page that runs in your browser. Your links are one YAML
 const HOW: HelpTopic = { id: HOW_ID, title: 'How Linkr works', keywords: ['overview', 'file', 'device', 'offline'], body: [LEDE, ...NEXT.flat()].join(' ') }
 
 const title = (id: string) => HELP_TOPICS.find((t) => t.id === id)?.title ?? id
+/** A topic on this page (not the docked panel over the library). */
+const page = (id: string) => `#/help/${id}?page`
 
 /** The index: a search over every topic, else four sections (R19), How Linkr works first. */
 function HelpIndex() {
@@ -64,7 +67,7 @@ function HelpIndex() {
           <ul className="help-topics">
             {found.map((x) => (
               <li key={x.id}>
-                <a href={`#/help/${x.id}`}>{x.title}</a>
+                <a href={page(x.id)}>{x.title}</a>
               </li>
             ))}
           </ul>
@@ -76,12 +79,12 @@ function HelpIndex() {
             <ul className="help-topics">
               {i === 0 && (
                 <li>
-                  <a href={`#/help/${HOW_ID}`}>How Linkr works</a>
+                  <a href={page(HOW_ID)}>How Linkr works</a>
                 </li>
               )}
               {s.ids.map((id) => (
                 <li key={id}>
-                  <a href={`#/help/${id}`}>{title(id)}</a>
+                  <a href={page(id)}>{title(id)}</a>
                 </li>
               ))}
             </ul>
@@ -92,31 +95,55 @@ function HelpIndex() {
   )
 }
 
-/** The `#/help` index and `#/help/<topic>` pages. */
+/** One topic, full width: its body, the shortcut table for Keyboard shortcuts, then related topics. */
+function TopicPage({ t }: { t: HelpTopic }) {
+  return (
+    <article className="help-topic-page">
+      <h1 tabIndex={-1}>{t.title}</h1>
+      <HelpBody source={t.body} />
+      {t.id === 'keyboard-shortcuts' && <HelpShortcuts />}
+      {!!t.related?.length && (
+        <section aria-labelledby="help-related">
+          <h2 id="help-related">Related topics</h2>
+          <ul className="help-topics">
+            {t.related.map((id) => (
+              <li key={id}>
+                <a href={page(id)}>{title(id)}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
+  )
+}
+
+/** The `#/help` index and the `#/help/<topic>?page` pages. */
 export function HelpPage({ topic }: { topic: string }) {
   const t = HELP_TOPICS.find((x) => x.id === topic)
+  const inTopic = !!t || topic === HOW_ID
+  const root = useRef<HTMLElement>(null)
+  useEffect(() => {
+    // a new page: start at its top and move focus to its title, so it is announced
+    document.documentElement.scrollTop = 0
+    if (inTopic) root.current?.querySelector<HTMLElement>('h1')?.focus()
+  }, [topic, inTopic])
+  // Links between topics stay on this page instead of opening the panel over the library.
+  const onLink = (e: MouseEvent) => {
+    const href = (e.target as Element).closest?.('a')?.getAttribute('href') ?? ''
+    if (!/^#\/help\/[a-z0-9-]+$/.test(href)) return
+    e.preventDefault()
+    navigate(page(href.slice('#/help/'.length)))
+  }
   return (
-    <main className="help-page">
-      <Tooltip label={t || topic === HOW_ID ? 'Back to the help index' : 'Return to your links'}>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => navigate(t || topic === HOW_ID ? '#/help' : '#/')}
-        >
+    <main className="help-page" ref={root} onClick={onLink}>
+      <Tooltip label={inTopic ? 'Back to the help index' : 'Return to your links'}>
+        <button type="button" className="btn" onClick={() => navigate(inTopic ? '#/help' : '#/')}>
           <ArrowLeft {...I} />
-          {t || topic === HOW_ID ? 'All help' : 'Back to library'}
+          {inTopic ? 'All help' : 'Back to library'}
         </button>
       </Tooltip>
-      {topic === HOW_ID ? (
-        <HowPage />
-      ) : t ? (
-        <>
-          <h1>{t.title}</h1>
-          <HelpBody source={t.body} />
-        </>
-      ) : (
-        <HelpIndex />
-      )}
+      {topic === HOW_ID ? <HowPage /> : t ? <TopicPage t={t} /> : <HelpIndex />}
     </main>
   )
 }

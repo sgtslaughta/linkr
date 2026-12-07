@@ -125,6 +125,15 @@ test('footer: Open full help goes to #/help; Keyboard shortcuts opens that dialo
   expect(location.hash).toBe('#/help')
 })
 
+test('Open full help on an open topic takes that topic to the full help page', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  act(() => useUi.getState().openHelp('yaml-schema'))
+  await user.click(within(panel()).getByRole('button', { name: 'Open full help' }))
+  expect(location.hash).toBe('#/help/yaml-schema?page')
+  expect(useUi.getState().help.open).toBe(false)
+})
+
 test('the keyboard topic lists changed shortcuts read-only and hands over to the rebinding dialog', async () => {
   const user = userEvent.setup()
   render(<Shell />)
