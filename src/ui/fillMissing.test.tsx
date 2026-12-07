@@ -7,6 +7,7 @@ import { useLibrary } from '../store/library'
 import { FillMissingDialog, openFillMissing, useFillMissing } from './FillMissingDialog'
 import { useToasts } from './kit/toast'
 import { LibraryMenu } from './LibraryMenu'
+import { tipText } from './tooltip/testkit'
 
 const first = SAMPLE.groups[0].links
 const html = (t: string, d = '') => new Response(`<title>${t}</title>${d ? `<meta name="description" content="${d}">` : ''}`, { headers: { 'content-type': 'text/html' } })
@@ -83,6 +84,14 @@ test('the library menu item opens it over the whole library; disabled and explai
   act(() => useLibrary.setState({ readOnly: true }))
   await userEvent.click(screen.getByRole('button', { name: /Library/ }))
   expect(screen.getByRole('menuitem', { name: /Fill in missing/ })).toHaveAttribute('aria-disabled', 'true')
+  act(() => useLibrary.setState({ readOnly: false }))
+})
+
+test('read-only: Look up is off and says the canonical read-only reason', async () => {
+  render(<FillMissingDialog />)
+  act(() => (useLibrary.setState({ readOnly: true }), openFillMissing()))
+  const look = await screen.findByRole('button', { name: /^Look up/ })
+  expect(tipText(look)).toBe('Read-only library: Save a copy… to edit')
   act(() => useLibrary.setState({ readOnly: false }))
 })
 

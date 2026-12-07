@@ -10,6 +10,7 @@ import { toast } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
 import { plural } from '../text/plural'
+import { READ_ONLY } from './readOnly'
 
 /** Which links the dialog covers: `ids` the selection, or undefined for the whole library. */
 export const useFillMissing = create<{ open: boolean; ids?: Id[]; n: number }>(() => ({ open: false, n: 0 }))
@@ -112,7 +113,7 @@ function Run({ ids }: { ids?: Id[] }) {
   const status = phase === 'running' ? `Checked ${checked} of ${todo}` : phase === 'cancelled' ? `Cancelled after ${checked} of ${todo}` : `Checked ${todo} of ${todo}`
   const footer =
     phase === 'choose' ? (
-      <Tooltip label={readOnly ? 'Read-only library: nothing can be saved' : 'Visit ticked sites to read their titles and descriptions'}>
+      <Tooltip label={readOnly ? READ_ONLY : 'Visit ticked sites to read their titles and descriptions'}>
         <button type="button" className="btn pri" {...gate(readOnly || !chosen.length, start)} >
           Look up {plural(chosen.length, 'link')}
         </button>
@@ -126,7 +127,7 @@ function Run({ ids }: { ids?: Id[] }) {
             </button>
           </Tooltip>
         )}
-        <Tooltip label={readOnly ? 'Read-only library: nothing can be saved' : undefined}>
+        <Tooltip label={readOnly ? READ_ONLY : undefined}>
           <button type="button" className="btn pri" {...gate(readOnly || phase === 'running' || !picked.length, apply)} >
             Apply{picked.length ? ` ${picked.length}` : ''}
           </button>
