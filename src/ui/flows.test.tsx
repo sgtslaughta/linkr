@@ -130,7 +130,7 @@ test('Start fresh → empty library; edits save after 2 s', async () => {
   expect(await screen.findByText('Saved · This browser')).toBeInTheDocument()
 })
 
-test('conflict status opens ConflictDialog; Keep all mine resolves every conflict as mine', async () => {
+test('conflict status opens ConflictDialog; Keep all from this device resolves every conflict as mine', async () => {
   vi.mocked(getPendingConflicts).mockReturnValue([
     { key: 'l_a:title', id: 'l_a', kind: 'field', field: 'title', mine: 'Mine A', theirs: 'Theirs A' },
     { key: 'l_b:url', id: 'l_b', kind: 'field', field: 'url', mine: 'https://m.test', theirs: 'https://t.test' },
@@ -143,7 +143,11 @@ test('conflict status opens ConflictDialog; Keep all mine resolves every conflic
   const dlg = await screen.findByRole('dialog', { name: /conflict/i })
   expect(dlg).toHaveTextContent('Mine A')
   expect(dlg).toHaveTextContent('Theirs A')
-  await user.click(within(dlg).getByRole('button', { name: 'Keep all mine' }))
+  // 105: the sides are named, the device and the source
+  expect(within(dlg).getAllByText('This device')).toHaveLength(2)
+  expect(within(dlg).getAllByText('This browser')).toHaveLength(2)
+  expect(within(dlg).getByRole('button', { name: 'Take all from This browser' })).toBeInTheDocument()
+  await user.click(within(dlg).getByRole('button', { name: 'Keep all from this device' }))
   expect(resolveConflicts).toHaveBeenCalledWith({ 'l_a:title': 'mine', 'l_b:url': 'mine' })
 })
 
@@ -154,7 +158,11 @@ test('locked status asks for the passphrase', async () => {
   act(() => useLibrary.getState().setStatus('locked', 'Passphrase needed'))
   const dlg = await screen.findByRole('dialog', { name: /Unlock/ })
   expect(within(dlg).getByLabelText('Passphrase')).toHaveAttribute('type', 'password')
-  expect(dlg).toHaveTextContent('If you lose this passphrase, your bookmarks cannot be recovered.')
+  expect(dlg).toHaveTextContent('If you lose this passphrase, your links can’t be recovered.')
+  // 103: the storage warning only once Remember is ticked
+  expect(dlg).not.toHaveTextContent(/stored unencrypted/i)
+  await userEvent.setup().click(within(dlg).getByRole('checkbox', { name: /Remember on this device/ }))
+  expect(dlg).toHaveTextContent(/stored unencrypted in this browser/i)
 })
 
 test('a newer file opens read-only with a banner', async () => {
@@ -283,7 +291,7 @@ test('Apply sends each pick, mixed', async () => {
   await screen.findByText('Saved · This browser')
   act(() => useLibrary.getState().setStatus('conflict', '2 conflicts to resolve'))
   const dlg = await screen.findByRole('dialog', { name: /conflict/i })
-  await user.click(within(dlg).getAllByRole('radio', { name: /Theirs/ })[1])
+  await user.click(within(dlg).getAllByRole('radio', { name: /^This browser/ })[1])
   await user.click(within(dlg).getByRole('button', { name: 'Apply' }))
   expect(resolveConflicts).toHaveBeenCalledWith({ 'l_a:title': 'mine', 'l_b:url': 'theirs' })
 })

@@ -3,6 +3,7 @@ import type { Conflict } from '../model/merge'
 import { findGroup, findLink } from '../model/tree'
 import type { Collection } from '../model/types'
 import { getPendingConflicts, resolveConflicts } from '../storage/sync'
+import { activeSource } from '../storage/connect'
 import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
@@ -43,12 +44,15 @@ function Picker({ onClose }: { onClose(): void }) {
     toast.success(msg)
   }
   const all = (side: Side) => Object.fromEntries(conflicts.map((x) => [x.key, side]))
+  // 105: say where the other version is, by the source's name
+  const source = activeSource()?.name ?? 'the source'
+  const sideName = (s: Side) => (s === 'mine' ? 'This device' : source)
 
   return (
     <div className="stack">
       <p>
-        This library changed here and somewhere else since it last synced. Everything else merged on its own. For each
-        item below, keep your version or take the other one.
+        This library changed on this device and in {source} since it last synced. Everything else merged on its own. For
+        each item below, choose which version to keep. Nothing changes until you choose a button below.
       </p>
       <ul className="conflicts">
         {conflicts.map((x) => (
@@ -59,10 +63,10 @@ function Picker({ onClose }: { onClose(): void }) {
                 <span className="c-field">{x.kind === 'delete-edit' ? 'deleted on one side' : x.field}</span>
               </legend>
               {(['mine', 'theirs'] as const).map((side) => (
-                <Tooltip label={side === 'mine' ? 'Keep the version on this device' : 'Take the version from the source'} key={side}>
+                <Tooltip label={side === 'mine' ? 'Keep the version on this device' : `Take the version saved in ${source}`} key={side}>
                   <label className={`c-opt${pick(x) === side ? ' on' : ''}`}>
                     <input type="radio" name={x.key} checked={pick(x) === side} onChange={() => setPicks((p) => ({ ...p, [x.key]: side }))} />
-                    <span className="c-side">{side === 'mine' ? 'Mine' : 'Theirs'}</span>
+                    <span className="c-side">{sideName(side)}</span>
                     <span className="c-val">{show(x[side], x)}</span>
                   </label>
                 </Tooltip>
@@ -77,14 +81,14 @@ function Picker({ onClose }: { onClose(): void }) {
             Apply
           </button>
         </Tooltip>
-        <Tooltip label="Keep this device’s version of every item">
-          <button type="button" className="btn" onClick={() => void done(all('mine'), 'Kept your versions. Saving.')}>
-            Keep all mine
+        <Tooltip label="Keep this device’s version of every item and save now">
+          <button type="button" className="btn" onClick={() => void done(all('mine'), 'Kept this device’s versions. Saving.')}>
+            Keep all from this device
           </button>
         </Tooltip>
-        <Tooltip label="Take the source’s version of every item">
-          <button type="button" className="btn" onClick={() => void done(all('theirs'), 'Took their versions. Saving.')}>
-            Take all theirs
+        <Tooltip label={`Take every item as saved in ${source} and save now`}>
+          <button type="button" className="btn" onClick={() => void done(all('theirs'), `Took the versions from ${source}. Saving.`)}>
+            Take all from {source}
           </button>
         </Tooltip>
       </div>

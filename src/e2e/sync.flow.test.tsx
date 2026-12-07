@@ -99,7 +99,7 @@ async function connected(server: ReturnType<typeof gistServer>) {
 }
 
 describe('sync with a GitHub Gist', { timeout: 60_000 }, () => {
-  test('create → debounced PATCH with the edit; outside change merges; overlap asks, Keep all mine saves', async () => {
+  test('create → debounced PATCH with the edit; outside change merges; overlap asks, Keep all from this device saves', async () => {
     const server = gistServer()
     const { user } = await connected(server)
 
@@ -121,7 +121,7 @@ describe('sync with a GitHub Gist', { timeout: 60_000 }, () => {
     await editTitle(user, 'GitHub start', 'GitHub mine')
     const dlg = await screen.findByRole('dialog', { name: 'Resolve sync conflicts' }, { timeout: 5000 })
     await expectNoA11yViolations(dlg)
-    await user.click(within(dlg).getByRole('button', { name: 'Keep all mine' }))
+    await user.click(within(dlg).getByRole('button', { name: 'Keep all from this device' }))
     await waitFor(() => expect(server.s.patches.at(-1)).toContain('title: GitHub mine'))
     await waitFor(() => expect(chip()).toHaveAccessibleName(/^Sync: Saved/))
     expectNoToken()

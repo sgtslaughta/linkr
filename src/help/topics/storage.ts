@@ -95,7 +95,7 @@ A classic token with \`repo\` (private repositories) or \`public_repo\` (public 
 ## Connect
 
 - Gist: choose Remote, then GitHub Gist, and paste the token into Linkr. Linkr creates a secret Gist with \`linkr.yaml\`, or enter the id of an existing one (the last part of its URL).
-- Repository: enter the owner, repository, branch and file path, such as \`linkr.yaml\`.
+- Repository: enter the owner, repository, branch and file path, such as \`linkr.yaml\`. The repository must already exist; it can be private. Linkr creates the file if it is missing.
 
 Paste your token only into Linkr. Never share it in an issue, chat or email.
 
@@ -129,9 +129,9 @@ For a project file you can use a project access token instead (the project's Set
 
 ## Connect
 
-- Instance: leave it as \`https://gitlab.com\`, or enter your own, such as \`https://gitlab.example.com\`. The address must start with https.
+- GitLab address: leave it as \`https://gitlab.com\`, or enter your own, such as \`https://gitlab.example.com\`. The address must start with https.
 - Snippet: Linkr creates a private snippet with \`linkr.yaml\`, or enter the number from an existing snippet's URL.
-- Project file: enter the numeric project ID, branch and file path. The project ID is on the project's overview page, under its name (or in the ⋮ menu, Copy project ID).
+- Project file: enter the Project ID or path, the branch and the file path. The project ID is the number on the project's overview page, under its name (or in the ⋮ menu, Copy project ID); the path works too, like \`group/project\`. The project must already exist.
 
 Paste your token only into Linkr. Never share it in an issue, chat or email.
 

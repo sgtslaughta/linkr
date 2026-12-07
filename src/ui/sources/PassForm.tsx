@@ -27,7 +27,7 @@ export function PassForm({ submit, onSubmit }: { submit: string; onSubmit(pass: 
   }
   return (
     <form className="src-enc stack" onSubmit={go} noValidate>
-      <p className="note warn">If you lose this passphrase, your bookmarks cannot be recovered.</p>
+      <p className="note warn">If you lose this passphrase, your links can’t be recovered.</p>
       <SecretField label="Passphrase" initial="" onChange={(v) => setF((p) => ({ ...p, pass: v }))} error={errors.pass} hint={f.pass ? strength(f.pass) : `At least ${MIN_PASS} characters.`} />
       <SecretField label="Repeat passphrase" initial="" onChange={(v) => setF((p) => ({ ...p, pass2: v }))} error={errors.pass2} hint="Type it again to rule out typos." />
       {error && (

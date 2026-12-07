@@ -37,7 +37,7 @@ export function EncryptFields({ f, set, errors }: Props) {
     <div className="enc">
       <Switch
         label="Encrypt this source"
-        desc="Encrypt the file with a passphrase before it leaves this device. If you lose the passphrase, your bookmarks can’t be recovered."
+        desc="Encrypt the file with a passphrase before it leaves this device. If you lose the passphrase, your links can’t be recovered."
         checked={f.encrypt}
         onChange={(on) => {
           set('encrypt')(on)
@@ -120,13 +120,31 @@ export function FilePick({ picked, onPick, error }: { picked: Picked | null; onP
   )
 }
 
+/** Where to make a token for this kind (a link the user follows; nothing is fetched). */
+export function tokenPage(k: AddKind, host: string): string | null {
+  if (k === 'gist' || k === 'github-file') return 'https://github.com/settings/personal-access-tokens/new'
+  if (!k.startsWith('gitlab')) return null
+  try {
+    const u = new URL(host.trim() || 'https://gitlab.com')
+    return u.protocol === 'https:' ? `${u.origin}/-/user_settings/personal_access_tokens` : null
+  } catch {
+    return null
+  }
+}
+
 /** The fields one storage kind needs, all kit controls. */
 export function KindFields({ f, set, errors }: Props) {
   const k = f.kind
   const token = TOKEN_HINT[k] && (
     <SecretField key={`t-${k}`} label={TOKEN_LABEL(k)} initial={f.token} onChange={set('token')} check={tokenCheck(k, f.token)} hint={TOKEN_HINT[k]} />
   )
-  const howto = TOKEN_HOWTO[k] && <p className="note">How to make one: {TOKEN_HOWTO[k]}</p>
+  const page = tokenPage(k, f.host)
+  const howto = TOKEN_HOWTO[k] && (
+    <p className="note">
+      How to make one: {TOKEN_HOWTO[k]}
+      {page && <> <a href={page} target="_blank" rel="noreferrer">Open the token page</a></>}
+    </p>
+  )
   return (
     <>
       {k.startsWith('gitlab') && <Field label="GitLab address" type="url" value={f.host} onChange={set('host')} check={f.host.trim() ? validateHost(f.host) : { error: errors.host }} hint="https://gitlab.com, or your own GitLab over https." mono />}
@@ -162,11 +180,11 @@ export function KindFields({ f, set, errors }: Props) {
       {k === 'github-file' && (
         <div className="field-row">
           <Field label="Owner" value={f.owner} onChange={set('owner')} error={errors.owner} hint="User or organization." mono />
-          <Field label="Repository" value={f.repo} onChange={set('repo')} error={errors.repo} mono />
+          <Field label="Repository" value={f.repo} onChange={set('repo')} error={errors.repo} hint="It must already exist; it can be private." mono />
         </div>
       )}
       {k === 'gitlab-snippet' && <Field label="Snippet ID" value={f.snippetId} onChange={set('snippetId')} hint="Leave blank to create a new private snippet." mono />}
-      {k === 'gitlab-file' && <Field label="Project" value={f.projectId} onChange={set('projectId')} error={errors.projectId} hint="Project ID or path, like group/project." mono />}
+      {k === 'gitlab-file' && <Field label="Project ID or path" value={f.projectId} onChange={set('projectId')} error={errors.projectId} hint="The number on the project’s overview page, or its path, like group/project. It must already exist." mono />}
       {(k === 'github-file' || k === 'gitlab-file') && (
         <div className="field-row">
           <Field label="File path" value={f.path} onChange={set('path')} error={errors.path} hint="Created on finish if missing." mono />

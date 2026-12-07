@@ -7,7 +7,9 @@ import { toast } from './kit/toast'
 import { Check, Field } from './Sheet'
 import { Tooltip } from './tooltip/Tooltip'
 
-const REMEMBER_HINT = 'Stored unencrypted in this browser. Anyone using this browser profile can open your library.'
+const REMEMBER_HINT = 'Skip this step next time on this device'
+/** Shown only once Remember is ticked: what that costs. */
+const REMEMBER_RISK = 'The passphrase will be stored unencrypted in this browser. Anyone using this browser profile can open your library.'
 
 /** Asks for the passphrase of the locked active source. Kept in memory; stored only when "Remember" is ticked. */
 export function PassphraseDialog({ open, onClose, goQuery }: { open: boolean; onClose(): void; goQuery?: string }) {
@@ -40,7 +42,7 @@ function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string })
 
   return (
     <form onSubmit={submit} noValidate className="stack">
-      <p>{name} is encrypted. Enter its passphrase to open and save it on this device.</p>
+      <p>{name} is encrypted. Enter its passphrase to see your links and save changes on this device.</p>
       {goQuery !== undefined && (
         <p className="note">
           Go-links read your library on this device, and it is encrypted. Unlock it to open the go-link “{goQuery}”, or choose
@@ -54,8 +56,8 @@ function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string })
         checked={rememberIt}
         onChange={setRemember}
       />
-      <p className="note">{REMEMBER_HINT}</p>
-      <p className="note warn">If you lose this passphrase, your bookmarks cannot be recovered.</p>
+      {rememberIt && <p className="note warn">{REMEMBER_RISK}</p>}
+      <p className="note">If you lose this passphrase, your links can’t be recovered. Not now keeps the library locked; nothing is lost.</p>
       <div className="form-acts">
         <Tooltip label="Unlock with this passphrase (Enter)">
           <button type="submit" className="btn pri" disabled={busy}>
