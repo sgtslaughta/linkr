@@ -21,6 +21,6 @@ test('008: counts group thousands', () => {
 
 test('147/045: one read-only reason with its fix; the Add link reason says why', async () => {
   const { READ_ONLY, NEED_GROUP } = await import('../ui/readOnly')
-  expect(READ_ONLY).toMatch(/save a copy in Sources/)
+  expect(READ_ONLY).toMatch(/add a source and save the library there/)
   for (const s of [READ_ONLY, NEED_GROUP]) expect(s.length).toBeLessThanOrEqual(60)
 })

@@ -219,7 +219,7 @@ test('adding an unencrypted repo file in a public repo warns first', async () =>
   vi.stubGlobal('fetch', github())
   const { user, dlg } = await repoForm('pub')
   await runWizard(user, dlg)
-  expect(await within(dlg).findByText('This repo is public. Anyone can read your bookmarks. Encrypt first?')).toBeInTheDocument()
+  expect(await within(dlg).findByText('This repo is public. Anyone can read your links. Encrypt first?')).toBeInTheDocument()
 })
 
 /** Sources dialog with a github-file form filled in for me/<repo>. */
@@ -276,7 +276,7 @@ test('Save here to a saved public repo file warns first', async () => {
   const dlg = await screen.findByRole('dialog', { name: 'Sources' })
   await user.click(within(dlg).getByRole('button', { name: 'Options for me/pub' }))
   await user.click(screen.getByRole('menuitem', { name: 'Save library here' }))
-  expect(await within(dlg).findByText('This repo is public. Anyone can read your bookmarks. Encrypt first?')).toBeInTheDocument()
+  expect(await within(dlg).findByText('This repo is public. Anyone can read your links. Encrypt first?')).toBeInTheDocument()
 })
 
 test('Apply sends each pick, mixed', async () => {

@@ -18,7 +18,7 @@ export const BASICS: HelpTopic[] = [
     title: 'Getting started',
     keywords: ['welcome', 'first run', 'start', 'setup', 'new', 'begin'],
     related: ['tour', 'storage-overview', 'import-export', 'groups-and-links'],
-    body: `Linkr keeps all your bookmarks in one plain YAML file that you own. The file lives in a place you choose (a source), and you can open it from any device.
+    body: `Linkr keeps all your links in one plain YAML file that you own. The file lives in a place you choose (a source), and you can open it from any device.
 
 ## Choose where your links live
 

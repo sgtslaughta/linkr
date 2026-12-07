@@ -112,7 +112,7 @@ export async function createGist(token: string, text: string): Promise<string> {
   const res = await gh(token, "/gists", {
     method: "POST",
     body: JSON.stringify({
-      description: "Linkr bookmarks",
+      description: "Linkr links",
       public: false,
       files: { [FILE]: { content: text } },
     }),

@@ -35,6 +35,8 @@ export interface Plan {
   /** Their titles, for the preview's expandable list. */
   dupTitles?: string[]
   folders: number
+  /** a browser bookmarks file: its groups are "folders" there */
+  html?: boolean
   /** Skipped entries with a scheme Linkr refuses (javascript:, place:…). */
   unsafe: number
   /** Skipped entries with no usable address at all. */
@@ -46,7 +48,7 @@ export function basePlan(c: Collection, r: ImportResult, dest: ImportTarget): Om
   try {
     const skip = planImport(c, r, dest, 'skip')
     const unsafe = r.format === 'linkr' ? r.skipped.length : r.skipped.filter((x) => /^[a-z][a-z\d+.-]*:/i.test(x.url) && !isSafeUrl(x.url)).length
-    return { skip, dups: skip.skipped, dupTitles: skip.dupTitles, folders: skip.groups - (dest.kind === 'new' ? 1 : 0), unsafe, unusable: r.skipped.length - unsafe }
+    return { skip, dups: skip.skipped, dupTitles: skip.dupTitles, folders: skip.groups - (dest.kind === 'new' ? 1 : 0), html: r.format === 'html', unsafe, unusable: r.skipped.length - unsafe }
   } catch (e) {
     return { error: calmError(e) }
   }
@@ -56,7 +58,7 @@ export function basePlan(c: Collection, r: ImportResult, dest: ImportTarget): Om
 export function forStrategy(c: Collection, r: ImportResult, dest: ImportTarget, b: Omit<Plan, 's'> & { skip: ImportSummary }, st: DupStrategy): Plan | { error: string } {
   try {
     const s = st === 'skip' ? b.skip : planImport(c, r, dest, st)
-    return { s, dups: b.dups, dupTitles: b.dupTitles, folders: b.folders, unsafe: b.unsafe, unusable: b.unusable }
+    return { s, dups: b.dups, dupTitles: b.dupTitles, folders: b.folders, html: b.html, unsafe: b.unsafe, unusable: b.unusable }
   } catch (e) {
     return { error: calmError(e) }
   }
@@ -64,12 +66,12 @@ export function forStrategy(c: Collection, r: ImportResult, dest: ImportTarget, 
 
 const dupVerb = (st: DupStrategy, n: number) => (st === 'keep' ? (n === 1 ? 'added as a second copy' : 'added as second copies') : st === 'skip' ? 'skipped' : 'merged')
 
-/** "2 links in 3 folders", the non-zero side notes, and the duplicates line (its list expands under it). */
+/** "2 links in 3 groups" ("folders" for a browser file), the non-zero side notes, and the duplicates line (its list expands under it). */
 export function previewParts(p: Plan, st: DupStrategy): [string, string[], string | null] {
   const rest: string[] = []
   const dup = p.dups ? `${plural(p.dups, 'duplicate')} ${dupVerb(st, p.dups)}` : null
   if (p.unsafe) rest.push(`${plural(p.unsafe, 'unsafe link')} will be skipped`)
   if (p.unusable) rest.push(`${plural(p.unusable, 'entry', 'entries')} without a usable link skipped`)
   if (p.s.shortsDropped) rest.push(`${plural(p.s.shortsDropped, 'shortname')} already in use will be dropped`)
-  return [`${plural(p.s.added, 'link')} in ${plural(p.folders, 'folder')}`, rest, dup]
+  return [`${plural(p.s.added, 'link')} in ${plural(p.folders, p.html ? 'folder' : 'group')}`, rest, dup]
 }

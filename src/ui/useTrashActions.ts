@@ -49,7 +49,7 @@ const actions = {
       dropped = dropTakenShorts(d, id)
     })
     const q = dropped.map((s) => `“${s}”`).join(', ')
-    const note = !dropped.length ? '' : dropped.length === 1 ? ` Short name ${q} was already taken, so it was removed.` : ` Short names ${q} were already taken, so they were removed.`
+    const note = !dropped.length ? '' : dropped.length === 1 ? ` Shortname ${q} was already taken, so it was removed.` : ` Shortnames ${q} were already taken, so they were removed.`
     const msg = `Restored “${nameOf(entry.item)}” to ${parentName(useLibrary.getState().collection, to)}`
     toast(note ? `${msg}.${note}` : msg)
   },

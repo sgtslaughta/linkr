@@ -186,7 +186,7 @@ test('restore drops a short name that a live link took meanwhile, in one undo st
   const restored = findLink(useLibrary.getState().collection, 'l_00000002')!.link
   expect(restored.short).toBeUndefined()
   expect(restored.url).toBe('https://doc.rust-lang.org/std/')
-  expect(status()).toHaveTextContent('Restored “Rust std docs” to Dev. Short name “rs” was already taken, so it was removed.')
+  expect(status()).toHaveTextContent('Restored “Rust std docs” to Dev. Shortname “rs” was already taken, so it was removed.')
   act(() => useLibrary.getState().undo())
   expect(useLibrary.getState().collection.trash[0].item.short).toBe('rs')
 })

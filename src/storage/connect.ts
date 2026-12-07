@@ -270,7 +270,7 @@ export async function encryptActive(passphrase: string): Promise<void> {
   await markEncrypted(cfg, passphrase)
 }
 
-export const PUBLIC_REPO = 'This repo is public. Anyone can read your bookmarks. Encrypt first?'
+export const PUBLIC_REPO = 'This repo is public. Anyone can read your links. Encrypt first?'
 export const UNKNOWN_REPO = 'Couldn’t check whether this repo is public. Encrypt first to be safe?'
 
 /** Warning before an unencrypted write to a GitHub repo file: public, or unknown (fails closed). Null → fine. */

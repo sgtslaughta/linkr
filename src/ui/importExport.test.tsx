@@ -233,7 +233,7 @@ test('Keep both: preview counts the shortnames that clash', async () => {
   const status = await within(dlg).findByRole('status', { name: 'Import preview' })
   expect(status).not.toHaveTextContent('shortname')
   await user.click(within(dlg).getByRole('radio', { name: 'Keep both' }))
-  expect(status).toHaveTextContent('4 links in 1 folder')
+  expect(status).toHaveTextContent('4 links in 1 group') // YAML has groups; "folders" only for a browser file
   expect(status).toHaveTextContent('4 duplicates added as second copies')
   expect(status).toHaveTextContent('2 shortnames already in use will be dropped')
 })
@@ -266,4 +266,11 @@ test('export: encrypted source gets a warning; Trash alone still exports as YAML
   await user.click(screen.getByRole('radio', { name: 'Linkr YAML' }))
   expect(screen.getByRole('button', { name: 'Download' })).not.toBeOff()
   act(() => useSources.setState({ sources: [], activeId: null }))
+})
+
+test('minor: the preview says groups for a Linkr file and folders only for a browser bookmarks file', async () => {
+  const { previewParts } = await import('./importPreview')
+  const p = { s: { added: 2 }, dups: 0, folders: 3, unsafe: 0, unusable: 0 } as unknown as Parameters<typeof previewParts>[0]
+  expect(previewParts(p, 'skip')[0]).toBe('2 links in 3 groups')
+  expect(previewParts({ ...p, html: true }, 'skip')[0]).toBe('2 links in 3 folders')
 })
