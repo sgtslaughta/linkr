@@ -20,6 +20,8 @@
     animation-timeline: scroll(self);
   }
 }
+/* more contrast asked: no fade over the last links (P3-056); the scrollbar still says there is more */
+@media (prefers-contrast: more), (forced-colors: active) { .start { mask-image: none; } }
 /* masonry (P3-045, StartView.tsx): small rows, each column spans its height; its gap is a margin */
 .start[data-masonry] { grid-auto-rows: calc(var(--space) * 0.5); row-gap: 0; }
 .start[data-masonry] > .start-col { margin-bottom: calc(var(--space) * 3); }

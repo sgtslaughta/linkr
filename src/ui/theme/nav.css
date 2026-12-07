@@ -131,6 +131,7 @@
   scrollbar-color: var(--fg-3) transparent; /* --line-3 is ~3.2:1 in Index Grid dark */
   mask-image: linear-gradient(transparent, var(--fg) var(--nav-fade-t), var(--fg) calc(100% - var(--nav-fade-b)), transparent);
 }
+@media (prefers-contrast: more), (forced-colors: active) { .nav-scroll { mask-image: none; } } /* no faded rows (P3-056) */
 @supports (animation-timeline: scroll()) {
   .nav-scroll { animation: nav-fade linear both; animation-timeline: scroll(self); }
 }
