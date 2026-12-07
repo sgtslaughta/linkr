@@ -16,3 +16,13 @@ Linkr is a client-only bookmark manager: a static React site that loads a `linkr
 Give Linkr its own origin; on a shared github.io account keep other Pages sites free of third-party scripts.
 
 Self-hosting: set `LINKR_SITE_URL` at build time so the go-link search engine points at your copy.
+
+### Content Security Policy
+
+The build ships a strict CSP as a `<meta>` tag (see `src/app/csp.ts`; the dev server has none, since HMR needs inline scripts). A meta tag cannot set `frame-ancestors`, so if your host lets you send headers, add one to stop other sites framing Linkr:
+
+```
+Content-Security-Policy: frame-ancestors 'none'
+```
+
+`img-src` and `connect-src` allow `http:` so favicons, backgrounds and page-title lookups work on intranet hosts; storage still requires https (except localhost).
