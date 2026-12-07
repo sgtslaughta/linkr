@@ -44,7 +44,7 @@ test('url source: banner until allowed; Allow applies it and remembers the hash'
   load('a{color:red}', third)
   const { unmount } = render(<Shell />)
   const region = await screen.findByRole('region', { name: 'Custom CSS' })
-  expect(region).toHaveTextContent('This collection includes custom CSS from Team links. Allow it on this device?')
+  expect(region).toHaveTextContent('This library includes custom CSS from Team links. Allow it on this device?')
   expect(currentCustomCss()).toBeNull()
   const allow = screen.getByRole('button', { name: 'Allow' })
   expect(tipText(allow)).toBeTruthy()

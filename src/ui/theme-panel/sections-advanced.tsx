@@ -205,7 +205,7 @@ export function CustomCssSection() {
     <Section title="Custom CSS">
       {gate.waiting && (
         <div className="tp-inline">
-          <p className="tp-hint">This collection's CSS is waiting for your OK.</p>
+          <p className="tp-hint">This library's CSS is waiting for your OK.</p>
           <Tooltip label="Apply this library's styles on this device, then edit them">
             <button type="button" className="btn" {...gated(!gate.hash || gate.empty, () => void allow())} >
               Allow on this device
@@ -215,8 +215,8 @@ export function CustomCssSection() {
       )}
       {changed && (
         <div className="tp-inline">
-          <p className="tp-hint">The collection's CSS changed</p>
-          <Tooltip label="Replace your edits with the collection's current CSS">
+          <p className="tp-hint">The library's CSS changed</p>
+          <Tooltip label="Replace your edits with the library's current CSS">
             <button type="button" className="btn" onClick={() => (setDraft(from), setChanged(false))}>
               Reload
             </button>

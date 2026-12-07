@@ -145,8 +145,8 @@ export function CustomCssStyle() {
   }
   return (
     <div className="banner" role="region" aria-label="Custom CSS">
-      <span>This collection includes custom CSS from {src?.name}. Allow it on this device?</span>
-      <Tooltip label="Apply this collection's styles on this device">
+      <span>This library includes custom CSS from {src?.name}. Allow it on this device?</span>
+      <Tooltip label="Apply this library's styles on this device">
         <button type="button" className="btn pri" onClick={() => void allow()}>
           Allow
         </button>
