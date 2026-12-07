@@ -166,7 +166,9 @@
 @media (pointer: coarse) {
   [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts { top: 0; bottom: 0; border-top-width: 0; }
   [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts .btn { height: 100%; }
-  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile .tags { column-gap: 6px; padding-right: 56px; }
+  /* the tags stop where the box starts: its 28px cells (Open, and Move when editable; no grip on touch) and its left rule */
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile .tags { column-gap: 6px; padding-right: calc(28px + var(--border-w)); }
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile:has(.row-move) .tags { padding-right: calc(56px + var(--border-w)); }
 }
 /* hidden (a mouse, not hovered, selected or focused within): the opaque box goes too, not only its buttons */
 @media (hover: hover) {
