@@ -244,8 +244,8 @@ For conflicts, a dialog lets you keep mine, take theirs, or pick per item. A gro
     body: `After the first visit, Linkr works without a network connection. You can install it as an app from your browser's menu.
 
 - Your collection loads from the copy cached on this device.
-- Icons keep working: brand icons and glyphs are built in, and favicons you've seen are cached.
-- You can keep editing. The status chip shows offline, and Linkr saves when you're back online. Keep the tab open until it shows saved.
+- Icons keep working: bundled brand logos and letter icons always show. A site's own favicon shows offline only if the site lets Linkr cache it.
+- You can keep editing. The status chip shows offline, and Linkr saves when you're back online (for storage it can write to by itself). Keep the tab open until it shows saved.
 - Help works offline too.`,
   },
 ]

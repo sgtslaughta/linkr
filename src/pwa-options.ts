@@ -5,22 +5,25 @@ export const PWA_OPTIONS: Partial<VitePWAOptions> & { workbox: NonNullable<ViteP
   registerType: 'prompt',
   // Registered from src/pwa.ts: no injected inline script (strict CSP).
   injectRegister: false,
-  includeAssets: ['favicon.svg', 'favicon-light.png', 'favicon-dark.png', 'apple-touch-icon.png'],
   workbox: {
     globPatterns: ['**/*.{js,css,html,woff,woff2,png,svg}'],
     // Bundled icon sets are large (~9 MB each); precache them so the app works fully offline.
     maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
     runtimeCaching: [
       // Storage APIs must always hit the network (and never be stored).
-      { urlPattern: /^https:\/\/api\.github\.com\/|\/api\/v4\//, handler: 'NetworkOnly' },
+      { urlPattern: ({ url }) => url.hostname === 'api.github.com' || url.pathname.includes('/api/v4/'), handler: 'NetworkOnly' },
       {
+        // Status 200 only: opaque (0) responses are padded ~7 MB each against the quota shared with IndexedDB drafts.
         // A site's own /favicon.ico (default 'direct' icons) plus the opt-in icon services.
-        urlPattern: /\/favicon\.ico(?:\?.*)?$|^https:\/\/icons\.duckduckgo\.com\/|^https:\/\/www\.google\.com\/s2\/favicons/,
+        urlPattern: ({ url }) =>
+          url.pathname === '/favicon.ico' ||
+          /^icons\.duckduckgo\.com$/.test(url.hostname) ||
+          (url.hostname === 'www.google.com' && url.pathname.startsWith('/s2/favicons')),
         handler: 'CacheFirst',
         options: {
           cacheName: 'linkr-favicons',
-          expiration: { maxEntries: 2000, maxAgeSeconds: 90 * 24 * 60 * 60 },
-          cacheableResponse: { statuses: [0, 200] },
+          expiration: { maxEntries: 500, maxAgeSeconds: 90 * 24 * 60 * 60, purgeOnQuotaError: true },
+          cacheableResponse: { statuses: [200] },
         },
       },
     ],

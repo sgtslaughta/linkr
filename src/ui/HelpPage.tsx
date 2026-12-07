@@ -10,7 +10,7 @@ export const HOW_ID = 'how-it-works'
 const NEXT = [
   ['Choose a home', 'Pick where your file lives. You can move it or add another place later.'],
   ['Add your links', 'Import your browser’s bookmarks, or add links as you go.'],
-  ['Open it anywhere', 'If your file is in GitHub, GitLab, S3 or a shared drive, point Linkr at it from any device. A file kept in this browser stays on this device. After the first visit Linkr opens without a network; changes save once your storage is reachable again.'],
+  ['Open it anywhere', 'If your file is in GitHub, GitLab, S3 or a shared drive, point Linkr at it from any device. A file kept in this browser stays on this device. After the first visit Linkr opens without a network; changes save once your storage is reachable again, for storage Linkr can write to by itself (not download-on-save or read-only sources).'],
 ]
 
 function HowPage() {

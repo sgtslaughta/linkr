@@ -12,7 +12,7 @@ import './index.css'
 import './ui/theme.css'
 import App from './App'
 import { tryFastGo, nav } from './app/goBoot'
-import { parseRoute } from './app/route'
+import { cleanShareUrl, parseRoute } from './app/route'
 import { loadBrands } from './icons/resolve'
 import { bootTheme } from './theme/useTheme'
 import { registerPwa, reloadForUpdate } from './pwa'
@@ -24,6 +24,7 @@ bootTheme()
 async function start() {
   // A go-link with a match in the cached copy leaves before anything renders (cache only, never network).
   const route = parseRoute(location)
+  cleanShareUrl()
   if (route.kind === 'go' && (await tryFastGo(route, nav.replace))) return
   // Render once brand icons are known (LinkIcon doesn't re-render when they arrive).
   await loadBrands().catch(() => {})
@@ -33,5 +34,5 @@ async function start() {
     </StrictMode>,
   )
 }
-registerPwa(() => toast('Update available', { label: 'Reload', run: reloadForUpdate }))
+registerPwa(() => toast.persist('Update available', { label: 'Reload', run: reloadForUpdate }))
 void start()

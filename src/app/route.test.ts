@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import { navigate, parseRoute, sanitizeDraft, useRoute } from './route'
+import { cleanShareUrl, navigate, parseRoute, sanitizeDraft, useRoute } from './route'
 
 const p = (search: string, hash = '') => parseRoute({ search, hash })
 
@@ -126,4 +126,18 @@ test('long trailing closers in text stay fast (cap before trim)', () => {
   const t = performance.now()
   sanitizeDraft(new URLSearchParams({ text }))
   if (process.env.PERF) expect(performance.now() - t).toBeLessThan(500)
+})
+
+test('share target: /add reads the query string when the hash has none', () => {
+  const r = parseRoute({ search: '?title=T&url=https%3A%2F%2Fa.com%2F', hash: '#/add' })
+  expect(r).toMatchObject({ kind: 'add', draft: { title: 'T', url: 'https://a.com/' } })
+})
+
+test('share target: cleanShareUrl moves the query into the hash', () => {
+  history.replaceState(null, '', '/?title=T&url=https%3A%2F%2Fa.com%2F#/add')
+  cleanShareUrl()
+  expect(location.search).toBe('')
+  expect(location.hash).toBe('#/add?title=T&url=https%3A%2F%2Fa.com%2F')
+  expect(parseRoute(location)).toMatchObject({ kind: 'add', draft: { url: 'https://a.com/' } })
+  history.replaceState(null, '', '/')
 })

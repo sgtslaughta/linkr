@@ -66,13 +66,20 @@ export function parseRoute(loc: { search: string; hash: string }): Route {
   const h = loc.hash.replace(/^#/, '')
   const qi = h.indexOf('?') // first '?' only: later ones belong to nested URLs
   const path = qi < 0 ? h : h.slice(0, qi)
-  const p = new URLSearchParams(qi < 0 ? '' : h.slice(qi + 1))
+  // A GET share target (PWA) delivers its fields in the query string, before the #/add hash.
+  const p = new URLSearchParams(qi < 0 ? (h === '/add' ? loc.search : '') : h.slice(qi + 1))
   if (path === '/go') return { kind: 'go', q: clean(p.get('q'), 256) }
   if (path === '/add') return { kind: 'add', draft: sanitizeDraft(p) }
   if (path === '/setup') return { kind: 'setup' }
   const help = /^\/help(?:\/([a-z0-9-]{1,64}))?$/.exec(path)
   if (help) return { kind: 'help', topic: help[1] ?? '' }
   return { kind: 'home' }
+}
+
+/** After a share-target launch (`?title=…#/add`), move the fields into the hash so reloads and Back stay on one URL form. */
+export function cleanShareUrl(): void {
+  if (location.search && location.hash === '#/add' && !new URLSearchParams(location.search).has('go'))
+    history.replaceState(null, '', `${location.pathname}#/add?${location.search.slice(1)}`)
 }
 
 const key = () => location.search + location.hash
