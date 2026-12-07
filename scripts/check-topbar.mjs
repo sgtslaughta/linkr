@@ -92,6 +92,34 @@ for (const theme of themes) for (const mode of ['light', 'dark']) for (const [pa
   await p.close()
 }
 
+// One press is enough beside a docked Appearance (P2-019): + Link opens its form in front (focused, panel closed),
+// and More opens its menu. The panel closes after the click, so the bar never moves under the pointer.
+for (const theme of themes) for (const w of [1280, 1440, 1559]) for (const target of ['Add link', 'More']) {
+  const p = await b.newPage({ viewport: { width: w, height: 800 } })
+  await p.goto(`${base}/?demo=1&theme=${theme}&mode=light`)
+  await p.waitForSelector('header.top')
+  await open.Appearance(p)
+  await p.waitForSelector('.modal.theme-panel[open]')
+  await p.waitForTimeout(80)
+  await p.click(`header.top button[aria-label="${target}"]`)
+  await p.waitForTimeout(150)
+  const r = await p.evaluate((target) => {
+    const panel = !!document.querySelector('.modal.theme-panel[open]')
+    if (target === 'More') return { panel, menu: !!document.querySelector('[role=menu][aria-label=More]') }
+    const form = [...document.querySelectorAll('[role=dialog], dialog')].find((d) => d.querySelector('h2')?.textContent === 'Add link')
+    if (!form) return { panel, form: false }
+    const box = form.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + 80)
+    return { panel, form: true, front: form.contains(hit), focused: form.contains(document.activeElement) }
+  }, target)
+  const ok = target === 'More' ? r.menu : r.form && r.front && r.focused && !r.panel
+  if (!ok) {
+    bad++
+    console.log('FAIL one press', target, theme, w, JSON.stringify(r))
+  }
+  await p.close()
+}
+
 await b.close()
 console.log(bad ? `${bad} failing widths` : 'top bar ok')
 process.exit(bad ? 1 : 0)
