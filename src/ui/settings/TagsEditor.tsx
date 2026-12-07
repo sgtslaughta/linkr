@@ -1,42 +1,35 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { useLibrary } from '../../store/library'
 import { collectLinks } from '../../model/tree'
-import { Section, useLockedWhy } from './SettingsPanel'
+import { Section, useLockedWhy } from './Section'
+import { useDraft } from './useDraft'
 
 const HEX = /^#[0-9a-f]{6}$/i
 export const COLOR_ERROR = 'Use a hex color like #E4002B'
 
-function TagRow({ tag, color, locked }: { tag: string; color: string; locked: boolean }) {
+function TagRow({ tag, color, why }: { tag: string; color: string; why: string }) {
+  const locked = !!why
   const edit = useLibrary((s) => s.edit)
-  const [draft, setDraft] = useState<string | null>(null)
   const id = useId()
-  const shown = draft ?? color
-  const bad = draft !== null && draft !== '' && !HEX.test(draft)
-  const set = (v: string) => {
-    setDraft(v)
-    if (HEX.test(v)) edit((d) => void (d.settings.tags[tag] = { ...d.settings.tags[tag], color: v }))
-  }
+  const f = useDraft(color, (v) => HEX.test(v), (v) => edit((d) => void (d.settings.tags[tag] = { ...d.settings.tags[tag], color: v })))
   return (
     <li className="st-row">
-      <i className="swatch" style={{ width: 16, height: 16, background: color || undefined }} aria-hidden />
+      <i className="swatch st-sw" style={{ background: color || undefined }} aria-hidden />
       <label htmlFor={id} className="st-tag">
         {tag}
       </label>
-      <input id={id} className="mono st-hex" value={shown} placeholder="#RRGGBB" disabled={locked} aria-invalid={bad} aria-describedby={bad ? `${id}-e` : undefined} onChange={(e) => set(e.target.value)} onBlur={() => setDraft(null)} />
+      <input id={id} className="mono st-hex" placeholder="#RRGGBB" disabled={locked} aria-invalid={f.bad} aria-describedby={f.bad ? `${id}-e` : undefined} {...f.props} />
       <button
         type="button"
         className="btn"
         disabled={locked || !color}
-        title={`Remove the color from ${tag}`}
+        title={why || `Remove the color from ${tag}`}
         aria-label={`Reset ${tag}`}
-        onClick={() => {
-          setDraft(null)
-          edit((d) => void delete d.settings.tags[tag])
-        }}
+        onClick={() => edit((d) => void delete d.settings.tags[tag])}
       >
         Reset
       </button>
-      {bad && (
+      {f.bad && (
         <small id={`${id}-e`} className="st-err" role="alert">
           {COLOR_ERROR}
         </small>
@@ -62,7 +55,7 @@ export function TagsEditor() {
       ) : (
         <ul className="st-list" aria-label="Tag colors">
           {tags.map((t) => (
-            <TagRow key={t} tag={t} color={collection.settings.tags[t]?.color ?? ''} locked={!!why} />
+            <TagRow key={t} tag={t} color={collection.settings.tags[t]?.color ?? ''} why={why} />
           ))}
         </ul>
       )}

@@ -47,4 +47,4 @@ if (typeof Document !== 'undefined' && !('adoptedStyleSheets' in Document.protot
 }
 
 // The dialog store is module state: no test inherits another's open dialog.
-afterEach(() => useUi.setState({ dialog: null, help: { open: false, topicId: null } }))
+afterEach(() => useUi.setState({ dialog: null }))

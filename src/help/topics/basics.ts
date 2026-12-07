@@ -112,7 +112,7 @@ settings:
 
 ## Open a group in tabs
 
-Press \`o\` to open every link in the group and its subgroups, in display order. Linkr asks first when there are more than 3 (change this with \`settings.openTabsConfirmAbove\`, or tick "Don't ask again" on this device; turn it back on with Library, Ask before opening many tabs). If only one tab opens, your browser blocked pop-ups: Linkr shows how many and how to allow them. See [Troubleshooting](#/help/troubleshooting).`,
+Press \`o\` to open every link in the group and its subgroups, in display order. Linkr asks first when there are more than 3 (change this with \`settings.openTabsConfirmAbove\`, or tick "Don't ask again" on this device; turn it back on in Settings, under This device). If only one tab opens, your browser blocked pop-ups: Linkr shows how many and how to allow them. See [Troubleshooting](#/help/troubleshooting).`,
   },
   {
     id: 'views',

@@ -158,15 +158,17 @@ describe('open group in tabs', () => {
     expect(screen.getByRole('dialog', { name: 'Pop-ups blocked' })).toBeInTheDocument()
   })
 
-  test('the Library menu turns the question back on', async () => {
+  test('Settings turns the question back on', async () => {
     localStorage.setItem('linkr:open-tabs-no-confirm', '1')
     ok()
     const user = await openDev()
     await user.click(screen.getByRole('button', { name: 'Library' }))
-    const item = screen.getByRole('menuitemcheckbox', { name: 'Ask before opening many tabs' })
-    expect(item).toHaveAttribute('aria-checked', 'false')
-    await user.click(item)
+    await user.click(screen.getByRole('menuitem', { name: 'Settings…' }))
+    const sw = screen.getByRole('switch', { name: 'Ask before opening many tabs' })
+    expect(sw).toHaveAttribute('aria-checked', 'false')
+    await user.click(sw)
     expect(localStorage.getItem('linkr:open-tabs-no-confirm')).toBeNull()
+    await user.keyboard('{Escape}')
     await user.click(openAllBtn())
     expect(screen.getByRole('dialog', { name: 'Open 15 links in new tabs?' })).toBeInTheDocument()
   })

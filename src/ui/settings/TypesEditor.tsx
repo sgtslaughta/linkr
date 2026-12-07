@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useLibrary } from '../../store/library'
 import { BUILTIN_TYPES } from '../../model/detect'
 import type { TypeDef } from '../../model/types'
-import { Section, useLockedWhy } from './SettingsPanel'
+import { Section, useLockedWhy } from './Section'
 
 const ID = /^[a-z0-9-]+$/
 const HEX = /^#[0-9a-f]{6}$/i
@@ -24,6 +24,7 @@ export function typeErrors(d: Draft, taken: string[]): Partial<Record<keyof Draf
   if (!ID.test(d.id)) e.id = 'Use lowercase letters, numbers and hyphens'
   else if (taken.includes(d.id)) e.id = `A type with id "${d.id}" already exists`
   if (!d.name.trim()) e.name = 'Enter a name'
+  if (/^[a-z][a-z0-9+.-]*:\/\/|^(https?|data|javascript):|^[./]/i.test(d.icon.trim())) e.icon = 'Use an icon name or emoji'
   if (d.color && !HEX.test(d.color)) e.color = 'Use a hex color like #E4002B'
   return e
 }
@@ -96,11 +97,13 @@ export function TypesEditor() {
   const edit = useLibrary((s) => s.edit)
   const why = useLockedWhy()
   const [editing, setEditing] = useState<string | null>(null)
+  const [deleting, setDeleting] = useState<string | null>(null)
   const id = useId()
   const builtin = BUILTIN_TYPES.map((t) => t.id)
   const used = (except?: string) => [...builtin, ...types.map((t) => t.id)].filter((x) => x !== except)
   return (
     <Section title="Types" id={id} why={why}>
+      <h4 className="st-sub">Built-in</h4>
       <ul className="st-list" aria-label="Built-in types">
         {BUILTIN_TYPES.map((t) => (
           <li key={t.id}>
@@ -108,6 +111,8 @@ export function TypesEditor() {
           </li>
         ))}
       </ul>
+      <h4 className="st-sub">Your types</h4>
+      {types.length === 0 && <p className="st-note">No types of your own yet.</p>}
       <ul className="st-list" aria-label="Your types">
         {types.map((t) =>
           editing === t.id ? (
@@ -129,12 +134,26 @@ export function TypesEditor() {
               <span>
                 <b>{t.name}</b> <span className="mono st-dim">{t.id} · {(t.domains ?? []).join(', ')}</span>
               </span>
-              <button type="button" className="btn" disabled={!!why} title={why || `Change the ${t.name} type`} onClick={() => setEditing(t.id)}>
-                Edit
-              </button>
-              <button type="button" className="btn danger" disabled={!!why} title={why || `Delete the ${t.name} type; links keep their type id`} onClick={() => edit((d) => void (d.settings.types = d.settings.types.filter((x) => x.id !== t.id)))}>
-                Delete
-              </button>
+              {deleting === t.id ? (
+                <>
+                  <span role="alert">Delete {t.name}? Links keep their type id.</span>
+                  <button type="button" className="btn danger" onClick={() => (edit((d) => void (d.settings.types = d.settings.types.filter((x) => x.id !== t.id))), setDeleting(null))}>
+                    Delete type
+                  </button>
+                  <button type="button" className="btn" onClick={() => setDeleting(null)} autoFocus>
+                    Keep
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="btn" disabled={!!why} aria-label={`Edit type ${t.name}`} title={why || `Change the ${t.name} type`} onClick={() => setEditing(t.id)}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn danger" disabled={!!why} aria-label={`Delete type ${t.name}`} title={why || `Delete the ${t.name} type; links keep their type id`} onClick={() => setDeleting(t.id)}>
+                    Delete
+                  </button>
+                </>
+              )}
             </li>
           ),
         )}

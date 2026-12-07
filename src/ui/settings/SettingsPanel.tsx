@@ -6,9 +6,11 @@ import type { Settings } from '../../model/types'
 import { Dialog } from '../kit/Dialog'
 import { Switch } from '../kit/Switch'
 import { setAutoLookup, setTipsOff, useTips } from '../bookmarkletTips'
-import { readOnlyWhy } from '../useExternalDrop'
 import { TypesEditor } from './TypesEditor'
 import { TagsEditor } from './TagsEditor'
+import { Section, useLockedWhy } from './Section'
+import { useDraft } from './useDraft'
+import { askBeforeOpen, setAskBeforeOpen } from '../openTabs'
 
 export const TABS_ERROR = 'Use a number from 1 to 200'
 type Icons = Settings['iconService']
@@ -23,11 +25,12 @@ const ICONS: [Icons, string][] = [
 export function SettingsPanel() {
   const open = useUi((s) => s.dialog?.id === 'settings')
   const close = useUi((s) => s.closeDialog)
+  const [ask, setAsk] = useState(askBeforeOpen) // device pref in localStorage, shared by two sections
   return (
     <Dialog open={open} title="Settings" onClose={close} wide>
       <div className="st">
-        <General />
-        <Device />
+        <General ask={ask} />
+        <Device ask={ask} onAsk={(on) => (setAskBeforeOpen(on), setAsk(on))} />
         <TypesEditor />
         <TagsEditor />
         <Shortcuts />
@@ -36,34 +39,16 @@ export function SettingsPanel() {
   )
 }
 
-/** Why collection settings can't be changed, or '' when they can. */
-export function useLockedWhy(): string {
-  const readOnly = useLibrary((s) => s.readOnly)
-  return readOnly ? readOnlyWhy() : ''
-}
-
-export function Section({ title, id, why, children }: { title: string; id: string; why?: string; children: React.ReactNode }) {
-  return (
-    <section className="st-sec" aria-labelledby={id}>
-      <h3 id={id}>{title}</h3>
-      {why && <p className="st-note">{why}</p>}
-      {children}
-    </section>
-  )
-}
-
-function General() {
+function General({ ask }: { ask: boolean }) {
   const s = useLibrary((x) => x.collection.settings)
   const edit = useLibrary((x) => x.edit)
   const why = useLockedWhy()
   const id = useId()
-  const [draft, setDraft] = useState<string | null>(null)
-  const shown = draft ?? String(s.openTabsConfirmAbove)
-  const bad = draft !== null && !(/^\d+$/.test(draft) && +draft >= 1 && +draft <= 200)
-  const onTabs = (v: string) => {
-    setDraft(v)
-    if (/^\d+$/.test(v) && +v >= 1 && +v <= 200) edit((d) => void (d.settings.openTabsConfirmAbove = +v))
-  }
+  const tabs = useDraft(
+    String(s.openTabsConfirmAbove),
+    (v) => /^\d+$/.test(v) && +v >= 1 && +v <= 200,
+    (v) => edit((d) => void (d.settings.openTabsConfirmAbove = +v)),
+  )
   return (
     <Section title="General" id={`${id}-g`} why={why}>
       <Switch
@@ -86,12 +71,10 @@ function General() {
       </div>
       <div className="field">
         <label htmlFor={`${id}-t`}>Ask before opening more than this many tabs</label>
-        <input id={`${id}-t`} inputMode="numeric" className="st-num" value={shown} disabled={!!why} aria-invalid={bad} aria-describedby={bad ? `${id}-te` : undefined} onChange={(e) => onTabs(e.target.value)} onBlur={() => setDraft(null)} />
-        {bad && (
-          <small id={`${id}-te`} className="st-err" role="alert">
-            {TABS_ERROR}
-          </small>
-        )}
+        <input id={`${id}-t`} inputMode="numeric" className="st-num" disabled={!!why || !ask} aria-invalid={tabs.bad} aria-describedby={`${id}-th`} {...tabs.props} />
+        <small id={`${id}-th`} className={tabs.bad ? 'st-err' : undefined} role={tabs.bad ? 'alert' : undefined}>
+          {tabs.bad ? TABS_ERROR : ask ? 'Press Enter or leave the field to save.' : 'Off on this device: turn on Ask before opening many tabs under This device.'}
+        </small>
       </div>
       <div className="field">
         <label htmlFor={`${id}-v`}>Default view</label>
@@ -110,13 +93,14 @@ function General() {
   )
 }
 
-function Device() {
+function Device({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
   const off = useTips((s) => s.off)
   const noLookup = useTips((s) => s.noLookup)
   const id = useId()
   return (
     <Section title="This device" id={id}>
       <p className="st-note">These stay on this device and are never saved to your library.</p>
+      <Switch label="Ask before opening many tabs" desc="Open all asks first when a group has more links than the limit under General" checked={ask} onChange={onAsk} />
       <Switch label="Bookmarklet tips" desc="Reminders about the Save to Linkr bookmarklet" checked={!off} onChange={(on) => setTipsOff(!on)} />
       <Switch label="Look up page titles automatically" desc="A link you type or paste has its own site asked for its title and description" checked={!noLookup} onChange={setAutoLookup} />
     </Section>
@@ -131,10 +115,7 @@ function Shortcuts() {
         type="button"
         className="btn"
         title="See and change every shortcut"
-        onClick={() => {
-          useUi.getState().closeDialog()
-          useUi.getState().openHelp('keyboard-shortcuts')
-        }}
+        onClick={() => useUi.getState().openDialog('keyboard')}
       >
         Keyboard shortcuts
       </button>

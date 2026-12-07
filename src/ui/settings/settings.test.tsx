@@ -51,10 +51,16 @@ test('tabs threshold: 0 is rejected and leaves the store alone; 12 is saved', as
   await u.clear(f)
   await u.type(f, '0')
   expect(screen.getByRole('alert')).toHaveTextContent('Use a number from 1 to 200')
+  await u.tab()
   expect(settings().openTabsConfirmAbove).toBe(3)
+  expect(f).toHaveValue('3')
   await u.clear(f)
-  await u.type(f, '12')
-  expect(settings().openTabsConfirmAbove).toBe(12)
+  await u.type(f, '150')
+  expect(settings().openTabsConfirmAbove).toBe(3) // nothing written while typing
+  await u.keyboard('{Enter}')
+  expect(settings().openTabsConfirmAbove).toBe(150)
+  act(() => useLibrary.getState().undo())
+  expect(settings().openTabsConfirmAbove).toBe(3) // one undo step
 })
 
 test('adding a type makes its domain detect as that type; a duplicate id is an error', async () => {
@@ -80,20 +86,27 @@ test('a user type can be edited and deleted', async () => {
   open()
   act(() => useLibrary.getState().edit((d) => void d.settings.types.push({ id: 'games', name: 'Games' })))
   const u = user()
-  await u.click(screen.getByRole('button', { name: 'Edit' }))
+  await u.click(screen.getByRole('button', { name: 'Edit type Games' }))
   const f = screen.getByRole('form', { name: 'Edit type Games' })
   await u.clear(within(f).getByLabelText('Name'))
   await u.type(within(f).getByLabelText('Name'), 'Play')
   await u.click(within(f).getByRole('button', { name: 'Save type' }))
   expect(settings().types[0].name).toBe('Play')
-  await u.click(screen.getByRole('button', { name: 'Delete' }))
+  await u.click(screen.getByRole('button', { name: 'Delete type Play' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Delete Play? Links keep their type id.')
+  expect(settings().types).toHaveLength(1)
+  await u.click(screen.getByRole('button', { name: 'Delete type' }))
   expect(settings().types).toEqual([])
+  act(() => useLibrary.getState().undo())
+  expect(settings().types).toHaveLength(1)
 })
 
 test('tag colour reaches the nav swatch; Reset removes it', async () => {
   open()
   const u = user()
   await u.type(screen.getByLabelText('dev/rust'), '#E4002B')
+  expect(settings().tags['dev/rust']).toBeUndefined()
+  await u.tab()
   expect(settings().tags['dev/rust']).toEqual({ color: '#E4002B' })
   const { container } = render(<TagList tagCounts={[['dev/rust', 3]]} settings={settings()} tag={null} onTag={() => {}} onOpenUrls={() => {}} labelId="x" />)
   expect(container.querySelector<HTMLElement>('[data-tag="dev/rust"] .swatch')!.style.background).toBe('rgb(228, 0, 43)')
@@ -103,17 +116,29 @@ test('tag colour reaches the nav swatch; Reset removes it', async () => {
 
 test('a bad tag colour shows an error and is not saved', async () => {
   open()
-  await user().type(screen.getByLabelText('dev/rust'), 'red')
+  const u = user()
+  await u.type(screen.getByLabelText('dev/rust'), 'red')
   expect(screen.getByRole('alert')).toHaveTextContent('Use a hex color like #E4002B')
+  await u.tab()
   expect(settings().tags['dev/rust']).toBeUndefined()
 })
 
-test('Keyboard shortcuts opens the help topic and closes Settings', async () => {
+test('Keyboard shortcuts hands over to the shortcuts dialog', async () => {
   open()
   await user().click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
-  expect(useUi.getState().dialog).toBeNull()
-  expect(useUi.getState().help).toEqual({ open: true, topicId: 'keyboard-shortcuts' })
-  expect(location.hash).toBe('#/help/keyboard-shortcuts')
+  expect(useUi.getState().dialog?.id).toBe('keyboard')
+})
+
+test('an icon that is a URL is rejected', async () => {
+  open()
+  const u = user()
+  const form = screen.getByRole('form', { name: 'Add a type' })
+  await u.type(within(form).getByLabelText('Id'), 'x')
+  await u.type(within(form).getByLabelText('Name'), 'X')
+  await u.type(within(form).getByLabelText('Icon'), 'https://evil.example/i.png')
+  await u.click(within(form).getByRole('button', { name: 'Add type' }))
+  expect(screen.getByRole('alert')).toHaveTextContent('Use an icon name or emoji')
+  expect(settings().types).toEqual([])
 })
 
 test('read-only: collection settings are disabled with a reason, device settings still work', async () => {

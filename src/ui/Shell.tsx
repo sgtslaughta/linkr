@@ -90,7 +90,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const [view, setView] = useState<'library' | 'trash'>('library')
   const [askGroup, setAskGroup] = useState<Id | null>(null)
   const setDialog = (id: DialogId) => useUi.getState().openDialog(id)
-  const [helpOpen, setHelpOpen] = useState(false)
+  const helpOpen = useUi((s) => s.dialog?.id === 'keyboard')
+  // a dialog open when the Shell goes away must not reopen with the next one
+  useEffect(() => () => useUi.getState().closeDialog(), [])
   const [themeOpen, setThemeOpen] = useState(false)
   const [lens, setLens] = useState<Lens>('tree') // per session, never saved
   const [tableRows, setTableRows] = useState<Link[] | null>(null) // the table's rows in its column order
@@ -205,7 +207,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const shownId = view === 'library' ? (plainGroup?.id ?? null) : null
   const over = useMemo(() => groupOverride(collection, shownId), [collection, shownId])
   const shellVars = useMemo(() => groupVars(over, theme), [over, theme])
-  const openHelp = useCallback(() => setHelpOpen(true), [])
+  const openHelp = useCallback(() => useUi.getState().openDialog('keyboard'), [])
   useShellKeys({
     links: keyList ?? lc.keyLinks, cursor: keyList ? undefined : lc.cursor, pick: keyList ? undefined : lc.pick, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
     askTrash, onMove: setMoveId, onEscape: closeNav,
@@ -390,7 +392,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <LibraryDialogs groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
-      <KeyboardHelp open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <KeyboardHelp open={helpOpen} onClose={() => useUi.getState().closeDialog()} />
       <ThemePanel open={themeOpen} onClose={() => setThemeOpen(false)} />
       <UnsavedToast onStatus={onStatus} />
       <Toaster />
