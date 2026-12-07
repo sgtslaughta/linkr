@@ -1,5 +1,5 @@
 // Pass 3, batch C: counts (T11), the locked state (T4), Not saved (T10), tips and Welcome (T9), copy fixes.
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, afterEach, expect, test, vi } from 'vitest'
 import { emptyCollection, type Link } from '../model/types'
@@ -143,10 +143,18 @@ test('P3-019: hiding the tip by keyboard keeps focus in the dialog and says how 
 })
 
 test('P3-062: after its first view the tip is one line with a Show steps toggle', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const first = render(<LinkForm groupId="g_00000002" onClose={() => {}} />)
   expect(screen.getByText(/Drag both to your bookmarks bar/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Show steps' })).toBeNull()
   first.unmount()
+  render(<LinkForm groupId="g_00000002" onClose={() => {}} />)
+  expect(screen.getByText(/Drag both to your bookmarks bar/)).toBeInTheDocument() // closed again at once: not yet seen
+  cleanup()
+  const seen = render(<LinkForm groupId="g_00000002" onClose={() => {}} />)
+  act(() => void vi.advanceTimersByTime(2000))
+  seen.unmount()
+  vi.useRealTimers()
   render(<LinkForm groupId="g_00000002" onClose={() => {}} />)
   expect(screen.queryByText(/Drag both to your bookmarks bar/)).toBeNull()
   await userEvent.setup().click(screen.getByRole('button', { name: 'Show steps' }))

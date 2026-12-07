@@ -68,6 +68,8 @@ export async function copyText(text: string, failed: string) {
 /** A phone or touch screen: nothing to drag to, so the prompt gives copy-and-paste steps. */
 export const isTouch = () => !!window.matchMedia?.('(max-width: 767px), (pointer: coarse)').matches
 
+const SEEN_AFTER_MS = 1500
+
 /**
  * "Save pages faster": the bookmarklet prompt (Welcome, the Add form, empty states). Always complete; the x hides
  * it on this device (Setup brings it back). Never rendered inside the bookmarklet-opened form (that passes `stay`).
@@ -76,7 +78,11 @@ export function BookmarkletPrompt() {
   const off = useTips((s) => s.off)
   const [seen] = useState(tipSeen) // shown in full before: one line with a toggle (P3-062)
   const [steps, setSteps] = useState(!seen)
-  useEffect(() => markTipSeen(), [])
+  // seen once it has stayed on screen a moment: a dialog that mounts its content twice, or a form opened and closed, doesn't count
+  useEffect(() => {
+    const t = setTimeout(markTipSeen, SEEN_AFTER_MS)
+    return () => clearTimeout(t)
+  }, [])
   if (off) return null
   const phone = isTouch()
   const copyCode = (
