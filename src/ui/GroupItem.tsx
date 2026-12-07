@@ -1,17 +1,16 @@
 import type { CSSProperties } from 'react'
-import { ChevronRight, Folder, FolderInput, Pin } from 'lucide-react'
+import { ChevronRight, Folder, FolderInput } from 'lucide-react'
 import { useSortable } from '@dnd-kit/sortable'
 import { Glyph } from '../icons/Glyph'
-import type { Group, Id } from '../model/types'
+import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
 import { useResolvedTheme } from '../theme/useTheme'
 import { GROUP } from './Dnd'
 import type { TreeRow } from './groupFilter'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { Tooltip } from './tooltip/Tooltip'
-import { plural } from '../text/plural'
+import { countLine, formatCount, groupCounts } from '../text/count'
 
-const live = (g: Group) => g.links.filter((l) => !l.archived).length
 const DRAG_HINT = 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'
 /**
  * A match further in than this starts the name at "…" plus a little context, so the highlight survives the
@@ -45,16 +44,16 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
   const readOnly = useLibrary((s) => s.readOnly)
   const navGround = useResolvedTheme().tokens.nav
   const { attributes, listeners, setNodeRef, isDragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
-  const Icon = g.name === 'Pinned' && depth === 0 ? Pin : Folder
   const drop = isOver && !isDragging && active !== null
   const ext = useExternalDrop(g.id, openDroppedFile)
-  // shut: the count covers the whole branch
-  const n = r.open === false ? r.deep : live(g)
+  // R1: one number per meaning, the group's own links (open or shut); the branch total is in the tooltip and name
+  const counts = groupCounts(g)
+  const line = countLine(counts)
   const subs = r.kids ? ` · ${r.kids} ${r.kids === 1 ? 'subgroup' : 'subgroups'}` : ''
   return (
     <li role="none">
       <div className="nav-row">
-        <Tooltip label={`${r.path}${subs}${readOnly ? '' : `\n${DRAG_HINT}`}`} hoverOnly>
+        <Tooltip label={`${r.path}${subs}\n${line}${readOnly ? '' : `\n${DRAG_HINT}`}`} hoverOnly>
           <button
             ref={setNodeRef}
             {...(readOnly ? {} : attributes)}
@@ -73,7 +72,7 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
             className={`nav-item${r.match ? '' : ' ctx'}${hasSel ? ' has-sel' : ''}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
             style={{ '--depth': depth } as CSSProperties}
             aria-current={current}
-            aria-label={`${g.name}, ${plural(n, 'link')}`}
+            aria-label={`${g.name}, ${line}`}
             onClick={() => onGroup(g.id)}
           >
             {r.open !== undefined && (
@@ -89,10 +88,10 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
                 <ChevronRight size={14} strokeWidth={2} />
               </span>
             )}
-            <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
+            <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Folder size={16} strokeWidth={1.5} aria-hidden />} />
             <span className="name"><Name r={r} /></span>
             {hasSel && <i className="nav-sel-dot" aria-hidden />}
-            <span className="count">{n.toLocaleString()}</span>
+            <span className="count">{formatCount(counts.direct)}</span>
           </button>
         </Tooltip>
         {/* hidden from the tree (it may own only treeitems): m and the row's context menu are the other routes */}

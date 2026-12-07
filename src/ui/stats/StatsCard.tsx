@@ -1,11 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import type { Id } from '../../model/types'
+import type { Group, Id } from '../../model/types'
 import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
-import { findGroup } from '../../model/tree'
 import { groupCounts } from '../../text/count'
-import { useViewMode } from '../views/useViewMode'
 import { tagColor } from '../slots/TagDisplay'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { AreaChart } from './AreaChart'
@@ -53,7 +51,7 @@ function DeltaChip({ s }: { s: LibraryStats }) {
   )
 }
 
-function Hero({ s, name }: { s: LibraryStats; name: string }) {
+function Hero({ s, name, below }: { s: LibraryStats; name: string; below: number }) {
   const total = cumulative(s.links, s.months)
   const added = s.months.reduce((a, b) => a + b, 0)
   const first = monthName(s.monthStarts[0], 'short')
@@ -66,7 +64,7 @@ function Hero({ s, name }: { s: LibraryStats; name: string }) {
       </div>
       <p className="st-fig">
         <span className="st-big">{fmt(s.links)}</span>
-        <span className="st-unit">{s.links === 1 ? 'link' : 'links'}</span>
+        <span className="st-unit">{s.links === 1 ? 'link' : 'links'}{below > 0 && ` · ${fmt(below)} in subgroups`}</span>
         <DeltaChip s={s} />
       </p>
       <AreaChart
@@ -154,6 +152,8 @@ function Types({ s }: { s: LibraryStats }) {
 }
 
 interface Props {
+  /** The group on screen (from the Shell); undefined → the whole library. */
+  scope?: Group
   /** Select a link (Last added). Without it the title is plain text. */
   onPick?(linkId: Id, groupId: Id): void
 }
@@ -162,14 +162,11 @@ interface Props {
  * Stats for the group shown (R5), or the whole library at the root. Colors are theme tokens (and tag colors) only;
  * compact density hides the .st-low blocks.
  */
-export function StatsCard({ onPick }: Props) {
+export function StatsCard({ scope, onPick }: Props) {
   const collection = useLibrary((x) => x.collection)
-  const groupId = useLibrary((x) => x.selection.groupId)
-  // as the Shell picks the list: no group chosen shows the first group, except Columns / Start, whose root is the library
-  const root = ['start', 'miller'].includes(useViewMode().shown)
-  const scope = (groupId && findGroup(collection, groupId)) || (root ? undefined : collection.groups[0])
   const name = scope?.name ?? 'Library'
   const s = cachedStats(collection, scope)
+  const below = scope ? groupCounts(scope).total - s.links : 0
   const last = s.last
   if (!s.links && !s.archived && !s.trashed) {
     return (
@@ -184,12 +181,12 @@ export function StatsCard({ onPick }: Props) {
   }
   return (
     <section className="stats" aria-label={`${name} stats`}>
-      <Hero s={s} name={name} />
+      <Hero s={s} name={name} below={below} />
       <Cells
         label="Totals"
         cells={[
           scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], ['Pinned', s.pinned, 'Links marked as pinned'],
-          ['Archived', s.archived, 'Not counted in links'], scope ? ['Nested', s.links - groupCounts(scope).direct, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
+          ['Archived', s.archived, 'Not counted in links'], scope ? ['Nested', below, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
         ]}
       />
       {s.topTags.length > 0 && <Block title="Top tags"><TagTiles s={s} /></Block>}

@@ -55,14 +55,16 @@ test('link counts in names say "1 link", "2 links"', () => {
   expect(within(tree()).getByRole('treeitem', { name: 'Rust, 2 links' })).toBeInTheDocument()
 })
 
-test('the chevron collapses a group, which then counts its whole subtree; the state survives a reload', async () => {
+test('the chevron collapses a group, which keeps its own count; the state survives a reload', async () => {
   const user = userEvent.setup()
   const { unmount } = render(<Shell />)
   const own = item('Dev').querySelector('.count')!.textContent
   await user.click(chev('Dev'))
   expect(item('Dev')).toHaveAttribute('aria-expanded', 'false')
   expect(names()).not.toContain('Rust')
-  expect(Number(item('Dev').querySelector('.count')!.textContent)).toBeGreaterThan(Number(own))
+  // I3 (R1): still the group's own count; the subgroups' links are in the name and tooltip
+  expect(item('Dev').querySelector('.count')).toHaveTextContent(own!)
+  expect(item('Dev')).toHaveAccessibleName(new RegExp(`^Dev, ${own} links · \\d+ in subgroups$`))
   expect(useLibrary.getState().selection.groupId).toBeNull() // the chevron doesn't select
   expect(stored()).toEqual([idOf('Dev')])
   unmount()

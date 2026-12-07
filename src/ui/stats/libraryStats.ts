@@ -119,10 +119,13 @@ export function cumulative(links: number, months: number[]): number[] {
   return months.map((m) => Math.max(0, (n += m)))
 }
 
-/** One group and its subgroups, as if they were the whole library (Trash is library-wide: left out). `groups` counts subgroups. */
+/**
+ * One group's own links, as if they were the whole library (R1: "this group" is its own links everywhere; Trash is
+ * library-wide: left out). `groups` counts its direct subgroups.
+ */
 export function groupStats(c: Collection, g: Group, now: Date = new Date()): LibraryStats {
-  const s = libraryStats({ ...c, groups: [g], trash: [] }, now)
-  return { ...s, groups: s.groups - 1 }
+  const s = libraryStats({ ...c, groups: [{ ...g, groups: [] }], trash: [] }, now)
+  return { ...s, groups: g.groups.length }
 }
 
 const cache = new WeakMap<Collection, Map<Id, LibraryStats>>()

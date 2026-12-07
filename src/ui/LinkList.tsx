@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { Collection, Group, Id, Link, Settings } from '../model/types'
-import { collectLinks } from '../model/tree'
+import { groupCounts } from '../text/count'
 import { useLayout, useResolvedTheme } from '../theme/useTheme'
 import { EmptyState } from './kit/EmptyState'
 import { GroupHeader } from './slots/GroupHeader'
@@ -106,7 +106,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   // nothing listed: the empty state carries the next step, so the header drops the tools and the second Add link
   const none = links.length === 0 && !start && !miller
   // the themed headers count subgroup links too: say where the rest are
-  const below = group ? collectLinks(group, true).length - links.length : 0
+  const below = group ? groupCounts(group).total - links.length : 0
   // Start: `order` is its columns' links (Shell), more than `links`
   const inView = useMemo(() => (view === 'start' ? order : links.map((l) => l.id)), [view, order, links])
   const active = activeOption(links, buckets, selectedId, activeBucket)

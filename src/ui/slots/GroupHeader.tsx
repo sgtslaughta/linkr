@@ -7,7 +7,7 @@ import { isSafeUrl } from '../../model/url'
 import { useLibrary } from '../../store/library'
 import { useSlots } from '../../theme/useTheme'
 import { plural } from '../../text/plural'
-import { formatCount } from '../../text/count'
+import { countLine, formatCount, groupCounts } from '../../text/count'
 import { normalizeGroupTheme } from '../../theme/groupOverride'
 import { FlapCount, FlapText } from './Flap'
 import { GridNumeral } from './GridNumeral'
@@ -116,11 +116,12 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
   const all = useMemo(() => (group ? collectLinks(group, true) : null), [group])
   // under a lens the list already holds the subgroups' links: no chips, no split
-  const subs = useMemo(() => (lensed ? [] : (group?.groups ?? []).map((g) => ({ id: g.id, name: g.name, n: collectLinks(g, true).length }))), [group, lensed])
+  const subs = useMemo(() => (lensed ? [] : (group?.groups ?? []).map((g) => ({ id: g.id, name: g.name, ...groupCounts(g) }))), [group, lensed])
   const custom = useMemo(() => !!group && Object.keys(normalizeGroupTheme(group.theme).theme).length > 0, [group])
   // every header counts the same number: the links listed here (a group's own links, not its subgroups')
   const n = shown ?? total
-  const below = shown === undefined && group && !lensed && all ? all.length - links.length : 0
+  const below = shown === undefined && group && !lensed ? groupCounts(group).total - links.length : 0
+  const safe = (all ?? links).filter((l) => isSafeUrl(l.url)).length
   const mk = motionKey(group?.id ?? null, title)
   const { motion, play, from } = useTitleMotion(mk, n)
   const mh = (cls: string) => `mh gh${cls}${play ? ' tm-play' : ''}`
@@ -128,8 +129,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
     <Actions
       title={title}
       onHome={onHome}
-      openCount={openCount ?? (all ?? links).filter((l) => isSafeUrl(l.url)).length}
-      openTitle={openTitle ?? (below > 0 ? `Open all ${plural(all!.length, 'link')} (including subgroups) in tabs` : undefined)}
+      openCount={openCount ?? safe}
+      openTitle={openTitle ?? (below > 0 ? `Open all ${plural(safe, 'link')} (including subgroups) in tabs` : undefined)}
       onOpenAll={onOpenAll}
       onAdd={onAdd}
       onAutoGroup={onAutoGroup}
@@ -167,9 +168,9 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             {subs.length > 0 && (
               <div className="gh-subs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (
-                  <Tooltip label={`Open ${s.name}`} key={s.id}>
+                  <Tooltip label={`Open ${s.name}: ${countLine(s)}`} key={s.id}>
                     <button className="gh-chip" onClick={() => onSelectGroup(s.id)}>
-                      {s.name} <em>{formatCount(s.n)}</em>
+                      {s.name} <em>{formatCount(s.direct)}</em>
                     </button>
                   </Tooltip>
                 ))}
@@ -196,9 +197,9 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             {subs.length > 0 && (
               <div className="gh-chs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (
-                  <Tooltip label={`Open ${s.name}`} key={s.id}>
+                  <Tooltip label={`Open ${s.name}: ${countLine(s)}`} key={s.id}>
                     <button className="gh-ch" onClick={() => onSelectGroup(s.id)}>
-                      {s.name} <span>{formatCount(s.n)}</span>
+                      {s.name} <span>{formatCount(s.direct)}</span>
                       <ArrowRight size={20} strokeWidth={2.25} aria-hidden />
                     </button>
                   </Tooltip>

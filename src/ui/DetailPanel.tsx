@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Copy, ExternalLink, FolderInput, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
-import type { Id, Link, Settings } from '../model/types'
+import type { Group, Id, Link, Settings } from '../model/types'
 import { openLink } from './LinkList'
 import { Markdown } from './Markdown'
 import { ShortName } from './slots/ShortName'
@@ -18,6 +18,8 @@ const day = (iso: string) => iso.slice(0, 10)
 interface Props {
   link?: Link
   group?: string
+  /** The group the list shows; undefined (search, tag, smart collection, library root) → library stats (R5). */
+  scope?: Group
   settings: Settings
   /** Show a link from the stats card (selects it in its group). */
   onPickLink?: (linkId: Id, groupId: Id) => void
@@ -27,7 +29,7 @@ interface Props {
   onTrashLink(): void
 }
 
-export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onMoveLink, onTogglePin, onTrashLink }: Props) {
+export function DetailPanel({ link, group, scope, settings, onPickLink, onEditLink, onMoveLink, onTogglePin, onTrashLink }: Props) {
   const [copied, setCopied] = useState(false)
   const readOnly = useLibrary((s) => s.readOnly)
   const stats = useSlots().detailPlot === 'stats'
@@ -40,7 +42,7 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
         <p className="hint d-keys">
           <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
         </p>
-        {stats && <StatsCard onPick={onPickLink} />}
+        {stats && <StatsCard scope={scope} onPick={onPickLink} />}
       </aside>
     )
   }

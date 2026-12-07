@@ -285,6 +285,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const detail = {
     link: found?.link,
     group: found?.group.name,
+    scope: view === 'library' ? plainGroup : undefined,
     settings: collection.settings,
     onPickLink: (id: Id, gid: Id) => (pickGroup(gid), select({ linkId: id })),
     onEditLink: () => linkId && setForm({ kind: 'link', linkId }),

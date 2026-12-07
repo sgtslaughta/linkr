@@ -104,8 +104,13 @@ test('R5: with a group shown, the card is titled by the group and counts only it
   render(<Shell />)
   const c = within(detail()).getByRole('region', { name: 'Dev stats' })
   expect(c).toHaveTextContent('Links added · Dev')
-  expect(c.querySelector('.st-big')).toHaveTextContent(new RegExp(`^${linksOf(dev).filter((l) => !l.archived).length}$`))
+  // I1 (R1): the group's own links, like the header and sidebar; its subgroups' links on the secondary line
+  const own = dev.links.filter((l) => !l.archived).length
+  const nested = linksOf(dev).filter((l) => !l.archived).length - own
+  expect(c.querySelector('.st-big')).toHaveTextContent(new RegExp(`^${own}$`))
+  expect(c.querySelector('.st-unit')).toHaveTextContent(`links · ${nested} in subgroups`)
   expect(cell(c, 'Subgroups')).toHaveTextContent(String(dev.groups.length))
+  expect(cell(c, 'Nested')).toHaveTextContent(String(nested))
   expect(within(c).queryByText('Trash', { selector: 'dt' })).toBeNull()
 })
 
@@ -120,4 +125,12 @@ test('R5: Cards with no group chosen shows the first group, and the stats follow
   act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
   render(<Shell />)
   expect(within(detail()).getByRole('region', { name: `${SAMPLE.groups[0].name} stats` })).toBeInTheDocument()
+})
+
+test('I2: during a tag search the stats are the library\'s, not the last group\'s', async () => {
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
+  render(<Shell />)
+  expect(within(detail()).getByRole('region', { name: `${SAMPLE.groups[0].name} stats` })).toBeInTheDocument()
+  await userEvent.setup().click(screen.getByRole('button', { name: /^Tag dev\/rust,/ }))
+  expect(await within(detail()).findByRole('region', { name: 'Library stats' })).toHaveTextContent(/^Library/)
 })

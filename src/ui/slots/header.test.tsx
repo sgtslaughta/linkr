@@ -49,7 +49,7 @@ test('monumental-count: own count, subgroup caption and subgroup chips', async (
   expect(screen.getByText(`LINKS · ${total - own} IN SUBGROUPS`)).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent(`${own} links · ${total - own} in subgroups`)
   const chip = screen.getByRole('button', { name: /^Rust/ })
-  expect(tipText(chip)).toEqual('Open Rust')
+  expect(tipText(chip)).toEqual('Open Rust: 2 links') // I3: the chip counts Rust's own links, like the sidebar
   await userEvent.click(chip)
   expect(onSelectGroup).toHaveBeenCalledWith(rust.id)
 })
@@ -59,7 +59,7 @@ test('sign-band: channels are buttons', async () => {
   const onSelectGroup = show()
   expect(document.querySelector('.sign-band')).toBeInTheDocument()
   const ch = screen.getByRole('button', { name: /Rust/ })
-  expect(tipText(ch)).toEqual('Open Rust')
+  expect(tipText(ch)).toEqual('Open Rust: 2 links')
   await userEvent.click(ch)
   expect(onSelectGroup).toHaveBeenCalledWith(rust.id)
 })
