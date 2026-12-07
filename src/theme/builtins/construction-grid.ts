@@ -11,11 +11,11 @@ export const constructionGrid: ThemeSource = {
   light: {
     bg: '#FFFFFF', surface: '#FFFFFF', fg: '#111111', fg2: '#222222', fg3: '#444444',
     line: '#111111', line3: '#111111', accent: '#1F3FFF', onAccent: '#FFFFFF',
-    sel: '#1F3FFF', onSel: '#FFFFFF', focus: '#FF2A1F', gridLine: '#D6DCFF', marker: '#FF2A1F',
+    sel: '#1F3FFF', onSel: '#FFFFFF', focus: '#FF2A1F', gridLine: '#E6EAFF', marker: '#FF2A1F',
   },
   dark: {
     bg: '#0A0C1A', surface: '#0A0C1A', fg: '#F5F6FF', fg2: '#DADDF5', fg3: '#B4BAD9',
     line: '#F5F6FF', line3: '#F5F6FF', accent: '#3D5AFF', onAccent: '#FFFFFF',
-    sel: '#3D5AFF', onSel: '#FFFFFF', focus: '#FF5A4F', gridLine: '#1E2550', marker: '#FF5A4F',
+    sel: '#3D5AFF', onSel: '#FFFFFF', focus: '#FF5A4F', gridLine: '#161B3A', marker: '#FF5A4F',
   },
 }

@@ -7,6 +7,25 @@
 }
 [data-theme='construction-grid'] .brand { font-size: 20px; font-weight: 800; letter-spacing: 0; }
 
+/* The grid fades in under the list header: a ground-coloured veil hangs off the header's bottom edge (the header's
+   height varies, so it is anchored there, not to the top of .main) and clears over --cg-fade. It sits at z -1 in the
+   isolated .main: over the grid, under every row and tile. The grid itself (slots.css) is untouched, so tiles keep
+   snapping to whole cells. Lines are the --grid-line token, 40% softer than before (construction-grid.ts).
+   Skipped over a background image: the ground there is translucent and a solid veil would show as a band. */
+[data-theme='construction-grid'][data-grid='visible'] .main { position: relative; isolation: isolate; }
+[data-theme='construction-grid'][data-grid='visible'] .main > .mh { position: relative; }
+:root:not([data-bg])[data-theme='construction-grid'][data-grid='visible'] .main > .mh::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--cg-fade, 240px);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+}
+
 /* Labels: bold sentence case, no tracking. */
 [data-theme='construction-grid'] .cap {
   font-size: 12px;

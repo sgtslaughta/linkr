@@ -171,6 +171,14 @@ describe('construction-grid', () => {
     expect(tiles).toMatch(/\[data-grid='visible'\]\) \.tiles:not\(\.tiles-icon\)\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill, calc\(var\(--cols\) \* var\(--cell\)\)\)[^}]*grid-auto-rows:\s*calc\(var\(--rows\) \* var\(--cell\)\)[^}]*gap:\s*var\(--cell\)/)
     expect(css()).toMatch(/\.tiles\s*\{\s*padding:\s*var\(--grid-cell/)
   })
+  test('grid fades in under the header over 240px (a --bg veil, not a mask); lines softened 40% toward the ground', () => {
+    expect(css()).toMatch(/\.main > \.mh::after\s*\{[^}]*top:\s*100%;[^}]*height:\s*var\(--cg-fade, 240px\);[^}]*z-index:\s*-1;[^}]*linear-gradient\(to bottom, var\(--bg\), transparent\)/)
+    expect(css()).not.toMatch(/\.main[^{]*\{[^}]*background-position/)
+    for (const [mode, from] of [['light', '#D6DCFF'], ['dark', '#1E2550']] as const) {
+      const t = BUILTINS['construction-grid'][mode]
+      expect(t.gridLine.toLowerCase()).toBe(mix(from, t.bg, 0.6))
+    }
+  })
   test('selected tile is --sel; active nav item is accent text with an 8px marker', () => {
     expect(css()).toMatch(/\.tile\[aria-selected='true'\]\s*\{[^}]*background:\s*var\(--sel\)/)
     expect(css()).toMatch(/\.nav-item\[aria-current='true'\][^{]*\{[^}]*color:\s*var\(--cg-active, var\(--accent-text, var\(--accent\)\)\)/)
