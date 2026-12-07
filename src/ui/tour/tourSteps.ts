@@ -14,6 +14,8 @@ export interface TourStep {
   body: string
   /** Tried in order when the target isn't laid out (a phone's overflow menu, the demo, a list with no shortnames). */
   alts?: TourAlt[]
+  /** The body on a touch screen, where there is no keyboard shortcut to press. */
+  touch?: string
 }
 
 /** The phone top bar's overflow (⋯) and the Library menu: where folded tools live. */
@@ -23,7 +25,7 @@ const LIBRARY = '.top button[aria-label="Library"]'
 export const TOUR_STEPS: TourStep[] = [
   { id: 'welcome', target: null, title: 'Welcome to Linkr', body: 'Your links live in one YAML file that you own. These {count} quick steps show the essentials.' },
   { id: 'nav', target: 'nav', title: 'Groups', body: 'Nest groups as deep as you like. Drag links onto a group, or use Move to… from the keyboard.' },
-  { id: 'search', target: 'search', title: 'Find anything', body: 'Press {search} to search links, groups and commands. Operators like tag:, type: and domain: narrow results.' },
+  { id: 'search', target: 'search', title: 'Find anything', body: 'Press {search} to search links, groups and commands. Operators like tag:, type: and domain: narrow results.', touch: 'Tap Search to find links, groups and commands. Operators like tag:, type: and domain: narrow results.' },
   { id: 'add', target: 'add', title: 'Add links', body: 'Add a link here, or capture any page with the bookmarklet.' },
   {
     id: 'detail',
@@ -78,12 +80,13 @@ const laid = (el: Element | null): el is HTMLElement => !!el && el.getClientRect
  * What a step points at and the copy for it: the target if it is laid out, else the first laid-out alt (with its
  * copy), else the target even when hidden (the phone drawer opens for the nav step), else nothing (centered).
  */
-export function resolveStep(s: TourStep, root: ParentNode = document): { el: HTMLElement | null; title: string; body: string } {
+export function resolveStep(s: TourStep, root: ParentNode = document, touch = !!window.matchMedia?.('(pointer: coarse)').matches): { el: HTMLElement | null; title: string; body: string } {
   const main = s.target ? root.querySelector<HTMLElement>(`[data-tour="${s.target}"]`) : null
-  if (laid(main)) return { el: main, title: s.title, body: s.body }
+  const body = (touch && s.touch) || s.body
+  if (laid(main)) return { el: main, title: s.title, body }
   for (const a of s.alts ?? []) {
     const el = root.querySelector(a.sel)
     if (laid(el)) return { el, title: a.title ?? s.title, body: a.body }
   }
-  return { el: main, title: s.title, body: s.body }
+  return { el: main, title: s.title, body }
 }

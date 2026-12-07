@@ -68,3 +68,9 @@ test('081 (R9): tour and tooltip copy use US spelling', async () => {
   const { HELP_TOPICS } = await import('../../help/topics')
   expect(JSON.stringify([TOUR_STEPS, TIPS, HELP_TOPICS])).not.toMatch(/colour/i)
 })
+
+test('review: on a touch screen the search step says tap Search, not a key to press', () => {
+  layout(PHONE)
+  expect(resolveStep(step('search'), document, true).body).toMatch(/^Tap Search/)
+  expect(resolveStep(step('search'), document, false).body).toContain('{search}')
+})

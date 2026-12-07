@@ -84,6 +84,17 @@ test('113: a go-link miss offers to add a link with that shortname, or to search
   expect(within(form).getByRole('textbox', { name: /Short ?name/i })).toHaveValue('zzzz')
 })
 
+test('113 (review): a long query is shortened in the action labels, which stay within 60 characters', async () => {
+  const q = 'qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'
+  await openPalette(q)
+  const btns = within(dialog()).getAllByRole('button').filter((b) => /^(Add a link|Search links)/.test(b.textContent ?? ''))
+  expect(btns.length).toBeGreaterThan(0)
+  for (const b of btns) {
+    expect(b.textContent!.length).toBeLessThanOrEqual(60)
+    expect(b.textContent).toMatch(/…”$/)
+  }
+})
+
 test('113: Search links for the text runs it as a search', async () => {
   const user = await openPalette('zzzz')
   await user.click(within(dialog()).getByRole('button', { name: 'Search links for “zzzz”' }))

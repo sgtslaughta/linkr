@@ -26,3 +26,14 @@ test('114 (R19): the index has 4 sections holding every topic once, and a search
   expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   expect(screen.getAllByRole('link')[0]).toHaveTextContent('GitLab')
 })
+
+test('review: help search finds How Linkr works, and counts with plural()', async () => {
+  const user = userEvent.setup()
+  render(<HelpPage topic="" />)
+  await user.type(screen.getByRole('searchbox', { name: 'Search help' }), 'how linkr works')
+  expect(screen.getAllByRole('link')[0]).toHaveTextContent('How Linkr works')
+  expect(screen.getByRole('status')).toHaveTextContent(/^\d+ topics?$/)
+  await user.clear(screen.getByRole('searchbox', { name: 'Search help' }))
+  await user.type(screen.getByRole('searchbox', { name: 'Search help' }), 'yaml file device')
+  expect(screen.getByRole('link', { name: 'How Linkr works' })).toBeInTheDocument()
+})

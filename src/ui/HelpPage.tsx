@@ -6,6 +6,8 @@ import { HelpBody } from '../help/HelpBody'
 import { HELP_SECTIONS, HELP_TOPICS } from '../help/topics'
 import { HowItWorks } from './welcome/HowItWorks'
 import { Tooltip } from './tooltip/Tooltip'
+import { plural } from '../text/plural'
+import type { HelpTopic } from '../help/types'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 export const HOW_ID = 'how-it-works'
@@ -20,10 +22,7 @@ function HowPage() {
   return (
     <>
       <h1>How Linkr works</h1>
-      <p className="lede">
-        Linkr is a page that runs in your browser. Your links are one YAML file, kept wherever you choose. No Linkr server ever
-        sees it.
-      </p>
+      <p className="lede">{LEDE}</p>
       <HowItWorks large />
       <ol className="hiw-next">
         {NEXT.map(([t, d], i) => (
@@ -40,12 +39,16 @@ function HowPage() {
   )
 }
 
+const LEDE = 'Linkr is a page that runs in your browser. Your links are one YAML file, kept wherever you choose. No Linkr server ever sees it.'
+/** How Linkr works as a searchable entry (its page is HowPage, not a markdown topic). */
+const HOW: HelpTopic = { id: HOW_ID, title: 'How Linkr works', keywords: ['overview', 'file', 'device', 'offline'], body: [LEDE, ...NEXT.flat()].join(' ') }
+
 const title = (id: string) => HELP_TOPICS.find((t) => t.id === id)?.title ?? id
 
 /** The index: a search over every topic, else four sections (R19), How Linkr works first. */
 function HelpIndex() {
   const [q, setQ] = useState('')
-  const found = q.trim() ? searchHelp(q) : null
+  const found = q.trim() ? searchHelp(q, [HOW, ...HELP_TOPICS]) : null
   return (
     <>
       <h1>Help</h1>
@@ -56,7 +59,7 @@ function HelpIndex() {
       {found ? (
         <>
           <p role="status" className="help-count">
-            {found.length ? `${found.length} ${found.length === 1 ? 'topic' : 'topics'}` : `No topic matches “${q.trim()}”. Try fewer or different words.`}
+            {found.length ? plural(found.length, 'topic') : `No topic matches “${q.trim()}”. Try fewer or different words.`}
           </p>
           <ul className="help-topics">
             {found.map((x) => (

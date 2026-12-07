@@ -37,6 +37,9 @@ export function Palette({ open, ...rest }: PaletteProps) {
   )
 }
 
+/** The query echoed in an action label, cut to keep the label within 60 characters. */
+const echo = (q: string) => (q.length > 24 ? `${q.slice(0, 23)}…` : q)
+
 const optionTitle = (o: Option) =>
   o.kind === 'link' ? o.link.url : o.kind === 'group' ? `Show the ${o.path} group` : o.command.title
 
@@ -173,8 +176,8 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, 
             title={<>Nothing matches <Typed text={q} /></>}
             helper="Search covers titles, addresses, tags, notes and shortnames."
             actions={[
-              ...(onAddShort && SHORT_RE.test(q) ? [{ label: `Add a link with shortname “${q}”`, onClick: () => (onClose(), onAddShort(q)) }] : []),
-              ...(onSearch ? [{ label: `Search links for “${q}”`, onClick: () => (onClose(), onSearch(q)) }] : []),
+              ...(onAddShort && SHORT_RE.test(q) ? [{ label: `Add a link with shortname “${echo(q)}”`, onClick: () => (onClose(), onAddShort(q)) }] : []),
+              ...(onSearch ? [{ label: `Search links for “${echo(q)}”`, onClick: () => (onClose(), onSearch(q)) }] : []),
             ]}
           />
         </div>

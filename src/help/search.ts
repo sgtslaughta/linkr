@@ -17,10 +17,10 @@ function score(t: HelpTopic, terms: string[]): number {
 }
 
 /** Title word-prefix 3, keyword 2, body 1 per term; ties keep HELP_TOPICS order; blank query returns all. */
-export function searchHelp(q: string): HelpTopic[] {
+export function searchHelp(q: string, topics: HelpTopic[] = HELP_TOPICS): HelpTopic[] {
   const terms = words(q)
-  if (!terms.length) return HELP_TOPICS
-  return HELP_TOPICS.map((t) => ({ t, s: score(t, terms) }))
+  if (!terms.length) return topics
+  return topics.map((t) => ({ t, s: score(t, terms) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s)
     .map((x) => x.t)
