@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useLibrary } from '../store/library'
 import { isDragging } from '../ui/Dnd'
-import { isTextTarget, listOrBody } from '../ui/dom'
+import { inTour, isTextTarget, listOrBody } from '../ui/dom'
 import { ACTIONS, IN_FIELD, isMac, matchesCombo, resolveShortcuts, type Action } from './keymap'
 
 /** A handler returns false when it does not apply here: the key then keeps its default. */
@@ -22,7 +22,7 @@ export function useShortcuts(handlers: Partial<Record<Action, ShortcutHandler>>)
     const map = resolveShortcuts(overrides ?? {})
     const mac = isMac()
     const onKey = (e: KeyboardEvent) => {
-      if (e.isComposing || e.defaultPrevented) return // IME composition, or another handler took it
+      if (e.isComposing || e.defaultPrevented || inTour(e.target)) return // IME composition, another handler, or the tour card
       if (document.querySelector('[aria-modal="true"]') || isDragging()) {
         // A modal or a drag owns the keyboard; Save only keeps the browser's Save Page dialog away.
         if (ref.current.save && commandKey(e) && matchesCombo(e, map.save, mac)) e.preventDefault()

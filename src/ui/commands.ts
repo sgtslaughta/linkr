@@ -25,6 +25,7 @@ export interface CommandActions {
   trash?(): void
   toggleYaml?(): void
   help?(): void
+  tour?(): void
   shortcuts?(): void
   setup?(): void
   settings?(): void
@@ -57,6 +58,7 @@ const SPECS: Spec[] = [
   ['trash', 'Open Trash', 'Show trashed links and groups; kept 30 days'],
   ['toggleYaml', 'Toggle YAML editor', 'Show or hide the library as editable YAML'],
   ['help', 'Help', 'Search the help topics', false, 'help'],
+  ['tour', 'Take the tour', 'A short walk through the main controls'],
   ['shortcuts', 'Keyboard shortcuts', 'See and change every shortcut'],
   ['settings', 'Settings…', 'Change autosave, icons, link types, tag colors and this device\'s options'],
   ['setup', 'Capture and go-links', 'Set up the bookmarklet and address-bar go-links'],

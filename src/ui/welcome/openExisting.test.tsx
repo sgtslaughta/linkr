@@ -52,7 +52,7 @@ test('with File System Access: a picked file becomes a file source and Welcome c
   const { user, btn } = await open()
   await user.click(btn)
   await waitFor(async () => expect(await listSources()).toMatchObject([{ kind: 'file', name: 'mine.yaml' }]))
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Welcome to Linkr' })).toBeNull())
+  await waitFor(() => expect(document.querySelector('.welcome-modal')).toBeNull()) // the tour card shares the title
   expect([...store.values()]).toContain(h)
 })
 
@@ -61,7 +61,7 @@ test('without it: opens a browser copy, closes Welcome and says so in a toast', 
   const input = dlg.querySelector('input[type=file]') as HTMLInputElement
   await user.upload(input, new File([text], 'mine.yaml', { type: 'text/yaml' }))
   await waitFor(async () => expect(await listSources()).toMatchObject([{ kind: 'idb', name: 'mine.yaml' }]))
-  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Welcome to Linkr' })).toBeNull())
+  await waitFor(() => expect(document.querySelector('.welcome-modal')).toBeNull()) // the tour card shares the title
   expect(useToasts.getState().items.map((t) => t.message)).toContain("Opened a copy in this browser; the original file isn't changed. Export to save a file.")
 })
 

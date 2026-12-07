@@ -29,7 +29,7 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
   const stats = useSlots().detailPlot === 'stats'
   if (!link) {
     return (
-      <aside className="detail" aria-label="Link detail">
+      <aside className="detail" data-tour="detail" aria-label="Link detail">
         <div className="d-head">
           <span className="cap">No link selected</span>
         </div>
@@ -44,7 +44,7 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
     navigator.clipboard?.writeText(link.url).then(() => setCopied(true), () => {})
   }
   return (
-    <aside className="detail" aria-label="Link detail">
+    <aside className="detail" data-tour="detail" aria-label="Link detail">
       {link.short && <div className="cat"><ShortName link={link} size="detail" /></div>}
       <h2>{link.title}</h2>
       <div className="u">{link.url}</div>

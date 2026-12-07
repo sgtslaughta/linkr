@@ -1,0 +1,99 @@
+import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { useShortcutHint } from '../../keys/useShortcutHint'
+import { useModalStack } from '../kit/modalStack'
+import { Tooltip } from '../tooltip/Tooltip'
+import { placeCard } from './tourPlace'
+import { endTour, goTo, useTour } from './tourStore'
+import { TOUR_STEPS } from './tourSteps'
+
+const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const find = (target: string | null) => (target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null)
+/** On screen: laid out and not slid or scrolled out of the viewport. */
+function visible(el: HTMLElement | null): el is HTMLElement {
+  if (!el || el.getClientRects().length === 0) return false
+  const r = el.getBoundingClientRect()
+  return r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight
+}
+
+/** The onboarding tour: a non-modal card over the library. Waits while a modal dialog is open. */
+export function Tour() {
+  const { status, step } = useTour()
+  const modal = useModalStack((s) => s.stack.length > 0)
+  return status === 'active' && !modal ? <Card step={step} /> : null
+}
+
+function Card({ step }: { step: number }) {
+  const s = TOUR_STEPS[step]
+  const last = step === TOUR_STEPS.length - 1
+  const id = useId()
+  const card = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const search = useShortcutHint('search')
+
+  // Each step: announce by focusing the heading; mark and scroll to the target; park the card beside it
+  // (centered when there is no target or no room). Written to the DOM: no state to re-render.
+  useEffect(() => heading.current?.focus(), [step])
+  useLayoutEffect(() => {
+    const c = card.current!
+    const el = find(s.target)
+    const on = visible(el)
+    if (on) {
+      el.setAttribute('data-tour-active', '')
+      el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+    }
+    const place = () => {
+      const p = on && visible(el) ? placeCard(el.getBoundingClientRect(), c.offsetWidth, c.offsetHeight, window.innerWidth, window.innerHeight) : null
+      c.classList.toggle('centered', !p)
+      c.style.setProperty('--tx', p ? `${p.x}px` : '')
+      c.style.setProperty('--ty', p ? `${p.y}px` : '')
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('resize', place)
+      el?.removeAttribute('data-tour-active')
+    }
+  }, [s.target, step])
+
+  const next = () => (last ? endTour('done') : goTo(step + 1))
+  const onKey = (e: KeyboardEvent) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    const fromHeading = e.target === heading.current
+    if (e.key === 'ArrowRight' || (e.key === 'Enter' && fromHeading)) next()
+    else if (e.key === 'ArrowLeft') goTo(step - 1)
+    else if (e.key === 'Escape') endTour('skipped')
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  return (
+    <div
+      ref={card}
+      className="tour-card centered"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={id}
+      data-tour-card
+      onKeyDown={onKey}
+    >
+      <p className="tour-n">{step + 1} of {TOUR_STEPS.length}</p>
+      <h2 id={id} ref={heading} tabIndex={-1}>{s.title}</h2>
+      <p className="tour-body">{s.body.replace('{search}', search)}</p>
+      <div className="tour-acts">
+        <Tooltip label="Close the tour; replay it from Help">
+          <button type="button" className="btn" onClick={() => endTour('skipped')}>Skip tour</button>
+        </Tooltip>
+        <span className="grow" />
+        {step > 0 && (
+          <Tooltip label="Go to the previous step">
+            <button type="button" className="btn" onClick={() => goTo(step - 1)}>Back</button>
+          </Tooltip>
+        )}
+        <Tooltip label={last ? 'Close the tour' : 'Go to the next step'}>
+          <button type="button" className="btn pri" onClick={next}>{last ? 'Finish' : 'Next'}</button>
+        </Tooltip>
+      </div>
+    </div>
+  )
+}

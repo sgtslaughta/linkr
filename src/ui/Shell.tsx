@@ -28,6 +28,8 @@ import { DropLayer } from './DropLayer'
 import { useShellKeys } from './useShellKeys'
 import { KeyboardHelp } from './KeyboardHelp'
 import { HelpPanel } from './help/HelpPanel'
+import { Tour } from './tour/Tour'
+import { startTour } from './tour/tourStore'
 import { useHelpRoute } from './help/useHelpRoute'
 import { addToken } from '../search/query'
 import { Palette } from './Palette'
@@ -251,6 +253,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     toggleYaml: () => setYamlOpen((o) => !o),
     dialog: setDialog,
     help: openHelp,
+    tour: startTour,
     keys: openKeys,
   })
   const navActions: GroupActions = readOnly
@@ -397,7 +400,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <LibraryDialogs groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
-      <HelpPanel />
+      <HelpPanel onTour={startTour} />
+      <Tour />
       <KeyboardHelp open={helpOpen} onClose={() => useUi.getState().closeDialog()} />
       <ThemePanel open={themeOpen} onClose={() => setThemeOpen(false)} />
       <UnsavedToast onStatus={onStatus} />

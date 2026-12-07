@@ -16,6 +16,7 @@ interface Actions {
   toggleYaml(): void
   dialog(d: DialogId): void
   help(): void
+  tour(): void
   keys(): void
 }
 
@@ -52,6 +53,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       trash: a.trash,
       toggleYaml: a.toggleYaml,
       help: a.help,
+      tour: a.tour,
       shortcuts: a.keys,
       setup: () => navigate('#/setup'),
       settings: () => a.dialog('settings'),

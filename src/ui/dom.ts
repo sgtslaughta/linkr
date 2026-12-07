@@ -3,6 +3,9 @@ export const isTextTarget = (t: EventTarget | null): boolean =>
   t instanceof HTMLElement &&
   (t.isContentEditable || !!t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), .cm-editor'))
 
+/** Inside the onboarding tour card: it keeps its own keys. */
+export const inTour = (t: EventTarget | null): boolean => t instanceof Element && !!t.closest('[data-tour-card]')
+
 /** The group id of a focused nav item, if any. */
 export const navGroup = (t: EventTarget | null) => (t instanceof HTMLElement && t.dataset.groupId) || null
 

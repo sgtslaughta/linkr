@@ -46,7 +46,7 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
     return items.length ? { label: 'Trash', items } : null
   })
   return (
-    <nav id="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
+    <nav id="nav" data-tour="nav" className={`nav${open ? ' open' : ''}`} aria-label="Library" hidden={hidden}>
       <GroupList groups={groups} groupId={tag ? null : groupId} onGroup={onGroup} onMove={onMove} menuActions={actions} onSearch={onSearch} />
       {tagCounts.length > 0 && (
         <NavSection id="nav-tags" title="Tags" count={tagCounts.length}>

@@ -1,7 +1,7 @@
 import type { Mode, ThemeSettings } from './theme/types'
 
 /** Panels a link may open directly; anything else is ignored. */
-const SURFACES = ['help'] as const
+const SURFACES = ['help', 'tour'] as const
 export type Surface = (typeof SURFACES)[number]
 
 export interface UrlParams {

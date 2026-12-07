@@ -54,7 +54,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
         <LogoMark />
         <span>Linkr</span>
       </div>
-      <label className="search">
+      <label className="search" data-tour="search">
         <Search size={16} strokeWidth={1.5} aria-hidden />
         <span className="sr-only">Search</span>
         <input
@@ -73,7 +73,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
         />
         <kbd aria-hidden>/</kbd>
       </label>
-      <HelpLink topic="search-operators" />
+      <HelpLink topic="search-operators" tour="help" />
       {/* Four quiet groups split by hairlines: history | create | view | settings */}
       <div className="tools">
         {!folded.has('history') && (
@@ -86,7 +86,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
             </button>
           </div>
         )}
-        <div className="tg" role="group" aria-label="Create">
+        <div className="tg" role="group" aria-label="Create" data-tour="add">
           <button className="btn" onClick={onAddLink} disabled={!!linkWhy} aria-label="Add link" title={linkWhy ?? 'Add a link to the current group'}>
             <Plus {...I} />
             <span className="lbl">Link</span>
@@ -99,14 +99,14 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
         {!(folded.has('yaml') && folded.has('density') && folded.has('appearance')) && (
           <div className="tg" role="group" aria-label="View">
             {!folded.has('yaml') && (
-              <button className="btn" onClick={onToggleYaml} aria-pressed={yamlOpen} aria-label="YAML" title={yamlOpen ? 'Close the YAML editor' : 'Edit the library as YAML'}>
+              <button className="btn" onClick={onToggleYaml} aria-pressed={yamlOpen} data-tour="yaml" aria-label="YAML" title={yamlOpen ? 'Close the YAML editor' : 'Edit the library as YAML'}>
                 <Code {...I} />
                 <span className="lbl">YAML</span>
               </button>
             )}
             {!folded.has('density') && <DensityControl readOnly={readOnly} readOnlyTip={NOT_SAVED} />}
             {!folded.has('appearance') && (
-              <button className="btn" onClick={onAppearance} aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
+              <button className="btn" onClick={onAppearance} data-tour="appearance" aria-label="Appearance" title="Theme, colors, type and layout · changes show live">
                 <Palette {...I} />
                 <span className="lbl">Appearance</span>
               </button>

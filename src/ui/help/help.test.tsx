@@ -103,11 +103,11 @@ test('a HelpLink opens its topic', async () => {
   expect(btn).toHaveFocus()
 })
 
-test('footer: Open full help goes to #/help; Keyboard shortcuts opens that dialog; no tour button without one', async () => {
+test('footer: Open full help goes to #/help; Keyboard shortcuts opens that dialog; the Shell offers Take the tour', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   act(() => useUi.getState().openHelp())
-  expect(within(panel()).queryByRole('button', { name: 'Take the tour' })).toBeNull()
+  expect(within(panel()).getByRole('button', { name: 'Take the tour' })).toBeInTheDocument()
   await user.click(within(panel()).getByRole('button', { name: 'Keyboard shortcuts' }))
   expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
   expect(screen.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeInTheDocument()

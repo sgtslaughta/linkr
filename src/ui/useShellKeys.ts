@@ -6,7 +6,7 @@ import { grantFileAccess, needsFileAccess, saveNow } from '../storage/sync'
 import { toast } from './kit/toast'
 import { readOnlyWhy } from './useExternalDrop'
 import { isDragging } from './Dnd'
-import { isTextTarget, listOrBody, navGroup } from './dom'
+import { inTour, isTextTarget, listOrBody, navGroup } from './dom'
 import { openLink } from './LinkList'
 import { gridStep, gridsOf } from './views/gridStep'
 import { bulk } from './selection/bulk'
@@ -87,7 +87,7 @@ export function useShellKeys(a: ShellKeys): void {
   const { links, cursor, pick, found, readOnly, trashView, onMove, onEscape } = a
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return // a shortcut took it
+      if (e.defaultPrevented || inTour(e.target)) return // a shortcut took it, or the tour card has the keys
       if (document.querySelector('[aria-modal="true"]') || isDragging()) return // a modal or a drag owns the keyboard
       if (e.key === 'Escape') onEscape()
       if (isTextTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey || trashView) return

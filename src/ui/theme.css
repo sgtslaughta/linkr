@@ -13,6 +13,7 @@
 @import './theme/search.css';
 @import './theme/nav.css';
 @import './tooltip/tooltip.css';
+@import './tour/tour.css';
 @import './theme/flows.css';
 @import './theme/howitworks.css';
 @import './theme/howitworks-scenes.css';

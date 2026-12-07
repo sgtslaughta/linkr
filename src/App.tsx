@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRoute } from './app/route'
 import { FORMAT_VERSION } from './model/types'
 import { boot, keepSampleCopy, useSources } from './storage/connect'
@@ -17,6 +17,7 @@ import { goToPalette, useGoRoute } from './ui/useGoRoute'
 import { toast } from './ui/kit/toast'
 import { Welcome } from './ui/Welcome'
 import { onWelcomeRequest } from './ui/welcomeRequest'
+import { autoStartTour, startTour } from './ui/tour/tourStore'
 import { SAMPLE } from './sample'
 import { parseUrlParams } from './urlParams'
 
@@ -72,7 +73,19 @@ export default function App() {
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
   // ?demo=1 (screenshots, "Try the sample"): the sample, editable, no sources, no Welcome, never saved.
-  const [demo] = useState(() => parseUrlParams(window.location.search).demo)
+  const [{ demo, surface }] = useState(() => parseUrlParams(window.location.search))
+  // The first-run tour starts once a library opens from Welcome (not in the demo, unless ?surface=tour asks).
+  const welcomed = useRef(false)
+  useEffect(() => {
+    if (open === 'welcome') welcomed.current = true
+    else if (hasSource && welcomed.current) {
+      welcomed.current = false
+      if (!demo) autoStartTour()
+    }
+  }, [open, hasSource, demo])
+  useEffect(() => {
+    if (demo && surface === 'tour') startTour()
+  }, [demo, surface])
 
   useEffect(() => onWelcomeRequest(() => setOpen('welcome')), [])
   useEffect(() => {

@@ -82,7 +82,7 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const click = () => (allow || status === 'unsaved' ? void grantFileAccess() : onClick(status))
   return (
     <>
-      <button type="button" className="sync" data-short={short ? '' : undefined} onClick={click} title={tip} aria-label={`Sync: ${label}`}>
+      <button type="button" className="sync" data-tour="status" data-short={short ? '' : undefined} onClick={click} title={tip} aria-label={`Sync: ${label}`}>
         {Glyph ? <Glyph size={14} strokeWidth={2} aria-hidden style={{ color }} /> : <i data-s={status} style={{ '--c': color } as CSSProperties} aria-hidden />}
         <span className="sync-long" aria-hidden>{label}</span>
         <span className="sync-mid" aria-hidden>{mid}</span>

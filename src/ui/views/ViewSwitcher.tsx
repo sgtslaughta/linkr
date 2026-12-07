@@ -22,7 +22,7 @@ export function ViewSwitcher({ value, onChange }: Props) {
     ref.current?.querySelectorAll<HTMLElement>('[role=radio]')[i]?.focus()
   }
   return (
-    <div ref={ref} className="vs" role="radiogroup" aria-label="View" onKeyDown={onKey}>
+    <div ref={ref} className="vs" data-tour="views" role="radiogroup" aria-label="View" onKeyDown={onKey}>
       {shown.map((v, i) => {
         const on = i === at
         const Icon = v.icon
