@@ -35,6 +35,8 @@ test('tag:dev lists every dev link, shows a chip, and removing it empties the bo
   await waitFor(() => expect(titles().sort()).toEqual([...devTitles].sort()))
   // the whole status text (the count may sit in its own span while the title motion plays)
   expect(screen.getByText((_, el) => !!el?.matches('[role=status]') && el.textContent === `${devTitles.length} links`)).toBeInTheDocument()
+  // P3-036: the footer doesn't repeat the header's count
+  expect(document.querySelector('.ft')!.textContent).not.toContain(`${devTitles.length} links`)
   const chip = screen.getByRole('button', { name: 'Remove filter tag:dev' })
   expect(chip.closest('.chip')).toHaveTextContent('Tag: dev') // words, not syntax; only the × removes
   expect(tipText(chip)).toBeTruthy()

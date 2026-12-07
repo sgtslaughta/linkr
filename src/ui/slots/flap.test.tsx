@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
-import { FLIP_MS, FlapCount, MAX_MS, board, glyphs, passes } from './Flap'
+import { FADE_MS, FLIP_MS, FlapCount, MAX_MS, board, glyphs, passes } from './Flap'
 
 describe('split-flap board', () => {
   test('a tile turns through the glyphs just before its target on a fixed drum, in its own case', () => {
@@ -29,6 +29,16 @@ describe('split-flap board', () => {
       expect(b.tiles.map((x) => x.d)).toEqual([...b.tiles.map((x) => x.d)].sort((p, q) => p - q))
     }
     expect(FLIP_MS).toBeGreaterThan(0)
+  })
+  test('P3-039 (T3): landing plus the fade stays within 600ms, title and count; CSS timings match the constants', () => {
+    for (const [t, prev, delay] of [['Dev', null, 0], ['A very long group title that goes on and on', null, 0], ['12,345', '9,876', 80]] as const)
+      expect(board(t, prev, delay).end + FADE_MS, t).toBeLessThanOrEqual(600)
+    const fsMod = 'node:fs'
+    return import(/* @vite-ignore */ fsMod).then((fs: { readFileSync(p: string, e: 'utf8'): string }) => {
+      const css = fs.readFileSync((globalThis as unknown as { process: { cwd(): string } }).process.cwd() + '/src/ui/theme/themes/catalog-number.css', 'utf8')
+      expect(css).toContain(`--fl-half: ${FLIP_MS / 2}ms;`)
+      expect(css).toContain(`--fl-fade: ${FADE_MS}ms;`)
+    })
   })
   test('passes: every number the count shows on its way', () => {
     expect(passes(board('9', '3'))).toEqual([3, 7, 8, 9])

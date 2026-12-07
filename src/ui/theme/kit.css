@@ -126,8 +126,10 @@
 }
 @media (max-width: 767px) {
   .modal-h { padding: 0 10px 0 16px; }
-  /* never flush to the screen edge: inset 8px like toasts and the drawer (P3-040) */
+  /* never flush to the screen edge: a menu is never wider than the screen less 8px a side, and the top bar's menus
+     (too wide to hang off their 28px button either way) span it 8px in, like toasts and the drawer (P3-040) */
   .mb-list:not(.ctx-menu) { max-width: calc(100vw - 16px); }
+  .top .mb-list:not(.ctx-menu) { position: fixed; top: 48px; left: 8px; right: 8px; min-width: 0; max-width: none; }
   .modal-b { padding: 16px; }
   .modal-f { padding: 12px 16px; }
 }

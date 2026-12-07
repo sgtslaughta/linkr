@@ -48,6 +48,8 @@
    invalid (P2-011); ink already holds 3:1 on paper, so light mode drops the shared 6px halo */
 [data-theme='catalog-number'][data-mode='light'] :focus-visible { box-shadow: none; }
 [data-theme='catalog-number'] ::selection { background: var(--accent); color: var(--on-accent); }
+/* the chosen conflict version: --sel (8%) barely shows on the black ground; the chip tint does (P3-038) */
+[data-theme='catalog-number'] .c-opt.on { background: var(--chip); }
 
 /* Title motion 'flap' (slots.titleMotion, src/ui/slots/Flap.tsx; timing tokens in titleMotion.css): a split-flap
    board, like a departures sign. The real title and count stay in place, hidden (opacity) until the board lands;
@@ -63,7 +65,7 @@
 [data-title-motion='flap'] :is(.flap-n, .flap-rise) { display: inline-block; }
 [data-title-motion='flap'] .flap {
   --fl-half: 55ms; /* FLIP_MS / 2 */
-  --fl-fade: 140ms; /* FADE_MS */
+  --fl-fade: 100ms; /* FADE_MS */
   position: absolute;
   inset: 0;
   isolation: isolate;

@@ -149,6 +149,10 @@
 
 /* Panel and dialog headings in the library's header style: sentence case, no tracking, like the nav's "Groups" (P2-015) */
 [data-theme='terminal-yellow'] :is(.tp-sec > summary, .st-h > h3, .tour-n) { font: 700 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+/* …the sub-labels inside them, and empty-state titles ("Trash is empty"), which took CN's mono caps (P3-010) */
+[data-theme='terminal-yellow'] :is(.tp legend, .tp-active, .ag-l, .c-field, .wz-sum dt, .dup-hint, .dup-cluster legend, .gp-h) { font-family: var(--sans); font-weight: 700; letter-spacing: 0; text-transform: none; }
+[data-theme='terminal-yellow'] .empty-state-t { font: 700 15px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+[data-theme='terminal-yellow'] .nav .empty-state-t { font-size: 13px; }
 
 /* Yellow indicators pair with ink (R13: yellow is 1.4:1 on the light ground). The current "How Linkr works" step is
    an --fg frame (light: 17:1 on the ground, 13:1 against the grey segments); the yellow progress runs inside it. */

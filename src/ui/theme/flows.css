@@ -81,10 +81,24 @@
   cursor: pointer;
 }
 .c-opt:not(.on):hover { border-color: var(--fg-2); background: var(--hover); }
-.c-opt.on { border-color: var(--fg); background: var(--sel); }
+.c-opt.on { border-color: var(--fg); background: var(--sel); box-shadow: inset 0 0 0 1px var(--fg); } /* a 2px frame: chosen without the tint too */
 .c-opt input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
 .c-side { font-weight: 700; }
 .c-val { grid-column: 2; font: 400 12px/1.4 var(--mono); color: var(--fg-2); overflow-wrap: anywhere; }
+/* the three choices stay in view however long the list (P3-037): a sticky footer over the dialog body's padding, as in the wizard */
+.modal-b .conflicts + .form-acts {
+  --pb: 24px;
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--pb));
+  margin-bottom: calc(-1 * var(--pb));
+  padding: 12px 0 var(--pb);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+@media (max-width: 767px) {
+  .modal-b .conflicts + .form-acts { --pb: 16px; }
+}
 
 /* Sync chip (a button: opens what resolves the state) */
 button.sync {
@@ -136,6 +150,9 @@ button.sync[data-demo]:not(:disabled):hover { border-color: var(--fg); }
 }
 .banner .btn { height: 28px; margin-left: auto; }
 .banner .btn + .btn { margin-left: 0; }
+/* an action pair (custom CSS consent): one unit at the end of the line, or a line of its own together (P3-011) */
+.banner-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.banner .banner-acts .btn { margin-left: 0; }
 .banner-tag {
   font: 700 11px/1 var(--mono);
   letter-spacing: 0.12em;

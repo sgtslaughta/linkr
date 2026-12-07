@@ -10,13 +10,14 @@ import { graphemes } from './TitleMotion'
 /** one flip, ms: the top half folds down in the first half, the bottom half of the next glyph drops in the second */
 export const FLIP_MS = 110
 /** the board fades off over the landed text */
-export const FADE_MS = 140
+export const FADE_MS = 100
 /** the count starts this long after the title (--tm-stagger in titleMotion.css) */
 export const COUNT_DELAY_MS = 80
-/** stagger between tiles: 240ms spread over the title, kept within 25-80ms, then squeezed to land by MAX_MS */
+/** stagger between tiles: 240ms spread over the title, kept within 25-80ms, then squeezed to land by MAX_MS (delay
+    included), so landing plus the fade stays within the 600ms title-motion budget (T3, P3-039) */
 const SPREAD_MS = 240
 const STAGGER = [25, 80] as const
-export const MAX_MS = 700
+export const MAX_MS = 500
 /** the drums, in board order: a tile only ever shows glyphs of its target's own drum */
 const DRUMS = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789']
 /** glyphs a changed letter or digit passes through just before landing */
@@ -44,7 +45,7 @@ export function board(text: string, prev: string | null, delay = 0): { tiles: Ti
   const gs = cs.map((c, i) => glyphs(c, ps[i] ?? ''))
   const flips = Math.max(0, ...gs.map((g) => g.length - 1))
   const gaps = Math.max(1, cs.length - 1)
-  const st = Math.min(Math.max(SPREAD_MS / gaps, STAGGER[0]), STAGGER[1], (MAX_MS - flips * FLIP_MS) / gaps)
+  const st = Math.max(0, Math.min(Math.max(SPREAD_MS / gaps, STAGGER[0]), STAGGER[1], (MAX_MS - delay - flips * FLIP_MS) / gaps))
   const tiles = cs.map((c, i) => ({ i, c, d: Math.round(delay + i * st), g: gs[i] }))
   const end = Math.max(delay, ...tiles.map((t) => t.d + (t.g.length - 1) * FLIP_MS))
   return { tiles, end }

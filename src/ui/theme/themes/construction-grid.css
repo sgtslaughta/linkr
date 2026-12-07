@@ -263,3 +263,5 @@
 
 /* Panel and dialog headings in the library's header style: bold sentence case, no tracking (P2-015) */
 [data-theme='construction-grid'] :is(.tp-sec > summary, .st-h > h3, .tour-n) { font: 800 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+/* …and the sub-labels inside them (Appearance's "Apply changes to", "Theme", "Mode"; dialog field labels) (P3-010) */
+[data-theme='construction-grid'] :is(.tp legend, .tp-active, .ag-l, .c-field, .wz-sum dt, .dup-hint, .dup-cluster legend, .gp-h) { font-family: var(--sans); font-weight: 800; letter-spacing: 0; text-transform: none; }

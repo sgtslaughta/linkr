@@ -146,16 +146,19 @@ export function CustomCssStyle() {
   return (
     <div className="banner" role="region" aria-label="Custom CSS">
       <span>This library includes custom CSS from {src?.name}. It stays off until you allow it on this device.</span>
-      <Tooltip label="Apply its styles here; see them first in Appearance">
-        <button type="button" className="btn pri" onClick={() => void allow()}>
-          Allow on this device
-        </button>
-      </Tooltip>
-      <Tooltip label="Don't apply them; ask again next visit">
-        <button type="button" className="btn" onClick={() => (keptOff.add(hash), rerender((n) => n + 1))}>
-          Keep off
-        </button>
-      </Tooltip>
+      {/* the pair wraps as one unit, never split across lines (P3-011) */}
+      <span className="banner-acts">
+        <Tooltip label="Apply its styles here; see them first in Appearance">
+          <button type="button" className="btn pri" onClick={() => void allow()}>
+            Allow on this device
+          </button>
+        </Tooltip>
+        <Tooltip label="Don't apply them; ask again next visit">
+          <button type="button" className="btn" onClick={() => (keptOff.add(hash), rerender((n) => n + 1))}>
+            Keep off
+          </button>
+        </Tooltip>
+      </span>
     </div>
   )
 }

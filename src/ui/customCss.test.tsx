@@ -49,6 +49,9 @@ test('url source: banner until allowed; Allow applies it and remembers the hash'
   const allow = screen.getByRole('button', { name: 'Allow on this device' })
   expect(tipText(allow)).toBeTruthy()
   expect(tipText(screen.getByRole('button', { name: 'Keep off' }))).toBeTruthy()
+  // P3-011: the pair sits in one actions group, so it wraps as a unit
+  expect(allow.closest('.banner-acts')).toBe(screen.getByRole('button', { name: 'Keep off' }).closest('.banner-acts'))
+  expect(allow.closest('.banner-acts')).not.toBeNull()
   await user.click(allow)
   await waitFor(() => expect(currentCustomCss()).toContain('[data-lr-root]'))
   expect(screen.queryByRole('region', { name: 'Custom CSS' })).toBeNull()

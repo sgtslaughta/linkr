@@ -107,6 +107,9 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   // nothing listed: the empty state carries the next step, so the header drops the tools and the second Add link
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? groupCounts(group).total - links.length : 0
+  // a search's header already says how many match: its footer adds only what the header doesn't (P3-036)
+  const ftCount = shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : kind === 'search' ? '' : count
+  const ftText = [ftCount, hidden > 0 && `${plural(hidden, 'archived link')} hidden`].filter(Boolean).join(' · ')
   // links only in subgroups: not empty, the subgroup tiles are the next step
   const none = links.length === 0 && below === 0 && !start && !miller
   const subsOnly = links.length === 0 && below > 0 && !start && !miller
@@ -196,10 +199,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         </div>
       )}
       {!blocked && <div className="ft">
-        <span>
-          {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
-          {hidden > 0 && ` · ${plural(hidden, 'archived link')} hidden`}
-        </span>
+        <span>{ftText}</span>
         {hidden > 0 && onShowArchived && <Tooltip label="Show the links archived in this group"><button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button></Tooltip>}
         {!none && <span className="ft-hint">j / k to move · Enter to open</span>}
       </div>}
