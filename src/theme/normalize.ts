@@ -74,7 +74,7 @@ function background(v: unknown, imported: boolean, library: boolean, issues: str
   // Older data: kept (the device holding the image still shows it); new writes never put it here.
   if (library && v.kind === 'local') issues.push('background: a device-only image is saved in the library; other devices show none')
   // Images: never SVG (script surface). Shared presets only as inline raster data (no remote fetches /
-  // tracking); the user's own settings may also name an https image (isSafeImageUrl: no url breakouts).
+  // tracking); the user's own settings may also name an http(s) image (isSafeImageUrl: no url breakouts).
   if (v.kind === 'image' && typeof v.value === 'string' && v.value.length > MAX_DATA_IMAGE) {
     issues.push('background: image is over 2 MB, dropped')
     return undefined

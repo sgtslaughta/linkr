@@ -54,6 +54,24 @@ test('surface transparency under the floor shows the clamp issue', async () => {
   expect(await within(bg).findByText(/Surface transparency limited to \d+% so text stays readable/)).toBeInTheDocument()
 })
 
+test('image URL field: http intranet address applies, javascript:/data: explain and stay out', async () => {
+  const { user, panel } = await openPanel()
+  const bg = await section(user, panel, 'Background')
+  await user.selectOptions(within(bg).getByRole('combobox', { name: 'Background' }), 'image')
+  expect(within(bg).getByRole('textbox', { name: 'Image URL' }).title).toMatch(/http:\/\/ or https:\/\//)
+  for (const bad of ['javascript:alert(1)', 'data:image/png;base64,AAAA']) {
+    const field = within(bg).getByRole('textbox', { name: 'Image URL' })
+    await user.clear(field)
+    await user.type(field, `${bad}{Enter}`)
+    expect(await within(bg).findByRole('alert')).toHaveTextContent(/http:\/\/ or https:\/\//)
+    expect(theme().background).toBeUndefined()
+  }
+  const field = within(bg).getByRole('textbox', { name: 'Image URL' })
+  await user.clear(field)
+  await user.type(field, 'http://intranet.test/bg.jpg{Enter}')
+  await waitFor(() => expect(theme().background).toMatchObject({ kind: 'image', value: 'http://intranet.test/bg.jpg' }))
+})
+
 test('local background: device only, with inline errors', async () => {
   const { user, panel } = await openPanel()
   const bg = await section(user, panel, 'Background')

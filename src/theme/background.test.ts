@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { backgroundVars, checkBackground, isSafeImageUrl, loadLocalBackground, saveLocalBackground } from './background'
+import { backgroundVars, checkBackground, isImageFieldUrl, isSafeImageUrl, loadLocalBackground, saveLocalBackground } from './background'
 import { normalizeThemeSettings, resolveTheme } from './resolve'
 
 describe('normalize: image backgrounds', () => {
@@ -14,17 +14,22 @@ describe('normalize: image backgrounds', () => {
     expect(n.theme.background).toBeUndefined()
     expect(n.issues.join()).toContain('Remote background images are not imported')
   })
-  it('drops http:, javascript: and quote breakouts either way', () => {
+  it('keeps an own-settings http image (intranet), never an imported one', () => {
+    expect(bg('http://intranet.test/a.jpg', false).theme.background).toEqual({ kind: 'image', value: 'http://intranet.test/a.jpg' })
+    expect(bg('http://intranet.test/a.jpg', true).theme.background).toBeUndefined()
+  })
+  it('drops javascript: and quote breakouts either way', () => {
     for (const imported of [false, true])
-      for (const v of ['http://x.test/a.jpg', 'javascript:x', 'https://x.test/a.jpg"), url(http://evil.test/p'])
+      for (const v of ['javascript:x', 'https://x.test/a.jpg"), url(http://evil.test/p'])
         expect(bg(v, imported).theme.background, `${v} ${imported}`).toBeUndefined()
   })
 })
 
 describe('isSafeImageUrl', () => {
-  it('allows https and inline raster data only', () => {
+  it('allows http(s) and inline raster data only', () => {
     expect(isSafeImageUrl('https://x.test/a.jpg')).toBe(true)
-    expect(isSafeImageUrl('http://x.test/a.jpg')).toBe(false)
+    expect(isSafeImageUrl('http://x.test/a.jpg')).toBe(true)
+    expect(isSafeImageUrl('ftp://x.test/a.jpg')).toBe(false)
     expect(isSafeImageUrl('data:image/png;base64,AAAA')).toBe(true)
     expect(isSafeImageUrl('data:image/svg+xml,<svg/>')).toBe(false)
     expect(isSafeImageUrl('javascript:x')).toBe(false)
@@ -32,6 +37,15 @@ describe('isSafeImageUrl', () => {
   })
   it('rejects anything that could close url("…")', () => {
     for (const c of ['"', "'", '\\', '\n', '\r', '\f', '(', ')', ' ', '\t']) expect(isSafeImageUrl(`https://x.test/a${c}b.jpg`), JSON.stringify(c)).toBe(false)
+  })
+})
+
+describe('isImageFieldUrl', () => {
+  it('takes http: and https: addresses only: data: images come from the file picker', () => {
+    expect(isImageFieldUrl('https://x.test/a.jpg')).toBe(true)
+    expect(isImageFieldUrl('HTTP://intranet.test/a.jpg')).toBe(true)
+    for (const v of ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'data:image/svg+xml,<svg/>', 'blob:http://x/1', 'x.test/a.jpg', 'http://x.test/a b.jpg'])
+      expect(isImageFieldUrl(v), v).toBe(false)
   })
 })
 

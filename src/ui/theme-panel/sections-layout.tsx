@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { saveLocalBackground } from '../../theme/background'
+import { isImageFieldUrl, saveLocalBackground } from '../../theme/background'
 import { setThemeField } from '../../theme/edit'
 import type { Background, CardField } from '../../theme/types'
 import { DENSITIES } from '../views/density'
@@ -59,7 +59,7 @@ const KINDS = opts<Background['kind']>(['none', 'None'], ['solid', 'Solid color'
 const VALUE_TIP: Record<string, string> = {
   solid: 'A colour, e.g. #1d3b6e · Enter applies',
   gradient: 'A CSS gradient, e.g. linear-gradient(135deg, #1d3b6e, #e4a11b) · Enter applies',
-  image: 'An https:// image address · Enter applies',
+  image: 'An http:// or https:// image address · Enter applies',
 }
 const CLAMP = /^Surface transparency limited/
 
@@ -84,6 +84,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
   const [kind, setKind] = useState<Background['kind']>(bg.kind)
   const [seen, setSeen] = useState(bg.kind)
   const [error, setError] = useState<string | null>(null)
+  const [urlError, setUrlError] = useState('')
   if (seen !== bg.kind) {
     setSeen(bg.kind)
     setKind(bg.kind)
@@ -92,6 +93,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
   const pickKind = (k: Background['kind']) => {
     setKind(k)
     setError(null)
+    setUrlError('')
     if (k === 'none') set('background', { kind: 'none' })
   }
   const pickFile = async (file: File | undefined) => {
@@ -130,10 +132,13 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
               value={bg.kind === kind ? (bg.value ?? '') : ''}
               label={kind === 'image' ? 'Image URL' : 'Background value'}
               title={VALUE_TIP[kind]}
-              valid={(v) => v.length <= 3000}
+              valid={kind === 'image' ? isImageFieldUrl : (v) => v.length <= 3000}
+              explain={kind === 'image' ? (v) => (isImageFieldUrl(v) ? '' : `Use an http:// or https:// image address${group ? '' : '. For an image file, pick "Image from this device"'}`) : undefined}
+              onError={setUrlError}
               onCommit={(value) => set('background', { ...extras, kind, value })}
             />
           </div>
+          {urlError && kind === 'image' && <p className="tp-hint bad" id={`${id}-v-n`} role="alert">{urlError}</p>}
         </div>
       )}
       {kind === 'local' && !group && (

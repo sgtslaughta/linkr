@@ -31,7 +31,7 @@ export function normalizeGroupTheme(raw: unknown): { theme: GroupThemeOverride; 
     if (typeof a === 'string' && isSafeTokenValue(a) && isOpaqueColor(a) && (globalThis.CSS?.supports?.('color', a) ?? true)) out.accent = a
     else issues.push('accent: use a hex or rgb() colour, dropped')
   }
-  // Like the library's own theme background (https images pass isSafeImageUrl), except device-only images.
+  // Like the library's own theme background (http(s) images pass isSafeImageUrl), except device-only images.
   const local = isObj(raw.background) && raw.background.kind === 'local'
   if (local) issues.push('background: device-only images are not used in a group, dropped')
   const n = normalizeThemeSettings({ background: local ? undefined : raw.background, layout: raw.layout })

@@ -17,18 +17,22 @@ const GRADIENT_BAD = /[;{}<>@"'\\]|\/\*|\burl|image-set|src\(|expression\(|javas
 /** Object URLs minted by loadLocalBackground: the only blob: URLs a background may use. */
 const minted = new Set<string>()
 
-/** https:, inline raster data:, or a blob: from loadLocalBackground. Never http:, SVG or script. */
+/** http(s):, inline raster data:, or a blob: from loadLocalBackground. Never SVG or script. http: is for airgapped intranets (CSP img-src allows it). */
 export function isSafeImageUrl(u: string): boolean {
   if (typeof u !== 'string' || u.length > DATA_IMAGE_MAX) return false
   if (DATA_IMAGE.test(u)) return true
   if (u.startsWith('blob:')) return minted.has(u)
   if (BREAKS_URL.test(u)) return false
   try {
-    return new URL(u).protocol === 'https:'
+    const p = new URL(u).protocol
+    return p === 'https:' || p === 'http:'
   } catch {
     return false
   }
 }
+
+/** The "Image URL" field: an http(s) address only. data: images come through the file picker, never typed. */
+export const isImageFieldUrl = (u: string): boolean => /^https?:\/\//i.test(u) && isSafeImageUrl(u)
 
 const safeGradient = (v: string): boolean => v.length <= 500 && GRADIENT.test(v) && !GRADIENT_BAD.test(v) && v.endsWith(')')
 /** A colour value only: no strings or image functions (image(), cross-fade(), …), where the engine can say. */

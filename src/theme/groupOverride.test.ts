@@ -41,7 +41,7 @@ describe('groupOverride', () => {
     expect(n.issues.length).toBeGreaterThanOrEqual(4)
     const img = (value: string) => normalizeGroupTheme({ background: { kind: 'image', value } }).theme
     expect(img('https://x.test/a.png')).toEqual({ background: { kind: 'image', value: 'https://x.test/a.png' } })
-    expect(img('http://x.test/a.png')).toEqual({})
+    expect(img('http://x.test/a.png')).toEqual({ background: { kind: 'image', value: 'http://x.test/a.png' } }) // intranet
     expect(img('javascript:alert(1)')).toEqual({})
     expect(img('https://x.test/a.png")')).toEqual({})
     expect(img('https://x.test/a b.png')).toEqual({})
