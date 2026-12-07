@@ -290,18 +290,9 @@
   .search:focus-within input { flex: 1; width: auto; }
 }
 
-/* Docked panels (P2-018, Q3). From 1280px the Appearance and Help panels narrow the app instead of covering its
-   right end: <body> is the "app" container and gives up the panel's width, so the shell grid, the top bar's
-   label and status folds (here and in flows.css) and its More menu (topFold.ts, the same widths) all size to
-   the space left, never to the window. Below 1280px the panels cover the app as before. */
+/* Side panels (Appearance, Help) and the link/group sheet overlay the app at every width: the app never shrinks or
+   reflows under them (user ruling over P2-018 / Q3). <body> is the "app" container the top bar's folds key on. */
 body { container: app / inline-size; }
-@media (min-width: 1280px) {
-  body:has(.modal.theme-panel[open]) { padding-right: 420px; }
-  body:has(.modal.help-panel[open]) { padding-right: 440px; }
-  /* the link and group side sheet (forms.css): beside the app, not over the top bar's right end */
-  body:has(.sheet) { padding-right: 440px; }
-}
-/* forms.css folds the tool labels by window width; a docked panel folds them by the room left as well */
 @container app (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
 @container app (max-width: 1439px) {
   .tools .lbl { display: none; }

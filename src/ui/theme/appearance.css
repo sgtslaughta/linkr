@@ -8,6 +8,7 @@
   max-height: 100dvh;
   margin: 0 0 0 auto;
   border-width: 0 0 0 1px;
+  box-shadow: var(--shadow); /* over the app (no scrim: the live preview stays visible beside it) */
 }
 /* the panel's first focus target never sits flush under the header (P1-117, P1-119) */
 .modal.theme-panel .modal-b { scroll-padding-top: 16px; }

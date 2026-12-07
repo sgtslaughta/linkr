@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { DOCK, FOLD_ORDER, foldedAt } from './topFold'
+import { FOLD_ORDER, foldedAt } from './topFold'
 import { TopBar } from './TopBar'
 import { tipText } from './tooltip/testkit'
 
@@ -25,21 +25,13 @@ test('Terminal Yellow folds Undo / Redo from 899px, so its search keeps room bes
   expect(foldedAt(899, 'catalog-number')).not.toContain('history')
 })
 
-test('a docked panel folds the tools to the room it leaves, from 1280px (P2-018)', () => {
-  expect(foldedAt(1680)).toEqual([])
-  expect(foldedAt(1680, undefined, DOCK.appearance)).toEqual(foldedAt(1260)) // 1680 - 420
-  expect(foldedAt(1440, undefined, DOCK.help)).toEqual(foldedAt(1000))
-  expect(foldedAt(1280, 'terminal-yellow', DOCK.appearance)).toContain('history') // 860: as a 860px window
-  expect(foldedAt(1100, undefined, DOCK.appearance)).toEqual(foldedAt(1100)) // below 1280 the panel covers the app
-})
-
-test('the link/group sheet reserves its width as the docked panels do, so the bar is never under it (tail item 8)', async () => {
+test('side panels and the sheet overlay the app: nothing reserves their width, so the bar never reflows under them', async () => {
   const fs = await import(/* @vite-ignore */ 'node:fs')
-  const layout = fs.readFileSync('src/ui/theme/layout.css', 'utf8')
-  const block = layout.slice(layout.indexOf('@media (min-width: 1280px)'))
-  expect(block).toMatch(/body:has\(\.sheet\) \{ padding-right: 440px; \}/)
-  expect(DOCK.sheet).toBe(440)
-  expect(foldedAt(1440, undefined, DOCK.sheet)).toEqual(foldedAt(1000))
+  for (const f of ['layout.css', 'appearance.css', 'forms.css']) {
+    const css = fs.readFileSync(`src/ui/theme/${f}`, 'utf8')
+    expect(css, f).not.toMatch(/body:has\([^)]*(theme-panel|help-panel|sheet)[^{]*\{[^}]*padding-right/)
+  }
+  expect(foldedAt(1600)).toEqual([])
 })
 
 const props = {

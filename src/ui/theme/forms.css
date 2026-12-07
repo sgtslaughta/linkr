@@ -82,6 +82,7 @@
   flex-direction: column;
   background: var(--bg);
   border-left: 1px solid var(--line-3);
+  box-shadow: var(--shadow); /* over the app, never beside it */
   animation: sheet-in 160ms ease-out; /* within the 200ms UI budget, like dialogs (kit-in, 140ms) (P3-033) */
 }
 @keyframes sheet-in { from { opacity: 0; transform: translateX(16px); } }

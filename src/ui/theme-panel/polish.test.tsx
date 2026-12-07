@@ -177,12 +177,12 @@ test('hex reads uppercase, its hint is tied to the field, Reset at default leave
   expect(within(colors).getByRole('button', { name: 'Reset Background to theme default' })).toHaveAttribute('tabindex', '-1')
 })
 
-test('panel CSS: readable chrome, ink range thumb, placeholders, scroll padding, docked width reserved', () => {
+test('panel CSS: readable chrome, ink range thumb, placeholders, scroll padding, no width reserve', () => {
   expect(css).toMatch(/\.tp-row > label[^}]*color: var\(--fg\)/)
   expect(css).toMatch(/input\[type='range'\][^}]*accent-color: var\(--fg\)/)
   expect(css).toMatch(/\.tp ::placeholder \{ color: var\(--fg-3\)/)
   expect(css).toMatch(/scroll-padding-top/)
-  // the panel's own old .shell reserve (R21) is gone: layout.css reserves its width on <body> from 1280px (P2-018)
+  // the panel overlays the app at every width: no reserve of its width anywhere (user ruling over P2-018)
   expect(css).not.toMatch(/padding-right: 420px/)
 })
 

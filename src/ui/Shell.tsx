@@ -55,7 +55,6 @@ import { FilterToggle } from './views/TableHead'
 import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
 import { ViewSwitcher } from './views/ViewSwitcher'
-import { DOCK } from './topFold'
 import { onUnlockRequest } from './welcomeRequest'
 import { LensSelect } from './views/LensSelect'
 import { SortSelect } from './views/SortSelect'
@@ -119,9 +118,6 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     if (f) setThemeOpen(false)
     setFormState(f)
   }
-  // A docked panel's width, which the app gives up from 1280px (layout.css): the top bar folds to the room left.
-  const helpPanel = useUi((s) => s.help.open)
-  const dock = form ? DOCK.sheet : helpPanel ? DOCK.help : themeOpen ? DOCK.appearance : 0
   const [lens, setLens] = useState<Lens>('tree') // per session, never saved
   const [tableRows, setTableRows] = useState<Link[] | null>(null) // the table's rows in its column order
   const { trash } = useTrashActions()
@@ -334,8 +330,6 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onSources={onSources}
             onAppearance={() => setThemeOpen(true)}
             onStatus={onStatus}
-            dock={dock}
-            appearanceOpen={themeOpen}
             menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openKeys }}
           />
           {banner}

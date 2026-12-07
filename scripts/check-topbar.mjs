@@ -1,6 +1,6 @@
 // @ts-nocheck (a dev script: page.evaluate bodies run in the browser)
 // Browser check: the top bar never overflows, and every tool stays reachable, at 320-1920px in every theme and mode,
-// and beside a docked Appearance or Help panel.
+// and untouched (no control moves or resizes) when the Appearance or Help panel opens over the app.
 // Usage: PW_CORE=<path to playwright-core> CHROME=<chromium binary> node scripts/check-topbar.mjs <base url> [shot dir]
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE ?? 'playwright-core')
@@ -56,8 +56,7 @@ for (const status of [null, 'error', 'conflict']) for (const theme of themes) fo
     }
   await p.close()
 }
-// Docked panels (P2-018): with Appearance or Help open at 1280/1440/1680 the bar sizes to the room left,
-// so no control is clipped, overflows or sits under the panel.
+// Overlay panels (user ruling over P2-018): opening Appearance or Help never moves or resizes a top-bar control.
 const open = {
   Appearance: async (p) => {
     const btn = p.locator('header.top button[aria-label=Appearance]')
@@ -67,33 +66,34 @@ const open = {
   },
   Help: (p) => p.click('header.top .help-link'),
 }
-for (const theme of themes) for (const mode of ['light', 'dark']) for (const [panel, show] of Object.entries(open)) for (const w of [1280, 1440, 1680]) {
+const barBoxes = (p) =>
+  p.evaluate(() =>
+    [...document.querySelectorAll('header.top :is(button, label.search, .help-link)')].map((e) => {
+      const r = e.getBoundingClientRect()
+      return `${e.getAttribute('aria-label') || e.className}@${Math.round(r.left)},${Math.round(r.width)}`
+    }),
+  )
+for (const theme of themes) for (const mode of ['light', 'dark']) for (const [panel, show] of Object.entries(open)) for (const w of [1280, 1440, 1600, 1920]) {
   const p = await b.newPage({ viewport: { width: w, height: 800 } })
   await p.goto(`${base}/?demo=1&theme=${theme}&mode=${mode}`)
   await p.waitForSelector('header.top')
+  await p.waitForTimeout(80)
+  const before = await barBoxes(p)
   await show(p)
   await p.waitForSelector('.modal:is(.theme-panel, .help-panel)[open]')
   await p.waitForTimeout(80)
-  const r = await p.evaluate(() => {
-    const top = document.querySelector('header.top')
-    const edge = document.querySelector('.modal:is(.theme-panel, .help-panel)[open]').getBoundingClientRect().left
-    const vis = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'
-    const ctl = [...top.querySelectorAll('button, label.search, .help-link')].filter(vis)
-    const under = ctl.filter((e) => e.getBoundingClientRect().right > edge + 0.5).map((e) => e.getAttribute('aria-label') || e.className)
-    const clipped = ctl.filter((e) => e.scrollWidth > e.clientWidth + 1 && !e.matches('label.search')).map((e) => e.getAttribute('aria-label') || e.className)
-    const search = top.querySelector('label.search').getBoundingClientRect().width
-    return { tw: top.scrollWidth - top.clientWidth, under, clipped, search: Math.round(search) }
-  })
-  if (r.tw > 0 || r.under.length || r.clipped.length || r.search < 160) {
+  const after = await barBoxes(p)
+  const moved = after.filter((x, i) => x !== before[i])
+  if (moved.length || after.length !== before.length) {
     bad++
-    console.log('FAIL docked', panel, theme, mode, w, JSON.stringify(r))
+    console.log('FAIL overlay', panel, theme, mode, w, JSON.stringify(moved))
   }
-  if (shots) await p.screenshot({ path: `${shots}/docked-${panel}-${theme}-${mode}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 64 } })
+  if (shots) await p.screenshot({ path: `${shots}/overlay-${panel}-${theme}-${mode}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 64 } })
   await p.close()
 }
 
-// One press is enough beside a docked Appearance (P2-019): + Link opens its form in front (focused, panel closed),
-// and More opens its menu. The panel closes after the click, so the bar never moves under the pointer.
+// One press is enough beside an open Appearance (P2-019): + Link opens its form in front (focused, panel closed),
+// and More opens its menu, when the panel leaves them uncovered.
 for (const theme of themes) for (const w of [1280, 1440, 1559]) for (const target of ['Add link', 'More']) {
   const p = await b.newPage({ viewport: { width: w, height: 800 } })
   await p.goto(`${base}/?demo=1&theme=${theme}&mode=light`)
@@ -101,6 +101,15 @@ for (const theme of themes) for (const w of [1280, 1440, 1559]) for (const targe
   await open.Appearance(p)
   await p.waitForSelector('.modal.theme-panel[open]')
   await p.waitForTimeout(80)
+  const covered = await p.evaluate((target) => {
+    const btn = document.querySelector(`header.top button[aria-label="${target}"]`)
+    const edge = document.querySelector('.modal.theme-panel[open]').getBoundingClientRect().left
+    return !btn || btn.getBoundingClientRect().right > edge
+  }, target)
+  if (covered) {
+    await p.close()
+    continue
+  }
   await p.click(`header.top button[aria-label="${target}"]`)
   await p.waitForTimeout(150)
   const r = await p.evaluate((target) => {
