@@ -4,6 +4,7 @@ import { isSafeUrl } from '../../model/url'
 import { useLibrary } from '../../store/library'
 import { MenuButton } from '../kit/Menu'
 import { toast } from '../kit/toast'
+import { openFillMissing } from '../FillMissingDialog'
 import { readOnlyWhy } from '../useExternalDrop'
 import { bulk, linksOf, mostlyPinned, useBulkDialog } from './bulk'
 import { useSelection } from './store'
@@ -31,7 +32,10 @@ export function BulkActions({ openList, panel = false }: { openList(urls: string
     { label: `Open ${safe.length}`, Icon: ExternalLink, title: `Open the ${safe.length} selected links${safe.length < n ? ' with safe URLs' : ''} in new tabs`, run: () => openList(safe) },
     { label: 'Trash', name: 'Move to Trash', Icon: Trash2, title: 'Move them to Trash for 30 days (Undo brings them back)', run: () => bulk.trash(ids), edit: true, cls: ' danger-o' },
   ]
-  const more: Act[] = [{ label: 'Copy URLs', Icon: Copy, title: 'Copy their URLs, one per line', run: () => bulk.copy(ids) }]
+  const more: Act[] = [
+    { label: 'Copy URLs', Icon: Copy, title: 'Copy their URLs, one per line', run: () => bulk.copy(ids) },
+    { label: 'Fill in missing titles & descriptions…', Icon: Copy, title: 'Look up the title and description of the selected links that lack them', run: () => openFillMissing([...ids]), edit: true },
+  ]
   const off = (a: Act) => !!(a.edit && why)
   const run = (a: Act) => (off(a) ? () => toast(why!) : a.run)
   return (

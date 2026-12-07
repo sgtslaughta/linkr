@@ -3,6 +3,9 @@ import { Library } from 'lucide-react'
 import { navigate } from '../app/route'
 import { MenuButton } from './kit/Menu'
 import { useImportBlocked } from './readOnly'
+import { openFillMissing } from './FillMissingDialog'
+import { readOnlyWhy } from './useExternalDrop'
+import { useLibrary } from '../store/library'
 import { askBeforeOpen, setAskBeforeOpen } from './openTabs'
 
 export interface LibraryMenuProps {
@@ -20,6 +23,7 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
   // device pref in localStorage: read on every render, re-render after a toggle
   const [, rerender] = useReducer((n: number) => n + 1, 0)
   const ask = askBeforeOpen()
+  const readOnly = useLibrary((s) => s.readOnly)
   return (
     <MenuButton
       label="Library"
@@ -34,6 +38,12 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
         },
         { label: 'Export…', title: 'Download the library as browser bookmarks, YAML or JSON', onSelect: onExport },
         { label: 'Find duplicates…', title: 'Find links saved more than once and merge them', onSelect: onDuplicates },
+        {
+          label: 'Fill in missing titles & descriptions…',
+          title: readOnly ? readOnlyWhy() : 'Look up the title and description of links that lack them',
+          onSelect: () => openFillMissing(),
+          disabled: readOnly,
+        },
         { label: 'Trash', title: 'Deleted links and groups, kept for 30 days', onSelect: onTrash },
         { label: 'Capture and go-links…', title: 'Set up the bookmarklet and address-bar go-links', onSelect: () => navigate('#/setup') },
         {

@@ -47,7 +47,7 @@ test('Library menu lists its items in order', async () => {
   render(<LibraryMenu onImport={() => {}} onExport={() => {}} onDuplicates={() => {}} onTrash={() => {}} />)
   await user.click(screen.getByRole('button', { name: 'Library' }))
   const items = screen.getAllByRole('menuitem')
-  expect(items.map((i) => i.textContent)).toEqual(['Import bookmarks…', 'Export…', 'Find duplicates…', 'Trash', 'Capture and go-links…', 'Help'])
+  expect(items.map((i) => i.textContent)).toEqual(['Import bookmarks…', 'Export…', 'Find duplicates…', 'Fill in missing titles & descriptions…', 'Trash', 'Capture and go-links…', 'Help'])
   items.forEach((i) => expect(i).toHaveAttribute('title'))
   await user.click(screen.getByRole('menuitem', { name: 'Help' }))
   expect(location.hash).toBe('#/help')

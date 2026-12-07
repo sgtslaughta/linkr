@@ -37,6 +37,10 @@
 }
 .capture-dup p { margin: 0; flex: 1 1 220px; line-height: 1.5; }
 
+/* Add form: site lookup status and bookmarklet tip */
+.lookup { min-height: 1.4em; color: var(--fg-2); }
+.lookup-tip { margin: 0; color: var(--fg-2); line-height: 1.5; }
+
 /* Setup page: go-links */
 .go-url-r { display: flex; flex-wrap: wrap; gap: 8px; }
 .go-url-r input { flex: 1 1 240px; min-width: 0; }

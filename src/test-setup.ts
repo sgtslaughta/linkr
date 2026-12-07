@@ -28,6 +28,9 @@ if (typeof Range !== 'undefined') {
   Range.prototype.getBoundingClientRect ??= rect
 }
 
+// No network in tests: fetch fails like an offline browser unless a test stubs it.
+globalThis.fetch = () => Promise.reject(new TypeError('Failed to fetch'))
+
 // jsdom has constructable CSSStyleSheet but no document.adoptedStyleSheets.
 if (typeof Document !== 'undefined' && !('adoptedStyleSheets' in Document.prototype)) {
   const sheets = new WeakMap<Document, CSSStyleSheet[]>()

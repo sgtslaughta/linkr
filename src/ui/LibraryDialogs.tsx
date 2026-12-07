@@ -3,6 +3,7 @@ import { DuplicatesDialog } from './DuplicatesDialog'
 import { ExportDialog } from './ExportDialog'
 import { ImportDialog } from './ImportDialog'
 import { AutoGroupDialog } from './AutoGroupDialog'
+import { FillMissingDialog } from './FillMissingDialog'
 
 export type LibraryDialog = 'import' | 'export' | 'duplicates' | 'autogroup' | null
 
@@ -14,6 +15,7 @@ export function LibraryDialogs({ open, onClose, groupId }: { open: LibraryDialog
       <ExportDialog open={open === 'export'} onClose={onClose} groupId={groupId} />
       <DuplicatesDialog open={open === 'duplicates'} onClose={onClose} />
       <AutoGroupDialog open={open === 'autogroup'} onClose={onClose} groupId={groupId} />
+      <FillMissingDialog />
     </>
   )
 }

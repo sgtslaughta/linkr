@@ -1,0 +1,10 @@
+/* Fill in missing titles & descriptions dialog */
+.fm { display: grid; gap: 12px; }
+.fm p { margin: 0; line-height: 1.5; }
+.fm-note { color: var(--fg-2); }
+.fm-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); max-height: 50vh; overflow: auto; }
+.fm-list li + li { border-top: 1px solid var(--line-2); }
+.fm-list label { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 8px 12px; cursor: pointer; }
+.fm-list input { grid-row: span 3; margin-top: 3px; }
+.fm-url { font: 12px/1.4 var(--mono); color: var(--fg-3); overflow-wrap: anywhere; }
+.fm-chg { overflow-wrap: anywhere; line-height: 1.4; }
