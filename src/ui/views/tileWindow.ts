@@ -170,6 +170,11 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
   const latest = useRef({ links, cols: 1, fixed: 0, key, kept: [selectedId, focusId] })
   useLayoutEffect(() => void (latest.current = { links, cols: geo?.cols ?? 1, fixed, key, kept: [selectedId, focusId] }))
   const anchor = useRef<Anchor | null>(null)
+  // Scrolled to the bottom (End): stays pinned there through every layout change (a resize, a density or column
+  // change, rows measured) until the user scrolls away (P3-092). `lastSet`: our own last scrollTop, not a user scroll.
+  const pinned = useRef(false)
+  const lastSet = useRef(-1)
+  const listSig = useRef('')
   const record = useCallback(() => {
     const ul = ref.current
     const sc = ul?.closest<HTMLElement>('.cards')
@@ -209,7 +214,14 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
       }
     }
     update(false)
-    const onScroll = () => update()
+    const onScroll = () => {
+      const max = sc.scrollHeight - sc.clientHeight
+      const top = sc.scrollTop
+      // at the bottom (or clamped to it) pins; a scroll of the user's own away from it lets go
+      if (top > 0 && max > 0 && max - top <= 2) pinned.current = true
+      else if (Math.abs(top - lastSet.current) > 1) pinned.current = false
+      update()
+    }
     sc.addEventListener('scroll', onScroll, { passive: true })
     // a resize can change the columns and wrapped heights: measure again (the old rows stay up meanwhile)
     let width = sc.clientWidth
@@ -290,7 +302,18 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
     const ul = ref.current
     const sc = ul?.closest<HTMLElement>('.cards')
     const a = anchor.current
-    if (on && ul && sc && a && !fixed && fixes.current < MAX_FIXES) {
+    // another list (a new group, a filter, a sort) is not the one pinned
+    const sig = `${count}|${links[0]?.id}|${links[count - 1]?.id}`
+    if (sig !== listSig.current) {
+      listSig.current = sig
+      pinned.current = false
+    }
+    if (on && sc && pinned.current) {
+      // pinned to the bottom: whatever moved, the last row stays in view (fixed-row grids too)
+      const max = sc.scrollHeight - sc.clientHeight
+      if (Math.abs(max - sc.scrollTop) > 0.5) sc.scrollTop = max
+      lastSet.current = sc.scrollTop
+    } else if (on && ul && sc && a && !fixed && fixes.current < MAX_FIXES) {
       const cur = sc.scrollTop
       const max = sc.scrollHeight - sc.clientHeight
       const el = a.id ? document.getElementById(a.id) : null
@@ -302,6 +325,7 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
       }
       if (Math.abs(to - cur) > 0.5) {
         sc.scrollTop = to
+        lastSet.current = sc.scrollTop
         if (!fixes.current++) requestAnimationFrame(() => (fixes.current = 0))
       }
     }

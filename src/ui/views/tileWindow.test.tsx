@@ -268,6 +268,34 @@ describe('scroll anchor', () => {
     vi.unstubAllGlobals()
   })
 
+  test('P3-092: at End, the bottom stays pinned through layout changes until the user scrolls', () => {
+    const obs: { cb: ResizeObserverCallback; els: Element[] }[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      o: { cb: ResizeObserverCallback; els: Element[] }
+      constructor(cb: ResizeObserverCallback) { obs.push((this.o = { cb, els: [] })) }
+      observe(el: Element) { this.o.els.push(el) }
+      unobserve() {}
+      disconnect() {}
+    })
+    const { rerender } = render(tiles(mk(1000)))
+    const st = mockLayout()
+    rerender(tiles(mk(1000)))
+    scrolled(st, max())
+    const box = obs.find((o) => o.els.includes(sc()))!
+    for (const shift of [3000, 9000, -2000, 12000]) {
+      // a resize or density switch: the rows grow, the scroller's observer notes the scroll first, then React lays out
+      st.shift = shift
+      act(() => box.cb([], {} as ResizeObserver))
+      rerender(tiles(mk(1000)))
+      expect(sc().scrollTop).toBe(max())
+    }
+    scrolled(st, 120 * 300) // the user scrolls up: let go
+    st.shift += 500
+    rerender(tiles(mk(1000)))
+    expect(sc().scrollTop).toBe(120 * 300 + 500) // anchored to the card in view now, not the bottom
+    vi.unstubAllGlobals()
+  })
+
   test('at the bottom with no selection, it stays at the bottom', () => {
     const { rerender } = render(tiles(mk(1000)))
     const st = mockLayout()
