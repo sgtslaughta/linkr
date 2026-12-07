@@ -118,6 +118,12 @@ export function slotsOf(segs: [number, number][], cols: number, count: number, t
   return out
 }
 
+/** Cards per row: the grid's tracks over the span of a card (`--card-span`, "span 2"): a wide card fills more tracks. */
+export function perRow(tracks: string, columnStart: string): number {
+  const n = tracks.split(' ').filter((t) => t && t !== 'none').length || 1
+  return Math.max(1, Math.floor(n / Number(/span (\d+)/.exec(columnStart)?.[1] ?? 1)))
+}
+
 /**
  * Windowing for the Cards grid. Rows keep their own height: each mounted row is measured (ResizeObserver),
  * the heights are cached by row, and unmeasured rows count as the average of those seen, so no card is ever
@@ -142,7 +148,8 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
     const sc = ul?.closest<HTMLElement>('.cards')
     if (!ul || !sc) return
     const cs = getComputedStyle(ul)
-    const cols = cs.gridTemplateColumns.split(' ').filter((t) => t && t !== 'none').length || 1
+    const card = ul.querySelector(':scope > .tile')
+    const cols = perRow(cs.gridTemplateColumns, card ? getComputedStyle(card).gridColumnStart : '')
     const next = { cols, gap: px(cs.rowGap), fixed: px(cs.gridAutoRows), off: ul.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop + px(cs.paddingTop) }
     setGeo((g) => (g && g.cols === next.cols && g.gap === next.gap && g.fixed === next.fixed && g.off === next.off ? g : next))
   }, [])
@@ -244,6 +251,8 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
         const first = ls[Math.floor((pos - 1) / cols) * cols]
         if (pos > 0 && h > 0 && first) seen.set(first.id, h)
       }
+      // a card that changes size may have changed its span (--card-span): check the cards per row
+      measure()
       // note the anchor as it is now (a scroll may have come since); the layout effect below puts it back before paint
       record()
       flushSync(() =>
@@ -263,7 +272,7 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
     })
     ro.current.observe(el)
     return () => ro.current?.unobserve(el)
-  }, [record])
+  }, [record, measure])
   useLayoutEffect(() => () => ro.current?.disconnect(), [])
 
   // Own scroll anchoring (the browser's is off for a windowed grid, see tiles.css). `record` notes what the eye
