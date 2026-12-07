@@ -85,6 +85,8 @@
 .mb-why { font-size: 12px; line-height: 1.4; color: var(--fg-3); }
 .mb-i:not([aria-disabled='true'], :focus):hover { background: var(--hover); }
 .mb-i:not([aria-disabled='true'], :focus):active { background: var(--press); }
+/* Menu.tsx focuses the item under the pointer, so hover is the focused (inverted) look; a press steps it back */
+.mb-i:not([aria-disabled='true']):focus:active { background: color-mix(in srgb, var(--fg) 80%, var(--bg)); }
 .mb-i:focus-visible,
 .mb-i:focus {
   background: var(--fg);
@@ -95,8 +97,12 @@
 }
 .mb-i[aria-disabled='true'] { color: color-mix(in srgb, var(--fg) 45%, var(--bg)); cursor: default; } /* the disabled .btn ink */
 .mb-i > .mb-box { flex: none; } /* toggles: an outlined box, ticked when on (Menu.tsx) */
-/* focused but disabled: the ring only, never the selected ground (--sel is solid in some themes) */
-.mb-i[aria-disabled='true']:focus { background: var(--hover); color: var(--fg-3); }
+/* Focused but disabled: never a ground, and the same 45% ink as at rest (P3-004). The pointer focuses items as it
+   moves (Menu.tsx, ContextMenu.tsx): that focus shows nothing, so a disabled item doesn't react to hover (under the
+   pointer, or not :focus-visible; a menu opened from the keyboard keeps :focus-visible on pointer moves). Keyboard
+   focus elsewhere keeps the ring, so the item and its reason stay discoverable. */
+.mb-i[aria-disabled='true']:focus { background: none; color: color-mix(in srgb, var(--fg) 45%, var(--bg)); }
+.mb-i[aria-disabled='true']:focus:is(:hover, :not(:focus-visible)) { outline: none; }
 .mb-i kbd {
   font: 500 11px var(--mono);
   color: inherit;

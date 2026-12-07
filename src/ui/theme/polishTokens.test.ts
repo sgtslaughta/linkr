@@ -95,7 +95,8 @@ test('P1-023: import/export radios draw a --line-3 ring (>= 3:1 everywhere)', ()
 test('P1-025: a focused disabled menu item is not painted as selected', () => {
   const tokens = rules('tokens.css')
   for (const r of tokens) expect(split(r.sel.replace(/^:is\(|\)\s*:focus-visible$|\):focus-visible$/g, ''))).not.toContain(".mb-i[aria-disabled='true']:focus")
-  expect(css('kit.css')).toMatch(/\.mb-i\[aria-disabled='true'\]:focus\s*\{[^}]*background:\s*var\(--hover\);[^}]*color:\s*var\(--fg-3\)/)
+  // P3-004: no ground at all, and the resting 45% ink (the pointer focuses items as it moves)
+  expect(css('kit.css')).toMatch(/\.mb-i\[aria-disabled='true'\]:focus\s*\{[^}]*background:\s*none;[^}]*color:\s*color-mix\(in srgb, var\(--fg\) 45%, var\(--bg\)\)/)
 })
 
 test('P1-026 / P1-028 / P1-082: CG tag dots outlined on cobalt, IG hidden tag row, CG search plane', () => {

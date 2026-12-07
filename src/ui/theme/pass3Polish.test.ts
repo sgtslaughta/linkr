@@ -58,6 +58,8 @@ test('P3-009 / P3-028 (T5a): CG card actions overlay the foot as 28px cells; the
   expect(cg).toMatch(/\.tile-acts \.btn \{ width: 28px; height: 28px;/)
   expect(cg).toMatch(/\.tile-acts \{\s*position: absolute;\s*right: 0;\s*bottom: 100%;[^}]*background: var\(--surface\);/)
   expect(css('tiles.css')).not.toMatch(/tile-total|clip-path: inset\(50%\)/)
+  // touch: the actions sit at the footer's end over a band the tags leave free, never over the card's text
+  expect(cg).toMatch(/@media \(pointer: coarse\) \{[^@]*\.tile-acts \{ top: 0; bottom: 0;[^@]*\.tile \.tags \{ column-gap: 6px; padding-right: 56px; \}/)
   // at rest the overlay's opaque box is hidden with its buttons, so it never covers the tags
   expect(cg).toMatch(/@media \(hover: hover\) \{\s*\[data-theme='construction-grid'\] \.tile:not\(:hover, \[aria-selected='true'\], :focus-within\) \.tile-acts \{ visibility: hidden; \}/)
 })

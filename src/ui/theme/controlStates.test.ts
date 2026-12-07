@@ -54,6 +54,8 @@ test('P3-004: a disabled .btn, .btn.pri, .btn.danger and .mb-i match no hover or
     <div class="mb-list"><div class="mb-i" aria-disabled="true">e</div></div>`
   const els = [...document.querySelectorAll('.btn, .mb-i')]
   const restyle = /(^|;)\s*(background|color|border-color|box-shadow|filter|opacity)\s*:/
+  // trash.css (unowned) paints `.btn.danger:hover` without a disabled guard; forms.css's disabled-danger rule outranks it
+  // (0,4,0 over 0,3,0), and that rule is the one checked here
   const pressed = rules.filter((r) => r.f !== 'trash.css' && restyle.test(r.body)).flatMap((r) => split(r.sel).filter((s) => /:(hover|active)/.test(s)).map((s) => ({ ...r, s })))
   expect(pressed.length).toBeGreaterThan(5)
   for (const { f, s } of pressed) {
@@ -82,6 +84,10 @@ test('P3-004 / P3-005: disabled ink is 45% in every theme: legible on the ground
   // Index Grid's disabled text stands apart from enabled at least as far as Catalog Number's (P3-005)
   for (const m of modes) expect(ratio('index-grid', m)).toBeGreaterThanOrEqual(ratio('catalog-number', m))
   expect(css('kit.css')).toMatch(/\.mb-i\[aria-disabled='true'\] \{ color: color-mix\(in srgb, var\(--fg\) 45%, var\(--bg\)\);/)
+  // Menu.tsx focuses the item under the pointer: a focused disabled item keeps that ink, no ground, and no ring under
+  // the pointer (browser check: scripts/check-control-states.mjs)
+  expect(css('kit.css')).toMatch(/\.mb-i\[aria-disabled='true'\]:focus \{ background: none; color: color-mix\(in srgb, var\(--fg\) 45%, var\(--bg\)\); \}/)
+  expect(css('kit.css')).toMatch(/\.mb-i\[aria-disabled='true'\]:focus:is\(:hover, :not\(:focus-visible\)\) \{ outline: none; \}/)
 })
 
 test('P3-006: segmented options, switches, steppers, choice cards and hint links answer hover; .seg-o is .btn-sized text', () => {

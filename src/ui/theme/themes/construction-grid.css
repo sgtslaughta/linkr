@@ -82,6 +82,7 @@
   color: var(--fg);
 }
 [data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):hover { background: linear-gradient(var(--hover), var(--hover)) var(--bg); }
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):active { background: linear-gradient(var(--press), var(--press)) var(--bg); }
 [data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):focus-visible {
   outline-color: var(--focus);
 }
@@ -160,6 +161,13 @@
 }
 [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts .btn:first-child { border-left-width: 0; }
 [data-theme='construction-grid'] .tile[aria-selected='true'] .tile-acts { border-color: var(--on-sel); background: var(--sel); }
+/* touch: the actions always show (no grip there, dnd.css), so they sit at the footer's right end, over a band the tags
+   leave free, and never over the card's text */
+@media (pointer: coarse) {
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts { top: 0; bottom: 0; border-top-width: 0; }
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts .btn { height: 100%; }
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile .tags { column-gap: 6px; padding-right: 56px; }
+}
 /* hidden (a mouse, not hovered, selected or focused within): the opaque box goes too, not only its buttons */
 @media (hover: hover) {
   [data-theme='construction-grid'] .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { visibility: hidden; }

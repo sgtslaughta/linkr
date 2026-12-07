@@ -51,7 +51,9 @@
 }
 /* Control states (T1): --hover is the non-primary hover tint (never --sel), --press the pressed ground. Primary
    buttons take --pri-hover / --pri-press, mixed on the button itself (.btn below) so a group accent reaches them. */
-:root { --press: color-mix(in srgb, var(--fg) 12%, transparent); }
+/* --press mixes the control's own text colour where it is used (an unregistered property substitutes as written), so it
+   follows local inks such as TY's dark nav and always reads stronger than --hover there */
+:root { --press: color-mix(in srgb, currentColor 20%, transparent); }
 [data-mode='light'] {
   color-scheme: light;
   --bg: #f7f7f5;
@@ -286,3 +288,13 @@ body {
   --on-sel-tint: color-mix(in srgb, var(--on-sel) 16%, transparent);
   background: linear-gradient(var(--on-sel-tint), var(--on-sel-tint)), linear-gradient(var(--sel), var(--sel)) var(--bg);
 }
+/* pressed: a stronger tint (the selector list is repeated so the specificity matches) */
+:is(
+  .tile[aria-selected='true'] .row-open,
+  .tile[aria-selected='true'] .row-move,
+  .tile[aria-selected='true'] .grip,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
+):not(:disabled, [aria-disabled='true']):active { --on-sel-tint: color-mix(in srgb, var(--on-sel) 30%, transparent); }
