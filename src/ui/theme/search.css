@@ -24,12 +24,12 @@
   background: var(--chip);
   color: var(--fg);
   font: 500 12px var(--mono);
-  cursor: pointer;
 }
-.chips .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chips .chip svg { flex: none; color: var(--fg-2); }
-.chips .chip:hover { border-color: var(--fg); }
-.chips .chip:hover svg { color: var(--fg); }
+/* only the × removes: its own 24px target, not the whole chip */
+.chips .chip-x { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: -6px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.chips .chip-x:hover svg { color: var(--fg); }
 .chips .chip.bad,
 .chips .chip.bad svg {
   border-color: var(--bad-fg);

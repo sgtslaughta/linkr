@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { X } from 'lucide-react'
+import { MoreHorizontal, X } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import { addToken, parseQuery, removeToken, type Chip } from '../search/query'
 import { allTypes } from '../model/detect'
@@ -32,6 +32,14 @@ const STATES: [string, string, string][] = [
   ['Added in last year', 'added', '>1y'],
 ]
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** A filter in words ("Tag: dev", "Pinned", "Type: Docs"); the raw syntax stays in its title. */
+function chipLabel(c: Chip, coll: Collection): string {
+  if (c.key === 'is') return cap(c.value)
+  const value = c.key === 'type' ? (allTypes(coll.settings).find((t) => t.id === c.value)?.name ?? c.value) : c.value
+  return `${cap(c.key)}: ${value}`
+}
+
 /** The chip's own error, if its value doesn't parse. */
 const chipError = (c: Chip) => parseQuery(c.raw, new Date()).errors[0]
 
@@ -48,10 +56,19 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
   const readOnly = useLibrary((s) => s.readOnly)
   const [focused, setFocused] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const row = useRef<HTMLDivElement>(null)
   const parsed = useMemo(() => parseQuery(query, new Date()), [query])
   const active = query.trim() !== ''
   const sample = useSources((s) => !s.activeId)
+  // The smart collection this search started from: it stays the one to update while the query is edited
+  const smart = collection.settings.smart
+  const exact = active ? smart.find((x) => x.query === query.trim()) : undefined
+  const [baseId, setBaseId] = useState<string | null>(null)
+  if (exact && exact.id !== baseId) setBaseId(exact.id)
+  if (!active && baseId) setBaseId(null)
+  const base = smart.find((x) => x.id === baseId)
+  const changed = !!base && base.query !== query.trim()
 
   // Shown while searching, or while the search box (or this row) has focus.
   useEffect(() => {
@@ -100,10 +117,10 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
 
   if (!active && !focused) return null
 
-  const remove = (c: Chip, i: number) => {
+  const removeChip = (c: Chip, i: number) => {
     onQuery(removeToken(query, c.raw))
     // The chip is gone: hand focus to its left neighbour, else back to the box.
-    requestAnimationFrame(() => (row.current?.querySelectorAll<HTMLElement>('.chip')[Math.max(i - 1, 0)] ?? searchBox())?.focus())
+    requestAnimationFrame(() => (row.current?.querySelectorAll<HTMLElement>('.chip-x')[Math.max(i - 1, 0)] ?? searchBox())?.focus())
   }
   // Never silent: say why nothing opened.
   const onSave = () => {
@@ -111,11 +128,20 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
     if (!active) return (searchBox()?.focus(), void toast('Type a search first'))
     setSaving(true)
   }
+  const onUpdate = () => {
+    if (readOnly) return toast(readOnlyWhy())
+    if (!base || !changed) return
+    editSmart(`Updated “${base.name}”`, (list) => {
+      const x = list.find((x) => x.id === base.id)
+      if (x) x.query = query.trim()
+    })
+  }
+  const remove = (id: string, name: string) => editSmart(`Deleted smart collection “${name}”`, (list, d) => void (d.settings.smart = list.filter((x) => x.id !== id)))
   const onChipKey = (e: KeyboardEvent, c: Chip, i: number) => {
     if (e.key !== 'Backspace' && e.key !== 'Delete') return
     e.preventDefault()
     e.stopPropagation()
-    remove(c, i)
+    removeChip(c, i)
   }
 
   return (
@@ -124,34 +150,57 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
         {parsed.chips.map((c, i) => {
           const err = chipError(c)
           return (
-            <Tooltip label={err ?? `Remove filter ${c.raw} (Backspace)`} key={`${c.raw}-${i}`}>
-              <button
-               
-                type="button"
-                className={`chip${err ? ' bad' : ''}`}
-                aria-label={`Remove filter ${c.raw}`}
-                aria-description={err}
-                onClick={() => remove(c, i)}
-                onKeyDown={(e) => onChipKey(e, c, i)}
-              >
-                <span>{c.raw}</span>
-                <X size={12} strokeWidth={2} aria-hidden />
-              </button>
-            </Tooltip>
+            <span key={`${c.raw}-${i}`} className={`chip${err ? ' bad' : ''}`}>
+              <span title={c.raw}>{chipLabel(c, collection)}</span>
+              <Tooltip label={err ?? `Remove filter ${c.raw} (Backspace)`}>
+                <button
+                  type="button"
+                  className="chip-x"
+                  aria-label={`Remove filter ${c.raw}`}
+                  aria-description={err}
+                  onClick={() => removeChip(c, i)}
+                  onKeyDown={(e) => onChipKey(e, c, i)}
+                >
+                  <X size={12} strokeWidth={2} aria-hidden />
+                </button>
+              </Tooltip>
+            </span>
           )
         })}
         <MenuButton label="Add filter" title="Narrow the search by tag, type, state or date" items={items} />
-        <Tooltip label={readOnly ? readOnlyWhy() : active ? 'Keep this search in Smart collections' : 'Type a search first, then keep it in Smart collections'}>
-          <button
-            type="button"
-            className="btn"
-            aria-disabled={!active || readOnly || undefined}
-            aria-description="Adds this search to Smart collections in the nav"
-            onClick={onSave}
-          >
-            Save search
-          </button>
-        </Tooltip>
+        {base ? (
+          <>
+            <Tooltip label={readOnly ? readOnlyWhy() : changed ? `Save this search as “${base.name}”` : 'Change the search first, then update the collection'}>
+              <button type="button" className="btn" aria-disabled={!changed || readOnly || undefined} onClick={onUpdate}>
+                Update collection
+              </button>
+            </Tooltip>
+            {!readOnly && (
+              <MenuButton
+                label="Collection options"
+                title={`Rename, delete or save a copy of ${base.name}`}
+                icon={<MoreHorizontal size={14} strokeWidth={1.5} aria-hidden />}
+                items={[
+                  { label: 'Rename…', title: 'Give this smart collection a new name', onSelect: () => setRenaming(true) },
+                  { label: 'Save as new…', title: 'Keep this search as another smart collection', onSelect: () => setSaving(true) },
+                  { label: 'Delete', title: 'Remove it from the nav; your links stay as they are. Undo brings it back', onSelect: () => remove(base.id, base.name) },
+                ]}
+              />
+            )}
+          </>
+        ) : (
+          <Tooltip label={readOnly ? readOnlyWhy() : active ? 'Keep this search in Smart collections' : 'Type a search first, then keep it in Smart collections'}>
+            <button
+              type="button"
+              className="btn"
+              aria-disabled={!active || readOnly || undefined}
+              aria-description="Adds this search to Smart collections in the nav"
+              onClick={onSave}
+            >
+              Save search
+            </button>
+          </Tooltip>
+        )}
       </div>
       <ul className="filter-errs" aria-live="polite">
         {errors.map((e) => (
@@ -169,6 +218,21 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
             editSmart(`Saved “${name}” to Smart collections`, (list) => void list.push({ id: newId('smart'), name, query: query.trim() }))
           }
           onClose={() => setSaving(false)}
+        />
+      )}
+      {renaming && base && (
+        <NameDialog
+          title="Rename smart collection"
+          initial={base.name}
+          confirm="Rename"
+          confirmTitle="Save the new name (Enter)"
+          onSave={(name) =>
+            editSmart(`Renamed “${base.name}” to “${name}”`, (list) => {
+              const x = list.find((x) => x.id === base.id)
+              if (x) x.name = name
+            })
+          }
+          onClose={() => setRenaming(false)}
         />
       )}
     </div>
