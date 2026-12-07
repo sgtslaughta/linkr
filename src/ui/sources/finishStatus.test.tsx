@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { encrypt } from '../../crypto/crypto'
 import { emptyCollection } from '../../model/types'
 import { coll, link, yaml } from '../../storage/testkit'
 import { useLibrary } from '../../store/library'
@@ -43,6 +44,34 @@ describe('finishing', () => {
     const last = useToasts.getState().items.at(-1)
     expect(last?.message).toMatch(/Could not reach GitHub/)
     expect(last?.message).not.toMatch(/^Saved/)
+  })
+  it('still locked after Finish → error toast pointing to the passphrase, no success', async () => {
+    finishSetup.mockImplementation(async () => useLibrary.getState().setStatus('locked', 'Wrong passphrase'))
+    const user = userEvent.setup()
+    render(<Wizard kind="github-file" fresh onDone={() => {}} />)
+    await connect(user)
+    await runWizard(user, document.body)
+    await waitFor(() => expect(finishSetup).toHaveBeenCalled())
+    const all = useToasts.getState().items
+    expect(all.at(-1)?.message).toMatch(/still locked.*passphrase/)
+    expect(all.some((t) => /^(Opened|Saved)/.test(t.message))).toBe(false)
+  })
+  it('a short passphrase that opened the file doesn’t block going back and on', async () => {
+    const sealed = await encrypt(yaml(coll(link('l_aaaaaaa1'))), 'short')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => (url.includes('/contents/') ? json({ content: b64(sealed), encoding: 'base64', sha: 's1' }) : json({ private: true, permissions: { push: true } }))),
+    )
+    const user = userEvent.setup()
+    render(<Wizard kind="github-file" fresh onDone={() => {}} />)
+    await connect(user)
+    await user.type(await screen.findByLabelText('Passphrase', { selector: 'input' }), 'short')
+    await user.click(screen.getByRole('button', { name: 'Unlock' }))
+    await screen.findByText('The passphrase opens this file.')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.queryByText(/Use at least/)).toBeNull()
+    expect(await screen.findByText('The passphrase opens this file.')).toBeInTheDocument()
   })
   it('a read-only library (newer format) is never offered merge or replace', async () => {
     act(() => useLibrary.getState().load(emptyCollection(), true))

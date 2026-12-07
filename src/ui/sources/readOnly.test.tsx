@@ -13,7 +13,8 @@ import type { SourceConfig } from '../../storage/types'
 import { useLibrary } from '../../store/library'
 import { useToasts } from '../kit/toastStore'
 import { saveFromGesture } from '../useShellKeys'
-import { SyncPanel } from './Panels'
+import { encrypt } from '../../crypto/crypto'
+import { CheckPanel, SyncPanel } from './Panels'
 import { Wizard } from './Wizard'
 import { runWizard } from './wizardTestkit'
 
@@ -29,6 +30,16 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.unstubAllGlobals()
   await closeSession()
+})
+
+describe('Check connection', () => {
+  it('the passphrase asked in the row is for this check only', async () => {
+    const sealed = await encrypt(yaml(coll(link('l_aaaaaaa1'))), 'pw pw pw pw')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(sealed)))
+    render(<CheckPanel s={{ id: 's_u', name: 'u', kind: 'url', url: 'https://x.test/l.yaml' }} />)
+    expect(await screen.findByText(/Used for this check only; not kept/)).toBeInTheDocument()
+    expect(screen.queryByText(/Stored only on this device/)).toBeNull()
+  })
 })
 
 describe('Continue read-only', () => {

@@ -44,6 +44,8 @@ export interface ProbeInput {
 
 /** Prove write access without changing the user's data. */
 export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeInput): Promise<Outcome> {
+  // added read-only: nothing writes it, not even a probe
+  if (cfg.readOnly) return na('Read-only (not checked)', 'This source was added read-only.')
   try {
     switch (cfg.kind) {
       case 'idb':
@@ -91,6 +93,7 @@ export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeI
         // never writes on a store that honours conditions; one that doesn't rewrote the same bytes (never retried)
         if (remote.version === null) return na('Couldn’t check write access without a version.', 'Linkr finds out on the first save.')
         const how = await (adapter as S3Adapter).checkWrite(remote.text, remote.version)
+        if (how === 'unsure') return na('Couldn’t confirm write access.', 'Linkr finds out on the first save.')
         return how === 'allowed'
           ? pass('Write allowed. Checked without writing anything.')
           : na('Couldn’t confirm: this store ignores conditional writes.', 'Linkr finds out on the first save. Concurrent edits from other devices aren’t protected here.')

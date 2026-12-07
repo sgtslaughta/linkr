@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { clear } from 'idb-keyval'
+import { clear, keys } from 'idb-keyval'
 import { encrypt } from '../../crypto/crypto'
 import { emptyCollection } from '../../model/types'
 import { listSources } from '../../storage/sources'
@@ -135,6 +135,9 @@ describe('encrypted files and URLs', () => {
   async function unlockInCheck(user: ReturnType<typeof userEvent.setup>) {
     expect(await screen.findByText('This file is encrypted.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    // says what really happens to it: memory only, never "stored on this device"
+    expect(screen.getByText(/Kept only in memory until you reload/)).toBeInTheDocument()
+    expect(screen.queryByText(/Stored only on this device/)).toBeNull()
     await user.type(screen.getByLabelText('Passphrase', { selector: 'input' }), 'wrong one!')
     await user.click(screen.getByRole('button', { name: 'Unlock' }))
     expect(await screen.findByText('This passphrase doesn’t open the file.')).toBeInTheDocument()
@@ -157,6 +160,7 @@ describe('encrypted files and URLs', () => {
     await waitFor(() => expect(ids()).toEqual(['l_aaaaaaa1']))
     expect(useLibrary.getState().status).not.toBe('locked')
     expect(document.body.innerHTML).not.toContain(PASS)
+    expect((await keys()).filter((k) => String(k).startsWith('pass:'))).toEqual([]) // not persisted
   })
   it('file: passphrase in Check, then its copy opens unlocked', async () => {
     const sealed = await encrypt(yaml(coll(link('l_aaaaaaa1'))), PASS)
@@ -170,6 +174,7 @@ describe('encrypted files and URLs', () => {
     await waitFor(() => expect(ids()).toEqual(['l_aaaaaaa1']))
     expect(useLibrary.getState().status).not.toBe('locked')
     expect(await listSources()).toMatchObject([{ name: 'mine.yaml', encrypted: true }])
+    expect((await keys()).filter((k) => String(k).startsWith('pass:'))).toEqual([])
   })
 })
 

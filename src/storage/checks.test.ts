@@ -149,6 +149,31 @@ describe('checkSource: S3', () => {
     )
     return Object.assign(puts, { order })
   }
+  it('write check: 409 is not a permission answer → couldn’t confirm', async () => {
+    bucket(409)
+    const r = await checkSource({ cfg: s3, token: creds })
+    expect(row(r, 'write')).toMatchObject({ status: 'na', text: expect.stringMatching(/Couldn’t confirm/) })
+  })
+  it('write check: a source added read-only is never probed', async () => {
+    const puts = bucket(412)
+    const r = await checkSource({ cfg: { ...s3, readOnly: true }, token: creds })
+    expect(puts).toHaveLength(0)
+    expect(row(r, 'write')).toMatchObject({ status: 'na', text: 'Read-only (not checked)' })
+  })
+  it('write check: object deleted between the read and the HEAD → no PUT', async () => {
+    const puts: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (r: Request) => {
+        if (r.method === 'PUT') return puts.push('PUT'), new Response(null, { status: 412 })
+        if (r.method === 'HEAD') return new Response(null, { status: 404 })
+        return new Response(LIB, { headers: { ETag: '"e1"' } })
+      }),
+    )
+    const r = await checkSource({ cfg: s3, token: creds })
+    expect(puts).toHaveLength(0)
+    expect(row(r, 'write').status).not.toBe('pass')
+  })
   it('write check: changed elsewhere since the read → no PUT at all', async () => {
     const puts = bucket(200, '"e2"')
     const r = await checkSource({ cfg: s3, token: creds })

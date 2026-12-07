@@ -30,6 +30,8 @@ export class StorageError extends Error {
   constructor(
     public readonly code: StorageErrorCode,
     message: string,
+    /** The HTTP status behind it, when one answered. */
+    public readonly status?: number,
   ) {
     super(message)
     this.name = 'StorageError'

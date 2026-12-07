@@ -5,7 +5,7 @@ import { getFileHandle } from '../../storage/file'
 import { setSourceSync } from '../../storage/setup'
 import type { SourceConfig } from '../../storage/types'
 import { toast } from '../kit/toast'
-import { CheckRows } from './CheckRows'
+import { CHECK_ONLY_PASS, CheckRows } from './CheckRows'
 import { SyncControls, withDefaults } from './SyncControls'
 
 /** Step 3 again for a saved source, with its stored token and handle. */
@@ -39,7 +39,7 @@ export function CheckPanel({ s }: { s: SourceConfig }) {
     await handle.current?.requestPermission?.({ mode: 'readwrite' }).catch(() => 'denied')
     await run()
   }
-  return <CheckRows rows={rows} busy={busy} onAgain={() => void run()} onGrant={() => void grant()} onPassphrase={(p) => ((typed.current = p), void run())} />
+  return <CheckRows rows={rows} busy={busy} onAgain={() => void run()} onGrant={() => void grant()} onPassphrase={(p) => ((typed.current = p), void run())} passNote={CHECK_ONLY_PASS} />
 }
 
 /** Step 4's settings for a saved source; Save applies them (the active source reopens with them). */

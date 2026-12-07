@@ -28,6 +28,8 @@ export function useWizard({ kind, fresh: noLibrary }: WizardOpts) {
   const [picked, setPicked] = useState<Picked | null>(null)
   /** File and URL sources can't be encrypted here, but can be encrypted already: the passphrase that opens them. */
   const [unlockPass, setUnlockPass] = useState('')
+  /** The passphrase that opened the file (any length): an existing one isn't held to the new-passphrase rules. */
+  const [opened, setOpened] = useState('')
   const [rows, setRows] = useState<CheckRow[]>([])
   const [result, setResult] = useState<CheckResult | null>(null)
   const [checking, setChecking] = useState(false)
@@ -73,8 +75,9 @@ export function useWizard({ kind, fresh: noLibrary }: WizardOpts) {
     stale()
   }
 
-  const errors: FormErrors & { file?: string } = tried ? { ...validate(f), file: f.kind === 'file' && !picked ? 'Choose a file, or create a new one.' : '' } : {}
-  const connectOk = !hasErrors(validate(f)) && (f.kind !== 'file' || !!picked)
+  const check = (form: SourceForm) => ({ ...validate(form), ...(opened && form.pass === opened && form.pass2 === opened && { pass: '', pass2: '' }) })
+  const errors: FormErrors & { file?: string } = tried ? { ...check(f), file: f.kind === 'file' && !picked ? 'Choose a file, or create a new one.' : '' } : {}
+  const connectOk = !hasErrors(check(f)) && (f.kind !== 'file' || !!picked)
 
   /** The draft to check and finish with; an unlock passphrase goes with file and URL sources. */
   const draftOf = (form: SourceForm, unlock: string) => {
@@ -96,6 +99,7 @@ export function useWizard({ kind, fresh: noLibrary }: WizardOpts) {
     if (canEncrypt(f.kind)) {
       const next = { ...f, encrypt: true, pass: p, pass2: p }
       setF(next)
+      setOpened(p)
       return void runCheck(next, '')
     }
     setUnlockPass(p)

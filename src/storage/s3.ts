@@ -50,7 +50,7 @@ const sha256 = async (text: string) =>
 const strong = (e: string) => e.replace(/^W\//, '')
 
 /** Write-permission check: 'allowed' (412: a write would be accepted, nothing written) or 'ignored' (the store wrote). */
-export type WriteCheck = 'allowed' | 'ignored'
+export type WriteCheck = 'allowed' | 'ignored' | 'unsure'
 export type S3Adapter = StorageAdapter & { checkWrite(text: string, version: string): Promise<WriteCheck> }
 
 /** An If-Match no object ever has: a store that honours conditions answers 412 without writing. */
@@ -74,7 +74,7 @@ export function s3Adapter(t: S3Target, token: string): S3Adapter {
     if (res.status === 400) throw new StorageError('auth', 'Bad request: check the region and the endpoint/path-style setting')
     if (res.status === 401 || res.status === 403) throw new StorageError('auth', 'Access denied')
     if (res.status === 404) throw new StorageError('not-found', 'Not found')
-    if (res.status === 409 || res.status === 412) throw new StorageError('conflict', 'Remote changed')
+    if (res.status === 409 || res.status === 412) throw new StorageError('conflict', 'Remote changed', res.status)
     // 5xx and the rest stay 'network' so sync retries them
     throw new StorageError('network', `The S3 endpoint returned an error (HTTP ${res.status})`)
   }
@@ -95,7 +95,8 @@ export function s3Adapter(t: S3Target, token: string): S3Adapter {
         await call('PUT', { 'If-Match': NEVER, 'Content-Type': 'application/yaml' }, text)
         return 'ignored'
       } catch (e) {
-        if (e instanceof StorageError && e.code === 'conflict') return 'allowed'
+        // only 412 is the condition failing after the permission check; 409 (a conflicting operation) says nothing
+        if (e instanceof StorageError && e.code === 'conflict') return e.status === 412 ? 'allowed' : 'unsure'
         throw e
       }
     },

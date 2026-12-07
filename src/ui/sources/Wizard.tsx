@@ -49,6 +49,8 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
       // the open after Finish reports its trouble in the status (offline, error, locked): say that, not success
       const { status, statusMessage } = useLibrary.getState()
       if (status === 'error' || status === 'offline') toast.error(`${name} was added, but: ${statusMessage}`)
+      // App asks for the passphrase once this dialog closes
+      else if (status === 'locked') toast.error(`${name} was added, but it’s still locked. Enter its passphrase to open it.`)
       else toast.success(w.how === 'use' ? `Opened ${name}.` : w.how === 'create' ? `${name} is ready. Your library lives there now.` : `Saved the library to ${name}.`)
       onDone()
     }

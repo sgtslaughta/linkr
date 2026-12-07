@@ -8,6 +8,8 @@ interface Props {
   onChange(v: string): void
   hint?: string
   error?: string
+  /** False when the secret is not stored at all: drops the "Stored only on this device" note. */
+  stored?: boolean
 }
 
 export const STORED_HERE = 'Stored only on this device.'
@@ -16,7 +18,7 @@ export const STORED_HERE = 'Stored only on this device.'
  * Password-style field with a show/hide toggle. Uncontrolled: React would otherwise mirror the secret into the
  * DOM `value` attribute. The hint always says the secret stays on this device.
  */
-export function SecretField({ label, initial, onChange, hint, error }: Props) {
+export function SecretField({ label, initial, onChange, hint, error, stored = true }: Props) {
   const id = useId()
   const ref = useRef<HTMLInputElement>(null)
   const [shown, setShown] = useState(false)
@@ -24,7 +26,7 @@ export function SecretField({ label, initial, onChange, hint, error }: Props) {
   useEffect(() => {
     if (ref.current && first) ref.current.value = first
   }, [first])
-  const note = [error, hint, /stored only on this device/i.test(hint ?? '') ? '' : STORED_HERE].filter(Boolean).join(' ')
+  const note = [error, hint, !stored || /stored only on this device/i.test(hint ?? '') ? '' : STORED_HERE].filter(Boolean).join(' ')
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>

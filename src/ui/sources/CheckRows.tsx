@@ -13,14 +13,17 @@ export function summary(rows: CheckRow[]): string {
   return failed.length ? `Checks done. Failed: ${failed.join(', ')}.` : 'Checks done. Everything that applies passed.'
 }
 
+const WIZARD_PASS = 'Used to check this file. Kept only in memory until you reload; Linkr saves it only if you choose Remember when you unlock it.'
+export const CHECK_ONLY_PASS = 'Used for this check only; not kept.'
+
 /** The passphrase of an encrypted file, inside its row: checked right away, never stored here. */
-function Unlock({ onPassphrase }: { onPassphrase(p: string): void }) {
+function Unlock({ onPassphrase, note }: { onPassphrase(p: string): void; note: string }) {
   const [p, setP] = useState('')
   const go = () => p && onPassphrase(p)
   return (
     // Enter unlocks (not the wizard's Continue)
     <div className="chk-pass" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), go())}>
-      <SecretField label="Passphrase" initial="" onChange={setP} hint="Kept in memory for this session unless you choose otherwise later." />
+      <SecretField label="Passphrase" initial="" onChange={setP} hint={note} stored={false} />
       <button type="button" className="btn" title="Check that this passphrase opens the file" onClick={go}>
         Unlock
       </button>
@@ -33,12 +36,14 @@ interface Props {
   onGrant?(): void
   /** The file is encrypted: try this passphrase. */
   onPassphrase?(p: string): void
+  /** What happens to that passphrase here (it is never stored by this field). */
+  passNote?: string
   onAgain(): void
   busy: boolean
 }
 
 /** The check results: each row an icon plus a word (never colour alone), plain text and a fix hint. */
-export function CheckRows({ rows, onGrant, onPassphrase, onAgain, busy }: Props) {
+export function CheckRows({ rows, onGrant, onPassphrase, passNote = WIZARD_PASS, onAgain, busy }: Props) {
   return (
     <div className="chk">
       <ul className="chk-l">
@@ -56,7 +61,7 @@ export function CheckRows({ rows, onGrant, onPassphrase, onAgain, busy }: Props)
               <span className="chk-t">
                 {r.text}
                 {r.hint && <small className="chk-h">{r.hint}</small>}
-                {r.action === 'passphrase' && onPassphrase && <Unlock onPassphrase={onPassphrase} />}
+                {r.action === 'passphrase' && onPassphrase && <Unlock onPassphrase={onPassphrase} note={passNote} />}
                 {r.action === 'grant' && onGrant && (
                   <button type="button" className="btn" title="Let Linkr save to this file (the browser asks)" onClick={onGrant}>
                     Allow saving

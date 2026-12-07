@@ -7,6 +7,7 @@ import { serializeCollection } from '../model/yaml'
 import { useLibrary } from '../store/library'
 import { listSources } from '../storage/sources'
 import { runWizard } from './sources/wizardTestkit'
+import { encrypt } from '../crypto/crypto'
 
 // Real file handles are structured-cloneable; this fake (it has methods) is not, so idb keeps values by reference.
 const store = vi.hoisted(() => new Map<string, unknown>())
@@ -46,4 +47,35 @@ test('Open file with a picked handle makes the file itself the source', async ()
   const [src] = await listSources()
   expect(store.get(`fh:${src.id}`)).toBe(handle)
   expect(await screen.findByText('Saved · links.yaml')).toBeInTheDocument()
+})
+
+test('an encrypted file picked with a handle unlocks in Check and opens unlocked, passphrase not stored', async () => {
+  const PASS = 'right horse battery'
+  const sealed = await encrypt(serializeCollection({ ...emptyCollection(), groups: [{ id: 'g_aaaaaaa1', name: 'W', links: [{ id: 'l_aaaaaaa1', url: 'https://a.test', title: 'A' }] }] } as never), PASS)
+  const handle = {
+    name: 'locked.yaml',
+    getFile: async () => ({ name: 'locked.yaml', text: async () => sealed, lastModified: 1, size: sealed.length }),
+    createWritable: async () => ({ write: async () => {}, close: async () => {} }),
+    queryPermission: async () => 'granted',
+    requestPermission: async () => 'granted',
+  }
+  vi.stubGlobal('showOpenFilePicker', vi.fn(async () => [handle]))
+  act(() => useLibrary.getState().load(emptyCollection()))
+  const user = userEvent.setup()
+  render(<App />)
+  const dlg = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
+  await user.click(within(dlg).getByRole('button', { name: /Open URL or file/ }))
+  await user.click(within(dlg).getByRole('button', { name: /Open a file instead/ }))
+  await user.click(within(dlg).getByRole('button', { name: /Choose file/ }))
+  await user.click(within(dlg).getByRole('button', { name: 'Continue' }))
+  await user.type(await within(dlg).findByLabelText('Passphrase', { selector: 'input' }), PASS)
+  await user.click(within(dlg).getByRole('button', { name: 'Unlock' }))
+  await within(dlg).findByText('The passphrase opens this file.')
+  await runWizard(user, dlg)
+  await waitFor(() => expect(useLibrary.getState().collection.groups[0]?.links.map((l) => l.id)).toEqual(['l_aaaaaaa1']))
+  expect(useLibrary.getState().status).not.toBe('locked')
+  const [src] = await listSources()
+  expect(src).toMatchObject({ kind: 'file', encrypted: true })
+  expect(store.get(`fh:${src.id}`)).toBe(handle)
+  expect([...store.keys()].filter((k) => k.startsWith('pass:'))).toEqual([])
 })
