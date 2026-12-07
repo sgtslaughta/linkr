@@ -17,7 +17,7 @@ export interface FinishOpts {
   /** File kind with File System Access: the picked handle. */
   handle?: FileHandle
   /** File kind without it: the picked file's name and text (opened as a browser copy). */
-  file?: { name: string; text: string }
+  file?: { name: string; text: string; created?: boolean }
   /** 'use': switch without saving the open library's unsaved edits (they stay in this device's cache). */
   leaveUnsaved?: boolean
 }
@@ -50,7 +50,7 @@ async function mergeInto(d: Draft) {
 /** Finish the setup wizard: store the source and run the chosen first sync. Throws a token-free message. */
 export async function finishSetup(d: Draft, how: FirstSync, opts: FinishOpts = {}): Promise<void> {
   if (opts.file) {
-    await openFileCopy(opts.file.name, opts.file.text, undefined, opts.leaveUnsaved)
+    await openFileCopy(opts.file.name, opts.file.text, undefined, opts.leaveUnsaved, opts.file.created)
     // an encrypted copy opens locked: unlock it with the passphrase Check verified (kept for this session only)
     if (d.passphrase) await unlock(d.passphrase, false)
     return

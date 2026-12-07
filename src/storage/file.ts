@@ -40,7 +40,8 @@ async function guard<T>(h: FileHandle, verb: string, run: () => Promise<T>): Pro
   }
 }
 
-function download(text: string) {
+/** Save `text` as linkr.yaml through the browser (its Save-As dialog, if the user turned that on). */
+export function downloadYaml(text: string) {
   const href = URL.createObjectURL(new Blob([text], { type: 'text/yaml' }))
   const a = document.createElement('a')
   a.href = href
@@ -71,7 +72,7 @@ export function fileAdapter(sourceId: string): StorageAdapter {
     async save(text, baseVersion) {
       const h = await handle()
       if (!h) {
-        download(text)
+        downloadYaml(text)
         return { version: null }
       }
       return guard(h, 'save to', async () => {

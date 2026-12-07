@@ -7,6 +7,7 @@ import { decode, decodeCache, isLock, probeTarget, type Decoded } from './codec'
 import {
   DRAFT_FAILED, cacheSettled, cacheTask, closeCache, flushEdits, sealDeviceCopies, trackEdits, writeDeviceCopy,
 } from './draft'
+import { supportsFileAccess } from './file'
 import { createAdapter } from './registry'
 import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
 import { AT_RISK, PLAIN_LEFT, SAVE_TO_DOWNLOAD, notKept, setAside, updatedFrom } from './messages'
@@ -214,7 +215,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     try {
       remote = await adapter.load()
     } catch (e) {
-      const fresh = e instanceof StorageError && e.code === 'not-found' && cfg.kind === 'idb'
+      const fresh = e instanceof StorageError && ((e.code === 'not-found' && cfg.kind === 'idb') || (e.code === 'unsupported' && cfg.kind === 'file' && !supportsFileAccess())) // new download-on-save library: the cache holds it
       if (!fresh) throw e
       if (me !== session) return
       if (!me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null, null)

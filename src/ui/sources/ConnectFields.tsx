@@ -102,14 +102,15 @@ export function FilePick({ picked, onPick, error }: { picked: Picked | null; onP
             Create new file…
           </button>
         ) : (
-          <button type="button" className="btn" title="Start an empty library kept in this browser; export a file any time" onClick={() => onPick({ name: 'linkr.yaml', text: '', created: true })}>
+          <button type="button" className="btn" title="Start a new linkr.yaml: it downloads now and each time you save" onClick={() => onPick({ name: 'linkr.yaml', text: '', created: true })}>
             Start an empty library
           </button>
         )}
         <input ref={input} type="file" accept=".yaml,.yml" hidden onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
       </div>
+      {!fs && <p className="note">To save straight into a folder you choose, open Linkr in Chrome or Edge.</p>}
       <small className={msg ? 'err' : undefined} role={msg ? 'alert' : 'status'}>
-        {msg || (picked ? `${picked.created && !picked.handle ? 'New library: kept in this browser. Export to a file from the library menu.' : `${picked.created ? 'New file' : 'Chosen'}: ${picked.name}`}` : fs ? 'Changes save back to the same file.' : 'Opens as a copy in this browser; the original is not changed.')}
+        {msg || (picked ? `${picked.created && !picked.handle ? 'New library: linkr.yaml downloads now, and again each time you save. Your browser asks where if it’s set to.' : `${picked.created ? 'New file' : 'Chosen'}: ${picked.name}`}` : fs ? 'Changes save back to the same file.' : 'Opens as a copy in this browser; the original is not changed.')}
       </small>
     </div>
   )

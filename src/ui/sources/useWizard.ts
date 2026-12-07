@@ -156,7 +156,7 @@ export function useWizard({ kind, only, fresh: noLibrary }: WizardOpts) {
         }
       }
       setWarn('')
-      await finishSetup(d, how, { handle: picked?.handle, file: picked && !picked.handle ? { name: picked.name, text: picked.text ?? '' } : undefined, leaveUnsaved })
+      await finishSetup(d, how, { handle: picked?.handle, file: picked && !picked.handle ? { name: picked.name, text: picked.text ?? '', created: picked.created } : undefined, leaveUnsaved })
       return true
     } catch (e) {
       setError(msgOf(e))

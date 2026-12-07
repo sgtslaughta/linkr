@@ -7,7 +7,7 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { createGist, isPublicRepo } from './github'
 import { createSnippet, secureHost } from './gitlab'
-import { FILE_LABEL, setFileHandle, type FileHandle } from './file'
+import { FILE_LABEL, downloadYaml, setFileHandle, type FileHandle } from './file'
 import { idbAdapter } from './local'
 import { createAdapter } from './registry'
 import { CORS_HINT } from './s3'
@@ -299,10 +299,21 @@ export async function keepSampleCopy(): Promise<void> {
 }
 
 /**
+ * A new library without File System Access: a handle-less `file` source ("Download on save"). The empty file
+ * downloads now and on every explicit save; the device cache keeps edits between saves.
+ */
+async function newDownloadLibrary(name: string, leaveUnsaved: boolean): Promise<void> {
+  const cfg: SourceConfig = { id: newId(), name, kind: 'file' }
+  await remember(cfg)
+  await activate(cfg, leaveUnsaved)
+  downloadYaml(await encode(emptyCollection()))
+}
+
+/**
  * Open a picked file. With a handle (File System Access, Chromium) it becomes a `file` source that saves
  * back to the same file; without one (input type=file) it becomes a browser copy.
  */
-export async function openFileCopy(name: string, text: string, handle?: FileHandle, leaveUnsaved = false): Promise<void> {
+export async function openFileCopy(name: string, text: string, handle?: FileHandle, leaveUnsaved = false, created = false): Promise<void> {
   if (!isEncrypted(text)) {
     const r = parseCollection(text)
     if (!r.ok) throw new Error(`${name} is not a valid linkr.yaml: ${r.error}`)
@@ -314,6 +325,7 @@ export async function openFileCopy(name: string, text: string, handle?: FileHand
     await remember(cfg)
     return activate(cfg, leaveUnsaved)
   }
+  if (created) return newDownloadLibrary(name, leaveUnsaved)
   const cfg: SourceConfig = { id: newId(), name, kind: 'idb', encrypted }
   await idbAdapter(cfg.id).save(text, null)
   await remember(cfg)
