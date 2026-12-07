@@ -11,7 +11,7 @@ import { FILE_LABEL, downloadYaml, setFileHandle, type FileHandle } from './file
 import { idbAdapter } from './local'
 import { createAdapter } from './registry'
 import { CORS_HINT } from './s3'
-import { getActive, getToken, listSources, NEED_PASSPHRASE, removeSource, saveSource, setActive, setToken } from './sources'
+import { getActive, getToken, listSources, NEED_PASSPHRASE, removeSource, saveSource, setActive, setToken, writeCache } from './sources'
 import { closeSession, encryptSession, flush, keepEdits, openSource, saveTo, sessionEncrypted } from './sync'
 import { StorageError, type SourceConfig } from './types'
 
@@ -303,10 +303,19 @@ export async function keepSampleCopy(): Promise<void> {
  * downloads now and on every explicit save; the device cache keeps edits between saves.
  */
 async function newDownloadLibrary(name: string, leaveUnsaved: boolean): Promise<void> {
+  // a fresh id and cfg on purpose: sync settings and readOnly of the wizard's draft don't apply to a download source
   const cfg: SourceConfig = { id: newId(), name, kind: 'file' }
-  await remember(cfg)
-  await activate(cfg, leaveUnsaved)
-  downloadYaml(await encode(emptyCollection()))
+  const empty = serializeCollection(emptyCollection())
+  downloadYaml(empty) // first, still inside the user's click: browsers may block a download after awaits
+  try {
+    // the cache is this library's only copy in the app: written now, so a missing one later means it was lost
+    await writeCache(cfg.id, empty, null, empty)
+    await remember(cfg)
+    await activate(cfg, leaveUnsaved)
+  } catch (e) {
+    await forget(cfg.id, true).catch(() => {}) // Finish can be pressed again without leaving a duplicate source
+    throw e
+  }
 }
 
 /**

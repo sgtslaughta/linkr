@@ -18,7 +18,8 @@ beforeEach(async () => {
   act(() => useLibrary.getState().load(emptyCollection()))
   blobs = []
   names = []
-  vi.stubGlobal('URL', { createObjectURL: (b: Blob) => (blobs.push(b), 'blob:x'), revokeObjectURL: () => {} })
+  URL.createObjectURL = (b: Blob) => (blobs.push(b), 'blob:x')
+  URL.revokeObjectURL = () => {}
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
     names.push(this.download)
   })

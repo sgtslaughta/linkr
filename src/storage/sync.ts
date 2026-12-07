@@ -10,7 +10,7 @@ import {
 import { supportsFileAccess } from './file'
 import { createAdapter } from './registry'
 import { NEED_PASSPHRASE, deleteCache, getToken, readCache, setAsideCache } from './sources'
-import { AT_RISK, PLAIN_LEFT, SAVE_TO_DOWNLOAD, notKept, setAside, updatedFrom } from './messages'
+import { AT_RISK, COPY_LOST, PLAIN_LEFT, SAVE_TO_DOWNLOAD, notKept, setAside, updatedFrom } from './messages'
 import { MANUAL_SAVE, autosaves, pollOf } from './syncPrefs'
 import { StorageError, type Loaded, type SourceConfig } from './types'
 import { retryLater as armRetry, stopRetry } from './retry'
@@ -215,12 +215,18 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     try {
       remote = await adapter.load()
     } catch (e) {
-      const fresh = e instanceof StorageError && ((e.code === 'not-found' && cfg.kind === 'idb') || (e.code === 'unsupported' && cfg.kind === 'file' && !supportsFileAccess())) // new download-on-save library: the cache holds it
+      const unsupported = e instanceof StorageError && e.code === 'unsupported'
+      // Download-on-save (no handle, so no File System Access): the device cache is the library, the file is only an export.
+      const download = unsupported && cfg.kind === 'file' && !supportsFileAccess()
+      const fresh = download || (e instanceof StorageError && e.code === 'not-found' && cfg.kind === 'idb')
       if (!fresh) throw e
       if (me !== session) return
+      if (download && !(cached && parsed)) throw new StorageError('unsupported', COPY_LOST) // never open it empty as if saved
       if (!me.base) show(me, { collection: emptyCollection(), readOnly: false, encrypted: false }, null, null)
       // A new browser library is open: say so (waiters such as go-links key on a settled status).
-      if (lib().status === 'idle') lib().setStatus(dirty(me) ? 'unsaved' : 'saved')
+      if (aside) say('error', aside)
+      else if (download && dirty(me)) lib().setStatus('unsaved', `Unsaved edits from your last visit. ${SAVE_TO_DOWNLOAD}`)
+      else if (lib().status === 'idle') lib().setStatus(dirty(me) ? 'unsaved' : 'saved')
       return
     }
     // a save landed meanwhile → this remote copy is older than what we hold
