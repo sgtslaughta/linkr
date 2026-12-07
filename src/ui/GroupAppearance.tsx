@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
-import { findGroup } from '../model/tree'
+import { useEffect, useMemo, type Dispatch, type SetStateAction } from 'react'
 import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
-import { resetGroupTheme, setGroupThemeFields } from '../theme/edit'
+import { withGroupThemeFields } from '../theme/edit'
 import { groupOverride, normalizeGroupTheme } from '../theme/groupOverride'
+import { clearGroupPreview, useGroupPreview } from '../theme/groupPreview'
 import type { ResolvedTheme, ThemeSettings } from '../theme/types'
 import { useResolvedTheme } from '../theme/useTheme'
 import { ChoiceField, ColorField, PanelCtx, Section, type PanelState } from './theme-panel/fields'
@@ -18,16 +18,18 @@ const CARD_STYLES = [
 
 /**
  * A group's appearance override (group.theme, synced with the library): accent, background, card style.
- * Reuses the Appearance panel's fields. Changes preview live as store edits; GroupForm keeps them on Save
- * (one undo step) and rolls them back otherwise. Subgroups inherit it.
+ * Reuses the Appearance panel's fields. `theme` is GroupForm's draft: it previews live (theme/groupPreview.ts)
+ * and is written only by the form's Save (one undo step). Cancel, Esc or an outside press write nothing.
+ * Subgroups inherit it.
  */
-export function GroupAppearance({ groupId }: { groupId: Id }) {
+export function GroupAppearance({ groupId, theme: raw, onTheme }: { groupId: Id; theme: unknown; onTheme: Dispatch<SetStateAction<unknown>> }) {
   const global = useResolvedTheme()
   const collection = useLibrary((s) => s.collection)
-  const raw = findGroup(collection, groupId)?.theme
+  useEffect(() => useGroupPreview.setState({ groupId, theme: raw }), [groupId, raw])
+  useEffect(() => clearGroupPreview, [])
   const state = useMemo((): PanelState => {
     const own = normalizeGroupTheme(raw).theme
-    const eff = groupOverride(collection, groupId)
+    const eff = groupOverride(collection, groupId, { groupId, theme: raw })
     // The panel fields read `resolved` (what is in effect for this group) and `layer` (what this group sets: Reset).
     const resolved: ResolvedTheme = {
       ...global,
@@ -36,8 +38,8 @@ export function GroupAppearance({ groupId }: { groupId: Id }) {
       background: eff.background ?? (global.background.kind === 'local' ? { kind: 'none' } : global.background),
     }
     const layer = { tokens: own.accent ? { accent: own.accent } : undefined, background: own.background, layout: own.layout } as ThemeSettings
-    return { scope: 'synced', layer, resolved, both: true, write: (entries) => setGroupThemeFields(groupId, entries) }
-  }, [raw, collection, groupId, global])
+    return { scope: 'synced', layer, resolved, both: true, write: (entries) => onTheme((t: unknown) => withGroupThemeFields(t, entries)) }
+  }, [raw, collection, groupId, global, onTheme])
   const issues = useMemo(() => normalizeGroupTheme(raw).issues, [raw])
   return (
     <PanelCtx.Provider value={state}>
@@ -57,7 +59,7 @@ export function GroupAppearance({ groupId }: { groupId: Id }) {
           )}
           {/* aria-disabled, not disabled: a disabled button would drop keyboard focus out of the form (Esc stops closing it) */}
           <Tooltip label="Remove this group's accent, background and card style">
-            <button type="button" className="btn" aria-disabled={raw === undefined} onClick={() => raw !== undefined && resetGroupTheme(groupId)}>
+            <button type="button" className="btn" aria-disabled={raw === undefined} onClick={() => onTheme(undefined)}>
               Reset group appearance
             </button>
           </Tooltip>

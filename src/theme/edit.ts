@@ -60,22 +60,30 @@ export const setThemeField = (path: string, value: unknown, scope: 'synced' | 'd
 /** Group override paths: the panel's token paths map to `accent`; per-mode clears are dropped (one accent). */
 const groupPath = (p: string): string | null => (/^(light|dark)\./.test(p) ? null : p.replace(/^tokens\.accent$/, 'accent'))
 
-/** Fields of group.theme, together: one store.edit (one undo step). An emptied override is removed. */
-export function setGroupThemeFields(groupId: Id, entries: [path: string, value: unknown][]): void {
-  const ops = entries.flatMap(([p, v]) => {
+/**
+ * `theme` (a group.theme, untouched) with these fields set or cleared; undefined once nothing is left.
+ * Paths as in setThemeFields; the panel's token paths map to `accent`. An emptied nested map is dropped.
+ */
+export function withGroupThemeFields(theme: unknown, entries: [path: string, value: unknown][]): Map | undefined {
+  const next = JSON.parse(JSON.stringify(typeof theme === 'object' && theme !== null && !Array.isArray(theme) ? theme : {})) as Map // plain data; also safe on an immer draft
+  for (const [p, v] of entries) {
     const gp = groupPath(p)
     const keys = gp === null ? null : keysOf(gp)
-    return keys ? [{ keys, v }] : []
-  })
-  if (!ops.length) return
+    if (keys) setPath(next, keys, v)
+  }
+  // A Reset of the last nested field leaves no empty map behind (e.g. `layout: {}`).
+  for (const [k, v] of Object.entries(next)) if (typeof v === 'object' && v !== null && !Array.isArray(v) && !Object.keys(v).length) delete next[k]
+  return Object.keys(next).length ? next : undefined
+}
+
+/** Fields of group.theme, together: one store.edit (one undo step). An emptied override is removed. */
+export function setGroupThemeFields(groupId: Id, entries: [path: string, value: unknown][]): void {
   useLibrary.getState().edit((d) => {
     const g = findGroup(d, groupId)
     if (!g) return
-    const theme = (typeof g.theme === 'object' && g.theme !== null && !Array.isArray(g.theme) ? g.theme : {}) as Map
-    ops.forEach(({ keys, v }) => setPath(theme, keys, v))
-    // A Reset of the last nested field leaves no empty map behind (e.g. `layout: {}`).
-    for (const [k, v] of Object.entries(theme)) if (typeof v === 'object' && v !== null && !Array.isArray(v) && !Object.keys(v).length) delete theme[k]
-    if (Object.keys(theme).length) g.theme = theme
+    const theme = withGroupThemeFields(g.theme, entries)
+    if (JSON.stringify(theme) === JSON.stringify(g.theme)) return
+    if (theme) g.theme = theme
     else delete g.theme
   })
 }

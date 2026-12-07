@@ -56,11 +56,14 @@ export function pathTo(groups: Group[], id: Id): Group[] | null {
   return null
 }
 
-/** The override in effect for a group: nearest ancestor wins per key; layout fields merge. */
-export function groupOverride(c: Collection, groupId: Id | null): GroupThemeOverride {
+/**
+ * The override in effect for a group: nearest ancestor wins per key; layout fields merge.
+ * `preview` (a group form's unsaved appearance, theme/groupPreview.ts) stands in for that group's own theme.
+ */
+export function groupOverride(c: Collection, groupId: Id | null, preview?: { groupId: Id | null; theme?: unknown }): GroupThemeOverride {
   const out: GroupThemeOverride = {}
   for (const g of (groupId && pathTo(c.groups, groupId)) || []) {
-    const { theme } = normalizeGroupTheme(g.theme)
+    const { theme } = normalizeGroupTheme(preview?.groupId === g.id ? preview.theme : g.theme)
     if (theme.accent) out.accent = theme.accent
     if (theme.background) out.background = theme.background
     if (theme.layout) out.layout = { ...out.layout, ...theme.layout }

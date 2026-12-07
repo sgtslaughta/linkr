@@ -41,6 +41,7 @@ import { usePalette } from './usePalette'
 import type { SaveStatus } from '../store/library'
 import { GroupLayoutCtx, useThemeController } from '../theme/useTheme'
 import { groupOverride, groupVars } from '../theme/groupOverride'
+import { useGroupPreview } from '../theme/groupPreview'
 import { CustomCssStyle } from './CustomCssStyle'
 import { BackgroundLayer } from './BackgroundLayer'
 import { ThemePanel } from './theme-panel/ThemePanel'
@@ -218,7 +219,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   }, [sidebar, navOpen])
   // The shown group's appearance (nearest ancestor wins): vars on .shell, its background replaces the global one.
   const shownId = view === 'library' ? (plainGroup?.id ?? null) : null
-  const over = useMemo(() => groupOverride(collection, shownId), [collection, shownId])
+  const preview = useGroupPreview()
+  const over = useMemo(() => groupOverride(collection, shownId, preview), [collection, shownId, preview])
   const shellVars = useMemo(() => groupVars(over, theme), [over, theme])
   const openHelp = useCallback(() => useUi.getState().openHelp(), [])
   const openKeys = () => useUi.getState().openDialog('keyboard')
