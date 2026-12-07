@@ -14,7 +14,9 @@
     "check:offline": "node scripts/check-offline.mjs",
     "check:offline:dist": "node scripts/check-offline.mjs --dist",
     "help:media": "node scripts/help-media.mjs",
-    "check": "npm run check:offline && npm run typecheck && npm run lint && npm run test"
+    "check": "npm run check:offline && npm run typecheck && npm run lint && npm run test",
+    "check:focus-motion": "node scripts/check-focus-motion.mjs",
+    "check:control-states": "node scripts/check-control-states.mjs"
   },
   "dependencies": {
     "@codemirror/lang-yaml": "^6.1.3",
