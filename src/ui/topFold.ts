@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 import type { ThemeId } from '../theme/types'
 import { useResolvedTheme } from '../theme/useTheme'
 
-export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history'
+export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history' | 'demo'
 
 /**
  * How the top bar gives way as the window narrows, one calm step at a time (search and + Link / + Group
@@ -10,7 +10,8 @@ export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history'
  *  1. Labels collapse to icons (tooltip + aria-label already): below 1500px / 1440px, forms.css.
  *  2. Lower-priority tools move into More, widest and least used first. Each folds when the window is
  *     `at` px or narrower (sized for Terminal Yellow, whose bar loses 240px to the nav): density, then
- *     Appearance, YAML, Sources, and on phones Undo / Redo. Library stays: it is a menu already.
+ *     Appearance, YAML, Sources, and on phones Undo / Redo. Library stays: it is a menu already. Last, on the
+ *     narrowest phones, the demo's "Get started" chip (never a shorter label: Q2, P2-017).
  *  3. The save status shortens to one word below 1600px, then to its dot (tooltip + aria-label) below 1020px: flows.css.
  * Keep the widths in step with the "top bar" notes in forms.css and flows.css; scripts/check-topbar.mjs sweeps them.
  */
@@ -20,6 +21,7 @@ export const FOLD_ORDER: { id: FoldId; at: number }[] = [
   { id: 'yaml', at: 1019 },
   { id: 'sources', at: 899 },
   { id: 'history', at: 439 },
+  { id: 'demo', at: 379 },
 ]
 
 /** Earlier folds for a theme whose bar has less room: Terminal Yellow's nav runs full height, so from 768 to 899px

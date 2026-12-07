@@ -23,12 +23,18 @@ function usePulse(): number {
   return n
 }
 
-/** The top-bar chip while no source is chosen: the one way to start for real (the banner says the demo isn't saved). */
-export function DemoChip() {
+export const DEMO_TIP = "The demo isn't saved. Choose where your own library lives"
+
+/**
+ * The top-bar chip while no source is chosen: the one way to start for real (the banner says the demo isn't saved).
+ * Always "Get started"; on the narrowest phones it folds into More instead (`folded`, topFold.ts).
+ */
+export function DemoChip({ folded = false }: { folded?: boolean }) {
   const pulse = usePulse()
+  if (folded) return <span className="sr-only" role="status">Demo, not saved</span>
   return (
     <>
-      <Tooltip label="The demo isn't saved. Choose where your own library lives">
+      <Tooltip label={DEMO_TIP}>
         <button
           type="button"
           className="sync"
@@ -39,7 +45,6 @@ export function DemoChip() {
         >
           <i key={pulse} data-s="demo" className={pulse ? 'pulse' : undefined} aria-hidden />
           <span className="sync-act" aria-hidden>Get started</span>
-          <span className="sync-short" aria-hidden>Start</span>
           <ArrowRight size={14} strokeWidth={2} aria-hidden />
         </button>
       </Tooltip>

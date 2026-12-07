@@ -113,7 +113,6 @@ button.sync[data-demo]:hover { border-color: var(--fg); }
   /* not plain "Saved": keep a short visible word beside the glyph (shape alone is not enough) */
   button.sync[data-short] { width: auto; padding: 0 8px; gap: 6px; }
   button.sync[data-short] .sync-short { display: inline; }
-  button.sync[data-demo] .sync-act { display: none; }
 }
 
 /* Banner under the top bar */

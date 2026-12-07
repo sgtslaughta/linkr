@@ -5,6 +5,8 @@ import { setDensity } from './DensityControl'
 import { DENSITIES } from './views/density'
 import { useResolvedTheme } from '../theme/useTheme'
 import type { FoldId } from './topFold'
+import { requestWelcome } from './welcomeRequest'
+import { DEMO_TIP } from './DemoChip'
 
 interface Act {
   run(): void
@@ -19,10 +21,12 @@ interface Props {
   onToggleYaml(): void
   onAppearance(): void
   onSources(): void
+  /** No source yet: the demo chip is shown (or folded here). */
+  demo: boolean
 }
 
 /** The top bar's overflow: whichever tools topFold.ts has folded, always in the bar's own order. */
-export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, onAppearance, onSources }: Props) {
+export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, onAppearance, onSources, demo }: Props) {
   const density = useResolvedTheme().layout.density
   const items: MenuItem[] = [
     ...(folded.has('history')
@@ -46,6 +50,7 @@ export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, 
       : []),
     ...(folded.has('appearance') ? [{ label: 'Appearance…', title: 'Theme, colors, type and layout · changes show live', onSelect: onAppearance }] : []),
     ...(folded.has('sources') ? [{ label: 'Sources…', title: 'Where your library is saved: switch, add, encrypt or save to another place', onSelect: onSources }] : []),
+    ...(demo && folded.has('demo') ? [{ label: 'Get started', title: DEMO_TIP, onSelect: requestWelcome }] : []),
   ]
   return <MenuButton label="More" title={TIPS.more.label} icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items} />
 }

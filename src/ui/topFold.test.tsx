@@ -61,7 +61,22 @@ test('narrow: folded tools leave the bar and stay reachable in More', async () =
   expect(tipText(more)).toBeTruthy()
   await userEvent.click(more)
   const names = items().map((i) => i.querySelector('.mb-t > span')?.textContent)
-  expect(names).toEqual(['Undo', 'Redo', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…'])
+  expect(names).toEqual(['Undo', 'Redo', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…', 'Get started'])
+})
+
+test('the demo chip says "Get started" on a 390px phone, and folds whole into More only below that (P2-017)', async () => {
+  narrow(390)
+  const { unmount } = render(<TopBar {...props} />)
+  const chip = screen.getByRole('button', { name: /^Get started/ })
+  expect(chip).toHaveTextContent('Get started')
+  expect(chip.textContent).not.toMatch(/Start$/)
+  expect(chip.querySelector('.sync-short')).toBeNull()
+  unmount()
+  narrow(360)
+  render(<TopBar {...props} />)
+  expect(screen.queryByRole('button', { name: /^Get started/ })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'More' }))
+  expect(screen.getByRole('menuitem', { name: /Get started/ })).toBeInTheDocument()
 })
 
 test('density in More is a radio group, and the keyboard reaches every folded tool', async () => {

@@ -9,6 +9,7 @@ import { TopMore } from './TopMore'
 import { useFolded } from './topFold'
 import { HelpLink } from './help/HelpLink'
 import { NEED_GROUP, READ_ONLY } from './readOnly'
+import { useSources } from '../storage/connect'
 
 interface Props {
   query: string
@@ -41,6 +42,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const readOnly = useLibrary((s) => s.readOnly) || blocked
   const why = blocked ? BLOCKED : READ_ONLY
   const folded = useFolded()
+  const demo = useSources((s) => !s.sources.some((x) => x.id === s.activeId)) // as SaveStatus: no source, the demo chip
   const linkWhy = readOnly ? why : onAddLink ? null : NEED_GROUP
   return (
     <header className="top">
@@ -136,7 +138,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
               </button>
             </Tip>
           )}
-          {folded.size > 0 && (
+          {[...folded].some((f) => f !== 'demo' || demo) && (
             <TopMore
               folded={folded}
               readOnly={readOnly}
@@ -146,11 +148,12 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
               onToggleYaml={onToggleYaml}
               onAppearance={onAppearance}
               onSources={onSources}
+              demo={demo}
             />
           )}
         </div>
       </div>
-      <SaveStatus onClick={onStatus} />
+      <SaveStatus onClick={onStatus} demoFolded={folded.has('demo')} />
     </header>
   )
 }

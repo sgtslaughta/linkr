@@ -71,7 +71,7 @@ function labelFor(status: Status, message: string, name: string, allow: boolean,
 }
 
 /** The sync chip: "Saved · <source>" and friends. Clicking opens the dialog that resolves it, else Sources. */
-export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
+export function SaveStatus({ onClick, demoFolded = false }: { onClick(s: Status): void; demoFolded?: boolean }) {
   const status = useLibrary((s) => s.status)
   const message = useLibrary((s) => s.statusMessage)
   const loading = useLibrary((s) => s.loading)
@@ -81,7 +81,7 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const sample = useSources((s) => s.sample)
   const viewOnly = readOnly && !sample && status === 'saved'
   const allow = !!name && (status === 'error' || status === 'offline') && needsFileAccess()
-  if (!name) return <DemoChip />
+  if (!name) return <DemoChip folded={demoFolded} />
   const label = viewOnly ? `Read-only · ${name}` : labelFor(status, message, name, allow, loading)
   const action = allow
     ? 'Allow Linkr to save to this file'
