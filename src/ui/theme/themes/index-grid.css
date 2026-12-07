@@ -7,7 +7,10 @@
 [data-theme='index-grid'] .dt-row { background-color: var(--row-veil); }
 [data-theme='index-grid'] .ft { background-color: var(--row-veil); }
 /* Orange only on the active path (Q10, P2-012): --sel is an orange tint (index-grid.ts) for selected cards, rows,
-   radios and the palette; the active nav item alone is the solid accent block, with --on-accent ink. */
+   radios and the palette; the active nav item alone is the solid accent block, with --on-accent ink.
+   In the shell the tint mixes the accent there, so a group accent tints selection too (groupVars sets --accent). */
+[data-theme='index-grid'] .shell { --sel: color-mix(in srgb, var(--accent) 20%, transparent); }
+[data-theme='index-grid'][data-mode='light'] .shell { --sel: color-mix(in srgb, var(--accent) 16%, transparent); }
 [data-theme='index-grid'] :is(.nav-item:is([aria-current='true'], [aria-pressed='true']), .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true']))) {
   --sel: var(--accent);
   --on-sel: var(--on-accent);

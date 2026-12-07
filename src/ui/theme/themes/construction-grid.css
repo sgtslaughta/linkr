@@ -148,14 +148,11 @@
 }
 [data-theme='construction-grid'] .tile-acts { gap: 0; align-self: stretch; }
 [data-theme='construction-grid'] .tile-acts .btn { height: auto; min-height: 23px; border-width: 0 0 0 1px; border-color: var(--line); }
-/* the actions overlay the footer's right end (tiles.css): a run of cells on the card's own ground */
-[data-theme='construction-grid'] .tile:is(:hover, [aria-selected='true']) .tile-acts,
-[data-theme='construction-grid'] .tile-acts:focus-within { background: var(--surface); }
-[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-acts { background: var(--sel); }
+/* the actions are a run of cells at the footer's right end; hidden, they leave it to the tags (tiles.css) */
 [data-theme='construction-grid'] .tile .tags { padding-right: calc(var(--space) * 1.25); }
 /* the checkbox is a cell of the header strip; ticked, the strip makes room for it (P2-003) */
 [data-theme='construction-grid'] .tile-sel { width: var(--grid-cell, 24px); height: var(--grid-cell, 24px); }
-[data-theme='construction-grid'] :is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile:not(.tiles-icon .tile) .tile-h { padding-left: calc(var(--grid-cell, 24px) + var(--space) * 1.25); }
+[data-theme='construction-grid'] :is(.tiles, .tiles-lens) { --tile-sel-pad: calc(var(--grid-cell, 24px) + var(--space) * 1.25); } /* selection.css pads the header by it */
 /* icon tiles: no header strip or footer rule, the glyph and title centred in the cell (P2-002) */
 [data-theme='construction-grid'] .tiles-icon .tile-h { margin: 0; padding: 0; border: 0; }
 [data-theme='construction-grid'] .tiles-icon .tile-h .fav { width: 36%; height: auto; }

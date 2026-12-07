@@ -175,6 +175,10 @@
 @container (max-width: 535px) { [data-grid='visible'] .tiles { --span-fit: 2; } }
 @container (max-width: 503px) { [data-grid='faint'] .tiles { --span-fit: 1; } }
 @container (max-width: 343px) { [data-grid='visible'] .tiles { --span-fit: 1; } }
+/* where calc divides lengths, the fit is the track count itself, at any density and grid cell (24px-cell queries above otherwise) */
+@supports (width: calc(1px * (2px / 1px))) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) { --span-fit: max(1, round(down, (100cqi + var(--cell)) / ((var(--cols) + 1) * var(--cell)), 1)); }
+}
 @container (max-width: 400px) {
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
@@ -184,16 +188,12 @@
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) .tile { grid-column: auto; }
 }
 
-/* Grid-theme cells are narrow and fixed: the actions overlay the footer's right end (shown on hover and on the
-   selected card, always on touch) on a solid ground, so the tags get the whole footer (P2-001) */
-:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile-f { position: relative; }
-:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts { position: absolute; inset-block: 0; right: 0; align-items: center; }
-:is([data-grid='faint'], [data-grid='visible']) .tile:is(:hover, [aria-selected='true']) .tile-acts,
-:is([data-grid='faint'], [data-grid='visible']) .tile-acts:focus-within { background: var(--bg); }
-:is([data-grid='faint'], [data-grid='visible']) .tile[aria-selected='true'] .tile-acts { background-color: var(--bg); background-image: linear-gradient(var(--sel), var(--sel)); }
-:is([data-grid='faint'], [data-grid='visible']) .tile:not(:hover, [aria-selected='true']) .tile-acts:not(:focus-within) { pointer-events: none; }
-@media (pointer: coarse) {
-  :is([data-grid='faint'], [data-grid='visible']) .tile .tile-acts { background: var(--bg); pointer-events: auto; }
+/* Grid-theme cells are narrow: with a mouse, hidden actions leave the footer to the tags (out of flow, no hits);
+   shown (hover, selected, focus within; always on touch) they are back in flow, so the tags and "+N" shrink
+   beside them and are never covered (P2-001) */
+@media (hover: hover) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-f { position: relative; }
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { position: absolute; inset-block: 0; right: 0; pointer-events: none; }
 }
 
 /* Compact: icon beside title and domain; dots and actions under them */

@@ -13,7 +13,8 @@
 .tile[aria-selected='true'] .tile-sel { background: var(--sel); }
 .tile:is(:hover, :focus-within) .tile-sel,
 :is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile-sel { opacity: 1; pointer-events: auto; }
-:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile:not(.tiles-icon .tile) .tile-h { padding-left: 24px; }
+:is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile:not(.tiles-icon .tile) .tile-h { padding-left: var(--tile-sel-pad, 24px); }
+@media (hover: hover) { .tile:not(.tiles-icon .tile):is(:hover, :focus-within) .tile-h { padding-left: var(--tile-sel-pad, 24px); } } /* the shown box never covers the catalog number */
 @media (hover: none) { .tile:is(:hover, :focus-within) .tile-sel { opacity: 0; pointer-events: none; } } /* touch: a long-press starts selecting */
 
 /* The cursor (j/k, the detail pane's link) inside a selection: the focus ring stays on it alone; unticked, a dashed ring */
