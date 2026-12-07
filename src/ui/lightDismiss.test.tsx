@@ -111,7 +111,18 @@ test('Appearance stays open while the view switcher changes the view underneath;
   expect(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Table' })).toHaveAttribute('aria-checked', 'true')
   await user.click(screen.getByRole('searchbox', { name: 'Search' }))
   expect(screen.getByRole('dialog', { name: 'Appearance' })).toBeInTheDocument()
-  await user.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Cards' }))
+  const cards = within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Cards' })
+  await user.click(cards)
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog', { name: 'Appearance' })).not.toBeInTheDocument()
+  expect(cards).toHaveFocus() // focus stays where the user put it, not back on the opener
+})
+
+test('Appearance closes for a top-bar action that opens a form: + Link opens in front, focused (P2-019)', async () => {
+  const user = await openDev()
+  await user.click(screen.getByRole('button', { name: 'Appearance' }))
+  await user.click(screen.getAllByRole('button', { name: 'Add link' })[0])
+  expect(screen.queryByRole('dialog', { name: 'Appearance' })).not.toBeInTheDocument()
+  const form = screen.getByRole('dialog', { name: 'Add link' })
+  await vi.waitFor(() => expect(form).toContainElement(document.activeElement as HTMLElement))
 })
