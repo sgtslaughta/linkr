@@ -1,4 +1,5 @@
 import { formatCombo, isMac, resolveShortcuts, type Action } from '../keys/keymap'
+import { NEED_GROUP } from './readOnly'
 
 export interface Command {
   id: string
@@ -45,7 +46,7 @@ interface Options {
   shortcuts?: Record<string, string>
 }
 
-const NO_GROUP = 'Add a group first'
+const NO_GROUP = NEED_GROUP
 
 type Spec = [id: keyof CommandActions, label: string, title: string, edits?: boolean, key?: Action]
 

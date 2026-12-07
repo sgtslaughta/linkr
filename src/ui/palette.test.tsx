@@ -162,7 +162,7 @@ test('an unwired command is absent', () => {
 
 test('New link needs a group', () => {
   const add = buildCommands(ALL, { noGroups: true }).find((c) => c.label === 'New link')!
-  expect(add).toMatchObject({ disabled: true, title: 'Add a group first' })
+  expect(add).toMatchObject({ disabled: true, title: 'Add a group first: links live in groups' })
 })
 
 test('Ctrl+K inside the palette is swallowed and closes it', async () => {

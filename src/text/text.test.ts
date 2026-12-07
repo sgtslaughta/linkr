@@ -18,3 +18,9 @@ test('008: counts group thousands', () => {
   expect(formatCount(10000)).toBe((10000).toLocaleString())
   expect(formatCount(10000)).toMatch(/^10\D000$/)
 })
+
+test('147/045: one read-only reason with its fix; the Add link reason says why', async () => {
+  const { READ_ONLY, NEED_GROUP } = await import('../ui/readOnly')
+  expect(READ_ONLY).toMatch(/save a copy in Sources/)
+  for (const s of [READ_ONLY, NEED_GROUP]) expect(s.length).toBeLessThanOrEqual(60)
+})

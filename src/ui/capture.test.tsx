@@ -137,6 +137,16 @@ test('setup page: draggable bookmarklet, copy code, back to library', async () =
   expect(location.hash).toBe('#/')
 })
 
+test('112: on a phone the setup page leads with Copy code', () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('767px'), addEventListener() {}, removeEventListener() {} }))
+  render(<SetupPage />)
+  const save = screen.getByRole('region', { name: 'Save pages' })
+  expect(save).toHaveTextContent(/^Save pagesCopy the code/)
+  const first = within(save).getAllByRole('button')[0]
+  expect(first).toHaveAccessibleName('Copy code')
+  vi.unstubAllGlobals()
+})
+
 test('the palette offers Capture and go-links, which opens the setup page', async () => {
   location.hash = '#/'
   const user = userEvent.setup()

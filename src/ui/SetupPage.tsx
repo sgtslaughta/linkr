@@ -10,6 +10,7 @@ import { Tooltip } from './tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const howTo = HELP_TOPICS.find((t) => t.id === 'bookmarklet')
+const PHONE = '(max-width: 767px), (pointer: coarse)'
 
 /** "Save pages": the bookmarklet, to drag or copy. */
 function SavePages() {
@@ -21,20 +22,30 @@ function SavePages() {
       toast.error('Couldn’t copy. Drag the button to your bookmarks bar instead.')
     }
   }
+  // phones can't drag to a bookmarks bar: lead with Copy code there (P1-112)
+  const phone = !!window.matchMedia?.(PHONE).matches
+  const copyBtn = (
+    <Tooltip label="Copy the bookmarklet code">
+      <button type="button" className={phone ? 'btn pri' : 'btn'} onClick={copy} aria-description="Puts the code on the clipboard">
+        <Copy {...I} />
+        Copy code
+      </button>
+    </Tooltip>
+  )
   return (
     <section className="setup-s" aria-labelledby="setup-save">
       <h2 id="setup-save">Save pages</h2>
-      <p>Drag this button to your bookmarks bar. On any page, click it to save that page here.</p>
+      {phone ? (
+        <p>Copy the code, then create a bookmark and paste the code as its address. On any page, open that bookmark to save the page here.</p>
+      ) : (
+        <p>Drag this button to your bookmarks bar. On any page, click it to save that page here.</p>
+      )}
       <div className="form-acts">
+        {phone && copyBtn}
         <BookmarkletLink hint="Drag this to your bookmarks bar, or use Copy code" />
-        <Tooltip label="Copy the bookmarklet code">
-          <button type="button" className="btn" onClick={copy} aria-description="Puts the code on the clipboard">
-            <Copy {...I} />
-            Copy code
-          </button>
-        </Tooltip>
+        {!phone && copyBtn}
       </div>
-      <p className="note">On mobile, create a bookmark and paste this code as its address.</p>
+      {!phone && <p className="note">On mobile, create a bookmark and paste this code as its address.</p>}
       {howTo && (
         <details className="setup-how">
           <Tooltip label="Show the bookmarklet help topic">

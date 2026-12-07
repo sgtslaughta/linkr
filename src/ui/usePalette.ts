@@ -6,7 +6,7 @@ import { BLOCKED, useBlocked, useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
 import { saveFromGesture } from './useShellKeys'
 import { buildCommands, type Command } from './commands'
-import { useImportBlocked, READ_ONLY_NEWER } from './readOnly'
+import { useImportBlocked, READ_ONLY, READ_ONLY_NEWER } from './readOnly'
 import type { DialogId } from '../store/ui'
 
 interface Actions {
@@ -63,7 +63,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       save: saveFromGesture,
     },
     {
-      readOnly: blocked ? `${BLOCKED}.` : readOnly ? (newer ? READ_ONLY_NEWER : 'Read-only library: editing is off.') : null,
+      readOnly: blocked ? `${BLOCKED}.` : readOnly ? (newer ? READ_ONLY_NEWER : READ_ONLY) : null,
       importBlocked,
       noGroups,
       shortcuts,

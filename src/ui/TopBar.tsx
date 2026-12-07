@@ -8,6 +8,7 @@ import { DensityControl } from './DensityControl'
 import { TopMore } from './TopMore'
 import { useFolded } from './topFold'
 import { HelpLink } from './help/HelpLink'
+import { NEED_GROUP, READ_ONLY } from './readOnly'
 
 interface Props {
   query: string
@@ -26,7 +27,7 @@ interface Props {
   menu: LibraryMenuProps
 }
 
-export const READ_ONLY = 'Read-only library'
+export { READ_ONLY } from './readOnly'
 /** Keep in step with the collapsed-search breakpoint in layout.css. */
 const NARROW = '(max-width: 520px)'
 
@@ -40,7 +41,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const readOnly = useLibrary((s) => s.readOnly) || blocked
   const why = blocked ? BLOCKED : READ_ONLY
   const folded = useFolded()
-  const linkWhy = readOnly ? why : onAddLink ? null : 'Add a group first'
+  const linkWhy = readOnly ? why : onAddLink ? null : NEED_GROUP
   return (
     <header className="top">
       <Tip id="navToggle">
