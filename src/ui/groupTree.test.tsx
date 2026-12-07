@@ -49,6 +49,12 @@ test('a flat DOM with ARIA tree semantics: levels, positions, expanded state, fu
   expect(within(tree()).getAllByRole('treeitem').filter((r) => r.tabIndex === 0)).toHaveLength(1)
 })
 
+test('link counts in names say "1 link", "2 links"', () => {
+  render(<Shell />)
+  expect(within(tree()).getByRole('treeitem', { name: 'Infra, 1 link' })).toBeInTheDocument()
+  expect(within(tree()).getByRole('treeitem', { name: 'Rust, 2 links' })).toBeInTheDocument()
+})
+
 test('the chevron collapses a group, which then counts its whole subtree; the state survives a reload', async () => {
   const user = userEvent.setup()
   const { unmount } = render(<Shell />)

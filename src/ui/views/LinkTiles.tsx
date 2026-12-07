@@ -123,7 +123,7 @@ export function SubgroupTiles({ group, onSelectGroup }: { group: Group; onSelect
         const n = collectLinks(g, true).length
         return (
           <Tooltip label={`Open ${g.name}`} key={g.id}>
-            <button className="tile tile-group" aria-label={`${g.name}, ${n} links`} onClick={() => onSelectGroup(g.id)}>
+            <button className="tile tile-group" aria-label={`${g.name}, ${plural(n, 'link')}`} onClick={() => onSelectGroup(g.id)}>
               <strong className="tile-t">{g.name}</strong>
               <span className="tile-n" aria-hidden>{n}</span>
             </button>

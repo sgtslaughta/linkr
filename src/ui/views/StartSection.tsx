@@ -13,6 +13,7 @@ import type { RowMenuAt } from './rowPointer'
 import { isSectionOpen, openForDrag, setSections, useSections } from './startSections'
 import { StartLink } from './StartLink'
 import { Tooltip } from '../tooltip/Tooltip'
+import { plural } from '../trashFormat'
 
 /** A shut section opens after the drag rests on its header this long. */
 const HOVER_OPEN_MS = 600
@@ -64,7 +65,7 @@ export function StartSection({ g, depth, selectedId, onSelect, onMenu }: Props) 
           className={`start-sec-h${isOver ? ' drop' : ''}`}
           aria-expanded={open}
           aria-controls={body}
-          aria-label={`${g.name}, ${n} ${n === 1 ? 'link' : 'links'}`}
+          aria-label={`${g.name}, ${plural(n, 'link')}`}
           onClick={() => setSections([g.id], !open)}
           onKeyDown={onKey}
         >

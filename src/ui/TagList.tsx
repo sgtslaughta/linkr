@@ -8,6 +8,7 @@ import { useNavMenu } from './useNavMenu'
 import { useLibrary } from '../store/library'
 import { addToken } from '../search/query'
 import { Tooltip } from './tooltip/Tooltip'
+import { plural } from './trashFormat'
 
 /** above this many tags the section gets a filter field */
 const FIND_FROM = 6
@@ -29,7 +30,7 @@ type ButtonProps = { t: string; n: number; label: string; depth: number; setting
 function TagButton({ t, n, label, depth, settings, active, onTag, tabIndex, onFocus }: ButtonProps) {
   return (
     <Tooltip label={`Search tag:${t}`} hoverOnly>
-      <button className="nav-item" data-tag={t} tabIndex={tabIndex} onFocus={onFocus} style={{ '--depth': depth } as CSSProperties} aria-pressed={active} aria-label={`Tag ${t}, ${n} links`} onClick={() => onTag(t)}>
+      <button className="nav-item" data-tag={t} tabIndex={tabIndex} onFocus={onFocus} style={{ '--depth': depth } as CSSProperties} aria-pressed={active} aria-label={`Tag ${t}, ${plural(n, 'link')}`} onClick={() => onTag(t)}>
         <i className="swatch" style={{ width: 12, height: 6, background: settings.tags[t]?.color }} aria-hidden />
         <span className="name">{label}</span>
         <span className="count">{n}</span>

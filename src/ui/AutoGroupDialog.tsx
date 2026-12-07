@@ -8,9 +8,9 @@ import { findGroup } from '../model/tree'
 import type { Id } from '../model/types'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
+import { plural } from './trashFormat'
 
 type ScopeKey = 'global' | 'group' | 'deep'
-const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`
 const BY: { value: 'domain' | 'type'; label: string }[] = [{ value: 'domain', label: 'Domain' }, { value: 'type', label: 'Type' }]
 const READ_ONLY = 'Read-only library: Auto-group needs one you can edit'
 

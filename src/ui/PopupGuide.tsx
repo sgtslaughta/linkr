@@ -3,6 +3,7 @@ import { isSafeUrl } from '../model/url'
 import { askBeforeOpen, openTabs, setAskBeforeOpen, type OpenCount } from './openTabs'
 import { Dialog } from './kit/Dialog'
 import { Tooltip } from './tooltip/Tooltip'
+import { plural } from './trashFormat'
 
 const BROWSERS: [string, string][] = [
   ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then Done.'],
@@ -12,7 +13,7 @@ const BROWSERS: [string, string][] = [
 
 // Safari/Firefox on mac don't focus clicked buttons: fall back to the Open-all button.
 const openAllButton = () => document.querySelector<HTMLElement>('.mh .btn.pri') ?? document.querySelector<HTMLElement>('main')
-const plural = (n: number) => `${n} tab${n === 1 ? '' : 's'}`
+const tabs = (n: number) => plural(n, 'tab')
 
 /** Modal explaining how to allow pop-ups. Esc or Done dismisses; focus returns to the opener. */
 export function PopupGuide({ opened, blocked, onClose }: OpenCount & { onClose(): void }) {
@@ -31,7 +32,7 @@ export function PopupGuide({ opened, blocked, onClose }: OpenCount & { onClose()
       }
     >
       <p>
-        Opened {opened} of {plural(opened + blocked)}. Your browser blocked {blocked}. Allow pop-ups for this site, then try again.
+        Opened {opened} of {tabs(opened + blocked)}. Your browser blocked {blocked}. Allow pop-ups for this site, then try again.
       </p>
       <dl className="guide">
         {BROWSERS.map(([name, tip]) => (
@@ -64,9 +65,9 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
               Cancel
             </button>
           </Tooltip>
-          <Tooltip label={`Open ${plural(n)} (Enter)`}>
+          <Tooltip label={`Open ${tabs(n)} (Enter)`}>
             <button type="button" className="btn pri" onClick={() => onOpen(dontAsk)} ref={go}>
-              Open {plural(n)}
+              Open {tabs(n)}
             </button>
           </Tooltip>
         </>

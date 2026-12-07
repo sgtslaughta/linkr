@@ -4,6 +4,7 @@ import type { Collection, Group, Id } from '../model/types'
 import { search } from '../search/engine'
 import { isSafeUrl } from '../model/url'
 import type { MenuItem } from './kit/Menu'
+import { plural } from './trashFormat'
 
 /** The current key for an action as the platform writes it; undefined when unbound. */
 export type KeyHint = (a: Action) => string | undefined
@@ -25,7 +26,7 @@ export const queryUrls = (c: Collection, q: string) => search(c, q, new Date()).
 
 const openAll = (urls: string[], openUrls: Open): MenuItem => ({
   label: 'Open all in tabs',
-  title: urls.length ? `Open ${urls.length} ${urls.length === 1 ? 'link' : 'links'} in new tabs` : 'No links to open',
+  title: urls.length ? `Open ${plural(urls.length, 'link')} in new tabs` : 'No links to open',
   disabled: !urls.length,
   onSelect: () => openUrls(urls),
 })

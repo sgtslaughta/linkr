@@ -343,7 +343,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             settings={collection.settings}
             selectedId={linkId}
             openCount={openCount}
-            openTitle={shownUrls ? `Open the ${openCount} links the column filters show in new tabs` : searching ? `Open all ${openCount} matching links in new tabs` : undefined}
+            openTitle={shownUrls ? `Open the ${plural(openCount, 'link')} the column filters show in new tabs` : searching ? `Open all ${plural(openCount, 'matching link')} in new tabs` : undefined}
             shown={tableFiltered?.length}
             canDrag={canDrag}
             buckets={buckets}

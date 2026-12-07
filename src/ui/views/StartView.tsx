@@ -1,4 +1,3 @@
-import { plural } from '../trashFormat'
 import { useEffect, useId, useMemo, useRef, type CSSProperties } from 'react'
 import { ChevronDown, ChevronsUpDown, ExternalLink, ListCollapse } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
@@ -16,6 +15,7 @@ import { StartSection } from './StartSection'
 import { isSectionOpen, sectionsUnder, setSections, useSections } from './startSections'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
+import { plural } from '../trashFormat'
 
 interface Props {
   collection: Collection

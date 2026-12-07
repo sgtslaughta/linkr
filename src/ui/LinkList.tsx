@@ -17,6 +17,7 @@ import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
 import { BulkBar, SelectionStatus } from './selection/BulkBar'
 import { Tooltip } from './tooltip/Tooltip'
+import { plural } from './trashFormat'
 
 export { openLink }
 
@@ -96,7 +97,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const miller = view === 'miller' && !!collection && collection.groups.length > 0 && !!onPath
   const millerPath = useMemo(() => (miller ? pathTo(collection!, group?.id ?? null) : []), [miller, collection, group?.id])
   const cards = layout.cardStyle
-  const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
+  const count = plural(total, 'link')
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
   // Start: `order` is its columns' links (Shell), more than `links`
@@ -180,7 +181,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       {!blocked && <div className="ft">
         <span>
           {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
-          {hidden > 0 && ` · ${hidden} archived ${hidden === 1 ? 'link' : 'links'} hidden`}
+          {hidden > 0 && ` · ${plural(hidden, 'archived link')} hidden`}
         </span>
         {hidden > 0 && onShowArchived && <Tooltip label="Show the links archived in this group"><button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button></Tooltip>}
         <span className="ft-hint">j / k to move · Enter to open</span>

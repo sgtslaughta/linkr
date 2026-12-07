@@ -9,6 +9,7 @@ import { GROUP } from './Dnd'
 import type { TreeRow } from './groupFilter'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { Tooltip } from './tooltip/Tooltip'
+import { plural } from './trashFormat'
 
 const live = (g: Group) => g.links.filter((l) => !l.archived).length
 const DRAG_HINT = 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'
@@ -72,7 +73,7 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
             className={`nav-item${r.match ? '' : ' ctx'}${hasSel ? ' has-sel' : ''}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
             style={{ '--depth': depth } as CSSProperties}
             aria-current={current}
-            aria-label={`${g.name}, ${n} links`}
+            aria-label={`${g.name}, ${plural(n, 'link')}`}
             onClick={() => onGroup(g.id)}
           >
             {r.open !== undefined && (

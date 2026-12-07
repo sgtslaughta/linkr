@@ -218,7 +218,7 @@ export function DndShell({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <DragOverlay dropAnimation={null} modifiers={[chipAtCursor]}>{active !== null && <div className="drag-chip">{nameOf(active)}{n > 1 && <b className="drag-count" aria-label={`${n} links`}>{n}</b>}</div>}</DragOverlay>
+      <DragOverlay dropAnimation={null} modifiers={[chipAtCursor]}>{active !== null && <div className="drag-chip">{nameOf(active)}{n > 1 && <b className="drag-count" aria-label={plural(n, 'link')}>{n}</b>}</div>}</DragOverlay>
     </DndContext>
   )
 }
