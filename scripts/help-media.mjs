@@ -23,16 +23,18 @@ const { defaults, media } = JSON.parse(readFileSync('scripts/help-media.json', '
 const files = (m) => (m.kind === 'gif' ? [`${m.id}.gif`, `${m.id}.poster.png`] : [`${m.id}.png`])
 
 if (!args.includes('--no-build')) execFileSync('npm', ['run', 'build'], { stdio: 'inherit' })
-const base = `http://localhost:${PORT}`
+const served = `http://localhost:${PORT}`
+// the address the media show: no port (go-links shows it), and *.localhost is a secure context like localhost
+const base = 'http://linkr.localhost'
 // --bypass-lock: another preview of this checkout (on its own port) may be running
 const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: ['ignore', 'ignore', 'inherit'] })
 const stop = () => server.exitCode === null && server.kill()
 process.on('exit', stop)
 for (let t = 0; ; t++) {
-  if (server.exitCode !== null || t > 100) throw new Error(`preview did not start on ${base}`)
+  if (server.exitCode !== null || t > 100) throw new Error(`preview did not start on ${served}`)
   await new Promise((r) => setTimeout(r, 200))
   try {
-    if ((await fetch(base, { signal: AbortSignal.timeout(2000) })).ok) break
+    if ((await fetch(served, { signal: AbortSignal.timeout(2000) })).ok) break
   } catch {
     // not up yet
   }
@@ -46,6 +48,9 @@ try {
     if (only && !only.includes(m.id)) continue
     const o = { ...defaults, ...m }
     const ctx = await stableContext(browser, o.viewport, { bypassCSP: true, permissions: ['clipboard-read', 'clipboard-write'] })
+    // every shot runs airgapped: the shown origin is served by the preview, anything else is aborted
+    await ctx.route(() => true, (r) => r.abort())
+    await ctx.route((u) => u.origin === base, async (r) => r.fulfill({ response: await r.fetch({ url: served + r.request().url().slice(base.length) }) }))
     const page = await ctx.newPage()
     try {
       rmSync(tmp, { recursive: true, force: true })
@@ -78,6 +83,7 @@ try {
     } catch (e) {
       throw new Error(`${m.id}: ${e.message}`)
     } finally {
+      await ctx.unrouteAll({ behavior: 'ignoreErrors' }) // late requests (lazy images) must not fail the run
       await ctx.close()
     }
   }

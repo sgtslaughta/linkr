@@ -5,7 +5,7 @@ import { join } from 'node:path'
 
 export const MAX_W = 720 // GIF width cap, px
 export const MAX_KB = 600 // per GIF
-const MIN_CS = Math.ceil(100 / 12) // GIF delays are centiseconds: 9 cs = 11 fps at most
+const STEP_CS = 10 // GIF delays are centiseconds, rounded to whole 1/10 s: regenerating gives the same bytes
 
 export const tool = ['magick', 'convert'].find((t) => {
   try {
@@ -40,13 +40,15 @@ export function caption(frames, bands, dir) {
  * Tries fewer colours, then narrower, until it fits. Returns { width, colors, kb } or throws.
  */
 export function encodeGif(frames, out) {
-  const cs = frames.map((f, i) => Math.max(MIN_CS, Math.round(((frames[i + 1]?.at ?? f.at + 2000) - f.at) / 10)))
+  const cs = frames.map((f, i) => STEP_CS * Math.max(1, Math.round(((frames[i + 1]?.at ?? f.at + 2000) - f.at) / (10 * STEP_CS))))
   const seq = frames.flatMap((f, i) => ['-delay', String(cs[i]), f.file])
   const palette = `${out}.palette.png`
   try {
     for (const [width, colors] of [[MAX_W, 128], [MAX_W, 96], [MAX_W, 64], [640, 64], [560, 48]]) {
       // One palette for every frame: unchanged pixels stay identical, so OptimizeTransparency can drop them.
-      im([...frames.map((f) => f.file), '-resize', `${width}x>`, '-append', '-dither', 'None', '-colors', String(colors), '-unique-colors', palette])
+      // columns of 40 frames: one long strip would pass ImageMagick's 32k px limit
+      const cols = Array.from({ length: Math.ceil(frames.length / 40) }, (_, c) => ['(', ...frames.slice(c * 40, c * 40 + 40).map((f) => f.file), '-resize', `${width}x>`, '-append', ')'])
+      im([...cols.flat(), '+append', '-dither', 'None', '-colors', String(colors), '-unique-colors', palette])
       im([...seq, '-resize', `${width}x>`, '-dither', 'None', '-remap', palette, '-layers', 'OptimizePlus', '-layers', 'OptimizeTransparency', '-loop', '0', out])
       if (kb(out) <= MAX_KB) return { width, colors, kb: kb(out) }
     }

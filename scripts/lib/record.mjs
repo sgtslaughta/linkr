@@ -4,24 +4,35 @@
 // puts each under its frames. The captions are the numbered steps of the help topic: src/help/media.test.ts keeps
 // the two equal.
 //
-// A walkthrough is { "title": "Add a link", "viewport": "880x560", "pointer"?: false, "steps": [...] } (pointer false: a
-// keyboard-only walkthrough, no pointer drawn). Any step may carry
+// A walkthrough is { "title": "Add a link", "viewport": "1280x720", "pointer"?: false, "clip"?: { x, y, width, height },
+// "steps": [...] } (pointer false: a keyboard-only walkthrough, no pointer drawn; clip: record only that part of the
+// page; "init": a script run in the page before the app, "mock": a module whose `mock(context)` stubs a storage
+// endpoint in the browser, never the network). The title shows for TITLE_MS, each caption for at least SAY_MS.
+// Any step may carry "quiet": true (no frames while it runs) and
 // "say": "Choose Local." (shown from that step on). A step is one of:
 //   { "url": "/?demo=1" }                                    open a page (relative to base; theme/mode are added)
 //   { "surface": "cards-list" }                              open a surface (scripts/surfaces.txt) and wait for it
 //   { "click": { "role": "button", "name": "Add link", "scope": "dialog", "exact": true, "button": "right" } }   click a control
 //   { "hover": { ...same as click } }                        move the pointer onto a control
-//   { "type": { "label": "URL", "text": "https://example.org" } }   type into a field, key by key (no label: the focused one)
+//   { "type": { "label": "URL", "text": "https://example.org", "burst"?: true } }   type into a field, key by key (no
+//                                                            label: the focused one; burst: all at once, one frame)
 //   { "select": { "label": "Theme", "option": "Index Grid" } }      pick an option of a <select>
 //   { "choose": { "click": { ... }, "file": "scripts/walkthroughs/fixtures/x.html" } }  click, then pick a file
 //   { "key": "Control+k" }                                   press a key
 //   { "wait": 500 }                                          hold still for ms
+//   { "drag": { "from": { ...same as click }, "to": { ... } } }   drag one control onto another
+//   { "remote": ["from", "to"] }                             another device edits the stored file (a mock's hook)
 import { writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { surfaceState } from './pw.mjs'
 
 const TICK = 100 // ms between frames while holding still
 const GLIDE = 6 // frames for the pointer to reach a control
+const TITLE_MS = 1500 // the title card shows at least this long
+const SAY_MS = 2500 // each caption shows at least this long
+const BAND_H = 44 // caption band height at the GIF's width (image.mjs MAX_W)
+const OUT_W = 720
 /** Requests that would reach a real storage API: a walkthrough must stop before any of them. */
 const STORAGE_API = /api\.github\.com|\/api\/v4\/|amazonaws\.com/
 
@@ -69,16 +80,23 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   const frames = []
   const external = []
   let said = 0
+  let saidAt = 0
   await page.context().route((u) => u.origin !== new URL(base).origin, (r) => (external.push(r.request().url()), r.abort()))
+  if (spec.init) await page.addInitScript({ path: spec.init })
+  if (spec.mock) await (await import(pathToFileURL(resolve(spec.mock)).href)).mock(page.context())
   let last = null
+  let quiet = false
+  let skipped = 0 // ms spent in quiet steps: left out of the timeline
   const t0 = Date.now()
+  const now = () => Date.now() - t0 - skipped
   const frame = async () => {
-    const buf = await page.screenshot()
+    if (quiet) return
+    const buf = await page.screenshot({ clip: spec.clip })
     if (last && buf.equals(last) && frames.at(-1).say === said) return
     last = buf
     const file = join(dir, `f${String(frames.length).padStart(4, '0')}.png`)
     writeFileSync(file, buf)
-    frames.push({ file, at: Date.now() - t0, say: said })
+    frames.push({ file, at: now(), say: said })
   }
   const hold = async (ms) => {
     for (let left = ms; left > 0; left -= TICK) {
@@ -89,18 +107,22 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   const top = () => page.evaluate(overlay)
   const set = (id, props) => page.evaluate(([i, p]) => Object.assign(document.getElementById(i).style, p), [id, props])
   let at = { x: page.viewportSize().width * 0.72, y: page.viewportSize().height * 0.9 } // a quiet spot to start from
-  const glide = async (to) => {
+  // `held`: the mouse button is down (a drag), so the real mouse moves along
+  const glide = async (to, held = false, n = GLIDE) => {
     const from = at
-    for (let k = 1; k <= GLIDE; k++) {
-      const t = k / GLIDE
+    for (let k = 1; k <= n; k++) {
+      const t = k / n
       const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2
-      await set('wt-cursor', { transform: `translate(${from.x + (to.x - from.x) * e}px, ${from.y + (to.y - from.y) * e}px)` })
+      const x = from.x + (to.x - from.x) * e
+      const y = from.y + (to.y - from.y) * e
+      if (held) await page.mouse.move(x, y, { steps: 2 })
+      await set('wt-cursor', { transform: `translate(${x}px, ${y}px)` })
       await frame()
     }
     at = to
   }
   const locate = ({ role, name, scope, exact, label }) => {
-    const root = scope ? page.getByRole(scope).last() : page
+    const root = !scope ? page : /^[a-z]+$/.test(scope) ? page.getByRole(scope).last() : page.locator(scope).last() // a role or a CSS selector
     return (label ? root.getByLabel(label, { exact: !!exact }) : root.getByRole(role, { name, exact: !!exact })).first()
   }
   const reach = async (loc) => {
@@ -126,7 +148,14 @@ export async function record(page, spec, { base, dir, theme, mode }) {
 
   for (const [i, step] of spec.steps.entries()) {
     try {
-      if (step.say) said++
+      if (step.say) {
+        // the caption showing gets its time to be read before the next one
+        if (frames.length) await hold((said ? SAY_MS : TITLE_MS) - (now() - saidAt))
+        said++
+        saidAt = now()
+      }
+      quiet = !!step.quiet
+      const q0 = Date.now()
       if (step.url || step.surface) {
         await page.goto(params(step.url ?? `/?demo=1&surface=${step.surface}`))
         if (step.surface) {
@@ -162,7 +191,11 @@ export async function record(page, spec, { base, dir, theme, mode }) {
           await press(field, () => field.click({ timeout: 5000 }))
           await field.fill('') // replace what the form pre-filled
         }
-        for (const [k, ch] of [...text].entries()) {
+        if (step.type.burst) {
+          await page.keyboard.insertText(text)
+          await page.waitForTimeout(300)
+          await frame()
+        } else for (const [k, ch] of [...text].entries()) {
           await page.keyboard.type(ch)
           await page.waitForTimeout(40)
           if (k % 3 === 2 || k === text.length - 1) await frame() // every third key: the GIF stays small
@@ -172,37 +205,56 @@ export async function record(page, spec, { base, dir, theme, mode }) {
         await page.waitForTimeout(80)
         await top()
         await frame()
+      } else if (step.drag) {
+        await reach(locate(step.drag.from))
+        await page.mouse.move(at.x, at.y)
+        await page.mouse.down()
+        const b = await locate(step.drag.to).boundingBox()
+        await glide({ x: b.x + Math.min(b.width / 2, 40), y: b.y + b.height / 2 }, true, GLIDE * 2)
+        await page.waitForTimeout(200)
+        await frame()
+        await page.mouse.up()
+        await page.waitForTimeout(200)
+        await frame()
+      } else if (step.remote) {
+        await page.evaluate(([a, b]) => window.wtRemoteEdit(a, b), step.remote)
       } else if (step.wait) {
         await hold(step.wait)
       } else if (!step.say) throw new Error('unknown step')
-      if (step.say && step.wait === undefined) await hold(900) // time to read the new caption
+      if (step.say && step.wait === undefined) await hold(600) // the result of the step settles
+      if (quiet) {
+        quiet = false
+        skipped += Date.now() - q0
+      }
     } catch (e) {
       throw new Error(`step ${i + 1} ${JSON.stringify(step)}: ${String(e.message).split('\n')[0]}`)
     }
   }
-  await hold(1500) // rest on the end state
+  await hold(Math.max(1500, SAY_MS - (now() - saidAt))) // rest on the end state
   const hit = external.find((u) => STORAGE_API.test(u))
   if (hit) throw new Error(`the walkthrough reached a storage API (${hit}): stop before the request`)
-  return { frames, bands: await bands(page, [spec.title ?? '', ...spec.steps.flatMap((s) => s.say ?? [])], dir) }
+  const w = spec.clip?.width ?? page.viewportSize().width
+  return { frames, bands: await bands(page, [spec.title ?? '', ...spec.steps.flatMap((s) => s.say ?? [])], dir, w) }
 }
 
 /**
  * Draw each caption as a dark band the width of the page, in the page itself (its fonts, with glyph fallback
  * for ⌘ and ⋯): captions[0] is the title, captions[n] reads "n/N text". Returns the band PNGs, by caption index.
  */
-async function bands(page, captions, dir) {
+async function bands(page, captions, dir, width) {
+  const k = Math.max(1, width / OUT_W) // drawn at the frame's width, so it reads at 16 px once scaled to the GIF
   const files = []
   for (const [n, text] of captions.entries()) {
     const wide = await page.evaluate(
-      ([step, t]) => {
+      ([step, t, w, k, h]) => {
         const band = Object.assign(document.createElement('div'), { id: 'wt-band' })
-        Object.assign(band.style, { position: 'absolute', left: '0', top: '0', width: '100vw', height: '44px', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: '12px', padding: '0 16px', background: '#141414', color: '#fff', font: '600 16px/1 system-ui, sans-serif', whiteSpace: 'nowrap', overflow: 'hidden' })
+        Object.assign(band.style, { position: 'absolute', left: '0', top: '0', width: `${w}px`, height: `${h}px`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: `${12 * k}px`, padding: `0 ${16 * k}px`, background: '#141414', color: '#fff', font: `600 ${16 * k}px/1 system-ui, sans-serif`, whiteSpace: 'nowrap', overflow: 'hidden' })
         if (step) band.append(Object.assign(document.createElement('b'), { textContent: step, style: 'color:#ffd84d' }))
         band.append(t)
         document.getElementById('wt-overlay').append(band)
         return band.scrollWidth > band.clientWidth
       },
-      [n ? `${n}/${captions.length - 1}` : '', text],
+      [n ? `${n}/${captions.length - 1}` : '', text, width, k, BAND_H * k],
     )
     if (wide) throw new Error(`caption ${n} is too long for one line: "${text}"`)
     const file = join(dir, `band${n}.png`)
