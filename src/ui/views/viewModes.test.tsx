@@ -89,6 +89,7 @@ test('read-only: a stored choice applies on load, a bad one is ignored', () => {
 })
 
 test('an unbuilt stored view shows cards and keeps the stored value', () => {
+  VIEWS.find((v) => v.id === 'miller')!.available = false
   open((c) => (c.settings.view = 'miller'))
   expect(screen.getByRole('main')).toHaveAttribute('data-view', 'cards')
   expect(useLibrary.getState().collection.settings.view).toBe('miller')

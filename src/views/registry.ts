@@ -15,7 +15,7 @@ export const VIEWS: ViewDef[] = [
   { id: 'cards', label: 'Cards', icon: LayoutGrid, available: true },
   { id: 'table', label: 'Table', icon: Table2, available: true },
   { id: 'start', label: 'Start', icon: PanelsTopLeft, available: true },
-  { id: 'miller', label: 'Columns', icon: Columns3, available: false },
+  { id: 'miller', label: 'Columns', icon: Columns3, available: true },
 ]
 
 export const isViewId = (v: unknown): v is ViewId => VIEWS.some((d) => d.id === v)

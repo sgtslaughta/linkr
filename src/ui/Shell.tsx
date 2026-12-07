@@ -111,7 +111,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
 
   const views = useViewMode()
   // Start with nothing chosen is the library's launchpad: no first-group fallback
-  const startHome = views.shown === 'start' && view === 'library' && !groupId && collection.groups.length > 0
+  const startHome = (views.shown === 'start' || views.shown === 'miller') && view === 'library' && !groupId && collection.groups.length > 0
   const group = startHome ? undefined : (groupId && findGroup(collection, groupId)) || collection.groups[0]
   const sv = useSearchView(query)
   const searching = sv.active
@@ -300,7 +300,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             shown={tableFiltered?.length}
             canDrag={canDrag}
             buckets={buckets}
-            view={views.shown === 'start' && (searching || view !== 'library') ? 'cards' : views.shown}
+            view={(views.shown === 'start' || views.shown === 'miller') && (searching || view !== 'library') ? 'cards' : views.shown}
             lens={lens}
             onOrder={setTableRows}
             order={order}
@@ -311,6 +311,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onSelectGroup={pickGroup}
             collection={collection}
             onHome={groupId && !searching && views.shown === 'start' && view === 'library' ? () => select({ groupId: null, linkId: null }) : undefined}
+            onPath={(p) => select({ groupId: p[p.length - 1] ?? null, linkId: null })}
             onOpenAll={openAll}
             onSelect={lc.onSelect}
             activeBucket={lc.activeBucket}

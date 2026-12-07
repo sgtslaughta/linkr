@@ -9,6 +9,8 @@ import { openLink } from './openLink'
 import { activeOption, LinkTiles, SubgroupTiles } from './views/LinkTiles'
 import { TableView } from './views/TableView'
 import { StartView } from './views/StartView'
+import { MillerView } from './views/MillerView'
+import { pathTo } from './views/miller'
 import type { RowMenuAt } from './views/rowPointer'
 import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
@@ -61,6 +63,8 @@ interface Props {
   collection?: Collection
   /** back to the library (clears the chosen group); undefined when not in a group */
   onHome?: () => void
+  /** Columns: the chosen group path changed ([] = the library) */
+  onPath?: (path: Id[]) => void
   /** the routed view: cards/list, or the table */
   view?: ViewId
   /** the session lens, for the table's key column */
@@ -75,13 +79,14 @@ interface Props {
   bulk?: ReactNode
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', collection, onHome, lens, onOrder, shown, order = [], bulk }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
   const gridCell = slots.gridCell
   const table = view === 'table'
   const start = view === 'start' && !!collection && collection.groups.length > 0 && !(group && links.length === 0 && group.groups.length === 0)
+  const miller = view === 'miller' && !!collection && collection.groups.length > 0 && !!onPath
   const cards = layout.cardStyle
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
@@ -141,7 +146,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       />
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       <SelectionStatus />
-      {links.length === 0 && !start ? (
+      {links.length === 0 && !start && !miller ? (
         (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
           {onAddLink && (
             <button className="btn" onClick={onAddLink} title="Add a link to this group">
@@ -149,6 +154,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
             </button>
           )}
         </EmptyState>)
+      ) : miller ? (
+        <MillerView collection={collection!} path={pathTo(collection!, group?.id ?? null)} onPath={onPath!} selectedLinkId={selectedId} onSelectLink={onSelect} />
       ) : start ? (
         <StartView collection={collection!} groupId={group?.id ?? null} settings={settings} selectedId={selectedId} onSelectGroup={onSelectGroup} onMenu={onMenu} />
       ) : table ? (

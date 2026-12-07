@@ -13,9 +13,9 @@ function lib(view: string | undefined, devView?: string) {
   return c
 }
 
-test('VIEWS lists the four views; cards, table and start are built', () => {
+test('VIEWS lists the four views, all built', () => {
   expect(VIEWS.map((v) => [v.id, v.label])).toEqual([['cards', 'Cards'], ['table', 'Table'], ['start', 'Start'], ['miller', 'Columns']])
-  expect(VIEWS.filter((v) => v.available).map((v) => v.id)).toEqual(['cards', 'table', 'start'])
+  expect(VIEWS.filter((v) => v.available).map((v) => v.id)).toEqual(['cards', 'table', 'start', 'miller'])
 })
 
 test('effectiveView: the library view, else cards; unknown is cards; group.view is ignored', () => {
