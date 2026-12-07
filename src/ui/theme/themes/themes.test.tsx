@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { SAMPLE } from '../../../sample'
 import { useLibrary } from '../../../store/library'
 import { BUILTINS } from '../../../theme/builtins'
-import { contrast } from '../../../theme/contrast'
+import { contrast, flatten } from '../../../theme/contrast'
 import type { ThemeId } from '../../../theme/types'
 import { Shell } from '../../Shell'
 
@@ -220,7 +220,7 @@ describe('index-grid', () => {
     // the nav marks the active path with aria-current (painted --sel / --on-sel), not an `on` class
     const current = [...document.querySelectorAll('.nav-item[aria-current="true"]')]
     expect(current.map((e) => e.querySelector('.name')?.textContent)).toEqual(['Dev'])
-    expect(detail.querySelector('.short-detail')?.textContent).toBe('RS')
+    expect(detail.querySelector('.short-detail')?.textContent).toBe('LR-RS') // the catalog number (P2-005)
   })
   test('css: cards and table rows veil the dots, 44px mono detail number', () => {
     const css = themeCss('index-grid')
@@ -241,7 +241,8 @@ describe('index-grid', () => {
       const t = BUILTINS['index-grid'][mode]
       expect(t.bg).toBe(mode === 'dark' ? '#0E0E0E' : '#F2F1EC')
       for (const c of [t.fg, t.fg2, t.fg3]) expect(contrast(c, t.bg)).toBeGreaterThanOrEqual(4.5)
-      expect(contrast(t.onSel, t.sel)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t.onSel, flatten(t.sel, t.bg))).toBeGreaterThanOrEqual(4.5) // the selection tint (P2-012)
+      expect(contrast(t.onAccent, t.accent)).toBeGreaterThanOrEqual(4.5) // the active nav block
       expect(contrast(mode === 'dark' ? t.accent : t.fg, t.bg)).toBeGreaterThanOrEqual(3) // 44px detail number
       expect(contrast(t.focus, t.bg)).toBeGreaterThanOrEqual(4.5) // ring, and the detail URL text
       expect(contrast(t.line3, t.bg)).toBeGreaterThanOrEqual(3)

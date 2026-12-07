@@ -13,8 +13,8 @@ describe('review B minors', () => {
   test('forced colors: the import / export radios are native again (the drawn dot would vanish)', () => {
     expect(css('importExport.css')).toMatch(/@media \(forced-colors: active\)\s*\{\s*\.choice-row input\[type='radio'\]\s*\{\s*appearance: auto;/)
   })
-  test('Catalog Number: an active nav count of 0 stays quiet, not accent red (P1-085)', () => {
-    expect(css('themes/catalog-number.css')).toMatch(/\.nav-item:is\(\[aria-current='true'\], \[aria-pressed='true'\]\) \.count:not\(\[data-zero\]\) \{ color: var\(--cn-ink\)/)
+  test('Catalog Number: an active nav count stays quiet, never accent red (P1-085; P2-004 red only on tag strips)', () => {
+    expect(css('themes/catalog-number.css')).not.toMatch(/\.count[^{]*\{[^}]*(--cn-ink|--accent)/)
   })
   test('Start sections: the bottom edge fades while more is below (P1-034)', () => {
     expect(css('start.css')).toMatch(/@supports \(animation-timeline: scroll\(\)\)\s*\{\s*\.start\s*\{\s*mask-image:[^}]*--nav-fade-b[^}]*animation-timeline: scroll\(self\)/)

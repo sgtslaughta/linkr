@@ -52,8 +52,8 @@ describe('groupOverride', () => {
 })
 
 describe('groupVars', () => {
-  test('IG dark: sel === accent, so --sel follows the group accent', () => {
-    const v = groupVars({ accent: '#00FF00' }, theme('index-grid'))
+  test('TY dark: sel === accent (the IG --sel is a tint since P2-012), so --sel follows the group accent', () => {
+    const v = groupVars({ accent: '#00FF00' }, theme('terminal-yellow'))
     expect(v['--accent']).toBe('#00FF00')
     expect(v['--sel']).toBe('#00FF00')
   })
@@ -63,14 +63,14 @@ describe('groupVars', () => {
   test('no accent: no vars', () => {
     expect(groupVars({}, theme('index-grid'))).toEqual({})
   })
-  test('light accent under IG dark: dark on-sel/on-accent text >= 4.5', () => {
-    const v = groupVars({ accent: '#FFFF00' }, theme('index-grid'))
-    const onSel = v['--on-sel'] ?? theme('index-grid').tokens.onSel
+  test('light accent under TY dark: dark on-sel/on-accent text >= 4.5', () => {
+    const v = groupVars({ accent: '#FFFF00' }, theme('terminal-yellow'))
+    const onSel = v['--on-sel'] ?? theme('terminal-yellow').tokens.onSel
     expect(contrast(onSel, '#FFFF00')).toBeGreaterThanOrEqual(4.5)
     expect(contrast(onSel, '#000000')).toBeLessThan(4.5) // dark text
   })
   test('dark accent: light text replaces a failing on-sel and on-accent', () => {
-    const v = groupVars({ accent: '#1A1A80' }, theme('index-grid'))
+    const v = groupVars({ accent: '#1A1A80' }, theme('terminal-yellow'))
     expect(v['--on-sel']).toBeDefined()
     expect(contrast(v['--on-sel'], '#1A1A80')).toBeGreaterThanOrEqual(4.5)
     expect(contrast(v['--on-accent'], '#1A1A80')).toBeGreaterThanOrEqual(4.5)

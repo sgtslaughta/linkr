@@ -28,19 +28,25 @@
 /* the media slot is a plate on the card: chip tint over a hairline, the catalog icon centred */
 [data-theme='catalog-number'] .tile-media { border-bottom: 3px double var(--line); }
 
-/* Red accent (the dev/rust tag red, nudged per mode for 4.5:1 text on bg and --sel; see builtins.test.ts).
-   Never on the whole card: the selected card keeps its --fg frame and --sel ground. */
-[data-theme='catalog-number'] { --cn-ink: var(--accent-text, var(--accent)); caret-color: var(--accent); }
-/* the catalog number, on every card and in the detail pane */
-[data-theme='catalog-number'] :is(.tile-sh, .detail .cat .short) { color: var(--cn-ink); }
-/* active nav: icon and count take the accent (a count of 0 stays quiet: red 0 reads as an error), label goes bold */
-[data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) > svg { color: var(--accent-use); }
-[data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) .count:not([data-zero]) { color: var(--cn-ink); font-weight: 700; }
+/* Red stays on the tag strips (Q11, P2-004): the catalog number, nav, list rule and stats are ink. The catalog
+   number leads each card in large grey mono, LR- prefixed (builtins: shortPrefix); the detail head reads it in --fg. */
+[data-theme='catalog-number'] { caret-color: var(--accent); }
+[data-theme='catalog-number'] .tile-sh { color: var(--fg-2); }
 [data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) .name { font-weight: 700; }
-/* the list header's base rule */
-[data-theme='catalog-number'] .main > .mh { border-bottom: 2px solid var(--accent-use); }
-/* stats: the headline count (the chart already reads --accent) */
-[data-theme='catalog-number'] .st-big { color: var(--cn-ink); }
+[data-theme='catalog-number'] .main > .mh { border-bottom: 2px solid var(--fg); }
+/* stats: the mockup's pulse plot is hairlines in ink, no area, no casing */
+[data-theme='catalog-number'] .stats { --st-ink: var(--fg); --st-fill: 0; }
+[data-theme='catalog-number'] .st-case { display: none; }
+[data-theme='catalog-number'] .st-line { stroke-width: 1; }
+[data-theme='catalog-number'] .st-dot { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; box-shadow: none; }
+[data-theme='catalog-number'] .st-track { height: 1px; }
+[data-theme='catalog-number'] .st-track i { min-inline-size: 1px; height: 3px; margin-top: -1px; border-radius: 0; box-shadow: none; }
+/* table: the catalog number is the leading column, large mono grey as in the mockup */
+[data-theme='catalog-number'] .dt-c-short { width: var(--w, 120px); }
+[data-theme='catalog-number'] .dt-short .short { color: var(--fg-2); font-size: 16px; letter-spacing: 0.04em; }
+/* focus is an ink ring (builtin --focus = --fg), never the error red, so a focused empty field doesn't read as
+   invalid (P2-011); ink already holds 3:1 on paper, so light mode drops the shared 6px halo */
+[data-theme='catalog-number'][data-mode='light'] :focus-visible { box-shadow: none; }
 [data-theme='catalog-number'] ::selection { background: var(--accent); color: var(--on-accent); }
 
 /* Title motion 'flap' (slots.titleMotion, src/ui/slots/Flap.tsx; timing tokens in titleMotion.css): a split-flap
@@ -99,3 +105,11 @@
 @keyframes tm-fl-fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes tm-fl-fold { to { transform: perspective(3em) rotateX(-90deg); } }
 @keyframes tm-fl-drop { from { transform: perspective(3em) rotateX(90deg); } }
+
+/* Disabled controls step back to 45% ink (as in Construction Grid): --fg-3 sat too close to enabled --fg (P2-072) */
+[data-theme='catalog-number'] .btn:is(:disabled, [aria-disabled='true']) {
+  --off: color-mix(in srgb, var(--fg) 45%, var(--bg));
+  color: var(--off);
+  border-color: var(--off);
+}
+[data-theme='catalog-number'] .tools .btn:is(:disabled, [aria-disabled='true']) { border-color: transparent; }

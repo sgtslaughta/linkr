@@ -3,7 +3,11 @@
    (yellow accent on white, light tag colours). Text is always an fg token: tag tiles mix the tag into the surface
    at --st-tint, held to AA for every builtin (statsContrast.test.ts). Width-fluid: container queries, so the
    card also fits a narrow column. Compact density hides the .st-low blocks. */
+/* --st-ink: the chart, dot, bars and first meter segment; --st-fill: the area's top opacity. Themes whose accent
+   rule keeps colour elsewhere set them (Catalog Number, Index Grid: P2-004). */
 .stats {
+  --st-ink: var(--accent);
+  --st-fill: 0.32;
   --st-tint: 18%;
   --st-r: calc(var(--radius) + 4px);
   container: stats / inline-size;
@@ -66,14 +70,14 @@ html[data-density='compact'] .stats .st-low { display: none; }
 .st-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .st-grid { stroke: var(--line-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .st-grid:last-of-type { stroke: var(--line); }
-.st-stop0 { stop-color: var(--accent); stop-opacity: 0.32; }
-.st-stop1 { stop-color: var(--accent); stop-opacity: 0; }
+.st-stop0 { stop-color: var(--st-ink); stop-opacity: var(--st-fill); }
+.st-stop1 { stop-color: var(--st-ink); stop-opacity: 0; }
 /* The line draws twice: a --line-3 casing (3:1 on the surface in every builtin), then the accent on top,
    so a light accent (Terminal Yellow on white) still reads. */
 .st-case,
 .st-line {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--st-ink);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -86,7 +90,7 @@ html[data-density='compact'] .stats .st-low { display: none; }
   height: 8px;
   margin: -4px 0 0 -4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--st-ink);
   box-shadow: 0 0 0 1px var(--line-3), 0 0 0 3px var(--surface);
 }
 .st-ticks { position: absolute; inset: 0 -48px 0 auto; width: 42px; }
@@ -113,18 +117,12 @@ html[data-density='compact'] .stats .st-low { display: none; }
   border-block: 1px solid var(--line-2);
 }
 .st-cells[data-n='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.st-cells > div { min-width: 0; padding: 10px 12px; }
+.st-cells > div { min-width: 0; padding: 10px clamp(6px, 4cqi, 12px); }
 .st-cells > div:nth-child(3n + 1) { padding-left: 0; }
 .st-cells > div:not(:nth-child(3n + 1)) { border-left: 1px solid var(--line-2); }
 .st-cells > div:nth-child(n + 4) { border-top: 1px solid var(--line-2); }
 .st-cells[data-n='2'] > div:nth-child(2) { border-left: 1px solid var(--line-2); }
-.st-cells dt {
-  overflow: hidden;
-  color: var(--fg-2);
-  font-size: 11px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+.st-cells dt { color: var(--fg-2); font-size: 11px; overflow-wrap: anywhere; } /* a narrow pane wraps the label, never "Untagg…" (P2-093) */
 .st-cells dd { margin: 4px 0 0; color: var(--fg); font: 600 20px/1.1 var(--display); letter-spacing: -0.01em; }
 /* a figure that runs a search (Pinned): underlined like a link, a 24px target */
 .st-run { min-width: 24px; min-height: 24px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
@@ -183,14 +181,14 @@ html[data-density='compact'] .stats .st-low { display: none; }
   min-inline-size: 6px;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: var(--st-ink);
   box-shadow: inset 0 0 0 1px var(--line-3);
 }
 
 /* Types: one segmented bar with rounded ends (accent, solid, hatched, hollow) and a two-column legend. */
 .st-meter { display: flex; gap: 2px; height: 10px; overflow: hidden; border-radius: 999px; }
 .st-meter i { min-inline-size: 4px; }
-:is(.st-meter, .st-legend) .st-c0 { background: var(--accent); box-shadow: inset 0 0 0 1px var(--line-3); }
+:is(.st-meter, .st-legend) .st-c0 { background: var(--st-ink); box-shadow: inset 0 0 0 1px var(--line-3); }
 :is(.st-meter, .st-legend) .st-c1 { background: var(--fg-3); }
 :is(.st-meter, .st-legend) .st-c2 {
   background: repeating-linear-gradient(135deg, var(--fg-3) 0 1px, transparent 1px 3px);

@@ -29,7 +29,7 @@ test('the selected group accent goes on .shell; another group removes it', async
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
   expect(shell().style.getPropertyValue('--accent')).toBe('#00FF00')
-  expect(shell().style.getPropertyValue('--sel')).toBe('#00FF00')
+  expect(shell().style.getPropertyValue('--sel')).toBe('') // IG selection is a tint (P2-012); the active nav block reads --accent
   expect(document.documentElement.style.getPropertyValue('--bg-layer')).toBe('#102030')
   await user.click(within(nav()).getByRole('treeitem', { name: /^Rust\b/ }))
   expect(shell().style.getPropertyValue('--accent')).toBe('#00FF00') // inherited from Dev

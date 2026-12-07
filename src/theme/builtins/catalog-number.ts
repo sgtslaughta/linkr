@@ -4,7 +4,7 @@ export const catalogNumber: ThemeSource = {
   id: 'catalog-number',
   name: 'Catalog Number',
   native: 'dark',
-  slots: { header: 'plain', shortname: 'catalog-number', shortPrefix: '', grid: 'none', gridCell: 24, tags: 'colour-strip', icons: 'favicon', accentRule: 'everywhere', detailPlot: 'stats', texture: 'none', titleMotion: 'flap' },
+  slots: { header: 'plain', shortname: 'catalog-number', shortPrefix: 'LR-', grid: 'none', gridCell: 24, tags: 'colour-strip', icons: 'favicon', accentRule: 'everywhere', detailPlot: 'stats', texture: 'none', titleMotion: 'flap' },
   common: {
     sans: "'Manrope', system-ui, sans-serif",
     display: "'Manrope', system-ui, sans-serif",
@@ -15,11 +15,11 @@ export const catalogNumber: ThemeSource = {
   dark: {
     bg: '#000000', surface: '#000000', fg: '#F2F2F2', fg2: '#CFCFCF', fg3: '#A3A3A3',
     line: 'rgba(242,242,242,.2)', line3: '#7A7A7A', accent: '#FB002F', onAccent: '#0E0E0E',
-    sel: 'rgba(242,242,242,.08)', onSel: '#F2F2F2', focus: '#FB002F',
+    sel: 'rgba(242,242,242,.08)', onSel: '#F2F2F2', focus: '#F2F2F2',
   },
   light: {
     bg: '#F7F7F5', surface: '#F7F7F5', fg: '#111111', fg2: '#333333', fg3: '#5C5C5C',
     line: 'rgba(17,17,17,.2)', line3: '#7A7A78', accent: '#D00027', onAccent: '#F7F7F5',
-    sel: 'rgba(17,17,17,.07)', onSel: '#111111', focus: '#D00027',
+    sel: 'rgba(17,17,17,.07)', onSel: '#111111', focus: '#111111',
   },
 }

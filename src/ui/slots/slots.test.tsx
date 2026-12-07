@@ -28,11 +28,11 @@ beforeEach(() => {
 })
 
 test('shortLabel per shortname slot', () => {
-  expect(cn.shortPrefix).toBe('') // no default prefix
-  expect(shortLabel(link({ short: 'rs' }), cn)).toBe('RS')
+  expect(cn.shortPrefix).toBe('LR-') // the catalog number (P2-005)
+  expect(shortLabel(link({ short: 'rs' }), cn)).toBe('LR-RS')
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortPrefix: 'LR-' })).toBe('LR-RS') // user prefix still applies
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortPrefix: 'LR-' }, false)).toBe('RS')
-  expect(shortLabel(link({ short: 'rs' }), cn, false)).toBe('RS') // rows: no prefix
+  expect(shortLabel(link({ short: 'rs' }), cn, false)).toBe('RS') // the prefix can still be left off
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortPrefix: '' })).toBe('RS')
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortname: 'gate-code' })).toBe('RS')
   expect(shortLabel(link({ short: 'rs' }), { ...cn, shortname: 'pill' })).toBe('rs')
@@ -41,9 +41,9 @@ test('shortLabel per shortname slot', () => {
 
 test('ShortName renders the slot class, nothing without a short', () => {
   const { container, rerender } = render(<ShortName link={link({ short: 'rs' })} />)
-  expect(container.querySelector('.short.short-catalog-number')).toHaveTextContent(/^RS$/)
+  expect(container.querySelector('.short.short-catalog-number')).toHaveTextContent(/^LR-RS$/) // P2-005: rows lead with LR- too
   rerender(<ShortName link={link({ short: 'rs' })} size="detail" />)
-  expect(container.querySelector('.short')).toHaveTextContent(/^RS$/)
+  expect(container.querySelector('.short')).toHaveTextContent(/^LR-RS$/)
   expect(container.querySelector('.short')).not.toHaveAttribute('title')
   rerender(<ShortName link={link()} />)
   expect(container).toBeEmptyDOMElement()

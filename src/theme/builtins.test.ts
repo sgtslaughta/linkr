@@ -43,11 +43,21 @@ describe('builtins', () => {
   it('Catalog Number red accent: text 4.5:1 on bg, surface and --sel; marks 3:1; fill carries onAccent', () => {
     for (const mode of ['dark', 'light'] as const) {
       const t = BUILTINS['catalog-number'][mode]
-      expect(t.focus).toBe(t.accent)
+      expect(t.focus, 'P2-011: focus is ink, not the error red').toBe(t.fg)
       for (const [n, g] of [['bg', t.bg], ['surface', t.surface], ['sel', flatten(t.sel, t.bg)]])
         expect(contrast(t.accent, g), `${mode} accent/${n}`).toBeGreaterThanOrEqual(4.5)
       expect(contrast(t.accent, t.bg)).toBeGreaterThanOrEqual(3)
       expect(contrast(t.onAccent, t.accent), `${mode} onAccent`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+  it('P2-005: Catalog Number and Index Grid prefix the catalog number LR-', () => {
+    for (const id of ['catalog-number', 'index-grid'] as const) expect(BUILTINS[id].slots.shortPrefix).toBe('LR-')
+  })
+  it('P2-012 (Q10): Index Grid selection is a tint, not the solid accent', () => {
+    for (const mode of ['dark', 'light'] as const) {
+      const t = BUILTINS['index-grid'][mode]
+      expect(t.sel).not.toBe(t.accent)
+      expect(t.sel).toMatch(/^rgba\(255,79,31,0?\.\d+\)$/)
     }
   })
   it('distinct (bg, accent) per mode', () => {

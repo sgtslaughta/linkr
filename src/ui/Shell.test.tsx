@@ -30,7 +30,7 @@ test('nav shows Dev', () => {
 test('clicking Dev lists its links with catalog numbers', async () => {
   await openDev()
   const row = within(list()).getByRole('row', { name: /Rust std docs/ })
-  expect(row).toHaveTextContent(/^RS/) // rows show the bare shortname
+  expect(row).toHaveTextContent(/^LR-RS/) // rows lead with the catalog number (P2-005)
   expect(within(list()).getAllByRole('row')).toHaveLength(10)
 })
 
@@ -39,7 +39,7 @@ test('clicking a row shows its detail', async () => {
   await user.click(within(list()).getByRole('row', { name: /Rust std docs/ }))
   const detail = screen.getByRole('complementary', { name: 'Link detail' })
   expect(detail).toHaveTextContent('doc.rust-lang.org')
-  expect(detail.querySelector('.short-detail')).toHaveTextContent(/^RS$/)
+  expect(detail.querySelector('.short-detail')).toHaveTextContent(/^LR-RS$/)
 })
 
 test('j/k move the selection', async () => {
