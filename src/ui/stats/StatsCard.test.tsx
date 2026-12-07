@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { emptyCollection, type Group, type Link } from '../../model/types'
+import { emptyCollection, type Collection, type Group, type Link } from '../../model/types'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { normalizeThemeSettings } from '../../theme/normalize'
@@ -9,12 +9,14 @@ import type { ThemeId } from '../../theme/types'
 import { Shell } from '../Shell'
 import { relative } from './StatsCard'
 
+/** Library-wide stats show at the root: the Start view with nothing chosen (Cards always shows a group). */
+const atRoot = (c: Collection): Collection => ({ ...c, settings: { ...c.settings, view: 'start' } })
 const detail = () => screen.getByRole('complementary', { name: 'Link detail' })
 const card = () => within(detail()).queryByRole('region', { name: 'Library stats' })
 
 beforeEach(() => {
   localStorage.clear()
-  act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
+  act(() => useLibrary.getState().load(atRoot(structuredClone(SAMPLE))))
   act(() => useLibrary.getState().select({ groupId: null, linkId: null }))
 })
 afterEach(() => window.history.replaceState(null, '', '/'))
@@ -42,7 +44,7 @@ test('delta chip: added this month as a count, last month in the title', () => {
   const c = structuredClone(SAMPLE)
   const now = new Date().toISOString()
   c.groups[0].links.slice(0, 2).forEach((l) => { l.added = now })
-  act(() => useLibrary.getState().load(c))
+  act(() => useLibrary.getState().load(atRoot(c)))
   render(<Shell />)
   const chip = within(card()!).getByText(/this month/).closest('.st-delta')!
   expect(chip).toHaveTextContent('+2 this month')
@@ -63,7 +65,7 @@ test('no group actions in the empty pane', () => {
 test('hidden when the setting is off', () => {
   const c = structuredClone(SAMPLE)
   c.settings.theme = { ...c.settings.theme, slots: { detailPlot: 'none' } }
-  act(() => useLibrary.getState().load(c))
+  act(() => useLibrary.getState().load(atRoot(c)))
   render(<Shell />)
   expect(screen.getByText('No link selected')).toBeInTheDocument()
   expect(card()).toBeNull()
@@ -112,4 +114,10 @@ test('R2: the demo has no group named Pinned; the Pinned stat counts pinned link
   render(<Shell />)
   const pinned = SAMPLE.groups.flatMap(linksOf).filter((l) => l.pinned && !l.archived).length
   expect(cell(card()!, 'Pinned')).toHaveTextContent(String(pinned))
+})
+
+test('R5: Cards with no group chosen shows the first group, and the stats follow it', () => {
+  act(() => useLibrary.getState().load(structuredClone(SAMPLE)))
+  render(<Shell />)
+  expect(within(detail()).getByRole('region', { name: `${SAMPLE.groups[0].name} stats` })).toBeInTheDocument()
 })

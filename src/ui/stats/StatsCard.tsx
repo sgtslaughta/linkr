@@ -5,6 +5,7 @@ import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
 import { findGroup } from '../../model/tree'
 import { groupCounts } from '../../text/count'
+import { useViewMode } from '../views/useViewMode'
 import { tagColor } from '../slots/TagDisplay'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { AreaChart } from './AreaChart'
@@ -164,7 +165,9 @@ interface Props {
 export function StatsCard({ onPick }: Props) {
   const collection = useLibrary((x) => x.collection)
   const groupId = useLibrary((x) => x.selection.groupId)
-  const scope = (groupId && findGroup(collection, groupId)) || undefined
+  // as the Shell picks the list: no group chosen shows the first group, except Columns / Start, whose root is the library
+  const root = ['start', 'miller'].includes(useViewMode().shown)
+  const scope = (groupId && findGroup(collection, groupId)) || (root ? undefined : collection.groups[0])
   const name = scope?.name ?? 'Library'
   const s = cachedStats(collection, scope)
   const last = s.last
@@ -186,7 +189,7 @@ export function StatsCard({ onPick }: Props) {
         label="Totals"
         cells={[
           scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], ['Pinned', s.pinned, 'Links marked as pinned'],
-          ['Archived', s.archived, 'Not counted in links'], scope ? ['In subgroups', s.links - groupCounts(scope).direct, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
+          ['Archived', s.archived, 'Not counted in links'], scope ? ['Nested', s.links - groupCounts(scope).direct, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
         ]}
       />
       {s.topTags.length > 0 && <Block title="Top tags"><TagTiles s={s} /></Block>}

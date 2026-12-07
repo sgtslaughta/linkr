@@ -33,7 +33,7 @@ function TagButton({ t, n, label, depth, settings, active, onTag, tabIndex, onFo
       <button className="nav-item" data-tag={t} tabIndex={tabIndex} onFocus={onFocus} style={{ '--depth': depth } as CSSProperties} aria-pressed={active} aria-label={`Tag ${t}, ${plural(n, 'link')}`} onClick={() => onTag(t)}>
         <i className="swatch" style={{ width: 12, height: 6, background: settings.tags[t]?.color }} aria-hidden />
         <span className="name">{label}</span>
-        <span className="count">{n}</span>
+        <span className="count">{n.toLocaleString()}</span>
       </button>
     </Tooltip>
   )
