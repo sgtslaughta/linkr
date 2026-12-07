@@ -21,7 +21,7 @@ interface SheetProps {
  */
 // Deliberately not kit/Dialog: a full-height side panel form, not a centred modal.
 export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }: SheetProps) {
-  const ref = useRef<HTMLFormElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   const id = useId()
   // The invoker, read once (a StrictMode effect re-run would see the sheet's own field).
   const [back] = useState(() => document.activeElement as HTMLElement | null)
@@ -59,31 +59,32 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }:
     <>
       {/* phones and narrow windows: dims the app; a press on it is an outside press */}
       <div className="sheet-scrim" aria-hidden />
-      <form
+      {/* a <form> may not be a dialog (ARIA): the dialog holds the form, which lays out as if it weren't there */}
+      <div
         ref={ref}
         className="sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
-        noValidate
-        onSubmit={submit}
         onKeyDown={(e) => (e.key === 'Escape' ? (e.stopPropagation(), onClose()) : wrapTab(e, ref.current))}
       >
-        <div className="sheet-h">
-          <h2 id={id}>{title}</h2>
-          <button type="button" className="btn icon" onClick={onClose} aria-label="Close" title="Close (Esc)">
-            <X size={16} strokeWidth={1.5} aria-hidden />
-          </button>
-        </div>
-        <p className="sheet-help">{helper}</p>
-        <TriedContext.Provider value={tried}>
-          <div className="fields">{children}</div>
-        </TriedContext.Provider>
-        <div className="sheet-f">
-          <button type="submit" className="btn pri" title="Save (Enter)">Save</button>
-          <button type="button" className="btn" onClick={onClose} title="Discard changes (Esc)">Cancel</button>
-        </div>
-      </form>
+        <form className="sheet-form" noValidate onSubmit={submit}>
+          <div className="sheet-h">
+            <h2 id={id}>{title}</h2>
+            <button type="button" className="btn icon" onClick={onClose} aria-label="Close" title="Close (Esc)">
+              <X size={16} strokeWidth={1.5} aria-hidden />
+            </button>
+          </div>
+          <p className="sheet-help">{helper}</p>
+          <TriedContext.Provider value={tried}>
+            <div className="fields">{children}</div>
+          </TriedContext.Provider>
+          <div className="sheet-f">
+            <button type="submit" className="btn pri" title="Save (Enter)">Save</button>
+            <button type="button" className="btn" onClick={onClose} title="Discard changes (Esc)">Cancel</button>
+          </div>
+        </form>
+      </div>
     </>
   )
 }

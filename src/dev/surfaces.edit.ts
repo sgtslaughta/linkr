@@ -54,10 +54,10 @@ export const edits = [
     await typeInto('Tags', 'ok, bad tag!')
     await tick(100)
   }),
-  def('group-edit', BOTH, async () => (show(G.dev), void (await keyUntil('e', 'the group form', () => document.querySelector('form[role=dialog], dialog[open]'))))),
+  def('group-edit', BOTH, async () => (show(G.dev), void (await keyUntil('e', 'the group form', () => document.querySelector('.sheet[role=dialog], dialog[open]'))))),
   def('group-appearance', BOTH, async () => {
     show(G.dev)
-    await keyUntil('e', 'the group form', () => document.querySelector('form[role=dialog], dialog[open]'))
+    await keyUntil('e', 'the group form', () => document.querySelector('.sheet[role=dialog], dialog[open]'))
     await openPanelSection('Group appearance')
   }),
   def('yaml-editor', BOTH, async () => (await press(/^YAML/), void (await until('the YAML editor', () => document.querySelector('.yaml'))))),

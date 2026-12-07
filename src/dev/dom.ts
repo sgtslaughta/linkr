@@ -33,7 +33,7 @@ export function find(name: string | RegExp, root: ParentNode = document, sel = C
 }
 
 /** The topmost open dialog or side sheet. */
-export const dialog = () => until('an open dialog', () => [...document.querySelectorAll<HTMLElement>('dialog[open], form[role=dialog]')].at(-1))
+export const dialog = () => until('an open dialog', () => [...document.querySelectorAll<HTMLElement>('dialog[open], .sheet[role=dialog]')].at(-1))
 
 /** Click a control by name; a tool the narrow top bar folded away is reached through More. */
 export async function press(name: string | RegExp, root: ParentNode = document): Promise<HTMLElement> {
