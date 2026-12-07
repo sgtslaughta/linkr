@@ -195,8 +195,8 @@ export function ColorField({ label, path, against, min = 4.5, desc }: { label: s
   const set = (_: string, v: string) =>
     commitTo(panel, both ? [[target, v], [`light.${key}`, undefined], [`dark.${key}`, undefined]] : [[target, v]])
   const value = resolved.tokens[key] ?? ''
-  // R8: the theme's own default never warns; only a value this layer sets is checked.
-  const custom = at(panel.layer, `tokens.${key}`) !== undefined || at(panel.layer, `${resolved.mode}.${key}`) !== undefined
+  // R8: the theme's own default never warns; a value any layer changed (library, device, group) is checked.
+  const custom = value.toLowerCase() !== String(BUILTINS[resolved.id]?.[resolved.mode][key] ?? '').toLowerCase()
   const pick = useNativeChange<HTMLInputElement>((v) => v.toLowerCase() !== value.toLowerCase() && set(target, v), toHex(value))
   const ratio = against ? contrast(value, resolved.tokens[against as TokenKey] ?? '') : 0
   const failing = custom && ratio > 0 && ratio < min

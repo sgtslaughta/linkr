@@ -6,6 +6,7 @@ import { SAMPLE } from '../../sample'
 import { useSources } from '../../storage/connect'
 import { useLibrary } from '../../store/library'
 import { useUrlTheme } from '../../theme/useTheme'
+import { BUILTINS } from '../../theme/builtins'
 import { openPanel, section } from './testkit'
 
 const theme = () => useLibrary.getState().collection.settings.theme
@@ -26,15 +27,38 @@ afterEach(() => {
   useUrlTheme.setState({ dropped: false })
 })
 
-test('R8: a theme default never warns; a changed color names what it is checked against', async () => {
+test('R8: a failing theme default never warns', async () => {
+  // No built-in default fails today, so make one fail: the panel must still stay quiet about it.
+  const light = BUILTINS['catalog-number'].light
+  const was = light.fg2
+  light.fg2 = '#dddddd'
+  try {
+    edit((d) => void (d.settings.theme = { base: 'catalog-number', mode: 'light' }))
+    const { user, panel } = await openPanel()
+    const colors = await section(user, panel, 'Colors')
+    expect(within(colors).getByRole('textbox', { name: 'Secondary text' })).toHaveValue('#DDDDDD')
+    expect(colors.querySelector('.tp-hint.bad:not(:empty)')).toBeNull()
+  } finally {
+    light.fg2 = was
+  }
+})
+
+test('R8: a changed color warns and names what it is checked against', async () => {
   edit((d) => void (d.settings.theme = { base: 'terminal-yellow', mode: 'light' }))
   const { user, panel } = await openPanel()
   const colors = await section(user, panel, 'Colors')
-  expect(colors.querySelector('.tp-hint.bad:not(:empty)')).toBeNull()
   const fg2 = within(colors).getByRole('textbox', { name: 'Secondary text' })
   await user.clear(fg2)
   await user.type(fg2, '#dddddd{Enter}')
   expect(await within(colors).findByText(/^Hard to read on Background: \d\.\d:1 \(needs 4\.5:1\)$/)).toBeVisible()
+})
+
+test('R8: a library color still warns while editing This device only', async () => {
+  edit((d) => void (d.settings.theme = { base: 'catalog-number', mode: 'light', light: { fg2: '#dddddd' } }))
+  const { user, panel } = await openPanel()
+  await user.click(within(panel).getByRole('radio', { name: 'This device only' }))
+  const colors = await section(user, panel, 'Colors')
+  expect(within(colors).getByText(/^Hard to read on Background/)).toBeVisible()
 })
 
 test('every color, shape, background and theme-detail row says what it does', async () => {
