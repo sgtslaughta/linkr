@@ -64,7 +64,7 @@ export function Banner({ demo, onUnlock, onSources, onSaveCopy }: Props) {
   if (!hasSource) {
     const keep = () => keepSampleCopy().catch(() => toast.error('This browser would not let Linkr store data. Private windows can block it. Try a normal window.'))
     return (
-      <Bar tag="Demo" text="Demo library: changes aren't saved">
+      <Bar tag="Demo" text="Demo library: changes aren't saved. Keep it in this browser, or choose Get started to pick where your library lives.">
         {btn('Keep in this browser', 'Save the demo as it is now, as a library in this browser', keep)}
       </Bar>
     )

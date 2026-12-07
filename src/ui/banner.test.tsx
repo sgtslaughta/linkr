@@ -32,6 +32,7 @@ test('demo: one action in the banner, "Keep in this browser"; Get started lives 
   const note = screen.getByRole('note')
   expect(within(note).getByRole('button', { name: 'Keep in this browser' })).toBeInTheDocument()
   expect(within(note).queryByRole('button', { name: /Get started/ })).toBeNull()
+  expect(note).toHaveTextContent('Keep it in this browser, or choose Get started') // the two calls to action, told apart (P2-060)
   render(<SaveStatus onClick={() => {}} />)
   expect(screen.getByRole('button', { name: /^Get started/ })).toHaveTextContent('Get started')
 })
