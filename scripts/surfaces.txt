@@ -21,6 +21,7 @@ loading desktop,mobile
 mobile-drawer mobile
 mobile-move-to mobile
 table-10k desktop,mobile
+cards-10k desktop,mobile  # the Cards view windowed: 10k links
 title-flap desktop,mobile
 demo-chip desktop,mobile
 bulk-bar desktop,mobile

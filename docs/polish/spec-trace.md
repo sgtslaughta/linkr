@@ -157,7 +157,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 |---|---|---|---|
 | 17.1 | Chromium + Firefox desktop/Android | manual: Chromium headless preview; Firefox file source fix (FFSAVE ledger). Browser floor: `document.adoptedStyleSheets` (Chrome 73+, Firefox 101+, Safari 16.4+); older browsers run the app but show the YAML editor unstyled (CodeMirror falls back to a `<style>` the CSP blocks) and custom CSS reports it needs a newer browser. | partial (no Firefox automation) |
 | 17.2 | Safari fallbacks: no FSA → upload/download; no go-link engine; no share target | storage/file.test.ts :: labels download fallback when the API is missing; GoLinksSetup.tsx names Safari. Browser floor: `document.adoptedStyleSheets` (Chrome 73+, Firefox 101+, Safari 16.4+); older browsers run the app but show the YAML editor unstyled (CodeMirror falls back to a `<style>` the CSP blocks) and custom CSS reports it needs a newer browser. | done |
-| 17.3 | Virtualize a list above ~200 visible items | table: ui/views/table.test.tsx :: windowRange…, ui/views/tableColumns.test.tsx :: a filtered 10k table still windows; groups: ui/groupFind.test.tsx :: 1000 groups render windowed. Cards/list (view A) and Start are not windowed | gap (G1) |
+| 17.3 | Virtualize a list above ~200 visible items | table: ui/views/table.test.tsx :: windowRange…, ui/views/tableColumns.test.tsx :: a filtered 10k table still windows; groups: ui/groupFind.test.tsx :: 1000 groups render windowed. Cards: ui/views/tileWindow.test.tsx (10k links render <100 cards, selected/focused/dragged stay mounted, aria-setsize/posinset, j to the 500th, Home/End, drag), dev surface `cards-10k`; production build, 10k cards: scroll p95 17.8 ms, no long tasks, scroll height constant. Lens buckets, Columns and Start render whole (Start caps its columns) | done |
 | 17.4 | DnD within visible + auto-scroll; long moves via sidebar or Move to… | ui/views/tableSidebarDrag.test.tsx; ui/dnd.test.tsx :: Move to… from the detail panel… | done |
 
 ## Finish-ledger items checked
@@ -183,11 +183,6 @@ background image (data: URL) and local file (blob: URL), YAML editor (CodeMirror
 
 ## Open gaps
 
-- **G1 — cards/list view not windowed above ~200 items (§17).** Table, nav tree and glyph picker window; view A
-  renders every card. Plan: (a) quick, ~30 min: `content-visibility: auto` + `contain-intrinsic-size` on `.tile`/rows
-  so off-screen cards skip layout and paint (DOM stays; check dnd-kit measuring and Home/End scroll-into-view);
-  (b) full, ~4 h: window each bucket's rows with `windowRange` like TableView, keeping the selected and dragged ids
-  mounted and dnd-kit `SortableContext` fed with the full id list.
 - **G2 — notes are plain text, not rendered markdown (§8 `notes: markdown`, §14).** Safe today (no HTML), but `code`,
   emphasis and links show raw. Plan, ~1.5 h: a small inline renderer to React elements (no innerHTML): paragraphs,
   `code`, **bold**, *em*, and `[text](url)` links only when `isSafeUrl`, opened through `openLink`; tests for each

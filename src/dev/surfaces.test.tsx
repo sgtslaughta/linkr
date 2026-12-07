@@ -76,6 +76,12 @@ describe('surface registry', () => {
     expect(useLibrary.getState().collection.groups[0].links).toHaveLength(10_000)
   })
 
+  it('cards-10k renders only a window of cards', async () => {
+    await open('cards-10k')
+    expect(document.querySelectorAll('li.tile').length).toBeLessThan(100)
+    expect(screen.getByRole('listbox')).toHaveAttribute('data-count', '10000')
+  })
+
   it('a setup that throws shows the banner and flags failed:', async () => {
     await runSurface('boom', { boom: { id: 'boom', viewports: ['desktop'], setup: () => { throw new Error('no such button') } } })
     expect(document.body.dataset.surfaceReady).toBe('failed:no such button')

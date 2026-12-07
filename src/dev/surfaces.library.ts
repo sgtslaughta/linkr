@@ -21,7 +21,7 @@ async function welcomeConnect(kind: RegExp) {
 }
 
 /** 10,000 links in one group: only the visible rows should render. */
-function bigLibrary(): Collection {
+function bigLibrary(v: 'table' | 'cards' = 'table'): Collection {
   const c = emptyCollection()
   const links: Link[] = Array.from({ length: 10_000 }, (_, i) => ({
     id: `l_${i.toString(36).padStart(8, '0')}`,
@@ -33,7 +33,7 @@ function bigLibrary(): Collection {
   }))
   const id = addGroup(c, null, 'Everything')
   c.groups[0].links = links
-  rememberView(c, 'table')
+  rememberView(c, v)
   show(id)
   return c
 }
@@ -79,6 +79,10 @@ export const library = [
   def('table-10k', BOTH, async () => {
     lib().load(bigLibrary())
     await until('table rows', () => document.querySelector('tbody tr'))
+  }),
+  def('cards-10k', BOTH, async () => {
+    lib().load(bigLibrary('cards'))
+    await until('cards', () => document.querySelector('li.tile'))
   }),
   def('title-flap', BOTH, () => show(G.dev)),
   def('demo-chip', BOTH, () => show(G.dev)),

@@ -71,6 +71,8 @@ export interface CardProps {
   has: (f: CardField) => boolean
   canDrag: boolean
   bucket?: number
+  /** a windowed list: this card's place among all (aria-posinset of aria-setsize) */
+  pos?: { i: number; n: number }
   onSelect(id: Id, bucket?: number): void
   onMenu?: RowMenuAt
   onMove?: (id: Id) => void
@@ -82,7 +84,7 @@ export interface CardProps {
  * right click or Shift+F10 show its menu. Themes skin the same anatomy:
  * header (icon, short name, pin, type) · title · domain · description · notes · dates · footer (tags, actions).
  */
-export function Card({ l, settings, selected, style, density, has, canDrag, bucket, onSelect, onMenu, onMove }: CardProps) {
+export function Card({ l, settings, selected, style, density, has, canDrag, bucket, pos, onSelect, onMenu, onMove }: CardProps) {
   const id = optionId(l.id, bucket)
   const ro = useLibrary((s) => s.readOnly)
   // a lens can show a link twice: its sortable id must stay unique (drag is off there)
@@ -107,6 +109,8 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
       id={id}
       role="option"
       aria-selected={sel.any ? sel.on : selected}
+      aria-posinset={pos && pos.i + 1}
+      aria-setsize={pos?.n}
       data-cur={sel.any && selected ? '' : undefined}
       className={`tile${isDragging ? ' dragging' : ''}`}
     >

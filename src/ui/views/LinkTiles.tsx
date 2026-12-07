@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useCallback, type CSSProperties, type ReactNode } from 'react'
 import { rectSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import type { Group, Id, Link, Settings } from '../../model/types'
 import { collectLinks } from '../../model/tree'
@@ -9,6 +9,7 @@ import type { Bucket } from '../../views/lens'
 import type { RowMenuAt } from './rowPointer'
 import { Card, optionId, type CardStyle } from './Card'
 import { forgetColumns } from './gridStep'
+import { useTileWindow } from './tileWindow'
 
 /** React 19 ref cleanup: a grid that unmounts stops its column ResizeObserver. */
 const forgetOnUnmount = (ul: HTMLUListElement | null) => () => {
@@ -73,8 +74,12 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   const active = activeOption(links, buckets, selectedId, activeBucket)
   const allowed = DENSITY_FIELDS[density] ?? DENSITY_FIELDS.comfortable
   const has = (f: CardField) => allowed.includes(f) && fields.includes(f)
-  const card = (l: Link, bucket?: number) => (
-    <Card key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} />
+  // above ~200 links the plain list renders its visible rows only (lens buckets are small and render whole)
+  const win = useTileWindow(buckets ? [] : links, selectedId, `${style}|${JSON.stringify(layout)}|${slots.grid}`)
+  const { setRef } = win
+  const ref = useCallback((ul: HTMLUListElement | null) => (setRef(ul), forgetOnUnmount(ul)), [setRef])
+  const card = (l: Link, bucket?: number, pos?: { i: number; n: number }) => (
+    <Card key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} pos={pos} />
   )
   const cls = `tiles tiles-${style}`
   if (buckets) {
@@ -89,9 +94,11 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
     )
   }
   return (
-    <ul ref={forgetOnUnmount} className={cls} data-density={density} role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active} style={cols}>
+    <ul ref={ref} className={cls} data-density={density} role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active} {...win.ulProps} style={{ ...cols, ...win.ulProps.style }}>
       <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
-        {links.map((l) => card(l))}
+        {win.slots
+          ? win.slots.map((s, k) => ('spacer' in s ? <li key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={{ gridRow: `span ${s.spacer}` }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))
+          : links.map((l) => card(l))}
       </SortableContext>
     </ul>
   )
