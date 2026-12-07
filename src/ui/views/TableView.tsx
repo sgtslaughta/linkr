@@ -4,7 +4,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
-import { useLayout, useRowDelta } from '../../theme/useTheme'
+import { useLayout, useRowDelta, useTokenPx } from '../../theme/useTheme'
 import { LENSES, type Bucket, type Lens } from '../../views/lens'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { ShortName } from '../slots/ShortName'
@@ -16,7 +16,7 @@ import { TitleLink } from './TitleLink'
 type TitleHandlers = ReturnType<typeof useRowPointer>['title']
 import { sortRows, type ColKey } from './tableSort'
 import { windowRange } from './windowRange'
-import { TABLE_ROW_H } from './density'
+import { tableRowH } from './density'
 import { EmptyState } from '../kit/EmptyState'
 import { clearFilters, TableHead, type Col } from './TableHead'
 import { activeFilters, filterRows, tagOptions, typeOptions } from './tableFilter'
@@ -178,9 +178,8 @@ const Row = memo(function Row({ l, index, hdr, selected, cols, settings, lensLab
 /** View D: a dense, sortable table with row selection (grid, aria-activedescendant) and windowing. */
 export function TableView({ links, settings, selectedId, onSelect, onMenu, label = 'Links', lens = 'tree', buckets, onOrder, canDrag = false }: Props) {
   const density = useLayout().density
-  const delta = useRowDelta()
-  // the Row height token moves every density's row by the same px; 24px is the floor (WCAG 2.5.8 targets)
-  const rowH = Math.max(24, (TABLE_ROW_H[density] ?? TABLE_ROW_H.comfortable) + delta)
+  // Row height moves every density's row by the same px; Icon size and Border width set its floor (tableRowH)
+  const rowH = tableRowH(density, useRowDelta(), useTokenPx('iconSize') || 16, useTokenPx('borderW'))
   const desc = density === 'spacious'
   const state = useTable()
   const hdr = useTableUi((s) => (s.open ? 2 : 1))
@@ -238,8 +237,11 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
     if (typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(measure)
     ro.observe(el)
+    // the header's own height moves with density and Row height while the viewport keeps its size (End clipped 12px)
+    const head = el.querySelector('thead')
+    if (head) ro.observe(head)
     return () => ro.disconnect()
-  }, [hdr]) // the filter row changes the header height
+  }, [hdr, rowH]) // the filter row changes the header height
 
   const windowed = rows.length > WINDOW_ABOVE
   const w = windowed ? windowRange(rows.length, rowH, vp.top, Math.max(0, vp.vh - vp.headH)) : { start: 0, end: rows.length, padTop: 0, padBottom: 0 }

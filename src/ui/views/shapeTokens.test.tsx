@@ -36,14 +36,25 @@ describe('Row height', () => {
     expect(rowD()).toBe('0px')
     expect(dtH()).toBe('32px')
   })
-  test('taller rows: the difference is added to table rows; shorter ones stop at 24px', () => {
+  test('taller rows: the difference is added to table rows; shorter ones stop at their content (24px control + line)', () => {
     shell({ tokens: { rowH: '64px' } }, 'table')
     expect(rowD()).toBe('16px')
     expect(dtH()).toBe('48px')
     cleanup()
     shell({ tokens: { rowH: '32px' } }, 'table')
     expect(rowD()).toBe('-16px')
-    expect(dtH()).toBe('24px')
+    expect(dtH()).toBe('25px')
+  })
+})
+
+describe('table rows are never shorter than their content (review I1: windowing math == rendered rows)', () => {
+  test.each([
+    ['big icons', { tokens: { iconSize: '32px' } }, '37px'],
+    ['TY: shortest rows, thickest lines', { base: 'terminal-yellow', tokens: { rowH: '32px', borderW: '3px' } }, '27px'],
+    ['spacious: the description line too', { tokens: { iconSize: '32px' }, layout: { density: 'spacious' } }, '53px'],
+  ] as [string, ThemeSettings, string][])('%s', (_, theme, h) => {
+    shell(theme, 'table')
+    expect(dtH()).toBe(h)
   })
 })
 

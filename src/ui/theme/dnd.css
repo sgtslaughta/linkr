@@ -133,7 +133,7 @@
   text-align: center;
 }
 /* Table rows: the grip lives beside the checkbox */
-.dt-sel-in { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.dt-sel-in { display: inline-flex; align-items: center; justify-content: center; gap: 2px; vertical-align: middle; } /* middle: a baseline box would add the font's descent to a short row */
 .dt-row .grip { width: 20px; height: 24px; }
 .dt-row:is(:hover, [aria-selected='true']) .grip, .dt-row .grip:focus-visible { opacity: 1; }
 .dt-row.dragging { opacity: 0.4; }

@@ -19,6 +19,9 @@ describe('review B minors', () => {
   test('Start sections: the bottom edge fades while more is below (P1-034)', () => {
     expect(css('start.css')).toMatch(/@supports \(animation-timeline: scroll\(\)\)\s*\{\s*\.start\s*\{\s*mask-image:[^}]*--nav-fade-b[^}]*animation-timeline: scroll\(self\)/)
   })
+  test('the table selection cell sits middle, so a short row is not grown by the font descent (review I1)', () => {
+    expect(css('dnd.css')).toMatch(/\.dt-sel-in \{[^}]*vertical-align: middle;/)
+  })
   test('the dark-mode favicon plate is only for a raster icon that shows (img:not([hidden]))', () => {
     expect(css('list.css')).toMatch(/\[data-mode='dark'\] :is\(\.fav, \.pal-fav\):has\(> img:not\(\[hidden\]\)\)\s*\{/)
   })

@@ -39,6 +39,8 @@ export const useResolvedTheme = (): ResolvedTheme => useThemeState((s) => s.reso
 export const useSlots = (): ThemeSlots => useThemeState((s) => s.resolved.slots)
 /** Row height token minus the theme's own, in px (0 at the default). */
 export const useRowDelta = (): number => useThemeState((s) => rowDelta(s.resolved))
+/** A px token's number (0 when it isn't one), e.g. useTokenPx('borderW'). */
+export const useTokenPx = (k: 'iconSize' | 'borderW'): number => useThemeState((s) => Number.parseFloat(s.resolved.tokens[k]) || 0)
 /** `base` px scaled by the Icon size token (16px is 1×). */
 export function useIconPx(base: number): number {
   const k = useThemeState((s) => Number.parseFloat(s.resolved.tokens.iconSize) / 16)
