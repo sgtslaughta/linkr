@@ -1,8 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import type { Group, Id } from '../../model/types'
+import type { Collection, Group, Id } from '../../model/types'
 import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
+import { addToken } from '../../search/query'
+import { LOCKED, useLocked } from '../readOnly'
+import { requestUnlock } from '../welcomeRequest'
 import { groupCounts } from '../../text/count'
 import { plural } from '../../text/plural'
 import { tagColor } from '../slots/TagDisplay'
@@ -14,7 +17,11 @@ import { Tooltip } from '../tooltip/Tooltip'
 const num = new Intl.NumberFormat()
 const fmt = (n: number) => num.format(n)
 const monthName = (d: Date, style: 'long' | 'short') => d.toLocaleString('en', { month: style, ...(style === 'long' ? { year: 'numeric' } : {}) })
-const share = (n: number, of: number) => `${of ? Math.round((n / of) * 100) : 0}%`
+/** A share of the links: never a false 0% for a few of many ("<1%"). */
+const share = (n: number, of: number) => {
+  const p = of ? Math.round((n / of) * 100) : 0
+  return n > 0 && p === 0 ? '<1%' : `${p}%`
+}
 
 const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'short' })
 /** 'today', 'yesterday', '5 days ago', '3 mo. ago', '2 yr. ago'. */
@@ -83,6 +90,15 @@ function Hero({ s, name, below }: { s: LibraryStats; name: string; below: number
 }
 
 const SAFE_ID = /^[\w-]+$/
+const groupNames = (gs: Group[]): string[] => gs.flatMap((g) => [g.name.toLowerCase(), ...groupNames(g.groups ?? [])])
+
+/** The search a group's Pinned figure runs: `in:#<name>` (what the user reads in the box), its id only when the name is
+    shared with another group or holds a quote, which would match more or break the token. */
+export function pinnedQuery(c: Collection, g?: Group): string {
+  if (!g) return 'is:pinned'
+  const unique = !g.name.includes('"') && groupNames(c.groups).filter((n) => n === g.name.toLowerCase()).length === 1
+  return addToken('is:pinned', 'in', `#${unique ? g.name : g.id}`)
+}
 
 /** A cell: label, figure, tooltip, and an optional search the figure runs (R2: Pinned) with its button name. */
 type Cell = [string, number, string?, { run(): void; name: string }?]
@@ -180,10 +196,22 @@ interface Props {
  */
 export function StatsCard({ scope, onPick, onSearch }: Props) {
   const collection = useLibrary((x) => x.collection)
+  const locked = useLocked()
   const name = scope?.name ?? 'Library'
   const s = cachedStats(collection, scope)
   const below = scope ? groupCounts(scope).total - s.links : 0
   const last = s.last
+  if (locked) {
+    return (
+      <section className="stats" aria-label={`${name} stats`}>
+        <div className="st-hero">
+          <span className="cap">{name}</span>
+          <p className="st-empty" role="status">{LOCKED}</p>
+          <Tooltip label="Enter the passphrase to open this library"><button type="button" className="btn pri" onClick={requestUnlock}>Unlock</button></Tooltip>
+        </div>
+      </section>
+    )
+  }
   if (!s.links && !s.archived && !s.trashed) {
     return (
       <section className="stats" aria-label={`${name} stats`}>
@@ -203,8 +231,8 @@ export function StatsCard({ scope, onPick, onSearch }: Props) {
         cells={[
           scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], [
             'Pinned', s.pinned, scope ? `Search the pinned links in ${scope.name}, not its subgroups` : 'Search the pinned links',
-            // a group's figure counts its own links: in:#<id> searches exactly those (ids are safe tokens; else no button)
-            onSearch && (!scope || SAFE_ID.test(scope.id)) ? { run: () => onSearch(scope ? `is:pinned in:#${scope.id}` : 'is:pinned'), name: `Search the ${plural(s.pinned, 'pinned link')}` } : undefined,
+            // a group's figure counts its own links: in:#<name> searches exactly those (the id when the name is ambiguous)
+            onSearch && (!scope || SAFE_ID.test(scope.id)) ? { run: () => onSearch(pinnedQuery(collection, scope)), name: `Search the ${plural(s.pinned, 'pinned link')}` } : undefined,
           ],
           ['Archived', s.archived, 'Not counted in links'], scope ? ['Nested', below, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
         ]}

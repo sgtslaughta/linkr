@@ -30,6 +30,18 @@ export function LibraryEmpty({ readOnly, onAdd, onImport, onUnlock }: { readOnly
   )
 }
 
+/** A group with nothing in it: add a link, or rename or trash the group itself (they were only in the sidebar's menu). */
+export function GroupEmpty({ name, onAdd, onRename, onTrash }: { name: string; onAdd(): void; onRename(): void; onTrash(): void }) {
+  return (
+    <EmptyState
+      title={`${name} is empty`}
+      helper="Drag links here or add one."
+      actions={[{ label: 'Add link', onClick: onAdd }, { label: 'Rename group', onClick: onRename }, { label: 'Move to Trash', onClick: onTrash }]}
+      foot={<BookmarkletPrompt />}
+    />
+  )
+}
+
 /** A search with no results. The filter hint only when the query has one (`tag:`, `is:`…). */
 export function NoMatch({ query, onClear }: { query: string; onClear(): void }) {
   const filtered = /(^|\s)-?[a-z]+:/i.test(query)

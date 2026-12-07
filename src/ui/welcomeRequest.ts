@@ -6,3 +6,12 @@ export const onWelcomeRequest = (fn: () => void) => {
   window.addEventListener(EVENT, fn)
   return () => window.removeEventListener(EVENT, fn)
 }
+
+const UNLOCK = 'linkr:unlock'
+
+/** Ask Shell to open the passphrase dialog from anywhere (sidebar, stats, header of a locked library). */
+export const requestUnlock = () => window.dispatchEvent(new Event(UNLOCK))
+export const onUnlockRequest = (fn: () => void) => {
+  window.addEventListener(UNLOCK, fn)
+  return () => window.removeEventListener(UNLOCK, fn)
+}

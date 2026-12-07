@@ -13,6 +13,8 @@ import { groupMenu, type GroupActions } from './navMenu'
 import { useKeyHint, useNavMenu } from './useNavMenu'
 import { windowRange } from './views/windowRange'
 import { Tooltip } from './tooltip/Tooltip'
+import { LockedNote } from './LockedNote'
+import { useLocked } from './readOnly'
 
 /** above this many groups (all depths) the list gets a find box */
 const FIND_FROM = 6
@@ -142,6 +144,7 @@ export function GroupList({ groups, groupId, onGroup, onMove, menuActions, onSea
     e.preventDefault()
   }
 
+  const locked = useLocked()
   const key = useKeyHint()
   const menu = useNavMenu((el) => {
     const r = rows[pos.get(el.dataset.groupId ?? '') ?? -1]
@@ -174,7 +177,8 @@ export function GroupList({ groups, groupId, onGroup, onMove, menuActions, onSea
           {!matches && <button type="button" className="nav-link" onClick={() => onSearch(q.trim())}>Search links instead</button>}
         </div>
       )}
-      {index.length === 0 && (
+      {index.length === 0 && locked && <LockedNote />}
+      {index.length === 0 && !locked && (
         <div className="nav-none nav-status">
           <p>No groups yet. Groups hold your links.</p>
           {menuActions.newGroup && <Tooltip label="Make your first group"><button type="button" className="nav-link" onClick={menuActions.newGroup}>Add group</button></Tooltip>}

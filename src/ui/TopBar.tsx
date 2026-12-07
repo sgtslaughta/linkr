@@ -8,7 +8,7 @@ import { DensityControl } from './DensityControl'
 import { TopMore } from './TopMore'
 import { useFolded } from './topFold'
 import { HelpLink } from './help/HelpLink'
-import { NEED_GROUP, READ_ONLY } from './readOnly'
+import { NEED_GROUP, READ_ONLY, useReadOnlyWhy } from './readOnly'
 import { useSources } from '../storage/connect'
 
 interface Props {
@@ -44,7 +44,8 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const canRedo = useLibrary((s) => s.canRedo)
   const blocked = useBlocked()
   const readOnly = useLibrary((s) => s.readOnly) || blocked
-  const why = blocked ? BLOCKED : READ_ONLY
+  const roWhy = useReadOnlyWhy() // the locked reason when the library is locked (T4), else the read-only one
+  const why = blocked ? BLOCKED : (roWhy ?? READ_ONLY)
   const folded = useFolded(dock, appearanceOpen ? 'appearance' : undefined)
   const demo = useSources((s) => !s.sources.some((x) => x.id === s.activeId)) // as SaveStatus: no source, the demo chip
   const linkWhy = readOnly ? why : onAddLink ? null : NEED_GROUP

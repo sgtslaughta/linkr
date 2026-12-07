@@ -23,7 +23,7 @@ import { linkCount } from './trashFormat'
 import { plural } from '../text/plural'
 import { useSearchView } from './useSearchView'
 import { FilterChips } from './FilterChips'
-import { LibraryEmpty, NoMatch, OpenFailed, SmartEmpty } from './EmptyViews'
+import { GroupEmpty, LibraryEmpty, NoMatch, OpenFailed, SmartEmpty } from './EmptyViews'
 import { LoadingRows, useOpening } from './LoadingRows'
 import { UnsavedToast } from './UnsavedToast'
 import { LibraryDialogs } from './LibraryDialogs'
@@ -56,6 +56,7 @@ import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
 import { ViewSwitcher } from './views/ViewSwitcher'
 import { DOCK } from './topFold'
+import { onUnlockRequest } from './welcomeRequest'
 import { LensSelect } from './views/LensSelect'
 import { SortSelect } from './views/SortSelect'
 import type { GroupActions } from './navMenu'
@@ -109,6 +110,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const helpOpen = useUi((s) => s.dialog?.id === 'keyboard')
   // a dialog open when the Shell goes away must not reopen with the next one
   useEffect(() => () => useUi.getState().closeDialog(), [])
+  // Unlock buttons in the sidebar, stats and header of a locked library ask for the passphrase dialog (T4)
+  useEffect(() => onUnlockRequest(() => onStatus('locked')), [onStatus])
   const [themeOpen, setThemeOpen] = useState(false)
   // Every form opens in front: a docked Appearance panel closes first, however the form was opened (click, keys,
   // palette), so it never lands under the panel.
@@ -397,6 +400,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
                 smart ? <SmartEmpty query={smart.query} onEdit={() => document.getElementById('search')?.focus()} /> : <NoMatch query={query} onClear={() => runQuery('')} />
               ) : collection.groups.length === 0 ? (
                 <LibraryEmpty readOnly={readOnly} onUnlock={() => onStatus('locked')} onAdd={() => setForm({ kind: 'link', picker: true })} onImport={() => setDialog('import')} />
+              ) : plainGroup && !readOnly ? (
+                <GroupEmpty name={plainGroup.name} onAdd={() => setForm({ kind: 'link', groupId: plainGroup.id })} onRename={() => setForm({ kind: 'group', groupId: plainGroup.id })} onTrash={() => askTrash(plainGroup.id)} />
               ) : undefined
             }
             onShowArchived={() => runQuery('is:archived')}

@@ -226,7 +226,7 @@ html[data-density='compact'] .stats .st-low { display: none; }
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-button.st-last { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 3px; }
+button.st-last { line-height: 24px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-3); text-underline-offset: 3px; }
 button.st-last:hover { text-decoration-color: currentColor; }
 
 /* Narrow column (Start page, small panes): tags and legend one per row. */

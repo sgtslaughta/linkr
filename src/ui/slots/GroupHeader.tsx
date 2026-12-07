@@ -14,6 +14,7 @@ import { GridNumeral } from './GridNumeral'
 import { Odometer, Ticker, Typed, charCount, motionKey, useTitleMotion } from './TitleMotion'
 import { Tip } from '../tooltip/Tip'
 import { Tooltip } from '../tooltip/Tooltip'
+import { LOCKED, useLocked } from '../readOnly'
 
 interface Props {
   /** null in search mode and smart collections: title and count only */
@@ -112,6 +113,7 @@ function SignTitle({ title, typed }: { title: string; typed: boolean }) {
 
 export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, onHome, tools, kind = group ? 'group' : 'search', lensed = false, onEditLook }: Props) {
   const variant = useSlots().header
+  const locked = useLocked() // a locked library has no count to show: never "0 links" (T4)
   const groups = useLibrary((s) => s.collection.groups)
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
   const all = useMemo(() => (group ? collectLinks(group, true) : null), [group])
@@ -184,9 +186,11 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <div className="gh-tally" role="status">
+            {locked ? <span className="gh-cap">{LOCKED}</span> : <>
             <span key={mk} className="gh-count" aria-hidden style={{ '--gh-chars': formatCount(n).length } as CSSProperties}>{motion === 'rise' && n < 1000 ? <Odometer value={n} from={play ? from : n} /> : formatCount(n)}</span>
             <span className="gh-cap" aria-hidden>{`${n === 1 ? 'LINK' : 'LINKS'}${split.toUpperCase()}`}</span>
             <span className="sr-only">{plural(n, 'link') + split}</span>
+            </>}
           </div>
         </div>
         {acts}
@@ -215,8 +219,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <p className="gh-meta" role="status">
-            {typed ? <><Ticker key={mk} value={n} from={from} /> {n === 1 ? 'link' : 'links'}</> : plural(n, 'link')}
-            {split}
+            {locked ? LOCKED : <>{typed ? <><Ticker key={mk} value={n} from={from} /> {n === 1 ? 'link' : 'links'}</> : plural(n, 'link')}
+            {split}</>}
           </p>
           {look}
         </div>
@@ -231,11 +235,13 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
           {h1}
           {look}
           <div className="gh-tally" role="status">
+            {locked ? <p className="gh-note"><span>{LOCKED}</span></p> : <>
             <GridNumeral key={mk} value={n} />
             <p className="gh-note">
               <span>{kind === 'group' ? `${noun} in this group` : kind === 'library' ? `${noun} in this library` : `matching ${noun}`}</span>
               {below > 0 ? <span>{formatCount(below)} in subgroups</span> : split && <span>{split.slice(3)}</span>}
             </p>
+            </>}
           </div>
         </div>
         {acts}
@@ -245,8 +251,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   return root(' gh-plain', <>
       {h1}
       <span className="n" role="status">
-        {flap ? <><span key={mk} className="flap-n"><FlapCount value={n} from={from} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
-        {split}
+        {locked ? LOCKED : <>{flap ? <><span key={mk} className="flap-n"><FlapCount value={n} from={from} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
+        {split}</>}
       </span>
       {look}
       {acts}

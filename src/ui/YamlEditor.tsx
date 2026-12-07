@@ -9,7 +9,9 @@ import { formatYaml } from './yamlFormat'
 import { editorTheme, errorLine, setErrorLine, yamlExtensions } from './yamlEditorSetup'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { Tooltip } from './tooltip/Tooltip'
-import { READ_ONLY, READ_ONLY_REASON, useReadOnlyWhy } from './readOnly'
+import { LOCKED, READ_ONLY, READ_ONLY_REASON, useLocked, useReadOnlyWhy } from './readOnly'
+import { requestUnlock } from './welcomeRequest'
+import { touchOnly } from '../text/undo'
 
 const DEBOUNCE = 400
 
@@ -23,6 +25,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
   const blocked = useBlocked()
   const readOnly = useLibrary((s) => s.readOnly) || blocked
   const roWhy = useReadOnlyWhy()
+  const locked = useLocked()
   const undoKey = useShortcutHint('undo')
   const serialized = useMemo(() => serializeCollection(collection), [collection])
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -101,17 +104,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
           </button>
         </Tooltip>
       </div>
-      <CodeMirror
-        className="yaml-cm"
-        value={live?.text ?? serialized}
-        onChange={onChange}
-        extensions={extensions}
-        theme={editorTheme}
-        onCreateEditor={(v) => (view.current = v)}
-        readOnly={readOnly}
-        basicSetup={{ syntaxHighlighting: false, autocompletion: false }}
-        aria-label="linkr.yaml source"
-      />
+      {/* the verdict sits under the header, in view with the line it names, not below a long file (P3-066) */}
       {why && (
         <div className="yaml-err" role="alert">
           <p className="yaml-err-t">{why.summary}</p>
@@ -129,8 +122,26 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
           {live.warnings.map((w) => <li key={w}>{w}</li>)}
         </ul>
       )}
-      {!live?.error && !live?.warnings.length && (
-        <p className="yaml-help">{blocked ? `${BLOCKED}.` : roWhy ? (roWhy === READ_ONLY ? READ_ONLY_REASON : `${roWhy}.`) : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
+      {locked ? (
+        <div className="yaml-cm yaml-locked">
+          <p className="yaml-help" role="status">{LOCKED}</p>
+          <p className="yaml-help"><Tooltip label="Enter the passphrase to open this library"><button type="button" className="btn pri" onClick={requestUnlock}>Unlock</button></Tooltip></p>
+        </div>
+      ) : (
+      <CodeMirror
+        className="yaml-cm"
+        value={live?.text ?? serialized}
+        onChange={onChange}
+        extensions={extensions}
+        theme={editorTheme}
+        onCreateEditor={(v) => (view.current = v)}
+        readOnly={readOnly}
+        basicSetup={{ syntaxHighlighting: false, autocompletion: false }}
+        aria-label="linkr.yaml source"
+      />
+      )}
+      {!locked && !live?.error && !live?.warnings.length && (
+        <p className="yaml-help">{blocked ? `${BLOCKED}.` : roWhy ? (roWhy === READ_ONLY ? READ_ONLY_REASON : `${roWhy}.`) : `Valid edits apply after a short pause.${touchOnly() ? '' : ` ${undoKey} outside the editor undoes them.`}`}</p>
       )}
       <p id="yaml-keys" className="yaml-help yaml-keys">Comments are not kept in the saved file. Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the editor.</p>
     </section>

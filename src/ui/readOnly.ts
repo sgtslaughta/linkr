@@ -9,8 +9,8 @@ export const READ_ONLY_REASON = 'This library is read-only. Save a copy to edit 
 export const NEED_GROUP = 'Add a group first: links live in groups'
 export const READ_ONLY_NEWER = 'This file was made by a newer Linkr: read-only'
 export const READ_ONLY_IMPORT = READ_ONLY
-/** A locked (encrypted, not yet unlocked) library: read-only until the passphrase opens it. */
-export const LOCKED = 'Unlock the library first'
+/** A locked (encrypted, not yet unlocked) library (T4): the one wording everywhere, never "read-only" or "empty". */
+export const LOCKED = 'Library locked — unlock to see and edit it'
 export const useLocked = () => useLibrary((s) => s.status === 'locked')
 
 /** Why editing is off (locked, a newer file, or read-only), as a tooltip; null when the library can be edited. */

@@ -9,6 +9,8 @@ import { useLibrary } from '../store/library'
 import { addToken } from '../search/query'
 import { Tooltip } from './tooltip/Tooltip'
 import { plural } from '../text/plural'
+import { LockedNote } from './LockedNote'
+import { useLocked } from './readOnly'
 
 /** above this many tags the section gets a filter field */
 const FIND_FROM = 6
@@ -62,6 +64,7 @@ export function TagList({ tagCounts, settings, tag, onTag, onOpenUrls, labelId }
     list.current?.parentElement?.scrollTo?.(0, 0)
   }, [q])
 
+  const locked = useLocked()
   const menu = useNavMenu((el) => {
     const t = el.dataset.tag
     if (!t) return null
@@ -90,6 +93,7 @@ export function TagList({ tagCounts, settings, tag, onTag, onOpenUrls, labelId }
     if (next !== field.current) next?.scrollIntoView?.({ block: 'nearest' })
   }
 
+  if (tagCounts.length === 0 && locked) return <LockedNote />
   if (tagCounts.length === 0) return <p className="nav-none">No tags yet. Add tags to links to filter by them.</p>
   return (
     <>
