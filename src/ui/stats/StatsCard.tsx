@@ -5,7 +5,6 @@ import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
 import { addToken } from '../../search/query'
 import { LOCKED, useLocked } from '../readOnly'
-import { requestUnlock } from '../welcomeRequest'
 import { groupCounts } from '../../text/count'
 import { plural } from '../../text/plural'
 import { tagColor } from '../slots/TagDisplay'
@@ -92,12 +91,13 @@ function Hero({ s, name, below }: { s: LibraryStats; name: string; below: number
 const SAFE_ID = /^[\w-]+$/
 const groupNames = (gs: Group[]): string[] => gs.flatMap((g) => [g.name.toLowerCase(), ...groupNames(g.groups ?? [])])
 
-/** The search a group's Pinned figure runs: `in:#<name>` (what the user reads in the box), its id only when the name is
-    shared with another group or holds a quote, which would match more or break the token. */
+/** The search a group's Pinned figure runs. `in:<name>` (what the user reads in the box) matches the group and its
+    subgroups by name, so it is used only when it finds exactly the figure's links: a unique plain name and no subgroups.
+    Otherwise `in:#<id>`, which is exactly that group's own links. */
 export function pinnedQuery(c: Collection, g?: Group): string {
   if (!g) return 'is:pinned'
-  const unique = !g.name.includes('"') && groupNames(c.groups).filter((n) => n === g.name.toLowerCase()).length === 1
-  return addToken('is:pinned', 'in', `#${unique ? g.name : g.id}`)
+  const plain = !/["#]/.test(g.name) && !g.groups?.length && groupNames(c.groups).filter((n) => n === g.name.toLowerCase()).length === 1
+  return addToken('is:pinned', 'in', plain ? g.name : `#${g.id}`)
 }
 
 /** A cell: label, figure, tooltip, and an optional search the figure runs (R2: Pinned) with its button name. */
@@ -207,7 +207,6 @@ export function StatsCard({ scope, onPick, onSearch }: Props) {
         <div className="st-hero">
           <span className="cap">{name}</span>
           <p className="st-empty" role="status">{LOCKED}</p>
-          <Tooltip label="Enter the passphrase to open this library"><button type="button" className="btn pri" onClick={requestUnlock}>Unlock</button></Tooltip>
         </div>
       </section>
     )
@@ -231,7 +230,7 @@ export function StatsCard({ scope, onPick, onSearch }: Props) {
         cells={[
           scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], [
             'Pinned', s.pinned, scope ? `Search the pinned links in ${scope.name}, not its subgroups` : 'Search the pinned links',
-            // a group's figure counts its own links: in:#<name> searches exactly those (the id when the name is ambiguous)
+            // a group's figure counts its own links: the query names the group, or its id when a name would match more
             onSearch && (!scope || SAFE_ID.test(scope.id)) ? { run: () => onSearch(pinnedQuery(collection, scope)), name: `Search the ${plural(s.pinned, 'pinned link')}` } : undefined,
           ],
           ['Archived', s.archived, 'Not counted in links'], scope ? ['Nested', below, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],

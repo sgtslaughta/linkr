@@ -39,5 +39,6 @@ it('P2-040: the passphrase surface shows a locked, empty library behind the dial
   const main = document.querySelector('main')!
   expect(within(main).queryByRole('button', { name: 'Add link' })).toBeNull()
   expect(within(main).queryByRole('button', { name: 'Import bookmarks' })).toBeNull()
-  expect(within(main).getByRole('button', { name: 'Unlock' })).toBeInTheDocument()
+  expect(within(main).queryByRole('button', { name: 'Unlock' })).toBeNull() // Unlock lives in the sidebar and the banner, not a third time here
+  expect(within(document.querySelector('nav')!).getByRole('button', { name: 'Unlock' })).toBeInTheDocument()
 })

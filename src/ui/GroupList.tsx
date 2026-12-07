@@ -177,7 +177,7 @@ export function GroupList({ groups, groupId, onGroup, onMove, menuActions, onSea
           {!matches && <button type="button" className="nav-link" onClick={() => onSearch(q.trim())}>Search links instead</button>}
         </div>
       )}
-      {index.length === 0 && locked && <LockedNote />}
+      {index.length === 0 && locked && <LockedNote unlock />}
       {index.length === 0 && !locked && (
         <div className="nav-none nav-status">
           <p>No groups yet. Groups hold your links.</p>

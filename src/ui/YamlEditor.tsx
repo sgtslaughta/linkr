@@ -10,7 +10,6 @@ import { editorTheme, errorLine, setErrorLine, yamlExtensions } from './yamlEdit
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { Tooltip } from './tooltip/Tooltip'
 import { LOCKED, READ_ONLY, READ_ONLY_REASON, useLocked, useReadOnlyWhy } from './readOnly'
-import { requestUnlock } from './welcomeRequest'
 import { touchOnly } from '../text/undo'
 
 const DEBOUNCE = 400
@@ -93,11 +92,13 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
     <section className="yaml" aria-label="YAML editor" onFocus={() => focus(true)} onBlur={onBlur}>
       <div className="yaml-h">
         <span className="cap">linkr.yaml</span>
-        <Tooltip label="Re-indent with 2 spaces; comments are kept">
-          <button className="btn yaml-fmt" aria-disabled={readOnly || undefined} onClick={readOnly ? undefined : format}>
-            Format
-          </button>
-        </Tooltip>
+        {!locked && (
+          <Tooltip label="Re-indent with 2 spaces; comments are kept">
+            <button className="btn yaml-fmt" aria-disabled={readOnly || undefined} onClick={readOnly ? undefined : format}>
+              Format
+            </button>
+          </Tooltip>
+        )}
         <Tooltip label="Close YAML editor">
           <button className="btn icon" onClick={onClose} aria-label="Close YAML editor">
             <X size={16} strokeWidth={1.5} aria-hidden />
@@ -125,7 +126,6 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
       {locked ? (
         <div className="yaml-cm yaml-locked">
           <p className="yaml-help" role="status">{LOCKED}</p>
-          <p className="yaml-help"><Tooltip label="Enter the passphrase to open this library"><button type="button" className="btn pri" onClick={requestUnlock}>Unlock</button></Tooltip></p>
         </div>
       ) : (
       <CodeMirror
@@ -143,7 +143,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
       {!locked && !live?.error && !live?.warnings.length && (
         <p className="yaml-help">{blocked ? `${BLOCKED}.` : roWhy ? (roWhy === READ_ONLY ? READ_ONLY_REASON : `${roWhy}.`) : `Valid edits apply after a short pause.${touchOnly() ? '' : ` ${undoKey} outside the editor undoes them.`}`}</p>
       )}
-      <p id="yaml-keys" className="yaml-help yaml-keys">Comments are not kept in the saved file. Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the editor.</p>
+      {!locked && <p id="yaml-keys" className="yaml-help yaml-keys">Comments are not kept in the saved file. Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the editor.</p>}
     </section>
   )
 }

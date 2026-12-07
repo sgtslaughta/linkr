@@ -69,7 +69,7 @@ export function Banner({ demo, onUnlock, onSources, onSaveCopy }: Props) {
       </Bar>
     )
   }
-  if (status === 'locked') return <Bar tag="Locked" text="Your library is locked. Enter its passphrase to open it.">{btn('Unlock', 'Enter the passphrase', onUnlock, true)}</Bar>
+  if (status === 'locked') return <Bar tag="Locked" text="Library locked — unlock to see and edit it">{btn('Unlock', 'Enter the passphrase', onUnlock, true)}</Bar>
   if ((status === 'error' || status === 'offline') && !openFailed && !sample) {
     // a pending browser permission is a step, not an error (P2-022): neutral note, one action
     if (needsFileAccess() && (!message || message.startsWith(ASK_OK)))

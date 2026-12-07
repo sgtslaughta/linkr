@@ -6,7 +6,6 @@ import { MenuButton } from '../kit/Menu'
 import { toast } from '../kit/toast'
 import { openFillMissing } from '../FillMissingDialog'
 import { readOnlyWhy } from '../useExternalDrop'
-import { LOCKED, useLocked } from '../readOnly'
 import { bulk, linksOf, mostlyPinned, useBulkDialog } from './bulk'
 import { useSelection } from './store'
 import { formatCount } from '../../text/count'
@@ -22,8 +21,7 @@ type Act = { label: string; title: string; Icon: ComponentType<{ size: number; s
 export function BulkActions({ openList, panel = false }: { openList(urls: string[]): void; panel?: boolean }) {
   const ids = useSelection((s) => s.ids)
   const c = useLibrary((s) => s.collection)
-  const locked = useLocked()
-  const why = useLibrary((s) => s.readOnly) ? (locked ? LOCKED : readOnlyWhy()) : null
+  const why = useLibrary((s) => s.readOnly) ? readOnlyWhy() : null
   const links = useMemo(() => linksOf(c, ids), [c, ids])
   const n = links.length
   const unpin = mostlyPinned(links)

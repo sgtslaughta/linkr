@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { ArrowLeft, Copy } from 'lucide-react'
 import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
 import { navigate } from '../app/route'
@@ -74,6 +75,8 @@ function SavePages() {
 
 /** The `#/setup` page: capture tools (bookmarklet) and address-bar go-links. */
 export function SetupPage() {
+  const h1 = useRef<HTMLHeadingElement>(null)
+  useEffect(() => h1.current?.focus(), []) // arriving from "Set up": focus the page, not <body>
   return (
     <main className="setup">
       <div className="setup-h">
@@ -83,7 +86,7 @@ export function SetupPage() {
             Back to library
           </button>
         </Tooltip>
-        <h1>Capture and go-links</h1>
+        <h1 ref={h1} tabIndex={-1}>Capture and go-links</h1>
       </div>
       <SavePages />
       <GoLinksSetup />

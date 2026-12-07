@@ -399,7 +399,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
               searching ? (
                 smart ? <SmartEmpty query={smart.query} onEdit={() => document.getElementById('search')?.focus()} /> : <NoMatch query={query} onClear={() => runQuery('')} />
               ) : collection.groups.length === 0 ? (
-                <LibraryEmpty readOnly={readOnly} onUnlock={() => onStatus('locked')} onAdd={() => setForm({ kind: 'link', picker: true })} onImport={() => setDialog('import')} />
+                <LibraryEmpty readOnly={readOnly} onAdd={() => setForm({ kind: 'link', picker: true })} onImport={() => setDialog('import')} />
               ) : plainGroup && !readOnly ? (
                 <GroupEmpty name={plainGroup.name} onAdd={() => setForm({ kind: 'link', groupId: plainGroup.id })} onRename={() => setForm({ kind: 'group', groupId: plainGroup.id })} onTrash={() => askTrash(plainGroup.id)} />
               ) : undefined

@@ -16,7 +16,10 @@ import { StatsCard, pinnedQuery } from './stats/StatsCard'
 import { BulkActions } from './selection/BulkActions'
 import { useSelection } from './selection/store'
 import { useToasts } from './kit/toastStore'
-import { reloadTips } from './bookmarkletTips'
+import { SEEN_KEY, reloadTips } from './bookmarkletTips'
+import { readOnlyWhy } from './useExternalDrop'
+import { SetupPage } from './SetupPage'
+import { search } from '../search/engine'
 import { buildCommands } from './commands'
 import { paletteResults } from './paletteResults'
 import { tipText } from './tooltip/testkit'
@@ -84,8 +87,8 @@ test('P3-017: a locked library says so everywhere, with Unlock; never read-only,
   expect(text).not.toMatch(/read-only|No groups yet|No tags yet|Stats appear here/i)
   expect(text).toContain('Library locked — unlock to see and edit it')
   const nav = screen.getByRole('navigation', { name: 'Library' })
-  expect(within(nav).getAllByRole('button', { name: 'Unlock' })).toHaveLength(2) // groups and tags
-  expect(within(screen.getByRole('complementary', { name: 'Link detail' })).getByRole('button', { name: 'Unlock' })).toBeInTheDocument()
+  expect(within(nav).getAllByRole('button', { name: 'Unlock' })).toHaveLength(1) // groups; the banner has the other
+  expect(screen.getAllByRole('button', { name: 'Unlock' })).toHaveLength(1) // never more than sidebar + banner
   expect(within(screen.getByRole('heading', { level: 1 }).closest('.mh')!).queryByText(/^0$/)).toBeNull()
   const add = screen.getByRole('button', { name: 'Add link' })
   expect(add).toHaveAttribute('aria-disabled', 'true')
@@ -194,13 +197,60 @@ test('P3-057: a few of many links in a tag read "<1%", not "0%"', () => {
   expect(tiles.getByText('rare').parentElement).toHaveTextContent('<1%')
 })
 
-test('P3-067: the Pinned figure searches by group name; the id only when the name is not unique', () => {
+test('P3-067: the Pinned figure query runs: it returns exactly the group\'s own pinned links', () => {
   const c = structuredClone(SAMPLE)
   const dev = c.groups.find((g) => g.id === 'g_00000002')!
+  const run = (g?: (typeof c.groups)[number]) => search(c, pinnedQuery(c, g), new Date()).hits.map((h) => h.link.id)
   expect(pinnedQuery(c)).toBe('is:pinned')
-  expect(pinnedQuery(c, dev)).toBe('is:pinned in:#Dev')
-  c.groups.push({ ...dev, id: 'g_twin', groups: [], links: [] })
+  // a group with subgroups searches by id: its figure counts its own links only
+  dev.links[0].pinned = true
+  dev.groups[0].links[0].pinned = true
   expect(pinnedQuery(c, dev)).toBe('is:pinned in:#g_00000002')
+  expect(run(dev)).toEqual([dev.links[0].id])
+  // a leaf with a unique plain name reads by name, and finds its pinned link
+  const leaf = c.groups.find((g) => !g.groups.length)!
+  leaf.links[0].pinned = true
+  expect(pinnedQuery(c, leaf)).toBe(leaf.name.includes(' ') ? `is:pinned in:"${leaf.name}"` : `is:pinned in:${leaf.name}`)
+  expect(run(leaf)).toEqual([leaf.links[0].id])
+  c.groups.push({ ...leaf, id: 'g_twin', links: [] })
+  expect(pinnedQuery(c, leaf)).toBe(`is:pinned in:#${leaf.id}`)
+})
+
+test('P3-017: every read-only toast on a locked library carries the locked reason', () => {
+  act(() => {
+    useLibrary.getState().load(emptyCollection(), true)
+    useLibrary.getState().setStatus('locked')
+  })
+  expect(readOnlyWhy()).toBe('Library locked — unlock to see and edit it')
+})
+
+test('P3-062: the tip counts as seen only while at least half of it is in view', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  let cb: (e: { isIntersecting: boolean }[]) => void = () => {}
+  class IO {
+    constructor(fn: typeof cb) { cb = fn }
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal('IntersectionObserver', IO)
+  render(<LinkForm groupId="g_00000002" onClose={() => {}} />)
+  act(() => void vi.advanceTimersByTime(3000)) // never in view
+  expect(localStorage.getItem(SEEN_KEY)).toBeNull()
+  act(() => cb([{ isIntersecting: true }]))
+  act(() => void vi.advanceTimersByTime(1000))
+  act(() => cb([{ isIntersecting: false }])) // scrolled away before 1.5 s
+  act(() => void vi.advanceTimersByTime(3000))
+  expect(localStorage.getItem(SEEN_KEY)).toBeNull()
+  act(() => cb([{ isIntersecting: true }]))
+  act(() => void vi.advanceTimersByTime(1600))
+  expect(localStorage.getItem(SEEN_KEY)).toBe('1')
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
+
+test('P3-018: the Setup page takes focus on its heading', () => {
+  render(<SetupPage />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
 })
 
 test('P3-073: the Allow saving chip is neutral, not the error glyph', () => {

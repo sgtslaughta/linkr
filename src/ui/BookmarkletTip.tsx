@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Bookmark, Copy, X } from 'lucide-react'
 import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
 import { navigate } from '../app/route'
@@ -78,10 +78,22 @@ export function BookmarkletPrompt() {
   const off = useTips((s) => s.off)
   const [seen] = useState(tipSeen) // shown in full before: one line with a toggle (P3-062)
   const [steps, setSteps] = useState(!seen)
+  const bodyId = useId()
+  const root = useRef<HTMLDivElement>(null)
   // seen once it has stayed on screen a moment: a dialog that mounts its content twice, or a form opened and closed, doesn't count
+  // and only while at least half of it is in view (a tip below the fold, or scrolled out of a sheet, is not seen)
   useEffect(() => {
-    const t = setTimeout(markTipSeen, SEEN_AFTER_MS)
-    return () => clearTimeout(t)
+    let t: ReturnType<typeof setTimeout> | undefined
+    const start = () => (t ??= setTimeout(markTipSeen, SEEN_AFTER_MS))
+    const stop = () => (clearTimeout(t), (t = undefined))
+    const el = root.current
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      start()
+      return stop
+    }
+    const io = new IntersectionObserver((es) => (es.at(-1)?.isIntersecting ? start() : stop()), { threshold: 0.5 })
+    io.observe(el)
+    return () => (io.disconnect(), stop())
   }, [])
   if (off) return null
   const phone = isTouch()
@@ -94,7 +106,7 @@ export function BookmarkletPrompt() {
     </Tooltip>
   )
   return (
-    <div className={phone ? 'bm-tip' : 'bm-tip bm-tip-drag'} role="note">
+    <div ref={root} className={phone ? 'bm-tip' : 'bm-tip bm-tip-drag'} role="note">
       <div className="bm-tip-h">
         <p>
           <strong>Save pages faster</strong>
@@ -103,7 +115,7 @@ export function BookmarkletPrompt() {
         <span className="bm-tip-b">
           {seen && (
             <Tooltip label={steps ? 'Hide the steps' : 'Show how to add the bookmarklet'}>
-              <button type="button" className="btn bm-toggle" aria-expanded={steps} aria-controls="bm-tip-body" onClick={() => setSteps(!steps)}>
+              <button type="button" className="btn bm-toggle" aria-expanded={steps} aria-controls={steps ? bodyId : undefined} onClick={() => setSteps(!steps)}>
                 {steps ? 'Hide steps' : 'Show steps'}
               </button>
             </Tooltip>
@@ -126,7 +138,7 @@ export function BookmarkletPrompt() {
         </span>
       </div>
       {!steps ? null : phone ? (
-        <div id="bm-tip-body" className="bm-tip-body">
+        <div id={bodyId} className="bm-tip-body">
           <ol className="bm-steps">
             <li>Copy the code.</li>
             <li>Bookmark any page, then edit the bookmark.</li>
@@ -135,7 +147,7 @@ export function BookmarkletPrompt() {
           <div className="bm-tip-r">{copyCode}</div>
         </div>
       ) : (
-        <div id="bm-tip-body" className="bm-tip-body">
+        <div id={bodyId} className="bm-tip-body">
           <div className="bm-tip-r">
             <span className="bm-drag">
               Drag to bookmarks bar: <BookmarkletLink className="bm-chip" /> <LinkrBookmarkLink className="bm-chip" />

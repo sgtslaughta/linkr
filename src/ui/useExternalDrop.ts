@@ -10,12 +10,12 @@ import { useSources } from '../storage/connect'
 import { MAX_IMPORT_BYTES, TOO_BIG } from './importPreview'
 import { toast } from './kit/toast'
 import { plural } from '../text/plural'
-import { READ_ONLY } from './readOnly'
+import { LOCKED, READ_ONLY } from './readOnly'
 
 export const SAMPLE_READ_ONLY = "The demo can't be changed; choose Get started to add links"
 export const LIBRARY_READ_ONLY = READ_ONLY
 /** Why nothing can be dropped or pasted here (Q13 wording); the demo has no source behind it. */
-export const readOnlyWhy = () => (useSources.getState().activeId ? LIBRARY_READ_ONLY : SAMPLE_READ_ONLY)
+export const readOnlyWhy = () => (useLibrary.getState().status === 'locked' ? LOCKED : useSources.getState().activeId ? LIBRARY_READ_ONLY : SAMPLE_READ_ONLY)
 type DroppedFile = { name: string; text: string; groupId: Id }
 
 /** The hint for the drop target under the pointer, and a dropped file waiting for the Import dialog. */
