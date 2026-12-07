@@ -107,6 +107,13 @@ describe('searchHelp', () => {
   })
 })
 
+it('typed commands in help steps and walkthrough captions are code (Q1: lr never reads Ir)', () => {
+  const go = HELP_TOPICS.find((t) => t.id === 'go-links')!.body
+  expect(go).toContain('type `lr lin` in the address bar')
+  expect(go).toContain('keyword `lr`')
+  expect(go).not.toMatch(/type lr |keyword lr\b/)
+})
+
 describe('Gist token (Q8): help, wizard hint and write check recommend the same token', () => {
   it('fine-grained with Gists: Read and write first, the classic gist scope as the one-line alternative', () => {
     const help = HELP_TOPICS.find((t) => t.id === 'storage-github')!.body
