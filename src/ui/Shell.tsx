@@ -136,6 +136,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const searching = sv.active
   const plainGroup = group && !searching ? group : undefined
   const table = view === 'library' && views.shown === 'table'
+  const [smartEntry, setSmartEntry] = useState<{ id: string } | null>(null) // FilterChips: the collection to update
   const smart = searching ? collection.settings.smart.find((s) => s.query === query.trim()) : undefined
   const tag = (searching && tagCounts.find(([t]) => addToken('', 'tag', t) === query.trim())?.[0]) || null
   const flat = lens !== 'tree'
@@ -332,7 +333,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
               onMove={readOnly ? undefined : setMoveId}
               onSearch={runQuery}
               smartId={view === 'trash' ? null : (smart?.id ?? null)}
-              onSmart={(s) => runQuery(s.query)}
+              onSmart={(s) => (setSmartEntry({ id: s.id }), runQuery(s.query))}
               actions={navActions}
               trashCount={collection.trash.length}
               trashActive={view === 'trash'}
@@ -370,7 +371,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             actions={readOnly ? undefined : { edit: (id) => setForm({ kind: 'link', linkId: id }), pin: togglePin, trash: askTrash }}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
             onAutoGroup={plainGroup && !readOnly ? () => setDialog('autogroup') : undefined}
-            filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} />}
+            filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} entry={smartEntry} />}
             total={searching ? sv.total : undefined}
             empty={
               searching ? (

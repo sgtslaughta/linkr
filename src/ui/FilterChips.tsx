@@ -49,9 +49,11 @@ interface Props {
   onQuery(q: string): void
   /** parse errors from the search, once typing pauses */
   errors?: string[]
+  /** the smart collection last opened from the nav (a new object each time): it becomes the one to update */
+  entry?: { id: string } | null
 }
 
-export function FilterChips({ query, onQuery, errors = [] }: Props) {
+export function FilterChips({ query, onQuery, errors = [], entry = null }: Props) {
   const collection = useLibrary((s) => s.collection)
   const readOnly = useLibrary((s) => s.readOnly)
   const [focused, setFocused] = useState(false)
@@ -63,9 +65,15 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
   const sample = useSources((s) => !s.activeId)
   // The smart collection this search started from: it stays the one to update while the query is edited
   const smart = collection.settings.smart
-  const exact = active ? smart.find((x) => x.query === query.trim()) : undefined
+  // Set when opened from the nav (or a search that already is one); editing the query never switches it (M4).
   const [baseId, setBaseId] = useState<string | null>(null)
-  if (exact && exact.id !== baseId) setBaseId(exact.id)
+  const [seen, setSeen] = useState(entry)
+  if (entry !== seen) {
+    setSeen(entry)
+    setBaseId(entry?.id ?? null)
+  }
+  const exact = active && !baseId ? smart.find((x) => x.query === query.trim()) : undefined
+  if (exact) setBaseId(exact.id)
   if (!active && baseId) setBaseId(null)
   const base = smart.find((x) => x.id === baseId)
   const changed = !!base && base.query !== query.trim()
@@ -183,7 +191,7 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
                 items={[
                   { label: 'Rename…', title: 'Give this smart collection a new name', onSelect: () => setRenaming(true) },
                   { label: 'Save as new…', title: 'Keep this search as another smart collection', onSelect: () => setSaving(true) },
-                  { label: 'Delete', title: 'Remove it from the nav; your links stay as they are. Undo brings it back', onSelect: () => remove(base.id, base.name) },
+                  { label: 'Delete', title: 'Remove from the nav; links stay. Undo brings it back', onSelect: () => (remove(base.id, base.name), searchBox()?.focus()) },
                 ]}
               />
             )}

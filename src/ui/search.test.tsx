@@ -192,6 +192,29 @@ test('on a smart collection: Update collection once the query changes, Rename an
   await user.click(screen.getByRole('button', { name: 'Collection options' }))
   const items = screen.getAllByRole('menuitem').map((i) => i.textContent)
   expect(items).toEqual(expect.arrayContaining([expect.stringMatching(/^Rename/), expect.stringMatching(/^Delete/)]))
-  await user.click(screen.getByRole('menuitem', { name: /^Delete/ }))
+  const del = screen.getByRole('menuitem', { name: /^Delete/ })
+  expect(del.title.length).toBeLessThanOrEqual(60)
+  await user.click(del)
   expect(useLibrary.getState().collection.settings.smart).toHaveLength(0)
+  expect(box()).toHaveFocus() // the ⋯ button is gone with the collection
+})
+
+test('Update collection stays on the collection you opened, even when the query becomes another one (M4)', async () => {
+  const user = setup()
+  await saveDevLinks(user)
+  await user.clear(box())
+  await user.type(box(), 'is:pinned')
+  await user.click(screen.getByRole('button', { name: 'Save search' }))
+  await user.type(within(screen.getByRole('dialog', { name: 'Save search' })).getByLabelText('Name'), 'Pinned{Enter}')
+  await user.clear(box())
+  await user.click(within(nav()).getByRole('button', { name: /^Dev links/ }))
+  await user.tripleClick(box())
+  await user.keyboard('is:pinned') // replaces the selection: the query goes straight to Pinned's text
+  await user.click(screen.getByRole('button', { name: 'Update collection' }))
+  expect(useLibrary.getState().collection.settings.smart.map((x) => [x.name, x.query])).toEqual([
+    ['Dev links', 'is:pinned'],
+    ['Pinned', 'is:pinned'],
+  ])
+  await user.click(within(nav()).getByRole('button', { name: /^Pinned/ }))
+  expect(tipText(screen.getByRole('button', { name: 'Collection options' }))).toMatch(/Pinned$/)
 })
