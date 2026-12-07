@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { emptyCollection, type Link } from '../../model/types'
 import { addGroup, findGroup } from '../../model/tree'
 import { useLibrary } from '../../store/library'
 import { DndShell, isDragging, onDragEnd } from '../Dnd'
 import { Shell } from '../Shell'
 import { LinkTiles } from './LinkTiles'
-import { heightOf, pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
+import { EST_FREEZE, estimate, heightOf, pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (n: number): Link[] => Array.from({ length: n }, (_, i) => ({ id: `l_${i}`, url: `https://s${i % 9}.example/${i}`, title: `Link ${i}`, added: T, updated: T }))
@@ -167,15 +167,18 @@ describe('LinkTiles windowing', () => {
 })
 
 describe('scroll anchor', () => {
-  /** card i sits at content y = 100 + 120 i + shift; the scroller is at `st` */
-  function mockLayout() {
-    const st = { top: 0, shift: 0 }
+  afterEach(() => vi.restoreAllMocks())
+  /** card i sits at content y = 100 + 120 i + shift (cards from `from` on); the scroller is at `st`, clamped like a browser's */
+  function mockLayout(n = 1000) {
+    const st = { top: 0, shift: 0, from: 0 }
+    const max = () => 100 + 120 * n + st.shift - 800
     const sc = document.querySelector<HTMLElement>('.cards')!
-    Object.defineProperty(sc, 'scrollTop', { get: () => st.top, set: (v: number) => void (st.top = v), configurable: true })
+    Object.defineProperty(sc, 'scrollTop', { get: () => Math.min(st.top, max()), set: (v: number) => void (st.top = Math.max(0, Math.min(v, max()))), configurable: true })
+    Object.defineProperty(sc, 'scrollHeight', { get: () => max() + 800, configurable: true })
     Object.defineProperty(sc, 'clientHeight', { value: 800, configurable: true })
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       const idx = this.matches('.tile') ? Number(this.getAttribute('aria-rowindex')) - 1 : -1
-      const top = idx >= 0 ? 100 + 120 * idx + st.shift - st.top : 0
+      const top = idx >= 0 ? 100 + 120 * idx + (idx >= st.from ? st.shift : 0) - sc.scrollTop : 0
       return { top, bottom: top + (idx >= 0 ? 120 : 800), left: 0, right: 0, width: 0, height: 120, x: 0, y: top, toJSON: () => ({}) }
     })
     return st
@@ -195,6 +198,71 @@ describe('scroll anchor', () => {
     rerender(tiles(mk(1000))) // settled: nothing more to correct
     expect(st.top).toBe(at + 30)
     vi.restoreAllMocks()
+  })
+
+  const scrolled = (st: { top: number }, top: number) =>
+    act(() => {
+      st.top = top
+      fireEvent.scroll(document.querySelector('.cards')!)
+    })
+  const sc = () => document.querySelector<HTMLElement>('.cards')!
+  const max = () => sc().scrollHeight - sc().clientHeight
+  /** the card's top in the viewport */
+  const at = (id: string) => document.getElementById(`row-${id}`)!.getBoundingClientRect().top
+
+  test('after End, rows above changing height keep the last card in view, at the bottom', () => {
+    const { rerender } = render(tiles(mk(1000), 'l_999'))
+    const st = mockLayout()
+    scrolled(st, max())
+    for (const shift of [-3000, 4000, 2500]) {
+      st.shift = shift // the estimate for the rows above changed: they shrank, then grew (a shrink clamps the scroll)
+      rerender(tiles(mk(1000), 'l_999'))
+      expect(sc().scrollTop).toBe(max())
+      expect(at('l_999')).toBe(800 - 120)
+    }
+  })
+
+  test('at the bottom with no selection, it stays at the bottom', () => {
+    const { rerender } = render(tiles(mk(1000)))
+    const st = mockLayout()
+    scrolled(st, max())
+    for (const shift of [5000, -7000]) {
+      st.shift = shift
+      rerender(tiles(mk(1000)))
+      expect(sc().scrollTop).toBe(max())
+    }
+  })
+
+  test('a selected card in view stays put while rows between it and the first visible card change', () => {
+    const { rerender } = render(tiles(mk(1000), 'l_500'))
+    const st = mockLayout()
+    scrolled(st, 120 * 498) // l_497 is the first visible card, l_500 is at 340
+    const y = at('l_500')
+    st.from = 499 // row 498 grew: l_499 on moved down
+    st.shift = 200
+    rerender(tiles(mk(1000), 'l_500'))
+    expect(at('l_500')).toBe(y)
+    st.from = 0 // then everything above moved up
+    st.shift = -5000
+    rerender(tiles(mk(1000), 'l_500'))
+    expect(at('l_500')).toBe(y)
+  })
+
+  test('at the top it stays at the top', () => {
+    const { rerender } = render(tiles(mk(1000)))
+    const st = mockLayout()
+    scrolled(st, 0)
+    st.from = 1
+    st.shift = 300
+    rerender(tiles(mk(1000)))
+    expect(sc().scrollTop).toBe(0)
+  })
+
+  test('the estimate freezes once enough rows are measured', () => {
+    const sizes = new Map(Array.from({ length: EST_FREEZE }, (_, i) => [`l_${i}`, 100]))
+    expect(estimate(sizes, 0)).toBe(100)
+    expect(estimate(new Map([...sizes, ['l_x', 1100]]), 100)).toBe(100) // frozen: a tall row moves only itself
+    expect(estimate(new Map([['a', 100], ['b', 300]]), 0)).toBe(200) // not yet: the average
   })
 
   test('scrolling itself is not corrected', () => {

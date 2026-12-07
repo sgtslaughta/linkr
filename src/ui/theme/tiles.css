@@ -7,6 +7,8 @@
   overflow-y: auto;
   margin-inline: calc(-1 * var(--main-x));
   padding-inline: var(--main-x);
+  /* the grid's own padding: a card scrolled into view keeps it, so End reaches the very bottom (and Home the top) */
+  scroll-padding-block: 16px 24px;
 }
 .tiles {
   /* the Card width token scales every density: 168px gives 180 / 260 / 340 */

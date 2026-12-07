@@ -103,10 +103,12 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   // Start: `order` is its columns' links (Shell), more than `links`
   const inView = useMemo(() => (view === 'start' ? order : links.map((l) => l.id)), [view, order, links])
   const active = activeOption(links, buckets, selectedId, activeBucket)
+  // the last link (End) shows the very bottom, even of a card taller than the view
+  const atEnd = !buckets && !!selectedId && selectedId === links.at(-1)?.id
   useEffect(() => {
     // the table reveals its own rows (under its sticky header)
-    if (active && view !== 'table') document.getElementById(active)?.scrollIntoView?.({ block: 'nearest' })
-  }, [active, view])
+    if (active && view !== 'table') document.getElementById(active)?.scrollIntoView?.({ block: atEnd ? 'end' : 'nearest' })
+  }, [active, view, atEnd])
   // the row menu; closing it with the keyboard (or a choice) puts focus back on the list, which keeps the row selected
   const [menu, setMenu] = useState<{ l: Link; x: number; y: number } | null>(null)
   const mainRef = useRef<HTMLElement>(null)
