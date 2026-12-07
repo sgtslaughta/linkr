@@ -20,7 +20,8 @@ const onControl = (e: MouseEvent) => !!(e.target as Element).closest('a, button'
 
 /**
  * Pointer handlers shared by list rows, tiles and table rows.
- * - `row`: a click selects the row (the detail pane shows it, the multi-selection clears) and never opens;
+ * - `row`: a click selects the row (the detail pane shows it, the multi-selection clears) and never opens
+ *   the link (under 1100px a touch or pen tap also opens the details sheet; a mouse click does not);
  *   a double click opens. Ctrl/Cmd+click toggles it in the multi-selection, Shift+click selects the range.
  *   A right click opens its menu; a touch long-press starts the multi-selection (taps then toggle), and
  *   once selecting, opens the menu.
@@ -33,6 +34,7 @@ export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt) {
   const pressed = useRef(false) // a long-press opened the menu: swallow the click that may end it
   const before = useRef('') // the selection when this press began: a leftover (double click) never blocks
   const touch = useRef(false)
+  const tapped = useRef(false) // touch or pen: a mouse click only selects (double click opens, i shows details)
   const showMenu = menu && ((x: number, y: number) => (select(), menu(l, x, y)))
   /** `seed`: an empty multi-selection first takes the shown link (a Ctrl+click adds to it; a long-press starts fresh). */
   const multi = (mode: 'toggle' | 'range', seed = true) => {
@@ -50,6 +52,7 @@ export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt) {
     onPointerDown: (e: PointerEvent) => {
       pressed.current = false
       touch.current = e.pointerType === 'touch'
+      tapped.current = e.pointerType === 'touch' || e.pointerType === 'pen'
       before.current = selected()
       press.onPointerDown?.(e)
     },
@@ -62,7 +65,7 @@ export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt) {
       if (touch.current && useSelection.getState().ids.size) return multi('toggle')
       selection.clear()
       select()
-      if (!onControl(e)) showDetails() // no detail pane on narrow screens: a tap opens the sheet
+      if (tapped.current && !onControl(e)) showDetails() // no detail pane on narrow screens: a tap opens the sheet
     },
     onDoubleClick: (e: MouseEvent) => void (onControl(e) || openLink(l.url)),
     onContextMenu: (e: MouseEvent) => {
