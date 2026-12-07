@@ -97,15 +97,19 @@ export function FilePick({ picked, onPick, error }: { picked: Picked | null; onP
         <button type="button" className="btn" title="Pick a linkr.yaml from this computer" onClick={() => (fs ? void call('showOpenFilePicker', false) : input.current?.click())}>
           Choose file…
         </button>
-        {fs && (
+        {fs ? (
           <button type="button" className="btn" title="Make a new, empty linkr.yaml where you choose" onClick={() => void call('showSaveFilePicker', true)}>
             Create new file…
+          </button>
+        ) : (
+          <button type="button" className="btn" title="Start an empty library kept in this browser; export a file any time" onClick={() => onPick({ name: 'linkr.yaml', text: '', created: true })}>
+            Start an empty library
           </button>
         )}
         <input ref={input} type="file" accept=".yaml,.yml" hidden onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
       </div>
       <small className={msg ? 'err' : undefined} role={msg ? 'alert' : 'status'}>
-        {msg || (picked ? `${picked.created ? 'New file' : 'Chosen'}: ${picked.name}` : fs ? 'Changes save back to the same file.' : 'Opens as a copy in this browser; the original is not changed.')}
+        {msg || (picked ? `${picked.created && !picked.handle ? 'New library: kept in this browser. Export to a file from the library menu.' : `${picked.created ? 'New file' : 'Chosen'}: ${picked.name}`}` : fs ? 'Changes save back to the same file.' : 'Opens as a copy in this browser; the original is not changed.')}
       </small>
     </div>
   )

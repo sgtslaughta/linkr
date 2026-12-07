@@ -208,3 +208,20 @@ describe('Sources dialog', () => {
     expect(onClose).toHaveBeenCalled()
   })
 })
+
+describe('file without File System Access', () => {
+  it('a new user can start a new file; no error before Next', async () => {
+    const user = userEvent.setup()
+    render(<Wizard kind="file" fresh onDone={() => {}} />)
+    expect(screen.queryByText('Choose a file, or create a new one.')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Create new file…' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByText('Choose a file, or create a new one.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start an empty library' }))
+    expect(screen.getByText('New library: kept in this browser. Export to a file from the library menu.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+    await runWizard(user, document.body)
+    await waitFor(async () => expect(await listSources()).toMatchObject([{ name: 'linkr.yaml', kind: 'idb' }]))
+    expect(useLibrary.getState().collection.groups.flatMap((g) => g.links)).toEqual([])
+  })
+})
