@@ -7,7 +7,7 @@ import { useLibrary } from '../../store/library'
 import { DndShell, isDragging, onDragEnd } from '../Dnd'
 import { Shell } from '../Shell'
 import { LinkTiles } from './LinkTiles'
-import { pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
+import { heightOf, pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (n: number): Link[] => Array.from({ length: n }, (_, i) => ({ id: `l_${i}`, url: `https://s${i % 9}.example/${i}`, title: `Link ${i}`, added: T, updated: T }))
@@ -24,11 +24,19 @@ describe('window math', () => {
     expect(segments([0, 0], [-1, 200], 100)).toEqual([])
   })
   test('measured rows: tops add heights and gaps, unmeasured rows take the estimate', () => {
-    const tops = rowTops(4, new Map([[0, 100], [2, 300]]), 50, 10)
+    const tops = rowTops(4, (r) => ({ 0: 100, 2: 300 })[r], 50, 10)
     expect([...tops]).toEqual([0, 110, 170, 480, 540])
   })
+  test('measured heights follow their row through a sort, a filter and an insert above', () => {
+    const links = mk(6)
+    const sizes = new Map([['l_2', 300], ['l_4', 200]]) // rows of 2: [0,1] [2,3] [4,5]
+    expect([0, 1, 2].map(heightOf(links, 2, sizes))).toEqual([undefined, 300, 200])
+    expect([0, 1, 2].map(heightOf([...links].reverse(), 2, sizes))).toEqual([undefined, undefined, undefined]) // other rows now: a stale row is not reused
+    expect([0, 1, 2].map(heightOf([mk(1)[0], ...links.slice(0, 1), ...links.slice(1)], 2, sizes))).toEqual([undefined, undefined, undefined]) // an insert moves the row starts
+    expect([0, 1].map(heightOf(links.slice(2), 2, sizes))).toEqual([300, 200]) // rows above filtered out: the same rows keep theirs
+  })
   test('pxRange: rows overlapping the viewport plus the pixel overscan', () => {
-    const tops = rowTops(100, new Map(), 100, 0)
+    const tops = rowTops(100, () => undefined, 100, 0)
     expect(pxRange(tops, 5000, 5600)).toEqual([46, 61])
     expect(pxRange(tops, 0, 500)).toEqual([0, 10])
   })
@@ -155,6 +163,54 @@ describe('LinkTiles windowing', () => {
     expect(document.getElementById('row-l_500')).toBeNull()
     act(() => onDragEnd({ active: { id: 'l_0' }, over: { id: 'l_2' } }))
     expect(findGroup(useLibrary.getState().collection, gid)!.links.slice(0, 3).map((l) => l.id)).toEqual(['l_1', 'l_2', 'l_0'])
+  })
+})
+
+describe('scroll anchor', () => {
+  /** card i sits at content y = 100 + 120 i + shift; the scroller is at `st` */
+  function mockLayout() {
+    const st = { top: 0, shift: 0 }
+    const sc = document.querySelector<HTMLElement>('.cards')!
+    Object.defineProperty(sc, 'scrollTop', { get: () => st.top, set: (v: number) => void (st.top = v), configurable: true })
+    Object.defineProperty(sc, 'clientHeight', { value: 800, configurable: true })
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const idx = this.matches('.tile') ? Number(this.getAttribute('aria-rowindex')) - 1 : -1
+      const top = idx >= 0 ? 100 + 120 * idx + st.shift - st.top : 0
+      return { top, bottom: top + (idx >= 0 ? 120 : 800), left: 0, right: 0, width: 0, height: 120, x: 0, y: top, toJSON: () => ({}) }
+    })
+    return st
+  }
+
+  test('a layout change above the first visible card moves the scroll by the same amount', () => {
+    const { rerender } = render(tiles(mk(1000)))
+    const st = mockLayout()
+    act(() => {
+      st.top = 120 * 500
+      fireEvent.scroll(document.querySelector('.cards')!)
+    })
+    const at = st.top
+    st.shift = 30 // rows above were measured taller: everything below moved down
+    rerender(tiles(mk(1000)))
+    expect(st.top).toBe(at + 30)
+    rerender(tiles(mk(1000))) // settled: nothing more to correct
+    expect(st.top).toBe(at + 30)
+    vi.restoreAllMocks()
+  })
+
+  test('scrolling itself is not corrected', () => {
+    render(tiles(mk(1000)))
+    const st = mockLayout()
+    act(() => {
+      st.top = 120 * 300
+      fireEvent.scroll(document.querySelector('.cards')!)
+    })
+    const at = st.top
+    act(() => {
+      st.top = at - 480
+      fireEvent.scroll(document.querySelector('.cards')!)
+    })
+    expect(st.top).toBe(at - 480)
+    vi.restoreAllMocks()
   })
 })
 

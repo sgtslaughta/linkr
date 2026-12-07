@@ -76,12 +76,12 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   const allowed = DENSITY_FIELDS[density] ?? DENSITY_FIELDS.comfortable
   const has = (f: CardField) => allowed.includes(f) && fields.includes(f)
   // above ~200 links the plain list renders its visible rows only (lens buckets are small and render whole)
-  const { setRef, slots: tileSlots, ulProps } = useTileWindow(buckets ? [] : links, selectedId, `${style}|${JSON.stringify(layout)}|${slots.grid}|${fields.join()}`)
+  const { setRef, slots: tileSlots, ulProps, observe } = useTileWindow(buckets ? [] : links, selectedId, `${style}|${JSON.stringify(layout)}|${slots.grid}|${fields.join()}`)
   const ref = useCallback((ul: HTMLDivElement | null) => (setRef(ul), forgetOnUnmount(ul)), [setRef])
   const uid = useId()
   const bucketLabel = (i: number) => `${uid}b${i}`
   const card = (l: Link, bucket?: number, pos?: { i: number; n: number }) => (
-    <Card key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} describedBy={bucket === undefined ? undefined : bucketLabel(bucket)} pos={pos} />
+    <Card key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} describedBy={bucket === undefined ? undefined : bucketLabel(bucket)} pos={pos} measure={pos ? observe : undefined} />
   )
   const cls = `tiles tiles-${style}`
   if (buckets) {

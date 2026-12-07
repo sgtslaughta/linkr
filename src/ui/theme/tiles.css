@@ -230,3 +230,5 @@
 .density-s:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* a windowed grid's stand-in for the rows it doesn't render: spans them, draws nothing */
 .tiles-gap { grid-column: 1 / -1; padding: 0; pointer-events: none; }
+/* a windowed grid keeps its own scroll anchor (tileWindow.ts): the browser's would fight it */
+.cards:has(> .tiles[data-count]) { overflow-anchor: none; }

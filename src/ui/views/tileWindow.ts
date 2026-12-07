@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type FocusEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useDndContext } from '@dnd-kit/core'
 import type { Id, Link } from '../../model/types'
 
@@ -25,7 +26,7 @@ interface Geo {
 /** One thing to render: a link by index, or a spacer for the rows left out (`spacer` rows of a fixed grid, or `px` height). */
 export type Slot = { i: number } | { spacer: number } | { px: number }
 
-const NONE: ReadonlyMap<number, number> = new Map()
+const NONE: ReadonlyMap<Id, number> = new Map()
 const px = (v: string) => (Number.parseFloat(v) || 0)
 
 /** Rows `[a, b)` that overlap the viewport, padded by the overscan (fixed row height `stride`). */
@@ -36,11 +37,14 @@ export function rowRange(total: number, g: { stride: number; off: number }, top:
 }
 
 /** Tops of every row (and the end) from measured row heights; an unmeasured row counts as `est`. */
-export function rowTops(total: number, sizes: ReadonlyMap<number, number>, est: number, gap: number): Float64Array {
+export function rowTops(total: number, height: (row: number) => number | undefined, est: number, gap: number): Float64Array {
   const t = new Float64Array(total + 1)
-  for (let r = 0; r < total; r++) t[r + 1] = t[r] + (sizes.get(r) ?? est) + gap
+  for (let r = 0; r < total; r++) t[r + 1] = t[r] + (height(r) ?? est) + gap
   return t
 }
+
+/** Measured heights follow the content: a row's height is kept under its first link, so a sort, filter or insert keeps them. */
+export const heightOf = (links: Link[], cols: number, sizes: ReadonlyMap<Id, number>) => (row: number) => sizes.get(links[row * cols]?.id)
 
 /** Rows `[a, b)` that overlap [top, bottom] (relative to the first row), padded by the overscan. */
 export function pxRange(tops: Float64Array, top: number, bottom: number): [number, number] {
@@ -103,8 +107,9 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
   const [geo, setGeo] = useState<Geo | null>(null)
   const [win, setWin] = useState<[number, number]>([0, 0])
   const [view, setView] = useState({ top: 0, vh: GUESS_VIEW })
-  const [cache, setCache] = useState<{ key: string; map: ReadonlyMap<number, number> }>({ key: '', map: NONE })
+  const [cache, setCache] = useState<{ key: string; map: ReadonlyMap<Id, number> }>({ key: '', map: NONE })
   const [focusId, setFocusId] = useState<Id | null>(null)
+  const [anchorRow, setAnchorRow] = useState(-1) // the first visible row stays mounted while the heights above it change
   const dragId = useDndContext().active?.id
   const count = links.length
 
@@ -156,9 +161,9 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
   const est = useMemo(() => {
     let sum = 0
     for (const h of sizes.values()) sum += h
-    return sizes.size ? Math.round(sum / sizes.size / 8) * 8 : GUESS_ROW // rounded: a new row seldom moves the estimate
+    return sizes.size ? sum / sizes.size : GUESS_ROW
   }, [sizes])
-  const tops = useMemo(() => (geo && !fixed ? rowTops(total, sizes, est, geo.gap) : null), [geo, fixed, total, sizes, est])
+  const tops = useMemo(() => (geo && !fixed ? rowTops(total, heightOf(links, geo.cols, sizes), est, geo.gap) : null), [geo, fixed, total, sizes, est, links])
   const slots = useMemo((): Slot[] | null => {
     if (!on) return null
     const at = (id: Id | null | undefined) => (id == null ? -1 : links.findIndex((l) => l.id === id))
@@ -168,35 +173,77 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
       const n = Math.min(count, Math.ceil(GUESS_VIEW / GUESS_ROW) * 3)
       return [...new Set([...Array.from({ length: n }, (_, i) => i), ...kept])].sort((x, y) => x - y).map((i) => ({ i }))
     }
-    const keep = kept.map((i) => Math.floor(i / geo.cols))
+    const keep = [...kept.map((i) => Math.floor(i / geo.cols)), anchorRow]
     if (tops) {
       const w = pxRange(tops, view.top - geo.off, view.top - geo.off + view.vh)
       return slotsOf(segments(w, keep, total), geo.cols, count, total, (a, b) => Math.max(0, tops[b] - tops[a] - geo.gap))
     }
     return slotsOf(segments(win, keep, total), geo.cols, count, total)
-  }, [on, geo, tops, view, win, links, count, selectedId, focusId, dragId, total])
+  }, [on, geo, tops, view, win, links, count, selectedId, focusId, dragId, total, anchorRow])
 
-  // measure the mounted rows: a card is as tall as its row (cards stretch)
-  useLayoutEffect(() => {
-    const ul = ref.current
-    if (!on || !ul || !geo || fixed || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver((es) => {
-      const seen = new Map<number, number>()
+  // One ResizeObserver for the grid's life; cards join and leave through their ref (Card `measure`).
+  // A card is as tall as its row (cards stretch); the height is kept under the row's first link.
+  const latest = useRef({ links, cols: 1, fixed: 0, key })
+  useLayoutEffect(() => void (latest.current = { links, cols: geo?.cols ?? 1, fixed, key }))
+  const ro = useRef<ResizeObserver | null>(null)
+  const observe = useCallback((el: HTMLElement | null) => {
+    if (!el || typeof ResizeObserver === 'undefined') return
+    ro.current ??= new ResizeObserver((es) => {
+      const { links: ls, cols, fixed: fx, key: k } = latest.current
+      if (fx) return
+      const seen = new Map<Id, number>()
       for (const e of es) {
         const pos = Number((e.target as HTMLElement).getAttribute('aria-rowindex'))
         const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? (e.target as HTMLElement).offsetHeight)
-        if (pos > 0 && h > 0) seen.set(Math.floor((pos - 1) / geo.cols), h)
+        const first = ls[Math.floor((pos - 1) / cols) * cols]
+        if (pos > 0 && h > 0 && first) seen.set(first.id, h)
       }
-      setCache((p) => {
-        const was = p.key === key ? p.map : NONE
-        let next: Map<number, number> | null = null
-        for (const [r, h] of seen) if (was.get(r) !== h) (next ??= new Map(was)).set(r, h)
-        return next ? { key, map: next } : p
-      })
+      // the layout effect below puts the scroll back before anything is painted
+      flushSync(() =>
+        setCache((p) => {
+          const was = p.key === k ? p.map : NONE
+          let next: Map<Id, number> | null = null
+          for (const [id, h] of seen) if (was.get(id) !== h) (next ??= new Map(was)).set(id, h)
+          if (!next) return p
+          if (next.size > ls.length) {
+            const live = new Set(ls.map((l) => l.id)) // rows of links that are gone
+            for (const id of next.keys()) if (!live.has(id)) next.delete(id)
+          }
+          return { key: k, map: next }
+        }),
+      )
     })
-    for (const li of ul.querySelectorAll('.tile')) ro.observe(li)
-    return () => ro.disconnect()
-  }, [on, geo, fixed, slots, key])
+    ro.current.observe(el)
+    return () => ro.current?.unobserve(el)
+  }, [])
+  useLayoutEffect(() => () => ro.current?.disconnect(), [])
+
+  // Own scroll anchoring (the browser's is off for a windowed grid, see tiles.css): when rows measured above the
+  // first visible card change the layout, scroll by the card's move so it stays where the eye has it.
+  const anchor = useRef<{ id: string; y: number } | null>(null)
+  useLayoutEffect(() => {
+    const ul = ref.current
+    const sc = ul?.closest<HTMLElement>('.cards')
+    if (!on || !ul || !sc || fixed) return void (anchor.current = null)
+    const hold = (el: Element | null) => setAnchorRow(el ? Math.floor((Number(el.getAttribute('aria-rowindex')) - 1) / (latest.current.cols || 1)) : -1)
+    const sTop = sc.getBoundingClientRect().top
+    const y = (el: Element) => el.getBoundingClientRect().top - sTop + sc.scrollTop
+    const prev = anchor.current
+    const was = prev && document.getElementById(prev.id)
+    if (prev && was && ul.contains(was)) {
+      const d = y(was) - prev.y
+      if (Math.abs(d) > 0.5) sc.scrollTop += d
+    }
+    anchor.current = null
+    for (const el of ul.querySelectorAll(':scope > .tile')) {
+      if (el.getBoundingClientRect().bottom > sTop + 1) {
+        anchor.current = { id: el.id, y: y(el) }
+        hold(el)
+        return
+      }
+    }
+    hold(null)
+  })
 
   const setRef = useCallback((ul: HTMLDivElement | null) => void (ref.current = ul), [])
   const ulProps = {
@@ -204,5 +251,5 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
     onFocus: on ? (e: FocusEvent) => setFocusId((e.target as HTMLElement).closest('[id^="row-"]')?.id.slice(4) ?? null) : undefined,
     onBlur: on ? () => setFocusId(null) : undefined,
   }
-  return { on, setRef, slots, ulProps }
+  return { on, setRef, slots, ulProps, observe }
 }

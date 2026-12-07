@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ExternalLink, FolderInput, GripVertical, Pin } from 'lucide-react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -76,6 +76,8 @@ export interface CardProps {
   describedBy?: string
   /** a windowed list: this card's place among all (aria-rowindex of the grid's aria-rowcount) */
   pos?: { i: number; n: number }
+  /** a windowed list measures its cards: joins this card to the grid's observer, returns how to leave it */
+  measure?: (el: HTMLElement | null) => (() => void) | void
   onSelect(id: Id, bucket?: number): void
   onMenu?: RowMenuAt
   onMove?: (id: Id) => void
@@ -87,11 +89,19 @@ export interface CardProps {
  * right click or Shift+F10 show its menu. Themes skin the same anatomy:
  * header (icon, short name, pin, type) · title · domain · description · notes · dates · footer (tags, actions).
  */
-export function Card({ l, settings, selected, style, density, has, canDrag, bucket, describedBy, pos, onSelect, onMenu, onMove }: CardProps) {
+export function Card({ l, settings, selected, style, density, has, canDrag, bucket, describedBy, pos, measure, onSelect, onMenu, onMove }: CardProps) {
   const id = optionId(l.id, bucket)
   const ro = useLibrary((s) => s.readOnly)
   // a lens can show a link twice: its sortable id must stay unique (drag is off there)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag || ro })
+  const ref = useCallback(
+    (el: HTMLDivElement | null) => {
+      setNodeRef(el)
+      const off = measure?.(el)
+      return () => (setNodeRef(null), off?.()) // a returned cleanup replaces the null call
+    },
+    [setNodeRef, measure],
+  )
   const select = () => onSelect(l.id, bucket)
   const rp = useRowPointer(l, select, onMenu)
   const sel = useSelected(l.id)
@@ -103,7 +113,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const dates = !icon && (has('added') || has('updated'))
   return (
     <div
-      ref={setNodeRef}
+      ref={ref}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
       {...rp.row}
