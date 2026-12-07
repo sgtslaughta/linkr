@@ -25,6 +25,16 @@ describe('cards', () => {
   })
 })
 
+describe('nav', () => {
+  test('phones keep the focused row\'s count: the hover/focus hide is overridden at equal specificity (P2-054)', () => {
+    const d = css('dnd.css')
+    const hide = d.search(/\.nav-row:focus-within \.count\s*\{\s*visibility:\s*hidden/)
+    const show = d.search(/\.nav-row:is\(\*, :hover, :focus-within\) \.count\s*\{\s*visibility:\s*visible/)
+    expect(hide).toBeGreaterThan(-1)
+    expect(show).toBeGreaterThan(hide)
+  })
+})
+
 describe('views', () => {
   test('table: small phones fold Type, so the title keeps its room (P1-032)', () => {
     expect(css('table.css')).toMatch(/@media \(max-width: 599px\)\s*\{\s*\.dt :is\(\.dt-c-type, \.dt-type\)\s*\{\s*display:\s*none/)

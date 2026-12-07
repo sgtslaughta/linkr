@@ -118,7 +118,7 @@
    dropped there (P1-049); long-press opens the row menu with Move group…, and m moves the focused group. */
 @media (max-width: 767px), (pointer: coarse) {
   .nav-move { display: none; }
-  .nav-row .count { visibility: visible; } /* nothing takes its place there */
+  .nav-row:is(*, :hover, :focus-within) .count { visibility: visible; } /* nothing takes its place there, focused or not (P2-054) */
 }
 
 /* Count badge on the drag chip when the whole selection moves */
