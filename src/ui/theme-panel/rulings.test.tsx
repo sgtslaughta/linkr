@@ -7,6 +7,7 @@ import { useLibrary } from '../../store/library'
 import { cssHash, sanitizeCss, scopeCss } from '../../theme/customCss'
 import { getDeviceTheme } from '../../theme/device'
 import { openPanel, section } from './testkit'
+import { hoverTip } from '../tooltip/testkit'
 
 const theme = () => useLibrary.getState().collection.settings.theme
 
@@ -28,7 +29,7 @@ test('every control and Reset button has a name and a tooltip', async () => {
   for (const el of controls) {
     const named = el.getAttribute('aria-label') || el.labels?.length || el.getAttribute('aria-labelledby')
     expect(named, el.outerHTML).toBeTruthy()
-    expect(el.closest('[title]'), el.outerHTML).not.toBeNull()
+    expect(el.closest('[data-tipped]'), el.outerHTML).not.toBeNull()
   }
 })
 
@@ -58,7 +59,7 @@ test('image URL field: http intranet address applies, javascript:/data: explain 
   const { user, panel } = await openPanel()
   const bg = await section(user, panel, 'Background')
   await user.selectOptions(within(bg).getByRole('combobox', { name: 'Background' }), 'image')
-  expect(within(bg).getByRole('textbox', { name: 'Image URL' }).title).toMatch(/http:\/\/ or https:\/\//)
+  expect(await hoverTip(user, within(bg).getByRole('textbox', { name: 'Image URL' }))).toMatch(/http:\/\/ or https:\/\//)
   for (const bad of ['javascript:alert(1)', 'data:image/png;base64,AAAA']) {
     const field = within(bg).getByRole('textbox', { name: 'Image URL' })
     await user.clear(field)

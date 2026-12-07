@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Tooltip } from '../tooltip/Tooltip'
 
 interface Props {
   label: string
@@ -13,24 +14,25 @@ export function Switch({ label, desc, checked, onChange, disabled }: Props) {
   const id = useId()
   return (
     <div className="sw">
-      <button
-        type="button"
-        role="switch"
-        className="sw-b"
-        aria-checked={checked}
-        aria-labelledby={`${id}-l`}
-        aria-describedby={desc ? `${id}-d` : undefined}
-        disabled={disabled}
-        title={desc ?? label}
-        onClick={() => onChange(!checked)}
-      >
-        <span className="sw-track" aria-hidden>
-          <span className="sw-knob" />
-        </span>
-        <span className="sw-state" aria-hidden>
-          {checked ? 'On' : 'Off'}
-        </span>
-      </button>
+      <Tooltip label={desc ?? label}>
+        <button
+          type="button"
+          role="switch"
+          className="sw-b"
+          aria-checked={checked}
+          aria-labelledby={`${id}-l`}
+          aria-describedby={desc ? `${id}-d` : undefined}
+          disabled={disabled}
+          onClick={() => onChange(!checked)}
+        >
+          <span className="sw-track" aria-hidden>
+            <span className="sw-knob" />
+          </span>
+          <span className="sw-state" aria-hidden>
+            {checked ? 'On' : 'Off'}
+          </span>
+        </button>
+      </Tooltip>
       <span className="sw-txt">
         <span id={`${id}-l`} className="sw-l">
           {label}

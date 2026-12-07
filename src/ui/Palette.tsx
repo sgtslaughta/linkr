@@ -13,6 +13,7 @@ import { useSlots } from '../theme/useTheme'
 import { plural } from './trashFormat'
 import type { Command } from './commands'
 import { paletteResults, type Option } from './paletteResults'
+import { Tooltip } from './tooltip/Tooltip'
 
 interface PaletteProps {
   open: boolean
@@ -87,22 +88,23 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
   let i = -1
   return (
     <>
-      <input
-        className="pal-input"
-        role="combobox"
-        aria-expanded={expanded}
-        aria-controls={expanded ? `${id}-list` : undefined}
-        aria-autocomplete="list"
-        aria-activedescendant={expanded ? optId(active) : undefined}
-        aria-label="Search links, groups and commands"
-        placeholder="Search links, groups and commands"
-        title="Type to filter; operators like tag: and in: work too"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={onKeyDown}
-        autoComplete="off"
-        spellCheck={false}
-      />
+      <Tooltip label="Type to filter; operators like tag: and in: work too">
+        <input
+          className="pal-input"
+          role="combobox"
+          aria-expanded={expanded}
+          aria-controls={expanded ? `${id}-list` : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={expanded ? optId(active) : undefined}
+          aria-label="Search links, groups and commands"
+          placeholder="Search links, groups and commands"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={onKeyDown}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Tooltip>
       <div role="status" className="sr-only">
         {q ? (flat.length ? plural(flat.length, 'result') : 'No results') : ''}
       </div>

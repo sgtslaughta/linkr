@@ -11,6 +11,7 @@ import { bootTheme } from '../../theme/useTheme'
 import { DIGITS, GridNumeral } from './GridNumeral'
 import { GroupHeader } from './GroupHeader'
 import { Shell } from '../Shell'
+import { tipText } from '../tooltip/testkit'
 
 const dev = SAMPLE.groups.flatMap((g) => [g, ...g.groups]).find((g) => g.name === 'Dev')!
 const rust = dev.groups.find((g) => g.name === 'Rust')!
@@ -47,7 +48,7 @@ test('monumental-count: total, caption and subgroup chips', async () => {
   expect(screen.getByText(String(total))).toBeInTheDocument()
   expect(screen.getByText(`LINKS · ${own} HERE · ${total - own} BELOW`)).toBeInTheDocument()
   const chip = screen.getByRole('button', { name: /^Rust/ })
-  expect(chip).toHaveAttribute('title', 'Open Rust')
+  expect(tipText(chip)).toEqual('Open Rust')
   await userEvent.click(chip)
   expect(onSelectGroup).toHaveBeenCalledWith(rust.id)
 })
@@ -57,7 +58,7 @@ test('sign-band: channels are buttons', async () => {
   const onSelectGroup = show()
   expect(document.querySelector('.sign-band')).toBeInTheDocument()
   const ch = screen.getByRole('button', { name: /Rust/ })
-  expect(ch).toHaveAttribute('title', 'Open Rust')
+  expect(tipText(ch)).toEqual('Open Rust')
   await userEvent.click(ch)
   expect(onSelectGroup).toHaveBeenCalledWith(rust.id)
 })

@@ -7,6 +7,7 @@ import { Shell } from './Shell'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { findGroup, findLink } from '../model/tree'
+import { tipText } from './tooltip/testkit'
 
 const l = (n: number) => `l_${n.toString(36).padStart(8, '0')}`
 const g = (n: number) => `g_${n.toString(36).padStart(8, '0')}`
@@ -58,11 +59,11 @@ test('MoveToMenu: typing Games and pressing Enter moves the link', async () => {
   const box = within(dlg).getByRole('searchbox', { name: 'Find a group' })
   expect(box).toHaveFocus()
   const moveBtn = within(dlg).getByRole('button', { name: 'Move' })
-  expect(moveBtn).toBeDisabled()
+  expect(moveBtn).toBeOff()
   await user.type(box, 'gam')
   expect(within(dlg).getAllByRole('treeitem').map((t) => t.querySelector('.name')?.textContent)).toEqual(['Top level', 'Games'])
   expect(within(dlg).getByRole('treeitem', { name: 'Games' })).toHaveAttribute('aria-selected', 'true')
-  expect(moveBtn).toBeEnabled()
+  expect(moveBtn).not.toBeOff()
   await user.keyboard('{Enter}')
   expect(groupOf(l(1))).toBe('Games')
   expect(onClose).toHaveBeenCalled()
@@ -95,7 +96,7 @@ test('MoveToMenu tree: arrows move, right expands, left collapses and goes to pa
   await user.keyboard('{ArrowLeft}')
   expect(item('Top level')).toHaveFocus()
   expect(item('Top level')).toHaveAttribute('aria-disabled', 'true')
-  expect(screen.getByRole('button', { name: 'Move' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Move' })).toBeOff()
   await user.keyboard('{Enter}')
   expect(groupOf(l(60))).toBe('Games')
   await user.keyboard('r')
@@ -127,7 +128,7 @@ test('MoveToMenu on a group: Top level is valid; itself and its children are dis
   const rust = within(tree).getByRole('treeitem', { name: 'Rust' })
   expect(rust).toHaveAttribute('aria-disabled', 'true')
   expect(rust).toHaveAttribute('title', "Can't move a group into its own subgroup")
-  expect(screen.getByRole('button', { name: 'Move' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Move' })).toBeOff()
   render(<MoveToMenu itemId={g(3)} onClose={() => {}} />)
   const top = within(screen.getAllByRole('tree')[1]).getByRole('treeitem', { name: 'Top level' })
   expect(top).not.toHaveAttribute('aria-disabled')
@@ -179,7 +180,7 @@ test('Move to… from the detail panel, and focus returns on close', async () =>
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
   const btn = screen.getByRole('button', { name: 'Move to…' })
-  expect(btn).toHaveAttribute('title')
+  expect(tipText(btn)).toBeTruthy()
   await user.click(btn)
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -192,7 +193,7 @@ test('read-only libraries disable Move to and dragging', async () => {
   render(<Shell />)
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
-  expect(screen.getByRole('button', { name: 'Move to…' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Move to…' })).toBeOff()
   expect(screen.getAllByRole('button', { name: /^Drag / }).length).toBeGreaterThan(0) // the grip stays and explains why it can't drag
   expect(screen.queryByRole('button', { name: /^Move (GitHub|group Games)/ })).not.toBeInTheDocument()
 })
@@ -207,7 +208,7 @@ async function shellAtDev() {
 test('each row has its own Move to button', async () => {
   const user = await shellAtDev()
   const btn = screen.getByRole('button', { name: 'Move GitHub to…' })
-  expect(btn).toHaveAttribute('title')
+  expect(tipText(btn)).toBeTruthy()
   await user.click(btn)
   expect(screen.getByRole('dialog', { name: /Move GitHub to/ })).toBeInTheDocument()
 })
@@ -216,7 +217,7 @@ test('nav groups open Move to from their (pointer-only) button and from m', asyn
   const user = await shellAtDev()
   const nav = screen.getByRole('navigation', { name: 'Library' })
   const btn = nav.querySelector<HTMLElement>('[aria-label="Move group Games…"]')! // pointer-only: aria-hidden in the tree
-  expect(btn).toHaveAttribute('title')
+  expect(tipText(btn)).toBeTruthy()
   await user.click(btn)
   expect(screen.getByRole('dialog', { name: /Move Games to/ })).toBeInTheDocument()
   await user.keyboard('{Escape}')

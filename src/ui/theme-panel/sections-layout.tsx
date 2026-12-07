@@ -4,6 +4,7 @@ import { setThemeField } from '../../theme/edit'
 import type { Background, CardField } from '../../theme/types'
 import { DENSITIES } from '../views/density'
 import { ChoiceField, CommitText, RangeField, ResetButton, Section, ToggleField, usePanel, useSet } from './fields'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export function ShapeSection() {
   return (
@@ -42,10 +43,12 @@ export function LayoutSection() {
       <fieldset className="tp-checks">
         <legend>Card shows</legend>
         {FIELDS.map(([k, label]) => (
-          <label key={k} className="tp-check" title={`Show ${label.toLowerCase()} on each card, when the density has room`}>
-            <input type="checkbox" checked={shown.includes(k)} onChange={(e) => toggle(k, e.target.checked)} />
-            {label}
-          </label>
+          <Tooltip label={`Show ${label.toLowerCase()} on each card, when the density has room`}>
+            <label key={k} className="tp-check">
+              <input type="checkbox" checked={shown.includes(k)} onChange={(e) => toggle(k, e.target.checked)} />
+              {label}
+            </label>
+          </Tooltip>
         ))}
         <ResetButton label="Card shows" path="layout.cardFields" />
       </fieldset>
@@ -112,13 +115,15 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
       <div className="tp-row">
         <label htmlFor={id}>Background</label>
         <div className="tp-ctl">
-          <select id={id} value={kind} title="What sits behind the app" onChange={(e) => pickKind(e.target.value as Background['kind'])}>
-            {(group ? KINDS.filter((o) => o.value !== 'local') : KINDS).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <Tooltip label="What sits behind the app">
+            <select id={id} value={kind} onChange={(e) => pickKind(e.target.value as Background['kind'])}>
+              {(group ? KINDS.filter((o) => o.value !== 'local') : KINDS).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </Tooltip>
         </div>
         <ResetButton label="Background" path="background" />
       </div>
@@ -145,7 +150,9 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
         <div className="tp-row">
           <label htmlFor={`${id}-f`}>Image file</label>
           <div className="tp-ctl">
-            <input id={`${id}-f`} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" aria-label="Background image file" title="PNG, JPEG, GIF, WebP or AVIF, up to 8 MB" onChange={(e) => void pickFile(e.target.files?.[0])} />
+            <Tooltip label="PNG, JPEG, GIF, WebP or AVIF, up to 8 MB">
+              <input id={`${id}-f`} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" aria-label="Background image file" onChange={(e) => void pickFile(e.target.files?.[0])} />
+            </Tooltip>
           </div>
           <p className="tp-note">Images from this device stay on this device.</p>
           {error && <p className="tp-hint bad" role="alert">{error}</p>}

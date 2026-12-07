@@ -7,6 +7,7 @@ import type { SourceConfig } from '../../storage/types'
 import { toast } from '../kit/toast'
 import { CHECK_ONLY_PASS, CheckRows } from './CheckRows'
 import { SyncControls, withDefaults } from './SyncControls'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** Step 3 again for a saved source, with its stored token and handle. */
 export function CheckPanel({ s }: { s: SourceConfig }) {
@@ -62,9 +63,11 @@ export function SyncPanel({ s, onDone }: { s: SourceConfig; onDone(): void }) {
     <div className="stack">
       <SyncControls value={v} onChange={setV} readOnly={s.readOnly} />
       <div className="form-acts">
-        <button type="button" className="btn pri" disabled={busy} title="Use these settings from now on" onClick={() => void save()}>
-          {busy ? 'Saving…' : 'Save settings'}
-        </button>
+        <Tooltip label="Use these settings from now on">
+          <button type="button" className="btn pri" disabled={busy} onClick={() => void save()}>
+            {busy ? 'Saving…' : 'Save settings'}
+          </button>
+        </Tooltip>
       </div>
     </div>
   )

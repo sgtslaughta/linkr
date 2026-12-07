@@ -8,6 +8,7 @@ import { checkYaml } from './yamlCheck'
 import { formatYaml } from './yamlFormat'
 import { editorTheme, yamlExtensions } from './yamlEditorSetup'
 import { useShortcutHint } from '../keys/useShortcutHint'
+import { Tooltip } from './tooltip/Tooltip'
 
 const DEBOUNCE = 400
 
@@ -79,12 +80,16 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
     <section className="yaml" aria-label="YAML editor" onFocus={() => focus(true)} onBlur={onBlur}>
       <div className="yaml-h">
         <span className="cap">linkr.yaml</span>
-        <button className="btn yaml-fmt" onClick={format} disabled={readOnly} title="Re-indent with 2 spaces; comments are kept">
-          Format
-        </button>
-        <button className="btn icon" onClick={onClose} aria-label="Close YAML editor" title="Close YAML editor">
-          <X size={16} strokeWidth={1.5} aria-hidden />
-        </button>
+        <Tooltip label="Re-indent with 2 spaces; comments are kept">
+          <button className="btn yaml-fmt" aria-disabled={readOnly || undefined} onClick={readOnly ? undefined : format}>
+            Format
+          </button>
+        </Tooltip>
+        <Tooltip label="Close YAML editor">
+          <button className="btn icon" onClick={onClose} aria-label="Close YAML editor">
+            <X size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tooltip>
       </div>
       <CodeMirror
         className="yaml-cm"

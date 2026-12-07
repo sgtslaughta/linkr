@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { Tooltip } from './tooltip/Tooltip'
 
 const KEY = 'linkr:nav-collapsed'
 
@@ -42,11 +43,13 @@ export function NavSection({ id, title, count, actions, children }: Props) {
   const [collapsed, toggle] = useCollapsed(id)
   const head = (
     <h2 className="cap nav-cap">
-      <button className="nav-toggle" aria-expanded={!collapsed} aria-controls={`${id}-body`} title={collapsed ? `Show ${title.toLowerCase()}` : `Hide ${title.toLowerCase()}`} onClick={toggle}>
-        <ChevronRight className="chev" size={14} strokeWidth={2} aria-hidden />
-        <span id={`${id}-label`}>{title}</span>
-        {count > 0 && <span className="count">{count.toLocaleString()}</span>}
-      </button>
+      <Tooltip label={collapsed ? `Show ${title.toLowerCase()}` : `Hide ${title.toLowerCase()}`}>
+        <button className="nav-toggle" aria-expanded={!collapsed} aria-controls={`${id}-body`} onClick={toggle}>
+          <ChevronRight className="chev" size={14} strokeWidth={2} aria-hidden />
+          <span id={`${id}-label`}>{title}</span>
+          {count > 0 && <span className="count">{count.toLocaleString()}</span>}
+        </button>
+      </Tooltip>
     </h2>
   )
   return (

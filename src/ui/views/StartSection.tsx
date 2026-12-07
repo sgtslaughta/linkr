@@ -12,6 +12,7 @@ import { copyId, GROUP } from '../Dnd'
 import type { RowMenuAt } from './rowPointer'
 import { isSectionOpen, openForDrag, setSections, useSections } from './startSections'
 import { StartLink } from './StartLink'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** A shut section opens after the drag rests on its header this long. */
 const HOVER_OPEN_MS = 600
@@ -56,21 +57,22 @@ export function StartSection({ g, depth, selectedId, onSelect, onMenu }: Props) 
   }
   return (
     <div className="start-sec" style={{ '--depth': depth } as CSSProperties}>
-      <button
-        ref={setNodeRef}
-        type="button"
-        className={`start-sec-h${isOver ? ' drop' : ''}`}
-        aria-expanded={open}
-        aria-controls={body}
-        aria-label={`${g.name}, ${n} ${n === 1 ? 'link' : 'links'}`}
-        title={`${open ? 'Hide' : 'Show'} ${g.name} (← →)`}
-        onClick={() => setSections([g.id], !open)}
-        onKeyDown={onKey}
-      >
-        <ChevronRight className="start-sec-chev" size={16} aria-hidden />
-        <span className="start-sec-n">{g.name}</span>
-        <span className="start-n">{n}</span>
-      </button>
+      <Tooltip label={`${open ? 'Hide' : 'Show'} ${g.name} (← →)`}>
+        <button
+          ref={setNodeRef}
+          type="button"
+          className={`start-sec-h${isOver ? ' drop' : ''}`}
+          aria-expanded={open}
+          aria-controls={body}
+          aria-label={`${g.name}, ${n} ${n === 1 ? 'link' : 'links'}`}
+          onClick={() => setSections([g.id], !open)}
+          onKeyDown={onKey}
+        >
+          <ChevronRight className="start-sec-chev" size={16} aria-hidden />
+          <span className="start-sec-n">{g.name}</span>
+          <span className="start-n">{n}</span>
+        </button>
+      </Tooltip>
       <div id={body} className="start-sec-b" hidden={!open} style={{ '--rail': railColor(g.color, ground) } as CSSProperties}>
         {open && (
           <>

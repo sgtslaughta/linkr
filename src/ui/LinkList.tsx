@@ -16,6 +16,7 @@ import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
 import { BulkBar, SelectionStatus } from './selection/BulkBar'
+import { Tooltip } from './tooltip/Tooltip'
 
 export { openLink }
 
@@ -181,7 +182,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
           {hidden > 0 && ` · ${hidden} archived ${hidden === 1 ? 'link' : 'links'} hidden`}
         </span>
-        {hidden > 0 && onShowArchived && <button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button>}
+        {hidden > 0 && onShowArchived && <Tooltip label="Show the links archived in this group"><button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button></Tooltip>}
         <span className="ft-hint">j / k to move · Enter to open</span>
       </div>}
       {menu && <RowMenu link={menu.l} x={menu.x} y={menu.y} actions={actions} onMove={onMove} onClose={closeMenu} />}

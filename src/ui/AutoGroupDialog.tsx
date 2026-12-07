@@ -6,6 +6,8 @@ import { useLibrary } from '../store/library'
 import { applyAutoGroup, planAutoGroup, type AutoGroupScope } from '../model/autogroup'
 import { findGroup } from '../model/tree'
 import type { Id } from '../model/types'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
 
 type ScopeKey = 'global' | 'group' | 'deep'
 const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`
@@ -38,9 +40,11 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
   const scopes: { value: ScopeKey; label: string }[] = [{ value: 'global', label: 'Whole library' }]
   if (group) scopes.push({ value: 'group', label: 'This group' }, { value: 'deep', label: 'This group and its subgroups' })
   const footer = (
-    <button type="button" className="btn pri" disabled={readOnly || none} title={readOnly ? READ_ONLY : undefined} onClick={apply}>
-      Apply
-    </button>
+    <Tooltip label={readOnly ? READ_ONLY : undefined}>
+      <button type="button" className="btn pri" {...gate(readOnly || none, apply)} >
+        Apply
+      </button>
+    </Tooltip>
   )
 
   return (

@@ -1,3 +1,4 @@
+import { hoverTip } from './tooltip/testkit'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Shell } from './Shell'
@@ -31,7 +32,7 @@ const stored = () => JSON.parse(localStorage.getItem(collapseKey('sample')) ?? '
 const idOf = (name: string) => item(name).dataset.groupId!
 const mk = (id: string, name: string, groups: Group[] = []): Group => ({ id, name, added: '2026-01-01T00:00:00Z', updated: '2026-01-01T00:00:00Z', links: [], groups })
 
-test('a flat DOM with ARIA tree semantics: levels, positions, expanded state, full path as the tooltip', () => {
+test('a flat DOM with ARIA tree semantics: levels, positions, expanded state, full path as the tooltip', async () => {
   render(<Shell />)
   const dev = item('Dev')
   expect(dev).toHaveAttribute('aria-level', '1')
@@ -43,8 +44,8 @@ test('a flat DOM with ARIA tree semantics: levels, positions, expanded state, fu
   expect(rust).toHaveAttribute('aria-posinset', '1')
   expect(rust).toHaveAttribute('aria-setsize', '3')
   expect(rust).not.toHaveAttribute('aria-expanded')
-  expect(rust.title).toMatch(/^Dev › Rust/)
-  expect(dev.title).toMatch(/^Dev · 3 subgroups/)
+  expect(await hoverTip(userEvent.setup(), rust)).toMatch(/^Dev › Rust/)
+  expect(await hoverTip(userEvent.setup(), dev)).toMatch(/^Dev · 3 subgroups/)
   expect(within(tree()).getAllByRole('treeitem').filter((r) => r.tabIndex === 0)).toHaveLength(1)
 })
 
@@ -254,7 +255,7 @@ test('a match deep in a long name stays visible: the name starts at "…"', asyn
   const row = item('Quarterly planning meeting notes archive')
   expect(row.querySelector('.name')).toHaveTextContent(/^…tes archive$/)
   expect(row.querySelector('mark')).toHaveTextContent('archive')
-  expect(row.title).toMatch(/^Quarterly planning meeting notes archive/)
+  expect(await hoverTip(user, row)).toMatch(/^Quarterly planning meeting notes archive/)
 })
 
 test('stored ids that no longer exist are pruned on the next write', async () => {

@@ -155,7 +155,9 @@ test('the tour waits while a modal dialog is open', async () => {
   const user = await shellTour()
   act(() => useUi.getState().openDialog('keyboard'))
   await waitFor(() => expect(card()).toBeNull())
+  // the first Esc closes the focused control's tooltip (when one is open), the next the dialog
   await user.keyboard('{Escape}')
+  if (document.querySelector('dialog[open]')) await user.keyboard('{Escape}')
   await waitFor(() => expect(card()).not.toBeNull())
   expect(title()).toBe('Welcome to Linkr')
 })

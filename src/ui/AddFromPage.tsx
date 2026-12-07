@@ -9,6 +9,7 @@ import { markBookmarkletDone } from './bookmarkletTips'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
 import { LinkForm } from './LinkForm'
+import { Tooltip } from './tooltip/Tooltip'
 
 export const CAPTURE_GROUP = 'linkr:capture-group'
 const REJECTED = "This page's address can't be saved. Only http, https, ftp, mailto and file links are allowed."
@@ -45,9 +46,11 @@ function Notice({ children, action }: { children: ReactNode; action?: ReactNode 
       footer={
         <>
           {action}
-          <button type="button" className="btn" onClick={home} title="Close and show the library (Esc)" aria-description="Nothing is saved">
-            Back to library
-          </button>
+          <Tooltip label="Close and show the library (Esc)">
+            <button type="button" className="btn" onClick={home} aria-description="Nothing is saved">
+              Back to library
+            </button>
+          </Tooltip>
         </>
       }
     >
@@ -92,9 +95,11 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
       <Notice
         action={
           onSources && (
-            <button type="button" className="btn pri" onClick={onSources} title="Check or change where your library lives" aria-description="Opens Sources; this page is offered again after">
-              Sources…
-            </button>
+            <Tooltip label="Check or change where your library lives">
+              <button type="button" className="btn pri" onClick={onSources} aria-description="Opens Sources; this page is offered again after">
+                Sources…
+              </button>
+            </Tooltip>
           )
         }
       >
@@ -114,9 +119,11 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
       <Notice
         action={
           onStart && (
-            <button type="button" className="btn pri" onClick={onStart} title="Choose where your own library lives, then save this page" aria-description="Opens the first-run choices; this page is saved after">
-              Get started
-            </button>
+            <Tooltip label="Choose where your own library lives, then save this page">
+              <button type="button" className="btn pri" onClick={onStart} aria-description="Opens the first-run choices; this page is saved after">
+                Get started
+              </button>
+            </Tooltip>
           )
         }
       >
@@ -140,9 +147,11 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
       <p>
         Already saved in {paths.get(saved.groupId)} as “{saved.link.title}”. Save again to keep another copy.
       </p>
-      <button type="button" className="btn" onClick={show} title="Close this form and select the saved link" aria-description="Nothing new is saved">
-        Show it
-      </button>
+      <Tooltip label="Close this form and select the saved link">
+        <button type="button" className="btn" onClick={show} aria-description="Nothing new is saved">
+          Show it
+        </button>
+      </Tooltip>
     </div>
   )
   const onSaved = (_id: Id, to: Id) => {

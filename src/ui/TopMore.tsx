@@ -8,12 +8,10 @@ import type { FoldId } from './topFold'
 interface Act {
   run(): void
   off: boolean
-  tip: string
 }
 interface Props {
   folded: Set<FoldId>
   readOnly: boolean
-  readOnlyTip: string
   undo: Act
   redo: Act
   yamlOpen: boolean
@@ -23,19 +21,19 @@ interface Props {
 }
 
 /** The top bar's overflow: whichever tools topFold.ts has folded, always in the bar's own order. */
-export function TopMore({ folded, readOnly, readOnlyTip, undo, redo, yamlOpen, onToggleYaml, onAppearance, onSources }: Props) {
+export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, onAppearance, onSources }: Props) {
   const density = useResolvedTheme().layout.density
   const items: MenuItem[] = [
     ...(folded.has('history')
       ? [
-          { label: 'Undo', title: undo.tip, onSelect: undo.run, disabled: undo.off },
-          { label: 'Redo', title: redo.tip, onSelect: redo.run, disabled: redo.off },
+          { label: 'Undo', title: undo.off ? 'Nothing to undo' : 'Undo the last change', onSelect: undo.run, disabled: undo.off },
+          { label: 'Redo', title: redo.off ? 'Nothing to redo' : 'Redo the undone change', onSelect: redo.run, disabled: redo.off },
         ]
       : []),
     ...(folded.has('density')
       ? DENSITIES.map(([d, name]) => ({
           label: `${name} density`,
-          title: `Show the library at ${name.toLowerCase()} density${readOnly ? ` · ${readOnlyTip}` : ''}`,
+          title: `Show the library at ${name.toLowerCase()} density${readOnly ? ' (this device only)' : ''}`,
           checked: d === density,
           radio: true,
           group: 'Density',

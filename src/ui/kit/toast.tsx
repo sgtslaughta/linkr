@@ -4,6 +4,7 @@ import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert, X } from '
 import { useModalStack } from './modalStack'
 import { useShortcutHint } from '../../keys/useShortcutHint'
 import { KIND_COLOR, dismiss, sticky, useToasts, type ToastAction, type ToastItem } from './toastStore'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export { toast, useToasts } from './toastStore'
 export type { ToastAction, ToastKind } from './toastStore'
@@ -187,22 +188,25 @@ function Toast({ item, index, paused, onClose }: ToastProps) {
         {item.message}
       </span>
       {item.action && (
-        <button
-          type="button"
-          className="btn"
-          aria-describedby={`toast-${item.id}`}
-          title={actionTitle(item.action)}
-          onClick={() => {
-            onClose()
-            item.action?.run()
-          }}
-        >
-          {item.action.label}
-        </button>
+        <Tooltip label={actionTitle(item.action)}>
+          <button
+            type="button"
+            className="btn"
+            aria-describedby={`toast-${item.id}`}
+            onClick={() => {
+              onClose()
+              item.action?.run()
+            }}
+          >
+            {item.action.label}
+          </button>
+        </Tooltip>
       )}
-      <button type="button" className="btn icon" aria-label="Dismiss" aria-describedby={`toast-${item.id}`} title="Dismiss this message" onClick={onClose}>
-        <X size={14} strokeWidth={1.5} aria-hidden />
-      </button>
+      <Tooltip label="Dismiss this message">
+        <button type="button" className="btn icon" aria-label="Dismiss" aria-describedby={`toast-${item.id}`} onClick={onClose}>
+          <X size={14} strokeWidth={1.5} aria-hidden />
+        </button>
+      </Tooltip>
     </div>
   )
 }

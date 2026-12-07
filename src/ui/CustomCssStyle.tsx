@@ -6,6 +6,7 @@ import { cssAllowed, cssHash, sanitizeCss, scopeCss } from '../theme/customCss'
 import { useResolvedTheme } from '../theme/useTheme'
 import { parseUrlParams } from '../urlParams'
 import { toast } from './kit/toast'
+import { Tooltip } from './tooltip/Tooltip'
 
 /**
  * The library's custom CSS, applied as a constructable stylesheet in document.adoptedStyleSheets: a strict
@@ -145,12 +146,16 @@ export function CustomCssStyle() {
   return (
     <div className="banner" role="region" aria-label="Custom CSS">
       <span>This collection includes custom CSS from {src?.name}. Allow it on this device?</span>
-      <button type="button" className="btn pri" onClick={() => void allow()} title="Apply this collection's styles on this device">
-        Allow
-      </button>
-      <button type="button" className="btn" onClick={() => (keptOff.add(hash), rerender((n) => n + 1))} title="Don't apply them; ask again next visit">
-        Keep off
-      </button>
+      <Tooltip label="Apply this collection's styles on this device">
+        <button type="button" className="btn pri" onClick={() => void allow()}>
+          Allow
+        </button>
+      </Tooltip>
+      <Tooltip label="Don't apply them; ask again next visit">
+        <button type="button" className="btn" onClick={() => (keptOff.add(hash), rerender((n) => n + 1))}>
+          Keep off
+        </button>
+      </Tooltip>
     </div>
   )
 }

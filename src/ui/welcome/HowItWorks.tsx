@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { Footer, Scenes, STEPS } from './HowItWorksScenes'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** Time on each step; the progress bar fill runs the same 3.5 s in CSS. */
 export const STEP_MS = 5000
@@ -97,16 +98,17 @@ export function HowItWorks({ large = false }: { large?: boolean }) {
     >
       <div className="stage">
         {!still && (
-          <button
-            type="button"
-            className="pp"
-            aria-label="Pause animation"
-            aria-pressed={userPause}
-            title="Pause or play the animation"
-            onClick={() => setUserPause((p) => !p)}
-          >
-            {userPause ? <Play size={12} strokeWidth={1.5} aria-hidden /> : <Pause size={12} strokeWidth={1.5} aria-hidden />}
-          </button>
+          <Tooltip label="Pause or play the animation">
+            <button
+              type="button"
+              className="pp"
+              aria-label="Pause animation"
+              aria-pressed={userPause}
+              onClick={() => setUserPause((p) => !p)}
+            >
+              {userPause ? <Play size={12} strokeWidth={1.5} aria-hidden /> : <Pause size={12} strokeWidth={1.5} aria-hidden />}
+            </button>
+          </Tooltip>
         )}
         <Scenes step={step} />
         <div className="txt">
@@ -121,16 +123,17 @@ export function HowItWorks({ large = false }: { large?: boolean }) {
           ))}
           <div className="dots">
             {STEPS.map((s, i) => (
-              <button
-                key={s.title}
-                type="button"
-                className={i < step ? 'done' : undefined}
-                aria-label={`Step ${i + 1}: ${s.title}`}
-                aria-current={i === step ? 'step' : undefined}
-                onClick={() => jump(i)}
-              >
-                {i === step && <i />}
-              </button>
+              <Tooltip key={s.title} label={s.title}>
+                <button
+                  type="button"
+                  className={i < step ? 'done' : undefined}
+                  aria-label={`Step ${i + 1}: ${s.title}`}
+                  aria-current={i === step ? 'step' : undefined}
+                  onClick={() => jump(i)}
+                >
+                  {i === step && <i />}
+                </button>
+              </Tooltip>
             ))}
           </div>
         </div>

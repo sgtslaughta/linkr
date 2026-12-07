@@ -1,6 +1,7 @@
 import type { FocusEvent, MouseEvent } from 'react'
 import type { Link } from '../../model/types'
 import { isSafeUrl } from '../../model/url'
+import { Tooltip } from '../tooltip/Tooltip'
 
 interface Props {
   link: Link
@@ -16,17 +17,18 @@ interface Props {
  */
 export function TitleLink({ link: l, className, handlers }: Props) {
   return (
-    <a
-      className={`${className} title-link`}
-      href={isSafeUrl(l.url) ? l.url : undefined}
-      target="_blank"
-      rel="noopener noreferrer"
-      tabIndex={-1}
-      draggable={false}
-      title={`Open ${l.title} in a new tab`}
-      {...handlers}
-    >
-      {l.title}
-    </a>
+    <Tooltip label={`Open ${l.title} in a new tab`}>
+      <a
+        className={`${className} title-link`}
+        href={isSafeUrl(l.url) ? l.url : undefined}
+        target="_blank"
+        rel="noopener noreferrer"
+        tabIndex={-1}
+        draggable={false}
+        {...handlers}
+      >
+        {l.title}
+      </a>
+    </Tooltip>
   )
 }

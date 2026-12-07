@@ -9,6 +9,7 @@ import { isSafeUrl } from '../model/url'
 import { useLibrary } from '../store/library'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
+import { Tooltip } from './tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const howTo = HELP_TOPICS.find((t) => t.id === 'go-links')
@@ -48,18 +49,21 @@ export function GoLinksSetup() {
       <div className="field go-url">
         <label htmlFor="go-url">Search URL</label>
         <div className="go-url-r">
-          <input
-            id="go-url"
-            className="mono"
-            readOnly
-            value={url}
-            title="Use this as the search engine URL; %s is where your shortname goes"
-            onFocus={(e) => e.currentTarget.select()}
-          />
-          <button type="button" className="btn" onClick={copy} title="Copy the search URL" aria-description="Puts the URL on the clipboard">
-            <Copy {...I} />
-            Copy URL
-          </button>
+          <Tooltip label="Use as the search engine URL; %s stands for the shortname">
+            <input
+              id="go-url"
+              className="mono"
+              readOnly
+              value={url}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </Tooltip>
+          <Tooltip label="Copy the search URL">
+            <button type="button" className="btn" onClick={copy} aria-description="Puts the URL on the clipboard">
+              <Copy {...I} />
+              Copy URL
+            </button>
+          </Tooltip>
         </div>
       </div>
       <ul className="go-steps">
@@ -102,7 +106,9 @@ export function GoLinksSetup() {
       )}
       {howTo && (
         <details className="setup-how">
-          <summary title="Show the go-links help topic">How go-links work</summary>
+          <Tooltip label="Show the go-links help topic">
+            <summary>How go-links work</summary>
+          </Tooltip>
           <HelpBody source={howTo.body} />
         </details>
       )}

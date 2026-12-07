@@ -9,6 +9,7 @@ import type { ThemeSettings } from '../../theme/types'
 import { VIEWS } from '../../views/registry'
 import { useViewPrefs } from '../../views/viewPrefs'
 import { Shell } from '../Shell'
+import { tipText } from '../tooltip/testkit'
 
 const DEV = 'g_00000002'
 const GAMES = SAMPLE.groups.find((g) => g.name === 'Games')!.id
@@ -102,7 +103,7 @@ test('an old per-group view is ignored', () => {
 
 test('lens: domain buckets as labelled groups in one listbox; flat lists every live descendant', async () => {
   const user = open()
-  expect(lens()).toHaveAttribute('title')
+  expect(tipText(lens())).toBeTruthy()
   expect(lens()).toHaveValue('tree')
   await user.selectOptions(lens(), 'domain')
   const box = screen.getByRole('listbox')

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Check, LoaderCircle, Minus, X } from 'lucide-react'
 import type { CheckRow } from '../../storage/checks'
 import { SecretField } from '../kit/SecretField'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const ICON = { pending: LoaderCircle, pass: Check, fail: X, na: Minus }
 const WORD = { pending: 'Checking', pass: 'Passed', fail: 'Failed', na: 'Not applicable' }
@@ -26,9 +27,11 @@ function Unlock({ onPassphrase, note }: { onPassphrase(p: string): void; note: s
     // Enter unlocks (not the wizard's Continue)
     <div className="chk-pass" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), go())}>
       <SecretField label="Passphrase" initial="" onChange={setP} hint={note} stored={false} />
-      <button type="button" className="btn" title="Check that this passphrase opens the file" onClick={go}>
-        Unlock
-      </button>
+      <Tooltip label="Check that this passphrase opens the file">
+        <button type="button" className="btn" onClick={go}>
+          Unlock
+        </button>
+      </Tooltip>
     </div>
   )
 }
@@ -65,9 +68,11 @@ export function CheckRows({ rows, onGrant, onPassphrase, passNote = WIZARD_PASS,
                 {r.hint && <small className="chk-h">{r.hint}</small>}
                 {r.action === 'passphrase' && onPassphrase && <Unlock onPassphrase={onPassphrase} note={passNote} />}
                 {r.action === 'grant' && onGrant && (
-                  <button type="button" className="btn" title="Let Linkr save to this file (the browser asks)" onClick={onGrant}>
-                    Allow saving
-                  </button>
+                  <Tooltip label="Let Linkr save to this file (the browser asks)">
+                    <button type="button" className="btn" onClick={onGrant}>
+                      Allow saving
+                    </button>
+                  </Tooltip>
                 )}
               </span>
             </li>
@@ -78,9 +83,11 @@ export function CheckRows({ rows, onGrant, onPassphrase, passNote = WIZARD_PASS,
         {summary(rows)}
       </p>
       <div className="form-acts">
-        <button type="button" className="btn" disabled={busy} title="Run every check again" onClick={onAgain}>
-          {busy ? 'Checking…' : 'Check again'}
-        </button>
+        <Tooltip label="Run every check again">
+          <button type="button" className="btn" disabled={busy} onClick={onAgain}>
+            {busy ? 'Checking…' : 'Check again'}
+          </button>
+        </Tooltip>
       </div>
     </div>
   )

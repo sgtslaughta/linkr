@@ -94,13 +94,13 @@ describe('setup wizard', () => {
     await toCheck(user)
     expect(await screen.findByText('Token can read this repo but not write to it.')).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent('Failed: Write')
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeOff()
     await user.click(screen.getByRole('button', { name: 'Continue read-only' }))
     expect(heading()).toBe('Sync')
     expect(screen.getByRole('switch', { name: 'Save changes automatically' })).toHaveAttribute('aria-checked', 'false')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
     expect(screen.getByText('Read-only')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Open library' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Open library' })).not.toBeOff()
   })
 
   it('both sides have data: choose merge (default), use, or replace with a confirm naming counts', async () => {
@@ -149,7 +149,7 @@ describe('encrypted files and URLs', () => {
   /** In Check: the Encryption row asks for the passphrase; a wrong one is refused, the right one passes. */
   async function unlockInCheck(user: ReturnType<typeof userEvent.setup>) {
     expect(await screen.findByText('This file is encrypted.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeOff()
     // says what really happens to it: memory only, never "stored on this device"
     expect(screen.getByText(/Kept only in memory until you reload/)).toBeInTheDocument()
     expect(screen.queryByText(/Stored only on this device/)).toBeNull()

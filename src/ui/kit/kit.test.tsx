@@ -6,6 +6,7 @@ import { Dialog } from './Dialog'
 import { MenuButton } from './Menu'
 import { Toaster, toast, useToasts } from './toast'
 import { EmptyState } from './EmptyState'
+import { tipText } from '../tooltip/testkit'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -47,7 +48,7 @@ describe('Dialog', () => {
     render(<DialogHarness onClose={onClose} />)
     await user.click(screen.getByRole('button', { name: 'Open import' }))
     const x = screen.getByRole('button', { name: 'Close' })
-    expect(x).toHaveAttribute('title')
+    expect(tipText(x)).toBeTruthy()
     await user.click(x)
     expect(onClose).toHaveBeenCalled()
   })
@@ -105,7 +106,7 @@ describe('MenuButton', () => {
     const { b, button } = setup()
     expect(button).toHaveAttribute('aria-haspopup', 'menu')
     expect(button).toHaveAttribute('aria-expanded', 'false')
-    expect(button).toHaveAttribute('title', 'More actions')
+    expect(tipText(button)).toEqual('More actions')
     await user.click(button)
     expect(screen.getByRole('menu')).toBeInTheDocument()
     expect(button).toHaveAttribute('aria-expanded', 'true')
@@ -167,7 +168,7 @@ describe('toast', () => {
     expect(log()).toHaveTextContent('Moved “X” to Trash')
     expect(log()).not.toHaveTextContent('Undo')
     const undo = screen.getByRole('button', { name: 'Undo' })
-    expect(undo).toHaveAttribute('title', expect.stringMatching(/Ctrl\+Z/))
+    expect(tipText(undo)).toEqual(expect.stringMatching(/Ctrl\+Z/))
     await user.click(undo)
     expect(run).toHaveBeenCalledTimes(1)
     expect(log()).toBeEmptyDOMElement()

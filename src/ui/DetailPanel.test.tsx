@@ -41,7 +41,7 @@ it('a pinned link shows an Unpin button with aria-pressed=true', () => {
 it('the pin button is disabled when the library is read-only', () => {
   act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
   renderPanel(base)
-  expect(screen.getByRole('button', { name: 'Pin' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Pin' })).toBeOff()
 })
 
 it('notes that Delete keeps the link in Trash for 30 days, except when read-only', () => {

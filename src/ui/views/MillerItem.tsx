@@ -11,6 +11,7 @@ import { LinkGlyph } from '../slots/LinkGlyph'
 import { readOnlyWhy } from '../useExternalDrop'
 import { readOnlyGrip } from './grip'
 import { useRowPointer, type RowMenuAt } from './rowPointer'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export const UNSAFE = 'Linkr only opens http, https, ftp, mailto and file links'
 const GROUP_HINT = 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up'
@@ -92,19 +93,20 @@ export function MillerLink({ l, sorted = false, current, roving, onSelect, onOpe
     >
       {sel.on ? <Check className="miller-check" size={16} strokeWidth={2} aria-hidden /> : <LinkGlyph link={l} size={16} />}
       <span className="miller-t">{l.title}</span>
-      <button
-        ref={setActivatorNodeRef}
-        type="button"
-        {...attributes}
-        {...(ro ? readOnlyGrip : {})}
-        tabIndex={current ? 0 : -1}
-        className="btn icon grip"
-        aria-label={`Drag ${l.title}`}
-        title={ro ? readOnlyWhy() : 'Drag to reorder, or onto a group to move it there · Space picks up with the keyboard'}
-        onClick={(e) => (e.stopPropagation(), select())}
-      >
-        <GripVertical size={14} strokeWidth={1.5} aria-hidden />
-      </button>
+      <Tooltip label={ro ? readOnlyWhy() : 'Drag to reorder or move; Space picks up with the keyboard'}>
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          {...attributes}
+          {...(ro ? readOnlyGrip : {})}
+          tabIndex={current ? 0 : -1}
+          className="btn icon grip"
+          aria-label={`Drag ${l.title}`}
+          onClick={(e) => (e.stopPropagation(), select())}
+        >
+          <GripVertical size={14} strokeWidth={1.5} aria-hidden />
+        </button>
+      </Tooltip>
     </div>
   )
 }

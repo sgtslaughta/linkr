@@ -2,6 +2,7 @@ import { ACTIONS, ACTION_LABELS, DEFAULT_SHORTCUTS, isMac, resolveShortcuts } fr
 import { useLibrary } from '../../store/library'
 import { useUi } from '../../store/ui'
 import { comboLabels } from '../KeyboardHelp'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** The end of the `keyboard-shortcuts` topic: what this library changed (read-only) and the way to change more. */
 export function HelpShortcuts() {
@@ -34,9 +35,11 @@ export function HelpShortcuts() {
           </table>
         </>
       )}
-      <button type="button" className="btn" onClick={change} title="Record new shortcuts, or put the defaults back">
-        Change shortcuts…
-      </button>
+      <Tooltip label="Record new shortcuts, or put the defaults back">
+        <button type="button" className="btn" onClick={change}>
+          Change shortcuts…
+        </button>
+      </Tooltip>
     </>
   )
 }

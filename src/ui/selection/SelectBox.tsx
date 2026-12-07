@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type MouseEvent } from 'react'
 import type { Id, Link } from '../../model/types'
 import { selection, useSelection } from './store'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const noop = () => {}
 
@@ -23,9 +24,11 @@ export function SelectBox({ l, on, onCursor, className = 'sel-box' }: { l: Link;
     onCursor()
   }
   return (
-    <label className={className} title={on ? 'Deselect (Ctrl+click, Space)' : 'Select (Ctrl+click, Space) · Shift+click selects a range'} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.shiftKey && e.preventDefault()}>
-      <input type="checkbox" tabIndex={-1} checked={on} onChange={noop} onClick={click} aria-label={`Select ${l.title}`} />
-    </label>
+    <Tooltip label={on ? 'Deselect (Ctrl+click, Space)' : 'Select (Ctrl+click, Space) · Shift+click selects a range'}>
+      <label className={className} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.shiftKey && e.preventDefault()}>
+        <input type="checkbox" tabIndex={-1} checked={on} onChange={noop} onClick={click} aria-label={`Select ${l.title}`} />
+      </label>
+    </Tooltip>
   )
 }
 
@@ -39,9 +42,11 @@ export function HeaderCheck({ rows }: { rows: Link[] }) {
   }, [n, all])
   const ids = () => rows.map((l) => l.id)
   return (
-    <label className="sel-box" title={all ? 'Deselect every row shown' : 'Select every row the filters show (Ctrl+A)'}>
-      <input ref={box} type="checkbox" checked={all} disabled={!rows.length} onChange={() => (all ? selection.removeAll(ids()) : selection.addAll(ids()))} aria-label="Select all rows" />
-    </label>
+    <Tooltip label={all ? 'Deselect every row shown' : 'Select every row the filters show (Ctrl+A)'}>
+      <label className="sel-box">
+        <input ref={box} type="checkbox" checked={all} disabled={!rows.length} onChange={() => (all ? selection.removeAll(ids()) : selection.addAll(ids()))} aria-label="Select all rows" />
+      </label>
+    </Tooltip>
   )
 }
 

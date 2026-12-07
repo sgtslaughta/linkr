@@ -14,7 +14,6 @@ export function HelpLink({ topic, children, tour }: { topic: string; children?: 
         className={children ? 'btn help-link' : 'btn icon help-link'}
         aria-label={label}
         data-tour={tour}
-        title={label}
         onClick={() => useUi.getState().openHelp(topic)}
       >
         <CircleHelp size={16} strokeWidth={1.5} aria-hidden />

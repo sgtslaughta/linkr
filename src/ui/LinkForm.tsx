@@ -9,6 +9,7 @@ import { IconField } from './GlyphPicker'
 import { useSiteLookup } from './useSiteLookup'
 import { BookmarkletReminder } from './BookmarkletTip'
 import { useShowNudge, useShowReminder } from './bookmarkletTips'
+import { Tooltip } from './tooltip/Tooltip'
 
 interface Props {
   linkId?: Id
@@ -111,10 +112,12 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       {paths && (
         <div className="field">
           <label htmlFor="lf-group">Group</label>
-          <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} title="Where the link is saved" aria-description="Remembered for the next page you save">
-            {paths.size === 0 && <option value="">{INBOX} (new group)</option>}
-            {[...paths].map(([id, path]) => <option key={id} value={id}>{path}</option>)}
-          </select>
+          <Tooltip label="Where the link is saved">
+            <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} aria-description="Remembered for the next page you save">
+              {paths.size === 0 && <option value="">{INBOX} (new group)</option>}
+              {[...paths].map(([id, path]) => <option key={id} value={id}>{path}</option>)}
+            </select>
+          </Tooltip>
         </div>
       )}
       <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file" />

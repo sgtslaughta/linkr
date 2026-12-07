@@ -24,7 +24,7 @@ beforeEach(() => {
 test('read-only: density is choosable, kept on this device, never saved, and survives a reload', async () => {
   const user = userEvent.setup()
   render(<Shell />)
-  expect(radio('Spacious')).toBeEnabled()
+  expect(radio('Spacious')).not.toBeOff()
   const before = useLibrary.getState().collection
   await user.click(radio('Spacious'))
   expect(radio('Spacious')).toHaveAttribute('aria-checked', 'true')

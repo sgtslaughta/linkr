@@ -13,6 +13,7 @@ import { useToasts } from './kit/toast'
 import { SetupPage } from './SetupPage'
 import { Shell } from './Shell'
 import { runWizard, startAt } from './sources/wizardTestkit'
+import { tipText } from './tooltip/testkit'
 
 const draft = (d: Partial<AddDraft> = {}): AddDraft => ({ url: 'https://new.example', title: 'New', desc: '', preview: '', icon: '', rejected: false, ...d })
 const groups = () => useLibrary.getState().collection.groups
@@ -126,7 +127,7 @@ test('setup page: draggable bookmarklet, copy code, back to library', async () =
   expect(screen.getByRole('heading', { name: 'Capture and go-links' })).toBeInTheDocument()
   const link = screen.getByRole('link', { name: 'Save to Linkr' })
   expect(link.getAttribute('href')).toMatch(/^javascript:/)
-  expect(link).toHaveAttribute('title', 'Drag to your bookmarks bar')
+  expect(tipText(link)).toEqual('Drag to your bookmarks bar')
   await userEvent.click(link)
   expect(useToasts.getState().items.at(-1)?.message).toBe('Drag this to your bookmarks bar, or use Copy code')
   await userEvent.click(screen.getByRole('button', { name: 'Copy code' }))

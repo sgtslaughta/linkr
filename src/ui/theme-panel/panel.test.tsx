@@ -82,7 +82,7 @@ test('custom CSS: unbalanced braces are listed and Apply is disabled', async () 
   await user.click(within(css).getByRole('textbox', { name: 'Custom CSS' }))
   await user.paste('} x {')
   expect(within(css).getByText('Unbalanced braces')).toBeInTheDocument()
-  expect(within(css).getByRole('button', { name: 'Apply custom CSS' })).toBeDisabled()
+  expect(within(css).getByRole('button', { name: 'Apply custom CSS' })).toBeOff()
 })
 
 test('Esc closes the panel and returns focus to the Appearance button', async () => {

@@ -5,6 +5,7 @@ import { supportsFileAccess } from '../../storage/file'
 import { MAX_IMPORT_BYTES, TOO_BIG } from '../importPreview'
 import { toast } from '../kit/toast'
 import { showYamlPicker } from '../sources/pickFile'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export const COPY_NOTE = "Opened a copy in this browser; the original file isn't changed. Export to save a file."
 
@@ -47,10 +48,12 @@ export function OpenExisting({ busy, onBusy, onError, onOpened }: { busy: boolea
 
   return (
     <div className="welcome-open">
-      <button ref={btn} type="button" className="btn" disabled={busy} title="Open a linkr.yaml from this computer" onClick={() => void click()}>
-        <FolderOpen size={16} strokeWidth={1.5} aria-hidden />
-        Open an existing linkr.yaml…
-      </button>
+      <Tooltip label="Open a linkr.yaml from this computer">
+        <button ref={btn} type="button" className="btn" disabled={busy} onClick={() => void click()}>
+          <FolderOpen size={16} strokeWidth={1.5} aria-hidden />
+          Open an existing linkr.yaml…
+        </button>
+      </Tooltip>
       <input
         ref={input}
         type="file"

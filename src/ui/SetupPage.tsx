@@ -6,6 +6,7 @@ import { HELP_TOPICS } from '../help/topics'
 import { BookmarkletLink } from './BookmarkletTip'
 import { GoLinksSetup } from './GoLinksSetup'
 import { toast, Toaster } from './kit/toast'
+import { Tooltip } from './tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const howTo = HELP_TOPICS.find((t) => t.id === 'bookmarklet')
@@ -26,15 +27,19 @@ function SavePages() {
       <p>Drag this button to your bookmarks bar. On any page, click it to save that page here.</p>
       <div className="form-acts">
         <BookmarkletLink hint="Drag this to your bookmarks bar, or use Copy code" />
-        <button type="button" className="btn" onClick={copy} title="Copy the bookmarklet code" aria-description="Puts the code on the clipboard">
-          <Copy {...I} />
-          Copy code
-        </button>
+        <Tooltip label="Copy the bookmarklet code">
+          <button type="button" className="btn" onClick={copy} aria-description="Puts the code on the clipboard">
+            <Copy {...I} />
+            Copy code
+          </button>
+        </Tooltip>
       </div>
       <p className="note">On mobile, create a bookmark and paste this code as its address.</p>
       {howTo && (
         <details className="setup-how">
-          <summary title="Show the bookmarklet help topic">How the bookmarklet works</summary>
+          <Tooltip label="Show the bookmarklet help topic">
+            <summary>How the bookmarklet works</summary>
+          </Tooltip>
           <HelpBody source={howTo.body} />
         </details>
       )}
@@ -47,10 +52,12 @@ export function SetupPage() {
   return (
     <main className="setup">
       <div className="setup-h">
-        <button type="button" className="btn" onClick={() => navigate('#/')} title="Return to your links" aria-description="Shows the library">
-          <ArrowLeft {...I} />
-          Back to library
-        </button>
+        <Tooltip label="Return to your links">
+          <button type="button" className="btn" onClick={() => navigate('#/')} aria-description="Shows the library">
+            <ArrowLeft {...I} />
+            Back to library
+          </button>
+        </Tooltip>
         <h1>Capture and go-links</h1>
       </div>
       <SavePages />

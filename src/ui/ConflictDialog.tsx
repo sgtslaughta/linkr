@@ -6,6 +6,7 @@ import { getPendingConflicts, resolveConflicts } from '../storage/sync'
 import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
+import { Tooltip } from './tooltip/Tooltip'
 
 type Side = 'mine' | 'theirs'
 
@@ -58,26 +59,34 @@ function Picker({ onClose }: { onClose(): void }) {
                 <span className="c-field">{x.kind === 'delete-edit' ? 'deleted on one side' : x.field}</span>
               </legend>
               {(['mine', 'theirs'] as const).map((side) => (
-                <label key={side} className={`c-opt${pick(x) === side ? ' on' : ''}`} title={side === 'mine' ? 'Keep the version on this device' : 'Take the version from the source'}>
-                  <input type="radio" name={x.key} checked={pick(x) === side} onChange={() => setPicks((p) => ({ ...p, [x.key]: side }))} />
-                  <span className="c-side">{side === 'mine' ? 'Mine' : 'Theirs'}</span>
-                  <span className="c-val">{show(x[side], x)}</span>
-                </label>
+                <Tooltip label={side === 'mine' ? 'Keep the version on this device' : 'Take the version from the source'}>
+                  <label key={side} className={`c-opt${pick(x) === side ? ' on' : ''}`}>
+                    <input type="radio" name={x.key} checked={pick(x) === side} onChange={() => setPicks((p) => ({ ...p, [x.key]: side }))} />
+                    <span className="c-side">{side === 'mine' ? 'Mine' : 'Theirs'}</span>
+                    <span className="c-val">{show(x[side], x)}</span>
+                  </label>
+                </Tooltip>
               ))}
             </fieldset>
           </li>
         ))}
       </ul>
       <div className="form-acts">
-        <button type="button" className="btn pri" title="Apply the choices above and save" onClick={() => void done(Object.fromEntries(conflicts.map((x) => [x.key, pick(x)])), 'Conflicts resolved. Saving.')}>
-          Apply
-        </button>
-        <button type="button" className="btn" title="Keep this device’s version of every item" onClick={() => void done(all('mine'), 'Kept your versions. Saving.')}>
-          Keep all mine
-        </button>
-        <button type="button" className="btn" title="Take the source’s version of every item" onClick={() => void done(all('theirs'), 'Took their versions. Saving.')}>
-          Take all theirs
-        </button>
+        <Tooltip label="Apply the choices above and save">
+          <button type="button" className="btn pri" onClick={() => void done(Object.fromEntries(conflicts.map((x) => [x.key, pick(x)])), 'Conflicts resolved. Saving.')}>
+            Apply
+          </button>
+        </Tooltip>
+        <Tooltip label="Keep this device’s version of every item">
+          <button type="button" className="btn" onClick={() => void done(all('mine'), 'Kept your versions. Saving.')}>
+            Keep all mine
+          </button>
+        </Tooltip>
+        <Tooltip label="Take the source’s version of every item">
+          <button type="button" className="btn" onClick={() => void done(all('theirs'), 'Took their versions. Saving.')}>
+            Take all theirs
+          </button>
+        </Tooltip>
       </div>
     </div>
   )

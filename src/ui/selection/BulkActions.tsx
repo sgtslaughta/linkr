@@ -8,6 +8,7 @@ import { openFillMissing } from '../FillMissingDialog'
 import { readOnlyWhy } from '../useExternalDrop'
 import { bulk, linksOf, mostlyPinned, useBulkDialog } from './bulk'
 import { useSelection } from './store'
+import { Tooltip } from '../tooltip/Tooltip'
 
 type Act = { label: string; title: string; Icon: ComponentType<{ size: number; strokeWidth: number; 'aria-hidden': boolean }>; run(): void; edit?: boolean; name?: string; cls?: string }
 
@@ -41,18 +42,19 @@ export function BulkActions({ openList, panel = false }: { openList(urls: string
   return (
     <div className={`bulk-acts${panel ? ' bulk-panel' : ''}`}>
       {acts.map((a) => (
-        <button
-          key={a.label}
-          type="button"
-          className={`btn${a.cls ?? ''}`}
-          aria-label={a.name}
-          aria-disabled={off(a) || undefined}
-          title={off(a) ? why! : a.title}
-          onClick={run(a)}
-        >
-          <a.Icon size={16} strokeWidth={1.5} aria-hidden />
-          {a.label}
-        </button>
+        <Tooltip label={off(a) ? why! : a.title}>
+          <button
+            key={a.label}
+            type="button"
+            className={`btn${a.cls ?? ''}`}
+            aria-label={a.name}
+            aria-disabled={off(a) || undefined}
+            onClick={run(a)}
+          >
+            <a.Icon size={16} strokeWidth={1.5} aria-hidden />
+            {a.label}
+          </button>
+        </Tooltip>
       ))}
       <MenuButton
         label="More…"

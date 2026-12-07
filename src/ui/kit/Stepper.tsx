@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export interface Step {
   id: string
@@ -35,9 +36,11 @@ export function Stepper({ steps, current, onGo }: Props) {
           return (
             <li key={s.id} className={`stp-i ${state}`} aria-current={state === 'current' ? 'step' : undefined}>
               {state === 'complete' ? (
-                <button type="button" className="stp-b" title={`Back to ${s.label}`} onClick={() => onGo(i)}>
-                  {mark}
-                </button>
+                <Tooltip label={`Back to ${s.label}`}>
+                  <button type="button" className="stp-b" onClick={() => onGo(i)}>
+                    {mark}
+                  </button>
+                </Tooltip>
               ) : (
                 <span className="stp-b">{mark}</span>
               )}

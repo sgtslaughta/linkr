@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import type { Id } from '../../model/types'
 import { selection, useSelection } from './store'
 import { usePaneActions } from './pane'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const count = (ids: ReadonlySet<Id>, of: Id[]) => of.reduce((n, id) => n + (ids.has(id) ? 1 : 0), 0)
 
@@ -41,9 +42,11 @@ export function BulkBar({ visible, inView, elsewhere, children }: { visible: Id[
   return (
     <div className={`bulk${slim ? ' bulk-slim' : ''}`} role="toolbar" aria-label="Bulk actions">
       <span className="bulk-n">{selectedText(ids, visible, inView, elsewhere)}</span>
-      <button type="button" className="btn icon bulk-clear" aria-label="Clear selection" title="Clear the selection (Esc)" onClick={selection.clear}>
-        <X size={16} strokeWidth={1.5} aria-hidden />
-      </button>
+      <Tooltip label="Clear the selection (Esc)">
+        <button type="button" className="btn icon bulk-clear" aria-label="Clear selection" onClick={selection.clear}>
+          <X size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+      </Tooltip>
       {!slim && children}
     </div>
   )

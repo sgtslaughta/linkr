@@ -10,6 +10,7 @@ import { sortRows } from './tableSort'
 import { TableView } from './TableView'
 import { windowRange } from './windowRange'
 import { useTableUi } from './tableState'
+import { tipText } from '../tooltip/testkit'
 
 const s = DEFAULT_SETTINGS
 const mk = (n: number, title = (i: number) => `Link ${i}`): Link[] =>
@@ -83,7 +84,7 @@ test('header buttons sort asc, desc, then back to the given order', async () => 
   const th = () => screen.getByRole('columnheader', { name: /Title/ })
   const titles = () => bodyRows().map((r) => r.querySelector('.dt-title')!.textContent)
   const btn = screen.getByRole('button', { name: /Title/ })
-  expect(btn).toHaveAttribute('title', 'Sort by Title')
+  expect(tipText(btn)).toEqual('Sort by Title')
   await user.click(btn)
   expect(titles()[0]).toBe('Alpha')
   expect(th()).toHaveAttribute('aria-sort', 'ascending')

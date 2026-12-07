@@ -3,6 +3,7 @@ import { Bookmark } from 'lucide-react'
 import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
 import { setTipsOff } from './bookmarkletTips'
 import { toast } from './kit/toast'
+import { Tooltip } from './tooltip/Tooltip'
 
 /**
  * The draggable "Save to Linkr" bookmarklet. React 19 blocks `javascript:` in the href prop, so the href is set
@@ -12,19 +13,20 @@ export function BookmarkletLink({ className = 'btn pri setup-bm', hint = 'Drag t
   const ref = useRef<HTMLAnchorElement>(null)
   useEffect(() => ref.current?.setAttribute('href', bookmarkletSource(appUrl())), [])
   return (
-    <a
-      ref={ref}
-      className={className}
-      title="Drag to your bookmarks bar"
-      aria-description="A bookmarklet: drag it to the bookmarks bar, do not click it here"
-      onClick={(e) => {
-        e.preventDefault()
-        toast(hint)
-      }}
-    >
-      <Bookmark size={16} strokeWidth={1.5} aria-hidden />
-      Save to Linkr
-    </a>
+    <Tooltip label="Drag to your bookmarks bar">
+      <a
+        ref={ref}
+        className={className}
+        aria-description="A bookmarklet: drag it to the bookmarks bar, do not click it here"
+        onClick={(e) => {
+          e.preventDefault()
+          toast(hint)
+        }}
+      >
+        <Bookmark size={16} strokeWidth={1.5} aria-hidden />
+        Save to Linkr
+      </a>
+    </Tooltip>
   )
 }
 
@@ -49,10 +51,14 @@ export function BookmarkletReminder() {
       <p>Tip: save pages in one click and fill title and description from any page.</p>
       <div className="bm-tip-r">
         <BookmarkletLink className="btn bm-small" />
-        <a href="#/setup" title="More about the Save to Linkr bookmarklet">Set up</a>
-        <button type="button" className="bm-off" onClick={() => setTipsOff(true)} title="Hide bookmarklet tips on this device. Turn them back on in the Library menu.">
-          Don’t show again
-        </button>
+        <Tooltip label="More about the Save to Linkr bookmarklet">
+          <a href="#/setup">Set up</a>
+        </Tooltip>
+        <Tooltip label="Hide bookmarklet tips on this device">
+          <button type="button" className="bm-off" onClick={() => setTipsOff(true)}>
+            Don’t show again
+          </button>
+        </Tooltip>
       </div>
     </div>
   )

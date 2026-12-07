@@ -7,6 +7,7 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { Shell } from './Shell'
 import { groupMenu } from './groupMenuTest'
+import { hoverTip } from './tooltip/testkit'
 
 const DEV = 'g_00000002'
 const dev = () => findGroup(useLibrary.getState().collection, DEV) as Group
@@ -46,7 +47,7 @@ test('GroupAppearance: accent edit is one undo step, reset deletes group.theme, 
   await user.click(within(form).getByText('Group appearance', { selector: 'summary' }))
   expect(within(form).getByText('Saved with the collection.')).toBeInTheDocument()
   const accent = within(form).getByRole('textbox', { name: 'Accent' })
-  expect(accent).toHaveAttribute('title')
+  expect(await hoverTip(user, accent)).toBeTruthy()
   await user.clear(accent)
   await user.type(accent, '#00A86B{Enter}')
   expect(dev().theme).toEqual({ accent: '#00A86B', background: { kind: 'solid', value: '#102030' } })

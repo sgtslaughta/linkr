@@ -6,6 +6,7 @@ import { useLibrary } from '../../store/library'
 import { setThemeField } from '../../theme/edit'
 import type { Layout, ThemeSettings } from '../../theme/types'
 import { Shell } from '../Shell'
+import { tipText } from '../tooltip/testkit'
 
 const dev = SAMPLE.groups.find((g) => g.name === 'Dev')!
 const visible = dev.links.filter((l) => !l.archived)
@@ -84,7 +85,7 @@ test('sidebar hidden: no nav landmark until Show groups is clicked; Esc closes i
   expect(screen.queryByRole('navigation')).toBeNull()
   const toggle = screen.getByRole('button', { name: 'Show groups' })
   expect(toggle).toHaveAttribute('aria-controls', 'nav')
-  expect(toggle).toHaveAttribute('title')
+  expect(tipText(toggle)).toBeTruthy()
   await user.click(toggle)
   expect(screen.getByRole('navigation', { name: 'Library' })).toBeInTheDocument()
   expect(toggle).toHaveAttribute('aria-expanded', 'true')

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { SaveStatus } from './SaveStatus'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
+import { tipText } from './tooltip/testkit'
 
 const sync = vi.hoisted(() => ({ needs: false }))
 vi.mock('../storage/sync', async (orig) => ({
@@ -44,7 +45,7 @@ test('saving pulses, saved is a plain dot (no short label)', () => {
   const saved = show('saved')
   expect(saved.querySelector('i')).toHaveAttribute('data-s', 'saved')
   expect(saved.querySelector('.sync-short')).toBeNull()
-  expect(saved).toHaveAttribute('title')
+  expect(tipText(saved)).toBeTruthy()
 })
 
 test.each<[Status, string, string]>([
@@ -61,7 +62,7 @@ test.each<[Status, string, string]>([
   expect(b.querySelector('.sync-mid')).toHaveTextContent(new RegExp(`^${word}$`))
   expect(b.querySelector('.sync-mid')).toHaveAttribute('aria-hidden', 'true')
   const label = b.getAttribute('aria-label')!.replace(/^Sync: /, '')
-  expect(b.getAttribute('title')).toContain(label)
+  expect(tipText(b)).toContain(label)
 })
 
 test('a file that needs permission offers "Allow saving"', () => {
@@ -86,7 +87,7 @@ describe('demo chip (no source)', () => {
     const b = screen.getByRole('button', { name: 'Demo, not saved. Get started' })
     expect(b).toHaveTextContent('Demo · not saved')
     expect(b).toHaveTextContent('Get started')
-    expect(b).toHaveAttribute('title', expect.stringContaining('nothing is saved'))
+    expect(tipText(b)).toEqual(expect.stringContaining('nothing is saved'))
     expect(b.querySelector('i')).toHaveClass('pulse')
   })
 

@@ -18,6 +18,7 @@ import { SelectBox, useSelected } from '../selection/SelectBox'
 import { useLibrary } from '../../store/library'
 import { readOnlyWhy } from '../useExternalDrop'
 import { readOnlyGrip } from './grip'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export type CardStyle = Layout['cardStyle']
 
@@ -142,27 +143,32 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
         ))}
         <span className="tile-acts">
           {canDrag && (
-            <button
-              ref={setActivatorNodeRef}
-              {...attributes}
-              {...(ro ? readOnlyGrip : {})}
-              tabIndex={selected ? 0 : -1}
-              className="btn icon grip"
-              aria-label={`Drag ${l.title}`}
-              title={ro ? readOnlyWhy() : 'Drag to reorder, or onto a group to move it there · Space picks up with the keyboard'}
-              onClick={(e) => (e.stopPropagation(), select())}
-            >
-              <GripVertical size={16} strokeWidth={1.5} aria-hidden />
-            </button>
+            <Tooltip label={ro ? readOnlyWhy() : 'Drag to reorder or move; Space picks up with the keyboard'}>
+              <button
+                ref={setActivatorNodeRef}
+                {...attributes}
+                {...(ro ? readOnlyGrip : {})}
+                tabIndex={selected ? 0 : -1}
+                className="btn icon grip"
+                aria-label={`Drag ${l.title}`}
+                onClick={(e) => (e.stopPropagation(), select())}
+              >
+                <GripVertical size={16} strokeWidth={1.5} aria-hidden />
+              </button>
+            </Tooltip>
           )}
           {onMove && (
-            <button className="btn icon row-move" tabIndex={selected ? 0 : -1} aria-label={`Move ${l.title} to…`} title="Move to another group (m)" onClick={(e) => (e.stopPropagation(), onMove(l.id))}>
-              <FolderInput size={16} strokeWidth={1.5} aria-hidden />
-            </button>
+            <Tooltip label="Move to another group (m)">
+              <button className="btn icon row-move" tabIndex={selected ? 0 : -1} aria-label={`Move ${l.title} to…`} onClick={(e) => (e.stopPropagation(), onMove(l.id))}>
+                <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+              </button>
+            </Tooltip>
           )}
-          <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
-            <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-          </button>
+          <Tooltip label={`Open ${l.title} in a new tab`}>
+            <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} {...launch(l.url)}>
+              <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+            </button>
+          </Tooltip>
         </span>
       </div>
     </li>

@@ -7,6 +7,7 @@ import { tagColor } from '../slots/TagDisplay'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { AreaChart } from './AreaChart'
 import { cachedStats, cumulative, monthDelta, type LibraryStats } from './libraryStats'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const num = new Intl.NumberFormat()
 const fmt = (n: number) => num.format(n)
@@ -188,9 +189,11 @@ export function StatsCard({ onPick }: Props) {
           <div className="st-lastrow">
             <LinkGlyph link={last.link} size={14} />
             {onPick ? (
-              <button type="button" className="st-last" onClick={() => onPick(last.link.id, last.groupId)} title={`Show ${last.link.title}`}>
-                {last.link.title}
-              </button>
+              <Tooltip label={`Show ${last.link.title}`}>
+                <button type="button" className="st-last" onClick={() => onPick(last.link.id, last.groupId)}>
+                  {last.link.title}
+                </button>
+              </Tooltip>
             ) : (
               <span className="st-last">{last.link.title}</span>
             )}

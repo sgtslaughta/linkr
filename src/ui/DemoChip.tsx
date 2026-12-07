@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import { requestWelcome } from './welcomeRequest'
+import { Tooltip } from './tooltip/Tooltip'
 
 const REST_MS = 120_000
 const still = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -27,21 +28,22 @@ export function DemoChip() {
   const pulse = usePulse()
   return (
     <>
-      <button
-        type="button"
-        className="sync"
-        data-demo=""
-        data-short=""
-        onClick={requestWelcome}
-        title="This is the demo: nothing is saved. Choose where your library lives to start for real."
-        aria-label="Demo, not saved. Get started"
-      >
-        <i key={pulse} data-s="demo" className={pulse ? 'pulse' : undefined} aria-hidden />
-        <span className="sync-long" aria-hidden>Demo · not saved</span>
-        <span className="sync-short" aria-hidden>Demo</span>
-        <span className="sync-act" aria-hidden>Get started</span>
-        <ArrowRight size={14} strokeWidth={2} aria-hidden />
-      </button>
+      <Tooltip label="Demo: nothing is saved. Choose where your library lives">
+        <button
+          type="button"
+          className="sync"
+          data-demo=""
+          data-short=""
+          onClick={requestWelcome}
+          aria-label="Demo, not saved. Get started"
+        >
+          <i key={pulse} data-s="demo" className={pulse ? 'pulse' : undefined} aria-hidden />
+          <span className="sync-long" aria-hidden>Demo · not saved</span>
+          <span className="sync-short" aria-hidden>Demo</span>
+          <span className="sync-act" aria-hidden>Get started</span>
+          <ArrowRight size={14} strokeWidth={2} aria-hidden />
+        </button>
+      </Tooltip>
       <span className="sr-only" role="status">Demo, not saved</span>
     </>
   )

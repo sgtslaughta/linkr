@@ -8,6 +8,7 @@ import { useResolvedTheme } from '../theme/useTheme'
 import { GROUP } from './Dnd'
 import type { TreeRow } from './groupFilter'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
+import { Tooltip } from './tooltip/Tooltip'
 
 const live = (g: Group) => g.links.filter((l) => !l.archived).length
 const DRAG_HINT = 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'
@@ -52,51 +53,54 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
   return (
     <li role="none">
       <div className="nav-row">
-        <button
-          ref={setNodeRef}
-          {...(readOnly ? {} : attributes)}
-          {...listeners}
-          {...ext.handlers}
-          role="treeitem"
-          aria-roledescription={undefined}
-          aria-level={depth + 1}
-          aria-setsize={r.setsize}
-          aria-posinset={r.posinset}
-          aria-expanded={r.open}
-          aria-description={hasSel ? 'contains selected group' : undefined}
-          tabIndex={tabIndex}
-          onFocus={onFocus}
-          data-group-id={g.id}
-          className={`nav-item${r.match ? '' : ' ctx'}${hasSel ? ' has-sel' : ''}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
-          style={{ '--depth': depth } as CSSProperties}
-          aria-current={current}
-          aria-label={`${g.name}, ${n} links`}
-          title={`${r.path}${subs}${readOnly ? '' : `\n${DRAG_HINT}`}`}
-          onClick={() => onGroup(g.id)}
-        >
-          {r.open !== undefined && (
-            // pointer only (the arrows are the keyboard way), so not a nested control
-            <span
-              className="nav-chev"
-              aria-hidden
-              onClick={(e) => {
-                e.stopPropagation()
-                onOpen?.(!r.open)
-              }}
-            >
-              <ChevronRight size={14} strokeWidth={2} />
-            </span>
-          )}
-          <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
-          <span className="name"><Name r={r} /></span>
-          {hasSel && <i className="nav-sel-dot" aria-hidden />}
-          <span className="count">{n}</span>
-        </button>
+        <Tooltip label={`${r.path}${subs}${readOnly ? '' : `\n${DRAG_HINT}`}`} hoverOnly>
+          <button
+            ref={setNodeRef}
+            {...(readOnly ? {} : attributes)}
+            {...listeners}
+            {...ext.handlers}
+            role="treeitem"
+            aria-roledescription={undefined}
+            aria-level={depth + 1}
+            aria-setsize={r.setsize}
+            aria-posinset={r.posinset}
+            aria-expanded={r.open}
+            aria-description={hasSel ? 'contains selected group' : undefined}
+            tabIndex={tabIndex}
+            onFocus={onFocus}
+            data-group-id={g.id}
+            className={`nav-item${r.match ? '' : ' ctx'}${hasSel ? ' has-sel' : ''}${drop ? ' drop' : ''}${ext.isOver ? ' drop-ext' : ''}${isDragging ? ' dragging' : ''}`}
+            style={{ '--depth': depth } as CSSProperties}
+            aria-current={current}
+            aria-label={`${g.name}, ${n} links`}
+            onClick={() => onGroup(g.id)}
+          >
+            {r.open !== undefined && (
+              // pointer only (the arrows are the keyboard way), so not a nested control
+              <span
+                className="nav-chev"
+                aria-hidden
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onOpen?.(!r.open)
+                }}
+              >
+                <ChevronRight size={14} strokeWidth={2} />
+              </span>
+            )}
+            <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
+            <span className="name"><Name r={r} /></span>
+            {hasSel && <i className="nav-sel-dot" aria-hidden />}
+            <span className="count">{n}</span>
+          </button>
+        </Tooltip>
         {/* hidden from the tree (it may own only treeitems): m and the row's context menu are the other routes */}
         {onMove && (
-          <button className="btn icon nav-move" tabIndex={-1} aria-hidden="true" aria-label={`Move group ${g.name}…`} title="Move group (m)" onClick={() => onMove(g.id)}>
-            <FolderInput size={14} strokeWidth={1.5} aria-hidden />
-          </button>
+          <Tooltip label="Move group (m)">
+            <button className="btn icon nav-move" tabIndex={-1} aria-hidden="true" aria-label={`Move group ${g.name}…`} onClick={() => onMove(g.id)}>
+              <FolderInput size={14} strokeWidth={1.5} aria-hidden />
+            </button>
+          </Tooltip>
         )}
       </div>
     </li>

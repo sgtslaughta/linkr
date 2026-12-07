@@ -8,6 +8,7 @@ import type { ResolvedTheme, ThemeSettings } from '../theme/types'
 import { useResolvedTheme } from '../theme/useTheme'
 import { ChoiceField, ColorField, PanelCtx, Section, type PanelState } from './theme-panel/fields'
 import { BackgroundFields } from './theme-panel/sections-layout'
+import { Tooltip } from './tooltip/Tooltip'
 
 const CARD_STYLES = [
   { value: 'tile', label: 'Card' },
@@ -54,9 +55,11 @@ export function GroupAppearance({ groupId }: { groupId: Id }) {
             </ul>
           )}
           {/* aria-disabled, not disabled: a disabled button would drop keyboard focus out of the form (Esc stops closing it) */}
-          <button type="button" className="btn" aria-disabled={raw === undefined} onClick={() => raw !== undefined && resetGroupTheme(groupId)} title="Remove this group's accent, background and card style">
-            Reset group appearance
-          </button>
+          <Tooltip label="Remove this group's accent, background and card style">
+            <button type="button" className="btn" aria-disabled={raw === undefined} onClick={() => raw !== undefined && resetGroupTheme(groupId)}>
+              Reset group appearance
+            </button>
+          </Tooltip>
         </Section>
       </div>
     </PanelCtx.Provider>

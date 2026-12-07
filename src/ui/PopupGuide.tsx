@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { isSafeUrl } from '../model/url'
 import { askBeforeOpen, openTabs, setAskBeforeOpen, type OpenCount } from './openTabs'
 import { Dialog } from './kit/Dialog'
+import { Tooltip } from './tooltip/Tooltip'
 
 const BROWSERS: [string, string][] = [
   ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then Done.'],
@@ -22,9 +23,11 @@ export function PopupGuide({ opened, blocked, onClose }: OpenCount & { onClose()
       onClose={onClose}
       fallbackFocus={openAllButton}
       footer={
-        <button type="button" className="btn pri" onClick={onClose} title="Close this message (Esc)">
-          Done
-        </button>
+        <Tooltip label="Close this message (Esc)">
+          <button type="button" className="btn pri" onClick={onClose}>
+            Done
+          </button>
+        </Tooltip>
       }
     >
       <p>
@@ -56,20 +59,26 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
       fallbackFocus={openAllButton}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose} title="Open nothing (Esc)">
-            Cancel
-          </button>
-          <button type="button" className="btn pri" onClick={() => onOpen(dontAsk)} title={`Open ${plural(n)} (Enter)`} ref={go}>
-            Open {plural(n)}
-          </button>
+          <Tooltip label="Open nothing (Esc)">
+            <button type="button" className="btn" onClick={onClose}>
+              Cancel
+            </button>
+          </Tooltip>
+          <Tooltip label={`Open ${plural(n)} (Enter)`}>
+            <button type="button" className="btn pri" onClick={() => onOpen(dontAsk)} ref={go}>
+              Open {plural(n)}
+            </button>
+          </Tooltip>
         </>
       }
     >
       <p>Your browser may block all but the first tab until you allow pop-ups for this site.</p>
-      <label className="check" title="Open without asking on this device. Turn it back on in Library, Ask before opening many tabs.">
-        <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} />
-        Don't ask again
-      </label>
+      <Tooltip label="Open without asking on this device">
+        <label className="check">
+          <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} />
+          Don't ask again
+        </label>
+      </Tooltip>
     </Dialog>
   )
 }

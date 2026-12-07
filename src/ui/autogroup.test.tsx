@@ -49,7 +49,7 @@ test('empty plan explains and disables Apply', async () => {
   const user = setup(false)
   await openDialog(user)
   expect(screen.getByText('Nothing to group: no domain has 2 or more links.')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeOff()
 })
 
 test('read-only library offers no Auto-group', async () => {

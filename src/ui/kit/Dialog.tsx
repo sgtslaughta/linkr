@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 're
 import { X } from 'lucide-react'
 import { pushModal } from './modalStack'
 import { FOCUSABLE, useLightDismiss, wrapTab } from './lightDismiss'
+import { Tooltip } from '../tooltip/Tooltip'
 
 interface DialogProps {
   open: boolean
@@ -101,9 +102,11 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
       <div className="modal-h">
         {icon && <span className="modal-icon" aria-hidden>{icon}</span>}
         <h2 id={id} className={hideTitle ? 'sr-only' : undefined}>{title}</h2>
-        <button type="button" className="btn icon" onClick={onClose} aria-label="Close" title="Close (Esc)">
-          <X size={16} strokeWidth={1.5} aria-hidden />
-        </button>
+        <Tooltip label="Close (Esc)">
+          <button type="button" className="btn icon" onClick={onClose} aria-label="Close">
+            <X size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tooltip>
       </div>
       <div className="modal-b">{children}</div>
       {footer && <div className="modal-f">{footer}</div>}

@@ -16,6 +16,7 @@ const forgetOnUnmount = (ul: HTMLUListElement | null) => () => {
   if (ul) forgetColumns(ul)
 }
 import { DENSITY_FIELDS } from './density'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export { optionId, typeLabel } from './Card'
 
@@ -121,10 +122,12 @@ export function SubgroupTiles({ group, onSelectGroup }: { group: Group; onSelect
       {group.groups.map((g) => {
         const n = collectLinks(g, true).length
         return (
-          <button key={g.id} className="tile tile-group" aria-label={`${g.name}, ${n} links`} title={`Open ${g.name}`} onClick={() => onSelectGroup(g.id)}>
-            <strong className="tile-t">{g.name}</strong>
-            <span className="tile-n" aria-hidden>{n}</span>
-          </button>
+          <Tooltip label={`Open ${g.name}`}>
+            <button key={g.id} className="tile tile-group" aria-label={`${g.name}, ${n} links`} onClick={() => onSelectGroup(g.id)}>
+              <strong className="tile-t">{g.name}</strong>
+              <span className="tile-n" aria-hidden>{n}</span>
+            </button>
+          </Tooltip>
         )
       })}
     </div>

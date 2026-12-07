@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Filter, X } from 'lucide-react'
 import { clampW, MAX_W, MIN_W, SIZED_COLS, type ColKey, type SizedCol, type TableSettings } from '../../model/tableSettings'
 import { activeFilters } from './tableFilter'
 import { commitTable, setTable, toggleFilterRow, useTable, useTableUi } from './tableState'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export type Col = { key: ColKey | 'lens'; label: string }
 
@@ -137,10 +138,12 @@ export function TableHead({ cols, state, options, lensCol, select }: HeadProps) 
           const w = sized(key) ? state.widths?.[key] : undefined
           return (
             <th key={key} scope="col" className={`dt-c-${key}`} aria-sort={dir ? ARIA_SORT[dir] : 'none'} style={w ? ({ '--w': `${w}px` } as CSSProperties) : undefined}>
-              <button type="button" className="dt-sort" title={`Sort by ${c.label}`} onClick={() => setTable((t) => ({ ...t, sort: nextSort(t.sort, key) }))}>
-                <span className="dt-l">{c.label}</span>
-                <Arrow size={12} strokeWidth={2} aria-hidden className={dir ? 'on' : undefined} />
-              </button>
+              <Tooltip label={`Sort by ${c.label}`}>
+                <button type="button" className="dt-sort" onClick={() => setTable((t) => ({ ...t, sort: nextSort(t.sort, key) }))}>
+                  <span className="dt-l">{c.label}</span>
+                  <Arrow size={12} strokeWidth={2} aria-hidden className={dir ? 'on' : undefined} />
+                </button>
+              </Tooltip>
               {sized(key) && <Resizer col={key} label={c.label} width={w ?? DEFAULT_W[key]} />}
             </th>
           )
@@ -170,14 +173,18 @@ export function FilterToggle() {
   const n = activeFilters(useTable().filters)
   return (
     <span className="dt-ft">
-      <button type="button" className={`btn icon dt-funnel${n ? ' on' : ''}`} aria-pressed={open} aria-label={n ? `Filters (${n} active)` : 'Filters'} title="Filter the table by column" onClick={toggleFilterRow}>
-        <Filter size={16} strokeWidth={1.5} aria-hidden />
-        {n > 0 && <span className="dt-fn" aria-hidden>{n}</span>}
-      </button>
-      {n > 0 && (
-        <button type="button" className="btn icon" aria-label="Clear filters" title="Clear filters" onClick={clearFilters}>
-          <X size={16} strokeWidth={1.5} aria-hidden />
+      <Tooltip label="Filter the table by column">
+        <button type="button" className={`btn icon dt-funnel${n ? ' on' : ''}`} aria-pressed={open} aria-label={n ? `Filters (${n} active)` : 'Filters'} onClick={toggleFilterRow}>
+          <Filter size={16} strokeWidth={1.5} aria-hidden />
+          {n > 0 && <span className="dt-fn" aria-hidden>{n}</span>}
         </button>
+      </Tooltip>
+      {n > 0 && (
+        <Tooltip label="Clear filters">
+          <button type="button" className="btn icon" aria-label="Clear filters" onClick={clearFilters}>
+            <X size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tooltip>
       )}
     </span>
   )

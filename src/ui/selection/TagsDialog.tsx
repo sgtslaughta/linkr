@@ -6,6 +6,8 @@ import { Dialog } from '../kit/Dialog'
 import { tagColor } from '../slots/TagDisplay'
 import { plural } from '../trashFormat'
 import { bulk, linksOf, parseTags, tagsIn } from './bulk'
+import { Tooltip } from '../tooltip/Tooltip'
+import { gate } from '../kit/gate'
 
 /** A tag across the selection: on every link, on none, or on some (left as it is). */
 type Mark = 'on' | 'off' | 'mixed'
@@ -81,8 +83,12 @@ export function TagsDialog({ ids, onClose }: { ids: Id[]; onClose(): void }) {
       footer={
         <>
           <span className="tags-sum" role="status">{changed ? `${summary} across ${plural(touched, 'link')}` : 'No changes yet'}</span>
-          <button type="button" className="btn" onClick={onClose} title="Change nothing (Esc)">Cancel</button>
-          <button type="button" className="btn pri" disabled={!changed} onClick={apply} title={changed ? 'Apply these changes (Enter): one Undo' : 'Tick or untick a tag first'}>Apply</button>
+          <Tooltip label="Change nothing (Esc)">
+            <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          </Tooltip>
+          <Tooltip label={changed ? 'Apply these changes (Enter): one Undo' : 'Tick or untick a tag first'}>
+            <button type="button" className="btn pri" {...gate(!changed, apply)} >Apply</button>
+          </Tooltip>
         </>
       }
     >
@@ -109,9 +115,11 @@ export function TagsDialog({ ids, onClose }: { ids: Id[]; onClose(): void }) {
           onKeyDown={(e) => e.key === 'ArrowDown' && (e.preventDefault(), list.current?.querySelector<HTMLElement>('[role=checkbox]')?.focus())}
         />
         {fresh.length > 0 && (
-          <button type="button" className="btn tags-new" onClick={create} title="Add them to the list, ticked for every selected link">
-            {`Create ${fresh.length === 1 ? 'tag' : 'tags'} ${fresh.join(', ')}`}
-          </button>
+          <Tooltip label="Add them to the list, ticked for every selected link">
+            <button type="button" className="btn tags-new" onClick={create}>
+              {`Create ${fresh.length === 1 ? 'tag' : 'tags'} ${fresh.join(', ')}`}
+            </button>
+          </Tooltip>
         )}
         <div ref={list} id={`${id}-list`} role="group" aria-label="Tags" className="tags-list" onKeyDown={onListKey}>
           {shown.map((t, i) => (

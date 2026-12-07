@@ -41,8 +41,8 @@
   color: var(--fg-2);
   cursor: pointer;
 }
-.start-all:hover:not(:disabled), .start-fold:hover { background: var(--hover); color: var(--fg); }
-.start-all:disabled { opacity: 0.4; cursor: default; }
+.start-all:hover:not(:disabled):not([aria-disabled='true']), .start-fold:hover { background: var(--hover); color: var(--fg); }
+.start-all:disabled, .start-all[aria-disabled='true'] { opacity: 0.4; cursor: default; }
 .start-fold { display: none; }
 .start-body ul { list-style: none; margin: 0; padding: 4px 0; }
 .start-link {

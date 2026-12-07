@@ -5,6 +5,8 @@ import {
   type Action,
 } from '../keys/keymap'
 import { Dialog } from './kit/Dialog'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
 
 const GROUPS: [string, Action[]][] = [
   ['Move around', ['next', 'prev', 'open', 'openGroup', 'search']],
@@ -77,15 +79,15 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
       <p className="note kh-foot">
         Shortcuts sync with your library file. <a href="#/help/how-it-works">How Linkr works</a> · <a href="#/help">All help</a>
       </p>
-      <button
-        type="button"
-        className="btn"
-        disabled={!changed || readOnly}
-        onClick={() => (useLibrary.getState().edit((d) => void (d.settings.shortcuts = {})), setNote(null))}
-        title={changed ? 'Put every shortcut back to its default' : 'Every shortcut is already the default'}
-      >
-        Reset all
-      </button>
+      <Tooltip label={changed ? 'Put every shortcut back to its default' : 'Every shortcut is already the default'}>
+        <button
+          type="button"
+          className="btn"
+          {...gate(!changed || readOnly, () => (useLibrary.getState().edit((d) => void (d.settings.shortcuts = {})), setNote(null)))}
+        >
+          Reset all
+        </button>
+      </Tooltip>
     </>
   )
 
@@ -122,30 +124,30 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
                     )}
                   </td>
                   <td className="kh-act">
-                    <button
-                      type="button"
-                      className={`btn${rec ? ' pri' : ''}`}
-                      disabled={readOnly}
-                      aria-label={rec ? `Recording a shortcut for ${label}. Press keys, or Esc to cancel` : `Change ${label}`}
-                      title={readOnly ? 'Read-only library: shortcuts cannot change' : `Record a new shortcut for ${label}`}
-                      aria-description={rec ? undefined : 'The next keys you press become the shortcut'}
-                      onClick={() => (setNote(null), setRecording(rec ? null : a))}
-                      onBlur={() => rec && setRecording(null)}
-                    >
-                      {rec ? 'Press keys…' : 'Change'}
-                    </button>
-                    {overrides?.[a] && (
+                    <Tooltip label={readOnly ? 'Read-only library: shortcuts cannot change' : `Record a new shortcut for ${label}`}>
                       <button
                         type="button"
-                        className="btn"
-                        disabled={readOnly}
-                        onClick={() => (save(a, null), setNote(null))}
-                        aria-label={`Reset ${label}`}
-                        aria-description="Puts the default shortcut back"
-                        title={`Back to ${comboLabels(DEFAULT_SHORTCUTS[a], mac).join(' or ')}`}
+                        className={`btn${rec ? ' pri' : ''}`}
+                        {...gate(readOnly, () => (setNote(null), setRecording(rec ? null : a)))}
+                        aria-label={rec ? `Recording a shortcut for ${label}. Press keys, or Esc to cancel` : `Change ${label}`}
+                        aria-description={rec ? undefined : 'The next keys you press become the shortcut'}
+                        onBlur={() => rec && setRecording(null)}
                       >
-                        Reset
+                        {rec ? 'Press keys…' : 'Change'}
                       </button>
+                    </Tooltip>
+                    {overrides?.[a] && (
+                      <Tooltip label={`Back to ${comboLabels(DEFAULT_SHORTCUTS[a], mac).join(' or ')}`}>
+                        <button
+                          type="button"
+                          className="btn"
+                          {...gate(readOnly, () => (save(a, null), setNote(null)))}
+                          aria-label={`Reset ${label}`}
+                          aria-description="Puts the default shortcut back"
+                        >
+                          Reset
+                        </button>
+                      </Tooltip>
                     )}
                   </td>
                 </tr>

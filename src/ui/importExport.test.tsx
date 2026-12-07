@@ -68,7 +68,7 @@ test('import previews, applies as one undo step', async () => {
   const { user, dlg } = await openImport()
   expect(within(dlg).getByText('No file chosen')).toBeInTheDocument()
   const importBtn = within(dlg).getByRole('button', { name: 'Import' })
-  expect(importBtn).toBeDisabled()
+  expect(importBtn).toBeOff()
   await user.upload(fileInput(), new File([FIXTURE], 'b.html', { type: 'text/html' }))
   const status = await within(dlg).findByRole('status', { name: 'Import preview' })
   expect(status).toHaveTextContent('2 links')
@@ -95,7 +95,7 @@ test('invalid Linkr file shows an alert and keeps Import disabled', async () => 
   const { user, dlg } = await openImport()
   await user.upload(fileInput(), new File(['groups: [oops'], 'bad.yaml', { type: 'application/yaml' }))
   expect(await within(dlg).findByRole('alert')).toHaveTextContent('Not a valid Linkr file')
-  expect(within(dlg).getByRole('button', { name: 'Import' })).toBeDisabled()
+  expect(within(dlg).getByRole('button', { name: 'Import' })).toBeOff()
 })
 
 test('HTML without a bookmark list is refused with a specific reason', async () => {
@@ -140,7 +140,7 @@ test('Welcome: Import browser bookmarks starts fresh, then opens Import', async 
   render(<App />)
   const welcome = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
   const row = within(welcome).getByRole('button', { name: /Import browser bookmarks/ })
-  expect(row).toBeEnabled()
+  expect(row).not.toBeOff()
   expect(welcome).not.toHaveTextContent('Coming in the next update')
   await user.click(row)
   const dlg = await screen.findByRole('dialog', { name: 'Import bookmarks' })
@@ -156,7 +156,7 @@ test('a file over 20 MB is refused before it is read', async () => {
   await user.upload(fileInput(), big)
   expect(await within(dlg).findByRole('alert')).toHaveTextContent('larger than 20 MB')
   expect(text).not.toHaveBeenCalled()
-  expect(within(dlg).getByRole('button', { name: 'Import' })).toBeDisabled()
+  expect(within(dlg).getByRole('button', { name: 'Import' })).toBeOff()
 })
 
 test('preview omits zero counts and separates unusable entries', async () => {
@@ -237,8 +237,8 @@ test('export: encrypted source gets a warning; Trash alone still exports as YAML
   const user = userEvent.setup()
   render(<ExportDialog open onClose={() => {}} />)
   expect(screen.getByText('Your library is encrypted; this export is not.')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Download' })).toBeOff()
   await user.click(screen.getByRole('radio', { name: 'Linkr YAML' }))
-  expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Download' })).not.toBeOff()
   act(() => useSources.setState({ sources: [], activeId: null }))
 })

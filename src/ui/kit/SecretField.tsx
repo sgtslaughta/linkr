@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import type { Check } from '../../model/validate'
 import { CheckNote, useCheckView } from './CheckNote'
+import { Tooltip } from '../tooltip/Tooltip'
 
 interface Props {
   label: string
@@ -52,17 +53,18 @@ export function SecretField({ label, initial, onChange, hint, error, check, forc
           onChange={(e) => onChange(e.target.value)}
           onBlur={view.onBlur}
         />
-        <button
-          type="button"
-          className="btn icon"
-          aria-label={`Show ${label}`}
-          aria-pressed={shown}
-          aria-controls={id}
-          title={shown ? 'Hide it again' : 'Show what you typed'}
-          onClick={() => setShown((s) => !s)}
-        >
-          {shown ? <EyeOff size={16} strokeWidth={1.5} aria-hidden /> : <Eye size={16} strokeWidth={1.5} aria-hidden />}
-        </button>
+        <Tooltip label={shown ? 'Hide it again' : 'Show what you typed'}>
+          <button
+            type="button"
+            className="btn icon"
+            aria-label={`Show ${label}`}
+            aria-pressed={shown}
+            aria-controls={id}
+            onClick={() => setShown((s) => !s)}
+          >
+            {shown ? <EyeOff size={16} strokeWidth={1.5} aria-hidden /> : <Eye size={16} strokeWidth={1.5} aria-hidden />}
+          </button>
+        </Tooltip>
       </div>
       <CheckNote
         id={`${id}-n`}

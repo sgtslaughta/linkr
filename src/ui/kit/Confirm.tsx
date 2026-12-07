@@ -1,4 +1,5 @@
 import { Dialog } from './Dialog'
+import { Tooltip } from '../tooltip/Tooltip'
 
 interface ConfirmProps {
   title: string
@@ -22,20 +23,23 @@ export function Confirm({ title, message, confirm, confirmTitle, danger, onConfi
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose} title="Keep everything as it is (Esc)" autoFocus>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={danger ? 'btn danger' : 'btn pri'}
-            title={confirmTitle}
-            onClick={() => {
-              onConfirm()
-              onClose()
-            }}
-          >
-            {confirm}
-          </button>
+          <Tooltip label="Keep everything as it is (Esc)">
+            <button type="button" className="btn" onClick={onClose} autoFocus>
+              Cancel
+            </button>
+          </Tooltip>
+          <Tooltip label={confirmTitle}>
+            <button
+              type="button"
+              className={danger ? 'btn danger' : 'btn pri'}
+              onClick={() => {
+                onConfirm()
+                onClose()
+              }}
+            >
+              {confirm}
+            </button>
+          </Tooltip>
         </>
       }
     >

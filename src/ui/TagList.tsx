@@ -7,6 +7,7 @@ import { queryUrls, tagMenu } from './navMenu'
 import { useNavMenu } from './useNavMenu'
 import { useLibrary } from '../store/library'
 import { addToken } from '../search/query'
+import { Tooltip } from './tooltip/Tooltip'
 
 /** above this many tags the section gets a filter field */
 const FIND_FROM = 6
@@ -27,11 +28,13 @@ type ButtonProps = { t: string; n: number; label: string; depth: number; setting
 
 function TagButton({ t, n, label, depth, settings, active, onTag, tabIndex, onFocus }: ButtonProps) {
   return (
-    <button className="nav-item" data-tag={t} tabIndex={tabIndex} onFocus={onFocus} style={{ '--depth': depth } as CSSProperties} aria-pressed={active} aria-label={`Tag ${t}, ${n} links`} title={`Search tag:${t}`} onClick={() => onTag(t)}>
-      <i className="swatch" style={{ width: 12, height: 6, background: settings.tags[t]?.color }} aria-hidden />
-      <span className="name">{label}</span>
-      <span className="count">{n}</span>
-    </button>
+    <Tooltip label={`Search tag:${t}`} hoverOnly>
+      <button className="nav-item" data-tag={t} tabIndex={tabIndex} onFocus={onFocus} style={{ '--depth': depth } as CSSProperties} aria-pressed={active} aria-label={`Tag ${t}, ${n} links`} onClick={() => onTag(t)}>
+        <i className="swatch" style={{ width: 12, height: 6, background: settings.tags[t]?.color }} aria-hidden />
+        <span className="name">{label}</span>
+        <span className="count">{n}</span>
+      </button>
+    </Tooltip>
   )
 }
 
@@ -95,9 +98,11 @@ export function TagList({ tagCounts, settings, tag, onTag, onOpenUrls, labelId }
       {pinned && (
         <div className="nav-row nav-pinned" {...menu.handlers}>
           <TagButton t={pinned[0]} n={pinned[1]} label={pinned[0]} depth={0} settings={settings} active onTag={onTag} />
-          <button className="btn icon nav-clear" aria-label={`Clear tag ${pinned[0]}`} title="Stop filtering by this tag" onClick={() => onTag(pinned[0])}>
-            <X size={14} strokeWidth={1.5} aria-hidden />
-          </button>
+          <Tooltip label="Stop filtering by this tag">
+            <button className="btn icon nav-clear" aria-label={`Clear tag ${pinned[0]}`} onClick={() => onTag(pinned[0])}>
+              <X size={14} strokeWidth={1.5} aria-hidden />
+            </button>
+          </Tooltip>
         </div>
       )}
       {rows.length === 0 ? (

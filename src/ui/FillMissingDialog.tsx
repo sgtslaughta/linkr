@@ -8,6 +8,8 @@ import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
 import { plural } from './trashFormat'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
 
 /** Which links the dialog covers: `ids` the selection, or undefined for the whole library. */
 export const useFillMissing = create<{ open: boolean; ids?: Id[]; n: number }>(() => ({ open: false, n: 0 }))
@@ -110,19 +112,25 @@ function Run({ ids }: { ids?: Id[] }) {
   const status = phase === 'running' ? `Checked ${checked} of ${todo}` : phase === 'cancelled' ? `Cancelled after ${checked} of ${todo}` : `Checked ${todo} of ${todo}`
   const footer =
     phase === 'choose' ? (
-      <button type="button" className="btn pri" disabled={readOnly || !chosen.length} onClick={start} title={readOnly ? 'Read-only library: nothing can be saved' : 'Visit the ticked sites and read their titles and descriptions'}>
-        Look up {plural(chosen.length, 'link')}
-      </button>
+      <Tooltip label={readOnly ? 'Read-only library: nothing can be saved' : 'Visit ticked sites to read their titles and descriptions'}>
+        <button type="button" className="btn pri" {...gate(readOnly || !chosen.length, start)} >
+          Look up {plural(chosen.length, 'link')}
+        </button>
+      </Tooltip>
     ) : (
       <>
         {phase === 'running' && (
-          <button type="button" className="btn" onClick={() => ac.abort()} title="Stop looking; keep what was found so far">
-            Cancel lookup
-          </button>
+          <Tooltip label="Stop looking; keep what was found so far">
+            <button type="button" className="btn" onClick={() => ac.abort()}>
+              Cancel lookup
+            </button>
+          </Tooltip>
         )}
-        <button type="button" className="btn pri" disabled={readOnly || phase === 'running' || !picked.length} onClick={apply} title={readOnly ? 'Read-only library: nothing can be saved' : undefined}>
-          Apply{picked.length ? ` ${picked.length}` : ''}
-        </button>
+        <Tooltip label={readOnly ? 'Read-only library: nothing can be saved' : undefined}>
+          <button type="button" className="btn pri" {...gate(readOnly || phase === 'running' || !picked.length, apply)} >
+            Apply{picked.length ? ` ${picked.length}` : ''}
+          </button>
+        </Tooltip>
       </>
     )
   return (
@@ -142,10 +150,12 @@ function Run({ ids }: { ids?: Id[] }) {
                       <span className="fm-host">{t.host} · {plural(t.links.length, 'link')}</span>
                       {t.query && <span className="fm-chg">With a query string: may trigger an action</span>}
                     </label>
-                    <button type="button" className="fm-more" aria-expanded={shown.has(t.key)} onClick={() => setShown((s) => flip(s, t.key))} title="Show or hide the exact addresses that would be visited">
-                      {shown.has(t.key) ? <ChevronDown {...CH} /> : <ChevronRight {...CH} />}
-                      <span className="sr-only">Show URLs for {t.host}{t.query ? ' with a query string' : ''}</span>
-                    </button>
+                    <Tooltip label="Show or hide the exact addresses that would be visited">
+                      <button type="button" className="fm-more" aria-expanded={shown.has(t.key)} onClick={() => setShown((s) => flip(s, t.key))}>
+                        {shown.has(t.key) ? <ChevronDown {...CH} /> : <ChevronRight {...CH} />}
+                        <span className="sr-only">Show URLs for {t.host}{t.query ? ' with a query string' : ''}</span>
+                      </button>
+                    </Tooltip>
                     {shown.has(t.key) && (
                       <ul className="fm-urls" aria-label={`URLs on ${t.host}`}>
                         {t.links.map((l) => (

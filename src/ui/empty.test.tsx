@@ -35,8 +35,8 @@ test('empty library offers three starts; Load sample fills it', async () => {
   render(<Shell />)
   expect(screen.getByRole('heading', { name: 'No links yet' })).toBeInTheDocument()
   expect(screen.getByText('Add your first link, import your browser bookmarks, or explore the sample collection.')).toBeInTheDocument()
-  expect(empty().getByRole('button', { name: 'Add link' })).toBeEnabled()
-  expect(empty().getByRole('button', { name: 'Import bookmarks' })).toBeEnabled()
+  expect(empty().getByRole('button', { name: 'Add link' })).not.toBeOff()
+  expect(empty().getByRole('button', { name: 'Import bookmarks' })).not.toBeOff()
   expect(empty().getByRole('button', { name: 'Help: Getting started' })).toBeInTheDocument()
   await user.click(empty().getByRole('button', { name: 'Load sample' }))
   expect(useLibrary.getState().collection.groups.map((g) => g.name)).toEqual(SAMPLE.groups.map((g) => g.name))
@@ -168,7 +168,7 @@ test('while loading the header is neutral and no edit or open action is offered'
   act(() => useLibrary.getState().setLoading(true))
   render(<Shell />)
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Library')
-  for (const b of screen.queryAllByRole('button', { name: /Add link|Add group/ })) expect(b).toBeDisabled()
+  for (const b of screen.queryAllByRole('button', { name: /Add link|Add group/ })) expect(b).toBeOff()
   expect(screen.queryByRole('button', { name: /Open all/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Auto-group' })).toBeNull()
   expect(screen.queryByText('Rust std docs')).toBeNull()
@@ -254,7 +254,7 @@ describe('nothing edits a library that is not open', () => {
   test('the YAML editor is read-only while blocked and says why', () => {
     block('failed')
     render(<YamlEditor onClose={() => {}} />)
-    expect(screen.getByRole('button', { name: /Format/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Format/ })).toBeOff()
     expect(screen.getByText(/once your library has opened/i)).toBeInTheDocument()
   })
 

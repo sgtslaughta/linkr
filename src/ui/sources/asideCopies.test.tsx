@@ -11,6 +11,7 @@ import type { SourceConfig } from '../../storage/types'
 import { useLibrary } from '../../store/library'
 import { useToasts } from '../kit/toastStore'
 import { AsideCopies } from './AsideCopies'
+import { tipText } from '../tooltip/testkit'
 
 vi.mock('../../export/download', async (orig) => ({ ...(await orig<typeof import('../../export/download')>()), downloadText: vi.fn() }))
 
@@ -113,8 +114,8 @@ describe('Set-aside copies', () => {
     act(make)
     render(<AsideCopies />)
     const b = within(await row()).getByRole('button', { name: 'Restore' })
-    expect(b).toBeDisabled()
-    expect(b).toHaveAttribute('title', why)
+    expect(b).toBeOff()
+    expect(tipText(b)).toEqual(why)
   })
 
   it('a lock arriving while the confirm is open stops the restore', async () => {

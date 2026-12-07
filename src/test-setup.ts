@@ -47,6 +47,14 @@ if (typeof Document !== 'undefined' && !('adoptedStyleSheets' in Document.protot
   })
 }
 
+// A control that is off for a reason uses aria-disabled (focusable, so its tooltip is reachable); `disabled` still counts.
+expect.extend({
+  toBeOff(el: Element) {
+    const pass = (el as HTMLButtonElement).disabled === true || el.getAttribute('aria-disabled') === 'true'
+    return { pass, message: () => `expected ${el.outerHTML.slice(0, 80)} ${pass ? 'not ' : ''}to be disabled or aria-disabled` }
+  },
+})
+
 // The dialog store is module state: no test inherits another's open dialog.
 afterEach(() => {
   useUi.setState({ dialog: null })

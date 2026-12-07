@@ -9,6 +9,9 @@ import { StatsCard } from './stats/StatsCard'
 import { useSlots } from '../theme/useTheme'
 import { useLibrary } from '../store/library'
 import { READ_ONLY } from './TopBar'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
+import { Tip } from './tooltip/Tip'
 
 const day = (iso: string) => iso.slice(0, 10)
 
@@ -50,25 +53,37 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
       <h2>{link.title}</h2>
       <div className="u">{link.url}</div>
       <div className="acts">
-        <button className="btn pri" onClick={() => openLink(link.url)}>
-          <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-          Open
-        </button>
-        <button className="btn icon" onClick={copy} onBlur={() => setCopied(false)} aria-label={copied ? 'URL copied' : 'Copy URL'} title="Copy URL">
-          <Copy size={16} strokeWidth={1.5} aria-hidden />
-        </button>
-        <button className="btn icon" onClick={onTogglePin} disabled={readOnly} aria-label={link.pinned ? 'Unpin' : 'Pin'} aria-pressed={!!link.pinned} title={readOnly ? READ_ONLY : (link.pinned ? 'Remove from Pinned' : 'Show in Pinned')}>
-          {link.pinned ? <PinOff size={16} strokeWidth={1.5} aria-hidden /> : <Pin size={16} strokeWidth={1.5} aria-hidden />}
-        </button>
-        <button className="btn icon" onClick={onEditLink} disabled={readOnly} aria-label="Edit link" title={readOnly ? READ_ONLY : 'Edit link'}>
-          <Pencil size={16} strokeWidth={1.5} aria-hidden />
-        </button>
-        <button className="btn icon" onClick={onMoveLink} disabled={readOnly} aria-label="Move to…" title={readOnly ? READ_ONLY : 'Move to another group (m)'}>
-          <FolderInput size={16} strokeWidth={1.5} aria-hidden />
-        </button>
-        <button className="btn icon" onClick={onTrashLink} disabled={readOnly} aria-label="Move to Trash" title={readOnly ? READ_ONLY : 'Move to Trash for 30 days (Delete)'}>
-          <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-        </button>
+        <Tip id="open">
+          <button className="btn pri" onClick={() => openLink(link.url)}>
+            <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+            Open
+          </button>
+        </Tip>
+        <Tip id="copyUrl">
+          <button className="btn icon" onClick={copy} onBlur={() => setCopied(false)} aria-label={copied ? 'URL copied' : 'Copy URL'}>
+            <Copy size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tip>
+        <Tooltip label={readOnly ? READ_ONLY : (link.pinned ? 'Remove from Pinned' : 'Show in Pinned')}>
+          <button className="btn icon" {...gate(readOnly, onTogglePin)} aria-label={link.pinned ? 'Unpin' : 'Pin'} aria-pressed={!!link.pinned}>
+            {link.pinned ? <PinOff size={16} strokeWidth={1.5} aria-hidden /> : <Pin size={16} strokeWidth={1.5} aria-hidden />}
+          </button>
+        </Tooltip>
+        <Tip id="edit" label={readOnly ? READ_ONLY : undefined}>
+          <button className="btn icon" {...gate(readOnly, onEditLink)} aria-label="Edit link">
+            <Pencil size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tip>
+        <Tip id="moveTo" label={readOnly ? READ_ONLY : undefined}>
+          <button className="btn icon" {...gate(readOnly, onMoveLink)} aria-label="Move to…">
+            <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tip>
+        <Tip id="delete" label={readOnly ? READ_ONLY : undefined}>
+          <button className="btn icon" {...gate(readOnly, onTrashLink)} aria-label="Move to Trash">
+            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tip>
       </div>
       <dl>
         {link.short && (<><dt>Short</dt><dd><code>{link.short}</code></dd></>)}

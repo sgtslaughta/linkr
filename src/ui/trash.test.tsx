@@ -9,6 +9,7 @@ import { addLink, findLink } from '../model/tree'
 import { useTrashActions } from './useTrashActions'
 import { isGroup } from '../model/trash'
 import type { Group, TrashEntry } from '../model/types'
+import { hoverTip, tipText } from './tooltip/testkit'
 
 const links = (g: Group): number => g.links.length + g.groups.reduce((n, s) => n + links(s), 0)
 const linkCountOf = (t: TrashEntry[]) => t.reduce((n, e) => n + (isGroup(e.item) ? links(e.item) : 1), 0)
@@ -55,9 +56,9 @@ test('Backspace also trashes, but not while typing', async () => {
   expect(within(list()).queryByRole('option', { name: RUST_STD })).toBeNull()
 })
 
-test('nav Trash entry names its count and has a tooltip', () => {
+test('nav Trash entry names its count and has a tooltip', async () => {
   render(<Shell />)
-  expect(within(nav()).getByRole('button', { name: 'Trash, 0 items' })).toHaveAttribute('title', 'Deleted items, kept for 30 days')
+  expect(await hoverTip(userEvent.setup(), within(nav()).getByRole('button', { name: 'Trash, 0 items' }))).toEqual('Deleted items, kept for 30 days')
 })
 
 test('Trash view row shows name, From, days left; Restore puts it back', async () => {
@@ -68,7 +69,7 @@ test('Trash view row shows name, From, days left; Restore puts it back', async (
   expect(row).toHaveTextContent('Dev')
   expect(row).toHaveTextContent('Removed in 30 days')
   const restore = within(row).getByRole('button', { name: 'Restore' })
-  expect(restore).toHaveAttribute('title', 'Restore to Dev')
+  expect(tipText(restore)).toEqual('Restore to Dev')
   await user.click(restore)
   expect(screen.queryByRole('row', { name: RUST_STD })).toBeNull()
   expect(findLink(useLibrary.getState().collection, 'l_00000002')?.group.name).toBe('Dev')
@@ -122,7 +123,7 @@ test('Delete forever confirms, then the Trash is empty', async () => {
   expect(dlg).toHaveTextContent('Delete “Rust std docs” forever? This can\'t be undone.')
   await user.click(within(dlg).getByRole('button', { name: 'Delete forever' }))
   expect(screen.queryByRole('row', { name: RUST_STD })).toBeNull()
-  expect(screen.getByRole('button', { name: 'Empty Trash' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Empty Trash' })).toBeOff()
   expect(screen.getByText('Trash is empty')).toBeInTheDocument()
   expect(useLibrary.getState().collection.trash).toHaveLength(0)
   expect(status()).toHaveTextContent('Deleted “Rust std docs” forever')
@@ -146,7 +147,7 @@ test('every button in the Trash view has a tooltip', async () => {
   const user = await trashRustStd()
   await user.click(within(nav()).getByRole('button', { name: 'Trash, 1 item' }))
   const main = screen.getByRole('main')
-  expect(within(main).getAllByRole('button').every((b) => b.title)).toBe(true)
+  expect(within(main).getAllByRole('button').every((b) => tipText(b))).toBe(true)
 })
 
 test('trashing a group with links asks first; Cancel keeps it', async () => {
@@ -170,8 +171,8 @@ test('read-only: Trash buttons are disabled with the read-only title', async () 
   await user.click(within(nav()).getByRole('button', { name: 'Trash, 1 item' }))
   const main = screen.getByRole('main')
   for (const b of within(main).getAllByRole('button')) {
-    expect(b).toBeDisabled()
-    expect(b.title).toMatch(/read-only/i)
+    expect(b).toBeOff()
+    expect(tipText(b)).toMatch(/read-only/i)
   }
 })
 

@@ -9,6 +9,7 @@ import { Toaster, useToasts } from '../kit/toast'
 import { selection, useSelection } from '../selection/store'
 import { setTable } from './tableState'
 import { TableView } from './TableView'
+import { tipText } from '../tooltip/testkit'
 
 const l = (n: number) => `l_${n.toString(36).padStart(8, '0')}`
 const g = (n: number) => `g_${n.toString(36).padStart(8, '0')}`
@@ -40,7 +41,7 @@ test('a row has a drag grip; dropping it on a group moves the link', () => {
 
 test('unsorted: dropping a row on another row reorders', () => {
   render(table())
-  expect(screen.getByRole('button', { name: 'Drag GitHub' })).toHaveAttribute('title', expect.stringContaining('reorder'))
+  expect(tipText(screen.getByRole('button', { name: 'Drag GitHub' }))).toEqual(expect.stringContaining('reorder'))
   act(() => onDragEnd({ active: { id: l(1) }, over: { id: l(3) } }))
   expect(dev().links.slice(0, 3).map((x) => x.id)).toEqual([l(2), l(3), l(1)])
 })
@@ -48,7 +49,7 @@ test('unsorted: dropping a row on another row reorders', () => {
 test('sorted: the grip says to clear the sort, and a drag to a group still works', () => {
   act(() => setTable((t) => ({ ...t, sort: { key: 'title', dir: 'asc' } })))
   render(table())
-  expect(screen.getByRole('button', { name: 'Drag GitHub' })).toHaveAttribute('title', expect.stringContaining('Clear sort to reorder'))
+  expect(tipText(screen.getByRole('button', { name: 'Drag GitHub' }))).toEqual(expect.stringContaining('Clear sort to reorder'))
   act(() => onDragEnd({ active: { id: l(1) }, over: { id: `group:${g(7)}` } }))
   expect(groupOf(l(1))).toBe('Reading')
 })

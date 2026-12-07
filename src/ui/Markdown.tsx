@@ -1,6 +1,7 @@
 import { Fragment, type MouseEvent, type ReactNode } from 'react'
 import { openLink } from './openLink'
 import { parseNotes, type Inline } from './notesMarkdown'
+import { Tooltip } from './tooltip/Tooltip'
 
 const open = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return // the browser opens it in the background
@@ -15,9 +16,11 @@ function inline(nodes: Inline[]): ReactNode[] {
     if (n.t === 'b') return <strong key={k}>{inline(n.c)}</strong>
     if (n.t === 'em') return <em key={k}>{inline(n.c)}</em>
     return (
-      <a key={k} href={n.href} target="_blank" rel="noopener noreferrer" title={n.href} onClick={(e) => open(e, n.href)}>
-        {n.text}
-      </a>
+      <Tooltip label={n.href}>
+        <a key={k} href={n.href} target="_blank" rel="noopener noreferrer" onClick={(e) => open(e, n.href)}>
+          {n.text}
+        </a>
+      </Tooltip>
     )
   })
 }

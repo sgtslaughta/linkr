@@ -7,6 +7,7 @@ import { useViewPrefs } from '../../views/viewPrefs'
 import { useLibrary } from '../../store/library'
 import { shown, useSelection } from '../selection/store'
 import { Shell } from '../Shell'
+import { tipText } from '../tooltip/testkit'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (id: string, title: string, url: string, added = T): Link => ({ id, title, url, added, updated: T })
@@ -88,8 +89,8 @@ describe('per-group sort', () => {
   test('read-only: the control is disabled and says why', () => {
     load('title', true)
     const s = screen.getByLabelText('Sort')
-    expect(s).toBeDisabled()
-    expect(s.closest('label')?.getAttribute('title')).toMatch(/can.t be changed|read-only/i)
+    expect(s).toBeOff()
+    expect(tipText(s)).toMatch(/can.t be changed|read-only/i)
     expect(s).toHaveAccessibleDescription(/can.t be changed|read-only/i)
     expect(titles()).toEqual(['alpha', 'Bravo', 'Charlie'])
   })
@@ -128,7 +129,7 @@ describe('per-group sort', () => {
 
   test.each(['table'])('%s: no reorder grip or drop in a sorted group', (view) => {
     load('title', false, view)
-    if (view === 'table') expect(screen.getAllByRole('button', { name: /^Drag / })[0]).toHaveAttribute('title', expect.not.stringContaining('reorder'))
+    if (view === 'table') expect(tipText(screen.getAllByRole('button', { name: /^Drag / })[0])).toEqual(expect.not.stringContaining('reorder'))
     else expect(document.querySelectorAll('[aria-roledescription=sortable]').length).toBeGreaterThanOrEqual(0)
   })
 })

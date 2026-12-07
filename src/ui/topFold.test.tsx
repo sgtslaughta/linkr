@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FOLD_ORDER, foldedAt } from './topFold'
 import { TopBar } from './TopBar'
+import { tipText } from './tooltip/testkit'
 
 test('tools fold into More one at a time as the window narrows, in a fixed order', () => {
   expect(foldedAt(1600)).toEqual([])
@@ -50,7 +51,7 @@ test('narrow: folded tools leave the bar and stay reachable in More', async () =
   expect(screen.getByRole('button', { name: 'Add link' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Library' })).toBeInTheDocument()
   const more = screen.getByRole('button', { name: 'More' })
-  expect(more).toHaveAttribute('title')
+  expect(tipText(more)).toBeTruthy()
   await userEvent.click(more)
   const names = items().map((i) => i.textContent)
   expect(names).toEqual(['Undo', 'Redo', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…'])

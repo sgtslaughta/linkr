@@ -59,7 +59,7 @@
 .tp-val { min-width: 7ch; text-align: right; font: 500 12px var(--mono); color: var(--fg-2); }
 .tp-swatch { flex: none; width: 32px; height: 32px; padding: 2px; border: 1px solid var(--line-3); border-radius: 2px; background: none; cursor: pointer; }
 .tp-reset { width: 28px; height: 28px; }
-.tp-reset:disabled { opacity: 0.35; }
+.tp-reset:disabled, .tp-reset[aria-disabled='true'] { opacity: 0.35; }
 .tp-hint, .tp-note { margin: 0; font-size: 12px; line-height: 1.45; }
 .tp-hint { color: var(--fg-2); }
 .tp-hint.bad { color: var(--bad-fg); font-weight: 600; }

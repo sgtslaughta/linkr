@@ -15,6 +15,7 @@ import { STEP_LABEL } from './kinds'
 import { useWizard, type WizardOpts, type Wiz } from './useWizard'
 import { DoneStep, SyncStep } from './WizardSteps'
 import { HelpLink } from '../help/HelpLink'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** The help topic that explains each storage kind. */
 const KIND_TOPIC: Record<AddKind, string> = {
@@ -94,18 +95,24 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
         )}
         <div className="wz-f">
           {w.at !== 'where' && (
-            <button type="button" className="btn" title="Previous step" onClick={w.back}>
-              Back
-            </button>
+            <Tooltip label="Previous step">
+              <button type="button" className="btn" onClick={w.back}>
+                Back
+              </button>
+            </Tooltip>
           )}
           {w.at === 'check' && w.writeFailed && !w.readOnly && w.result?.canContinue && (
-            <button type="button" className="btn" title="Use this source without saving to it" onClick={w.continueReadOnly}>
-              Continue read-only
-            </button>
+            <Tooltip label="Use this source without saving to it">
+              <button type="button" className="btn" onClick={w.continueReadOnly}>
+                Continue read-only
+              </button>
+            </Tooltip>
           )}
-          <button type="submit" className="btn pri" disabled={blocked} title={last ? 'Finish setting up this source (Enter)' : 'Next step (Enter)'}>
-            {w.busy ? 'Working…' : last ? (w.how === 'use' ? 'Open library' : 'Save library here') : 'Continue'}
-          </button>
+          <Tooltip label={last ? 'Finish setting up this source (Enter)' : 'Next step (Enter)'}>
+            <button type="submit" className="btn pri" disabled={blocked}>
+              {w.busy ? 'Working…' : last ? (w.how === 'use' ? 'Open library' : 'Save library here') : 'Continue'}
+            </button>
+          </Tooltip>
         </div>
       </form>
       {dialog}
@@ -134,9 +141,11 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
             options={w.tiles.map((t) => ({ value: t.kind, title: KIND_LABEL[t.kind], desc: t.desc, badges: t.badges, icon: KIND_ICON[t.kind] }))}
           />
           {w.scope && (
-            <button type="button" className="btn wz-alt" title="Show every place the library can live" onClick={w.showAll}>
-              Show all storage types
-            </button>
+            <Tooltip label="Show every place the library can live">
+              <button type="button" className="btn wz-alt" onClick={w.showAll}>
+                Show all storage types
+              </button>
+            </Tooltip>
           )}
         </>
       )
@@ -154,9 +163,11 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
               <Field label="Name" value={w.f.name} onChange={w.set('name')} hint="Optional. How this source appears in the list." />
               <EncryptFields f={w.f} set={w.set} errors={w.errors} />
               {w.f.kind === 'url' && (
-                <button type="button" className="btn wz-alt" title="Open a linkr.yaml from this computer instead" onClick={() => w.pickKind('file')}>
-                  Open a file instead…
-                </button>
+                <Tooltip label="Open a linkr.yaml from this computer instead">
+                  <button type="button" className="btn wz-alt" onClick={() => w.pickKind('file')}>
+                    Open a file instead…
+                  </button>
+                </Tooltip>
               )}
             </div>
           </TriedContext.Provider>

@@ -8,6 +8,7 @@ import { cssHash, sanitizeCss, scopeCss } from '../../theme/customCss'
 import { getDeviceTheme, setDeviceTheme } from '../../theme/device'
 import type { ThemeSettings } from '../../theme/types'
 import { openPanel, section } from './testkit'
+import { tipText } from '../tooltip/testkit'
 
 const theme = () => useLibrary.getState().collection.settings.theme
 const hashOf = async (raw: string) => cssHash(scopeCss(sanitizeCss(raw).css))
@@ -35,7 +36,7 @@ test('remote CSS waiting for consent: editor starts empty; Apply of typed CSS ne
   const box = within(css).getByRole('textbox', { name: 'Custom CSS' })
   expect(box).toHaveValue('')
   expect(css).toHaveTextContent("This collection's CSS is waiting for your OK.")
-  expect(within(css).getByRole('button', { name: 'Allow on this device' })).toHaveAttribute('title')
+  expect(tipText(within(css).getByRole('button', { name: 'Allow on this device' }))).toBeTruthy()
   await user.click(box)
   await user.paste('a{color:blue}')
   await user.click(within(css).getByRole('button', { name: 'Apply custom CSS' }))
@@ -49,7 +50,7 @@ test('remote CSS that sanitizing empties is still gated: empty editor, Allow dis
   const css = await section(user, panel, 'Custom CSS')
   expect(within(css).getByRole('textbox', { name: 'Custom CSS' })).toHaveValue('')
   expect(css).toHaveTextContent("This collection's CSS is waiting for your OK.")
-  await waitFor(() => expect(within(css).getByRole('button', { name: 'Allow on this device' })).toBeDisabled())
+  await waitFor(() => expect(within(css).getByRole('button', { name: 'Allow on this device' })).toBeOff())
   expect(within(css).getByText('Unbalanced braces')).toBeInTheDocument()
 })
 

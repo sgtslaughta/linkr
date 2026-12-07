@@ -8,6 +8,7 @@ import { useToasts } from '../kit/toast'
 import { Shell } from '../Shell'
 import { SAMPLE_READ_ONLY } from '../useExternalDrop'
 import { selection, useSelection } from './store'
+import { tipText } from '../tooltip/testkit'
 
 const DEV = 'g_00000002'
 const GAMES = 'g_00000006'
@@ -83,7 +84,7 @@ test('read-only: Open and Copy work; edits are disabled with a reason, and a cli
   const user = shell([GH, RS], true)
   const add = within(bar()).getByRole('button', { name: 'Tags…' })
   expect(add).toHaveAttribute('aria-disabled', 'true')
-  expect(add).toHaveAttribute('title', SAMPLE_READ_ONLY)
+  expect(tipText(add)).toEqual(SAMPLE_READ_ONLY)
   expect(within(bar()).getByRole('button', { name: 'Open 2' })).not.toHaveAttribute('aria-disabled')
   await user.click(add)
   expect(screen.queryByRole('dialog')).toBeNull()

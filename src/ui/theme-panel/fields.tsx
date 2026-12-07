@@ -6,6 +6,9 @@ import { setThemeField, setThemeFields } from '../../theme/edit'
 import { isSafeTokenValue, tokenVar, type TokenKey } from '../../theme/tokens'
 import { BUILTINS, DEFAULT_THEME_ID } from '../../theme/builtins'
 import type { Background, Preset, ResolvedTheme, ThemeId, ThemeSettings } from '../../theme/types'
+import { Tip } from '../tooltip/Tip'
+import { Tooltip } from '../tooltip/Tooltip'
+import { gate } from '../kit/gate'
 
 export type Scope = 'synced' | 'device'
 
@@ -83,10 +86,13 @@ export function ResetButton({ label, path }: { label: string; path: string }) {
   const { layer } = usePanel()
   const set = useSet()
   const name = `Reset ${label} to theme default`
+  const off = at(layer, path) === undefined
   return (
-    <button type="button" className="btn icon tp-reset" aria-label={name} title={name} disabled={at(layer, path) === undefined} onClick={() => set(path, undefined)}>
-      <RotateCcw size={14} strokeWidth={1.5} aria-hidden />
-    </button>
+    <Tip id="reset" label={off ? 'Already the theme default' : undefined}>
+      <button type="button" className="btn icon tp-reset" aria-label={name} {...gate(off, () => set(path, undefined))}>
+        <RotateCcw size={14} strokeWidth={1.5} aria-hidden />
+      </button>
+    </Tip>
   )
 }
 
@@ -124,29 +130,30 @@ export function CommitText(p: { id?: string; value: string; label: string; title
     } else setDraft(p.value)
   }
   return (
-    <input
-      id={p.id}
-      className={p.className}
-      type="text"
-      value={draft}
-      aria-label={p.label}
-      title={p.title}
-      list={p.list}
-      maxLength={p.maxLength}
-      spellCheck={false}
-      aria-describedby={shown && p.id ? `${p.id}-n` : undefined}
-      aria-invalid={shown && !!p.explain?.(draft.trim()) ? true : undefined}
-      onChange={(e) => {
-        setDraft(e.target.value)
-        if (shown) p.onError?.(p.explain?.(e.target.value.trim()) ?? '')
-      }}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter') return
-        e.preventDefault()
-        commit()
-      }}
-    />
+    <Tooltip label={p.title}>
+      <input
+        id={p.id}
+        className={p.className}
+        type="text"
+        value={draft}
+        aria-label={p.label}
+        list={p.list}
+        maxLength={p.maxLength}
+        spellCheck={false}
+        aria-describedby={shown && p.id ? `${p.id}-n` : undefined}
+        aria-invalid={shown && !!p.explain?.(draft.trim()) ? true : undefined}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          if (shown) p.onError?.(p.explain?.(e.target.value.trim()) ?? '')
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          e.preventDefault()
+          commit()
+        }}
+      />
+    </Tooltip>
   )
 }
 
@@ -194,7 +201,9 @@ export function ColorField({ label, path, against, min = 4.5 }: { label: string;
   )
   return (
     <Row label={label} path={target} id={id} hint={hint}>
-      <input ref={pick} type="color" className="tp-swatch" defaultValue={toHex(value)} aria-label={`${label} picker`} title={`Pick ${label.toLowerCase()}`} />
+      <Tooltip label={`Pick ${label.toLowerCase()}`}>
+        <input ref={pick} type="color" className="tp-swatch" defaultValue={toHex(value)} aria-label={`${label} picker`} />
+      </Tooltip>
       <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} valid={ok} explain={explain} onError={(msg) => setBadAt({ at: value, msg })} onCommit={(v) => set(target, v)} />
     </Row>
   )
@@ -218,24 +227,25 @@ export function RangeField({ label, path, min, max, step, unit = '', hint }: { l
   const shown = live ?? value
   return (
     <Row label={label} path={path} id={id} hint={hint}>
-      <input
-        ref={ref}
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={shown}
-        aria-valuetext={`${fmt(shown)}${unit}`}
-        title={`${label}: ${min}${unit} to ${max}${unit} · release to apply`}
-        onChange={(e) => {
-          if (e.nativeEvent.type !== 'input') return // the native change listener commits
-          const x = Number(e.target.value)
-          setLive(x)
-          // Live preview without a store edit: applyTheme rewrites the var on commit.
-          if (token) document.documentElement.style.setProperty(tokenVar(path.split('.')[1] as TokenKey), `${fmt(x)}${unit}`)
-        }}
-      />
+      <Tooltip label={`${label}: ${min}${unit} to ${max}${unit} · release to apply`}>
+        <input
+          ref={ref}
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={shown}
+          aria-valuetext={`${fmt(shown)}${unit}`}
+          onChange={(e) => {
+            if (e.nativeEvent.type !== 'input') return // the native change listener commits
+            const x = Number(e.target.value)
+            setLive(x)
+            // Live preview without a store edit: applyTheme rewrites the var on commit.
+            if (token) document.documentElement.style.setProperty(tokenVar(path.split('.')[1] as TokenKey), `${fmt(x)}${unit}`)
+          }}
+        />
+      </Tooltip>
       <output htmlFor={id} className="tp-val">{`${fmt(shown)}${unit}`}</output>
     </Row>
   )
@@ -247,13 +257,15 @@ export function ChoiceField<T extends string>({ label, path, options, encode }: 
   const id = useId()
   return (
     <Row label={label} path={path} id={id}>
-      <select id={id} value={String(effective(resolved, path) ?? '')} title={`${label}: choose one`} onChange={(e) => set(path, encode ? encode(e.target.value as T) : e.target.value)}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Tooltip label={`${label}: choose one`}>
+        <select id={id} value={String(effective(resolved, path) ?? '')} onChange={(e) => set(path, encode ? encode(e.target.value as T) : e.target.value)}>
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </Tooltip>
     </Row>
   )
 }
@@ -277,10 +289,12 @@ export function ToggleField({ label, path, on, off, title }: { label: string; pa
   const checked = effective(resolved, path) === on
   return (
     <Row label={label} path={path} id={id}>
-      <span className="tp-check" title={title}>
-        <input id={id} type="checkbox" checked={checked} onChange={(e) => set(path, e.target.checked ? on : off)} />
-        <span aria-hidden>{checked ? 'On' : 'Off'}</span>
-      </span>
+      <Tooltip label={title}>
+        <span className="tp-check">
+          <input id={id} type="checkbox" checked={checked} onChange={(e) => set(path, e.target.checked ? on : off)} />
+          <span aria-hidden>{checked ? 'On' : 'Off'}</span>
+        </span>
+      </Tooltip>
     </Row>
   )
 }
@@ -289,7 +303,9 @@ export function ToggleField({ label, path, on, off, title }: { label: string; pa
 export function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <details className="tp-sec" open={open}>
-      <summary title={`Show or hide ${title}`}>{title}</summary>
+      <Tooltip label={`Show or hide ${title}`}>
+        <summary>{title}</summary>
+      </Tooltip>
       <div className="tp-body">{children}</div>
     </details>
   )

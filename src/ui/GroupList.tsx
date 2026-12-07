@@ -12,6 +12,7 @@ import { NavSection } from './NavSection'
 import { groupMenu, type GroupActions } from './navMenu'
 import { useKeyHint, useNavMenu } from './useNavMenu'
 import { windowRange } from './views/windowRange'
+import { Tooltip } from './tooltip/Tooltip'
 
 /** above this many groups (all depths) the list gets a find box */
 const FIND_FROM = 6
@@ -150,12 +151,16 @@ export function GroupList({ groups, groupId, onGroup, onMove, menuActions, onSea
   const branches = index.some((r) => r.kids)
   const actions = branches && (
     <span className="nav-acts">
-      <button type="button" className="btn icon" aria-label="Expand all groups" title="Expand all groups" onClick={expandAll}>
-        <ListChevronsUpDown size={14} strokeWidth={1.5} aria-hidden />
-      </button>
-      <button type="button" className="btn icon" aria-label="Collapse all groups" title="Collapse all groups (keeps the shown group's path open)" onClick={collapseAll}>
-        <ListChevronsDownUp size={14} strokeWidth={1.5} aria-hidden />
-      </button>
+      <Tooltip label="Expand all groups">
+        <button type="button" className="btn icon" aria-label="Expand all groups" onClick={expandAll}>
+          <ListChevronsUpDown size={14} strokeWidth={1.5} aria-hidden />
+        </button>
+      </Tooltip>
+      <Tooltip label="Collapse all groups (keeps the shown group's path open)">
+        <button type="button" className="btn icon" aria-label="Collapse all groups" onClick={collapseAll}>
+          <ListChevronsDownUp size={14} strokeWidth={1.5} aria-hidden />
+        </button>
+      </Tooltip>
     </span>
   )
   return (

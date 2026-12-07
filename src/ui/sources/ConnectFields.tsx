@@ -10,6 +10,7 @@ import { canEncrypt, GIST_WARNING, MIN_PASS, TOKEN_HINT, tokenCheck, type AddKin
 import { MEMORY_PASS } from './CheckRows'
 import { showYamlPicker } from './pickFile'
 import { validateGistId, validateHost, validatePassphrase } from '../../model/validate'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export interface Props {
   f: SourceForm
@@ -91,17 +92,23 @@ export function FilePick({ picked, onPick, error }: { picked: Picked | null; onP
         File
       </span>
       <div className="form-acts" role="group" aria-labelledby={id}>
-        <button type="button" className="btn" title="Pick a linkr.yaml from this computer" onClick={() => (fs ? void call('showOpenFilePicker', false) : input.current?.click())}>
-          Choose file…
-        </button>
+        <Tooltip label="Pick a linkr.yaml from this computer">
+          <button type="button" className="btn" onClick={() => (fs ? void call('showOpenFilePicker', false) : input.current?.click())}>
+            Choose file…
+          </button>
+        </Tooltip>
         {fs ? (
-          <button type="button" className="btn" title="Make a new, empty linkr.yaml where you choose" onClick={() => void call('showSaveFilePicker', true)}>
-            Create new file…
-          </button>
+          <Tooltip label="Make a new, empty linkr.yaml where you choose">
+            <button type="button" className="btn" onClick={() => void call('showSaveFilePicker', true)}>
+              Create new file…
+            </button>
+          </Tooltip>
         ) : (
-          <button type="button" className="btn" title="Start a new linkr.yaml: it downloads now and each time you save" onClick={() => onPick({ name: 'linkr.yaml', text: '', created: true })}>
-            Start an empty library
-          </button>
+          <Tooltip label="Start a new linkr.yaml, downloaded on each save">
+            <button type="button" className="btn" onClick={() => onPick({ name: 'linkr.yaml', text: '', created: true })}>
+              Start an empty library
+            </button>
+          </Tooltip>
         )}
         <input ref={input} type="file" accept=".yaml,.yml" hidden onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
       </div>

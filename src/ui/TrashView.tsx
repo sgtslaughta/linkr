@@ -9,6 +9,8 @@ import { Confirm } from './kit/Confirm'
 import { READ_ONLY } from './TopBar'
 import { useTrashActions } from './useTrashActions'
 import { allItems, fromLabel, linkCount, nameOf, parentName, plural } from './trashFormat'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
 
 const DAY = 86_400_000
 const ageDays = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / DAY))
@@ -48,15 +50,15 @@ export function TrashView() {
       <div className="mh">
         <h1 id="list-title">Trash</h1>
         <span className="n">{plural(n, 'item')}</span>
-        <button
-          className="btn danger-o"
-          disabled={readOnly || n === 0}
-          title={ro(n ? 'Delete everything in Trash for good' : 'Trash is already empty')}
-          onClick={() => setAsk({ kind: 'all' })}
-        >
-          <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-          Empty Trash
-        </button>
+        <Tooltip label={ro(n ? 'Delete everything in Trash for good' : 'Trash is already empty')}>
+          <button
+            className="btn danger-o"
+            {...gate(readOnly || n === 0, () => setAsk({ kind: 'all' }))}
+          >
+            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+            Empty Trash
+          </button>
+        </Tooltip>
       </div>
       {n === 0 ? (
         <div ref={empty} className="trash-empty" tabIndex={-1}>
@@ -96,19 +98,21 @@ export function TrashView() {
                     </td>
                     <td data-cap="Kept" className={days <= 3 ? 'tr-soon' : undefined}>Removed in {plural(days, 'day')}</td>
                     <td className="tr-acts">
-                      <button
-                        className="btn tr-restore"
-                        disabled={readOnly}
-                        aria-describedby={id}
-                        title={ro(`Restore to ${to}`)}
-                        onClick={() => ((refocus.current = i), act.restore(e.item.id))}
-                      >
-                        <RotateCcw size={14} strokeWidth={1.5} aria-hidden />
-                        Restore
-                      </button>
-                      <button className="btn danger-o" disabled={readOnly} aria-describedby={id} title={ro('Delete for good, skipping the 30 days')} onClick={() => setAsk({ kind: 'one', e, i })}>
-                        Delete forever
-                      </button>
+                      <Tooltip label={ro(`Restore to ${to}`)}>
+                        <button
+                          className="btn tr-restore"
+                          aria-disabled={readOnly || undefined} onClick={readOnly ? undefined : () => ((refocus.current = i), act.restore(e.item.id))}
+                          aria-describedby={id}
+                        >
+                          <RotateCcw size={14} strokeWidth={1.5} aria-hidden />
+                          Restore
+                        </button>
+                      </Tooltip>
+                      <Tooltip label={ro('Delete for good, skipping the 30 days')}>
+                        <button className="btn danger-o" {...gate(readOnly, () => setAsk({ kind: 'one', e, i }))} aria-describedby={id}>
+                          Delete forever
+                        </button>
+                      </Tooltip>
                     </td>
                   </tr>
                 )

@@ -11,6 +11,8 @@ import { useShortcutHint } from '../keys/useShortcutHint'
 import { basePlan, calmError, forStrategy, MAX_IMPORT_BYTES, previewParts, readImportFile, TOO_BIG, type Plan } from './importPreview'
 import { useImportBlocked } from './readOnly'
 import { plural } from './trashFormat'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
 
 interface Props {
   open: boolean
@@ -103,15 +105,15 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
   const footer = (
     <>
       <HelpLink topic="import-export" />
-      <button
-        type="button"
-        className="btn pri"
-        disabled={!plan || nothing || !!blocked}
-        onClick={run}
-        title={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : `Add these links. One Undo (${undoKey}) removes the whole import.`)}
-      >
-        Import
-      </button>
+      <Tooltip label={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : `Add these links. One Undo (${undoKey}) removes the whole import.`)}>
+        <button
+          type="button"
+          className="btn pri"
+          {...gate(!plan || nothing || !!blocked, run)}
+        >
+          Import
+        </button>
+      </Tooltip>
     </>
   )
 
@@ -119,9 +121,11 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
     <Dialog open title="Import bookmarks" onClose={onClose} footer={footer}>
       <div className="stack">
         <div className="form-acts">
-          <button type="button" className="btn" disabled={reading} onClick={() => input.current?.click()} title="Pick a bookmarks HTML file, or a Linkr .yaml or .json file">
-            {reading ? 'Reading…' : file ? 'Choose another file…' : 'Choose file…'}
-          </button>
+          <Tooltip label="Pick a bookmarks HTML file, or a Linkr .yaml or .json file">
+            <button type="button" className="btn" aria-disabled={reading || undefined} onClick={reading ? undefined : () => input.current?.click()} >
+              {reading ? 'Reading…' : file ? 'Choose another file…' : 'Choose file…'}
+            </button>
+          </Tooltip>
           {file && <span className="imp-file" title={file.name}>{file.name}</span>}
           <input
             ref={input}
@@ -154,22 +158,26 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
           <>
             <div className="field">
               <label htmlFor="imp-target">Put into</label>
-              <select id="imp-target" value={dest.kind === 'new' ? 'new' : target} onChange={(e) => setTarget(e.target.value)} title="The group that receives the imported folders and links">
-                <option value="new">New group “{newName}”</option>
-                {[...paths].map(([id, path]) => (
-                  <option key={id} value={id}>
-                    {path}
-                  </option>
-                ))}
-              </select>
+              <Tooltip label="The group that receives the imported folders and links">
+                <select id="imp-target" value={dest.kind === 'new' ? 'new' : target} onChange={(e) => setTarget(e.target.value)}>
+                  <option value="new">New group “{newName}”</option>
+                  {[...paths].map(([id, path]) => (
+                    <option key={id} value={id}>
+                      {path}
+                    </option>
+                  ))}
+                </select>
+              </Tooltip>
             </div>
             <fieldset className="choice">
               <legend>Duplicates</legend>
               {STRATEGIES.map((s) => (
-                <label key={s.id} className="choice-row" title={s.desc}>
-                  <input type="radio" name="imp-dup" checked={strategy === s.id} onChange={() => setStrategy(s.id)} aria-description={s.desc} />
-                  <span>{s.label}</span>
-                </label>
+                <Tooltip label={s.desc}>
+                  <label key={s.id} className="choice-row">
+                    <input type="radio" name="imp-dup" checked={strategy === s.id} onChange={() => setStrategy(s.id)} aria-description={s.desc} />
+                    <span>{s.label}</span>
+                  </label>
+                </Tooltip>
               ))}
             </fieldset>
             <Preview plan={plan} strategy={strategy} destName={destName} fromWelcome={fromWelcome} />

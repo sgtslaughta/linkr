@@ -4,6 +4,7 @@ import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
 import { AT_RISK, SAVE_TO_DOWNLOAD, updatedFrom } from '../storage/messages'
 import { grantFileAccess, needsFileAccess } from '../storage/sync'
+import { Tip } from './tooltip/Tip'
 import { DemoChip } from './DemoChip'
 import { HelpLink } from './help/HelpLink'
 
@@ -84,12 +85,14 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const click = () => (allow || status === 'unsaved' ? void grantFileAccess() : onClick(status))
   return (
     <>
-      <button type="button" className="sync" data-tour="status" data-short={short ? '' : undefined} onClick={click} title={tip} aria-label={`Sync: ${label}`}>
-        {Glyph ? <Glyph size={14} strokeWidth={2} aria-hidden style={{ color }} /> : <i data-s={status} style={{ '--c': color } as CSSProperties} aria-hidden />}
-        <span className="sync-long" aria-hidden>{label}</span>
-        <span className="sync-mid" aria-hidden>{mid}</span>
-        {short && <span className="sync-short" aria-hidden>{short}</span>}
-      </button>
+      <Tip id="status" label={tip}>
+        <button type="button" className="sync" data-tour="status" data-short={short ? '' : undefined} onClick={click} aria-label={`Sync: ${label}`}>
+          {Glyph ? <Glyph size={14} strokeWidth={2} aria-hidden style={{ color }} /> : <i data-s={status} style={{ '--c': color } as CSSProperties} aria-hidden />}
+          <span className="sync-long" aria-hidden>{label}</span>
+          <span className="sync-mid" aria-hidden>{mid}</span>
+          {short && <span className="sync-short" aria-hidden>{short}</span>}
+        </button>
+      </Tip>
       <span className="sr-only" role="status">{`Sync: ${label}`}</span>
       {status === 'error' && <HelpLink topic="troubleshooting" />}
     </>

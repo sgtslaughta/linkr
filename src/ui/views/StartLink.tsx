@@ -10,6 +10,7 @@ import { toast } from '../kit/toast'
 import { useSelected } from '../selection/SelectBox'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { useRowPointer, type RowMenuAt } from './rowPointer'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export const UNSAFE = 'Linkr only opens http, https, ftp, mailto and file links'
 const DRAG_HINT = 'Drag the row onto a column or a group to move it · Space on the name picks it up'
@@ -73,21 +74,24 @@ export function StartLink({ l, pinned, sorted = false, current, onSelect, onMenu
     >
       {sel.on ? <Check className="start-check" size={18} strokeWidth={2} aria-hidden /> : <LinkGlyph link={l} size={18} />}
       {safe ? (
-        <a {...name} href={l.url} target="_blank" rel="noopener noreferrer" title={`Open ${l.title} in a new tab`} onClick={open}>
-          {l.title}
-        </a>
+        <Tooltip label={`Open ${l.title} in a new tab`}>
+          <a {...name} href={l.url} target="_blank" rel="noopener noreferrer" onClick={open}>
+            {l.title}
+          </a>
+        </Tooltip>
       ) : (
-        <a
-          {...name}
-          role="link"
-          tabIndex={0}
-          aria-disabled="true"
-          title={UNSAFE}
-          onClick={open}
-          onKeyDown={(e: KeyboardEvent) => e.key === 'Enter' && toast(UNSAFE)}
-        >
-          {l.title}
-        </a>
+        <Tooltip label={UNSAFE}>
+          <a
+            {...name}
+            role="link"
+            tabIndex={0}
+            aria-disabled="true"
+            onClick={open}
+            onKeyDown={(e: KeyboardEvent) => e.key === 'Enter' && toast(UNSAFE)}
+          >
+            {l.title}
+          </a>
+        </Tooltip>
       )}
     </li>
   )

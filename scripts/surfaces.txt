@@ -1,5 +1,5 @@
 # <id> <desktop,mobile|mobile>  one surface per line; src/dev/surfaces.test.tsx keeps this equal to SURFACES.
-# Not here yet: help-search (help panel). `tooltip` is the native title attribute: nothing to capture.
+# Not here yet: help-search (help panel).
 welcome desktop,mobile
 welcome-gist desktop,mobile  # Welcome > Remote > GitHub Gist: Connect step
 welcome-url desktop,mobile  # Welcome > Remote > URL: Connect step
@@ -83,3 +83,6 @@ settings-general desktop,mobile
 settings-types desktop,mobile
 tour-start desktop,mobile  # onboarding tour, step 1
 tour-mid desktop,mobile  # onboarding tour, step 5 of 10
+tooltip desktop,mobile  # a focused control showing its tooltip
+tooltip-shortcut desktop,mobile  # tooltip with a keyboard shortcut
+tooltip-disabled desktop,mobile  # read-only: a disabled control's tooltip says why

@@ -7,6 +7,7 @@ import { serializeCollection } from '../../model/yaml'
 import { useLibrary } from '../../store/library'
 import { listSources } from '../../storage/sources'
 import { useToasts } from '../kit/toast'
+import { tipText } from '../tooltip/testkit'
 
 const store = vi.hoisted(() => new Map<string, unknown>())
 vi.mock('idb-keyval', () => ({
@@ -41,8 +42,8 @@ const open = async () => {
 
 test('Welcome offers Open an existing linkr.yaml, and the Local tile mentions it', async () => {
   const { dlg, btn } = await open()
-  expect(btn).toBeEnabled()
-  expect(btn).toHaveAttribute('title', 'Open a linkr.yaml from this computer')
+  expect(btn).not.toBeOff()
+  expect(tipText(btn)).toEqual('Open a linkr.yaml from this computer')
   expect(within(dlg).getByText(/Start fresh or open a linkr\.yaml/)).toBeInTheDocument()
 })
 

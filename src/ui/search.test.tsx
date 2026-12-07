@@ -5,6 +5,7 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { useToasts } from './kit/toast'
 import { flattenLinks } from '../search/filter'
+import { tipText } from './tooltip/testkit'
 
 beforeEach(() => {
   act(() => {
@@ -36,7 +37,7 @@ test('tag:dev lists every dev link, shows a chip, and removing it empties the bo
   expect(screen.getByText((_, el) => !!el?.matches('[role=status]') && el.textContent === `${devTitles.length} links`)).toBeInTheDocument()
   const chip = screen.getByRole('button', { name: 'Remove filter tag:dev' })
   expect(chip).toHaveTextContent('tag:dev')
-  expect(chip).toHaveAttribute('title')
+  expect(tipText(chip)).toBeTruthy()
   await user.click(chip)
   expect(box()).toHaveValue('')
 })
@@ -62,7 +63,7 @@ test('a bad date shows a specific inline error and marks the chip', async () => 
   const user = setup()
   await user.type(box(), 'added:soon')
   expect(await screen.findByText(/Unrecognized date “soon”/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Remove filter added:soon' })).toHaveAttribute('title', expect.stringContaining('Unrecognized date'))
+  expect(tipText(screen.getByRole('button', { name: 'Remove filter added:soon' }))).toEqual(expect.stringContaining('Unrecognized date'))
 })
 
 test('no match shows the empty state with a next step', async () => {
@@ -84,7 +85,7 @@ test('Open all counts only links with a safe URL', async () => {
 async function saveDevLinks(user: ReturnType<typeof userEvent.setup>) {
   await user.type(box(), 'tag:dev')
   const save = screen.getByRole('button', { name: 'Save search' })
-  expect(save).toHaveAttribute('title', 'Keep this search in Smart collections')
+  expect(tipText(save)).toEqual('Keep this search in Smart collections')
   await user.click(save)
   const dlg = screen.getByRole('dialog', { name: 'Save search' })
   await user.type(within(dlg).getByLabelText('Name'), 'Dev links{Enter}')
@@ -149,7 +150,7 @@ test('Open all in search mode opens every match, not just the rendered rows', as
   await user.click(box())
   await user.paste('tag:bulk')
   const btn = await screen.findByRole('button', { name: 'Open all 350 in tabs' })
-  expect(btn).toHaveAttribute('title', 'Open all 350 matching links in new tabs (O)')
+  expect(tipText(btn)).toEqual('Open all 350 matching links in new tabs (O)')
   expect(screen.getByText(/Showing the first 300 of 350 links\. Refine the search to see more\./)).toBeInTheDocument()
   await user.click(btn)
   await user.click(screen.getByRole('button', { name: 'Open 350 tabs' }))

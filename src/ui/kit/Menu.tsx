@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export interface MenuItem {
   label: string
@@ -130,20 +131,21 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
 
   return (
     <div className="mb" ref={wrap}>
-      <button
-        ref={button}
-        type="button"
-        className={icon ? 'btn icon' : 'btn'}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        aria-label={icon || lead ? label : undefined}
-        title={title}
-        onClick={() => (open ? setOpen(false) : show(0))}
-        onKeyDown={onButtonKey}
-      >
-        {icon ?? (lead ? <>{lead}<span className="lbl">{label}</span></> : label)}
-      </button>
+      <Tooltip label={title}>
+        <button
+          ref={button}
+          type="button"
+          className={icon ? 'btn icon' : 'btn'}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          aria-label={icon || lead ? label : undefined}
+          onClick={() => (open ? setOpen(false) : show(0))}
+          onKeyDown={onButtonKey}
+        >
+          {icon ?? (lead ? <>{lead}<span className="lbl">{label}</span></> : label)}
+        </button>
+      </Tooltip>
       {open && (
         <div ref={menu} id={id} className="mb-list" role="menu" aria-label={label} onKeyDown={onMenuKey}>
           {groups(items).map((g) =>

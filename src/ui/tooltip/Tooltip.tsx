@@ -4,6 +4,7 @@ import { place, type Side } from './place'
 
 const HOVER_MS = 500
 const GRACE_MS = 100
+const TEXT_ENTRY = 'textarea, input:not([type=range], [type=checkbox], [type=radio], [type=file], [type=button], [type=submit], [type=color])'
 
 /** Keep the child's own ref working alongside ours. */
 function setRef<T>(r: Ref<T> | undefined, node: T) {
@@ -12,11 +13,13 @@ function setRef<T>(r: Ref<T> | undefined, node: T) {
 }
 
 interface TooltipProps {
-  /** Sentence case, ≤ 60 chars, no trailing period. */
-  label: string
+  /** Sentence case, ≤ 60 chars, no trailing period. Empty = no tooltip now (e.g. a reason that only applies while disabled): the anchor is marked data-tip="none". */
+  label?: string
   /** Shown in a <kbd>, e.g. "A" or "Ctrl+K". */
   shortcut?: string
   side?: Side
+  /** Rows in a roving list (tree items, nav rows): the name is already visible, and arrowing through them must not flash a tooltip or eat Esc. Hover only. */
+  hoverOnly?: boolean
   /**
    * One element that accepts a ref and forwards DOM props (a button, link, input…). Give it a stable
    * ref (useRef/useCallback) if it has one: an inline callback ref is detached and re-attached each render.
@@ -34,7 +37,7 @@ interface TooltipProps {
  * anchor's aria-describedby points at it only while shown (deviates from "always rendered": 10k rows).
  * The anchor's native `title` is lifted while hovered/focused so there's never a double tooltip.
  */
-export function Tooltip({ label, shortcut, side = 'top', children }: TooltipProps) {
+export function Tooltip({ label, shortcut, side = 'top', hoverOnly, children }: TooltipProps) {
   const [el, setEl] = useState<HTMLElement | null>(null)
   const latest = useRef({ label, shortcut })
   const refresh = useRef<(() => void) | null>(null)
@@ -91,11 +94,12 @@ export function Tooltip({ label, shortcut, side = 'top', children }: TooltipProp
     }
     const show = (via: 'hover' | 'focus') => {
       clear()
+      if (!latest.current.label) return
       s.via = via
       if (isOpen()) return
       shared.owner?.hide()
       shared.owner = me
-      showTip(latest.current.label, latest.current.shortcut)
+      showTip(latest.current.label ?? '', latest.current.shortcut)
       describe(el, true)
       position()
       addEventListener('keydown', onEsc, true)
@@ -141,7 +145,8 @@ export function Tooltip({ label, shortcut, side = 'top', children }: TooltipProp
       if (!isOpen()) s.timer = window.setTimeout(() => show('hover'), HOVER_MS)
     }
     const focus = () => {
-      if (shared.modality !== 'keyboard') return
+      // Text fields name themselves (label, placeholder) and take Esc/typing at once: hover only, never on focus.
+      if (shared.modality !== 'keyboard' || hoverOnly || el.matches(TEXT_ENTRY)) return
       s.focus = true
       liftTitle()
       show('focus')
@@ -163,6 +168,7 @@ export function Tooltip({ label, shortcut, side = 'top', children }: TooltipProp
     for (const [type, fn] of on) el.addEventListener(type, fn)
     refresh.current = () => {
       if (!isOpen()) return
+      if (!latest.current.label) return hide()
       showTip(latest.current.label, latest.current.shortcut)
       position()
     }
@@ -173,7 +179,7 @@ export function Tooltip({ label, shortcut, side = 'top', children }: TooltipProp
       refresh.current = null
       hide()
     }
-  }, [el, side])
+  }, [el, side, hoverOnly])
 
-  return cloneElement(children as ReactElement<Record<string, unknown>>, { ref })
+  return cloneElement(children as ReactElement<Record<string, unknown>>, label ? { ref, 'data-tipped': '' } : { ref, 'data-tip': 'none' })
 }

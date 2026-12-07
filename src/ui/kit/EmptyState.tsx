@@ -31,7 +31,7 @@ export function EmptyState({ title, helper, icon: Icon, actions, help, children,
         <div className="empty-state-a">
           {children}
           {actions?.map((a, i) => (
-            <button key={a.label} type="button" className={i === 0 && !children ? 'btn pri' : 'btn'} onClick={a.onClick}>{a.label}</button>
+            <button key={a.label} type="button" data-tip="none" className={i === 0 && !children ? 'btn pri' : 'btn'} onClick={a.onClick}>{a.label}</button>
           ))}
         </div>
       )}

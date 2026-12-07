@@ -14,6 +14,7 @@ import { useLibrary } from '../store/library'
 import { runWizard, startAt } from './sources/wizardTestkit'
 import { AddFromPage } from './AddFromPage'
 import { SetupPage } from './SetupPage'
+import { tipText } from './tooltip/testkit'
 
 const PALETTE = 'Search links, groups and commands'
 
@@ -118,7 +119,7 @@ test('Setup shows the search URL, and an empty state with no shortnames', async 
   expect(field).toHaveAttribute('readonly')
   expect((field as HTMLInputElement).value).toMatch(/\?go=%s$/)
   expect(screen.getByText('No shortnames yet')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Copy URL/ })).toHaveAttribute('title')
+  expect(tipText(screen.getByRole('button', { name: /Copy URL/ }))).toBeTruthy()
 })
 
 test('Setup lists shortnames sorted, archived left out', async () => {

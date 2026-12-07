@@ -13,6 +13,7 @@ import { useSwitchGuard } from '../SwitchGuard'
 import { syncsWith, whereOf } from './kinds'
 import { PassForm } from './PassForm'
 import { RepoWarning } from './WizardSteps'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 type Mode = 'confirm' | 'encrypt' | 'encrypt-save' | 'rename' | 'warn'
@@ -98,19 +99,25 @@ export function SourceList({ onDone, onPanel }: Props) {
               {mine?.mode === 'confirm' ? (
                 <div className="src-a" role="group" aria-label={`Remove ${s.name}?`}>
                   <span className="src-q">Forget it here? The file itself stays.</span>
-                  <button type="button" className="btn danger" title="Forget this source and its token on this device" onClick={() => (setRow(null), void remove(s))}>
-                    Remove
-                  </button>
-                  <button type="button" className="btn" title="Keep this source" onClick={() => setRow(null)}>
-                    Keep
-                  </button>
+                  <Tooltip label="Forget this source and its token on this device">
+                    <button type="button" className="btn danger" onClick={() => (setRow(null), void remove(s))}>
+                      Remove
+                    </button>
+                  </Tooltip>
+                  <Tooltip label="Keep this source">
+                    <button type="button" className="btn" onClick={() => setRow(null)}>
+                      Keep
+                    </button>
+                  </Tooltip>
                 </div>
               ) : (
                 <div className="src-a">
                   {!active && (
-                    <button type="button" className="btn" title="Open this source. Its contents replace what is shown now." onClick={() => guard((leave) => void run(async () => { await activate(s, leave); onDone() }, `Switched to ${s.name}.`))}>
-                      Switch
-                    </button>
+                    <Tooltip label="Open this source in place of the current library">
+                      <button type="button" className="btn" onClick={() => guard((leave) => void run(async () => { await activate(s, leave); onDone() }, `Switched to ${s.name}.`))}>
+                        Switch
+                      </button>
+                    </Tooltip>
                   )}
                   <MenuButton label={`More for ${s.name}`} title="Check, sync, rename or remove this source" icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items(s, active)} />
                 </div>
@@ -131,12 +138,16 @@ export function SourceList({ onDone, onPanel }: Props) {
                 >
                   <Field label="Name" value={name} onChange={setName} hint="How this source appears in the list." />
                   <div className="form-acts">
-                    <button type="submit" className="btn pri" title="Save the new name (Enter)">
-                      Rename
-                    </button>
-                    <button type="button" className="btn" title="Keep the old name" onClick={() => setRow(null)}>
-                      Cancel
-                    </button>
+                    <Tooltip label="Save the new name (Enter)">
+                      <button type="submit" className="btn pri">
+                        Rename
+                      </button>
+                    </Tooltip>
+                    <Tooltip label="Keep the old name">
+                      <button type="button" className="btn" onClick={() => setRow(null)}>
+                        Cancel
+                      </button>
+                    </Tooltip>
                   </div>
                 </form>
               )}

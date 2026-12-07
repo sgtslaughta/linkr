@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Tooltip } from './tooltip/Tooltip'
 import { createPortal } from 'react-dom'
 import { ChevronDown } from 'lucide-react'
 import { Glyph } from '../icons/Glyph'
@@ -29,13 +30,15 @@ export function IconField({ label, value, onChange, hint }: FieldProps) {
   return (
     <div className="field">
       <label id={`${id}-l`} htmlFor={id}>{label}</label>
-      <button id={id} type="button" className="gp-field" aria-labelledby={`${id}-l ${id}-v`} aria-haspopup="dialog" aria-describedby={hint ? `${id}-n` : undefined} onClick={() => setOpen(true)}>
-        <span className="gp-prev" aria-hidden>
-          {custom(value) ? value : <Glyph value={value} />}
-        </span>
-        <span id={`${id}-v`} className={value ? 'gp-val' : 'gp-val auto'}>{value || AUTO}</span>
-        <ChevronDown size={16} strokeWidth={1.5} aria-hidden />
-      </button>
+      <Tooltip label={`Choose ${label.toLowerCase()}`}>
+        <button id={id} type="button" className="gp-field" aria-labelledby={`${id}-l ${id}-v`} aria-haspopup="dialog" aria-describedby={hint ? `${id}-n` : undefined} onClick={() => setOpen(true)}>
+          <span className="gp-prev" aria-hidden>
+            {custom(value) ? value : <Glyph value={value} />}
+          </span>
+          <span id={`${id}-v`} className={value ? 'gp-val' : 'gp-val auto'}>{value || AUTO}</span>
+          <ChevronDown size={16} strokeWidth={1.5} aria-hidden />
+        </button>
+      </Tooltip>
       {brand && (
         <label className="gp-mono">
           <input type="checkbox" checked={brand[1] === 'mono'} onChange={(e) => onChange(`${e.target.checked ? 'mono' : 'simple'}:${brand[2]}`)} />

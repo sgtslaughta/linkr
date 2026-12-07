@@ -7,6 +7,7 @@ import { HELP_TOPICS } from '../../help/topics'
 import { useUi } from '../../store/ui'
 import { Dialog } from '../kit/Dialog'
 import { HelpShortcuts } from './HelpShortcuts'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const byId = (id: string | null) => HELP_TOPICS.find((t) => t.id === id)
@@ -26,16 +27,22 @@ function Footer({ onTour }: { onTour?(): void }) {
   const leave = (then: () => void) => () => (useUi.getState().closeHelp(), then())
   return (
     <>
-      <button type="button" className="btn" title="Read every topic on one page" onClick={leave(() => navigate('#/help'))}>
-        Open full help
-      </button>
-      <button type="button" className="btn" title="See and change every shortcut" onClick={leave(() => useUi.getState().openDialog('keyboard'))}>
-        Keyboard shortcuts
-      </button>
-      {onTour && (
-        <button type="button" className="btn" title="A short walk through the main controls" onClick={leave(onTour)}>
-          Take the tour
+      <Tooltip label="Read every topic on one page">
+        <button type="button" className="btn" onClick={leave(() => navigate('#/help'))}>
+          Open full help
         </button>
+      </Tooltip>
+      <Tooltip label="See and change every shortcut">
+        <button type="button" className="btn" onClick={leave(() => useUi.getState().openDialog('keyboard'))}>
+          Keyboard shortcuts
+        </button>
+      </Tooltip>
+      {onTour && (
+        <Tooltip label="A short walk through the main controls">
+          <button type="button" className="btn" onClick={leave(onTour)}>
+            Take the tour
+          </button>
+        </Tooltip>
       )}
     </>
   )
@@ -102,10 +109,12 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
       </label>
       {topic ? (
         <article className="help-topic">
-          <button type="button" className="btn" onClick={() => useUi.getState().openHelp()}>
-            <ArrowLeft {...I} />
-            Back to results
-          </button>
+          <Tooltip label="Back to the list of help topics">
+            <button type="button" className="btn" onClick={() => useUi.getState().openHelp()}>
+              <ArrowLeft {...I} />
+              Back to results
+            </button>
+          </Tooltip>
           <h3 ref={heading} tabIndex={-1}>{topic.title}</h3>
           <HelpBody source={topic.body} offset={2} />
           {topic.id === 'keyboard-shortcuts' && <HelpShortcuts />}
@@ -115,7 +124,7 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
               <ul className="help-related">
                 {topic.related.flatMap((id) => byId(id) ?? []).map((r) => (
                   <li key={r.id}>
-                    <button type="button" className="help-result" onClick={() => show(r.id)}>
+                    <button type="button" data-tip="none" className="help-result" onClick={() => show(r.id)}>
                       {r.title}
                     </button>
                   </li>

@@ -3,6 +3,7 @@ import { navigate } from '../app/route'
 import { HelpBody } from '../help/HelpBody'
 import { HELP_TOPICS } from '../help/topics'
 import { HowItWorks } from './welcome/HowItWorks'
+import { Tooltip } from './tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 export const HOW_ID = 'how-it-works'
@@ -42,15 +43,16 @@ export function HelpPage({ topic }: { topic: string }) {
   const t = HELP_TOPICS.find((x) => x.id === topic)
   return (
     <main className="help-page">
-      <button
-        type="button"
-        className="btn"
-        onClick={() => navigate(t || topic === HOW_ID ? '#/help' : '#/')}
-        title={t || topic === HOW_ID ? 'Back to the help index' : 'Return to your links'}
-      >
-        <ArrowLeft {...I} />
-        {t || topic === HOW_ID ? 'All help' : 'Back to library'}
-      </button>
+      <Tooltip label={t || topic === HOW_ID ? 'Back to the help index' : 'Return to your links'}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => navigate(t || topic === HOW_ID ? '#/help' : '#/')}
+        >
+          <ArrowLeft {...I} />
+          {t || topic === HOW_ID ? 'All help' : 'Back to library'}
+        </button>
+      </Tooltip>
       {topic === HOW_ID ? (
         <HowPage />
       ) : t ? (

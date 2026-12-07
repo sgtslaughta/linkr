@@ -12,6 +12,7 @@ import { toast } from './kit/toast'
 import { readOnlyWhy } from './useExternalDrop'
 import { requestWelcome } from './welcomeRequest'
 import { useSources } from '../storage/connect'
+import { Tooltip } from './tooltip/Tooltip'
 
 const searchBox = () => document.getElementById('search') as HTMLInputElement | null
 
@@ -123,32 +124,34 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
         {parsed.chips.map((c, i) => {
           const err = chipError(c)
           return (
-            <button
-              key={`${c.raw}-${i}`}
-              type="button"
-              className={`chip${err ? ' bad' : ''}`}
-              aria-label={`Remove filter ${c.raw}`}
-              aria-description={err}
-              title={err ?? `Remove filter ${c.raw} (Backspace)`}
-              onClick={() => remove(c, i)}
-              onKeyDown={(e) => onChipKey(e, c, i)}
-            >
-              <span>{c.raw}</span>
-              <X size={12} strokeWidth={2} aria-hidden />
-            </button>
+            <Tooltip label={err ?? `Remove filter ${c.raw} (Backspace)`}>
+              <button
+                key={`${c.raw}-${i}`}
+                type="button"
+                className={`chip${err ? ' bad' : ''}`}
+                aria-label={`Remove filter ${c.raw}`}
+                aria-description={err}
+                onClick={() => remove(c, i)}
+                onKeyDown={(e) => onChipKey(e, c, i)}
+              >
+                <span>{c.raw}</span>
+                <X size={12} strokeWidth={2} aria-hidden />
+              </button>
+            </Tooltip>
           )
         })}
         <MenuButton label="Add filter" title="Narrow the search by tag, type, state or date" items={items} />
-        <button
-          type="button"
-          className="btn"
-          aria-disabled={!active || readOnly || undefined}
-          title={readOnly ? readOnlyWhy() : active ? 'Keep this search in Smart collections' : 'Type a search first, then keep it in Smart collections'}
-          aria-description="Adds this search to Smart collections in the nav"
-          onClick={onSave}
-        >
-          Save search
-        </button>
+        <Tooltip label={readOnly ? readOnlyWhy() : active ? 'Keep this search in Smart collections' : 'Type a search first, then keep it in Smart collections'}>
+          <button
+            type="button"
+            className="btn"
+            aria-disabled={!active || readOnly || undefined}
+            aria-description="Adds this search to Smart collections in the nav"
+            onClick={onSave}
+          >
+            Save search
+          </button>
+        </Tooltip>
       </div>
       <ul className="filter-errs" aria-live="polite">
         {errors.map((e) => (

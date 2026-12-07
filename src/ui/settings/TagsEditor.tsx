@@ -3,6 +3,8 @@ import { useLibrary } from '../../store/library'
 import { collectLinks } from '../../model/tree'
 import { Section, useLockedWhy } from './Section'
 import { useDraft } from './useDraft'
+import { Tooltip } from '../tooltip/Tooltip'
+import { gate } from '../kit/gate'
 
 const HEX = /^#[0-9a-f]{6}$/i
 export const COLOR_ERROR = 'Use a hex color like #E4002B'
@@ -19,16 +21,16 @@ function TagRow({ tag, color, why }: { tag: string; color: string; why: string }
         {tag}
       </label>
       <input id={id} className="mono st-hex" placeholder="#RRGGBB" disabled={locked} aria-invalid={f.bad} aria-describedby={f.bad ? `${id}-e` : undefined} {...f.props} />
-      <button
-        type="button"
-        className="btn"
-        disabled={locked || !color}
-        title={why || `Remove the color from ${tag}`}
-        aria-label={`Reset ${tag}`}
-        onClick={() => edit((d) => void delete d.settings.tags[tag])}
-      >
-        Reset
-      </button>
+      <Tooltip label={why || `Remove the color from ${tag}`}>
+        <button
+          type="button"
+          className="btn"
+          {...gate(locked || !color, () => edit((d) => void delete d.settings.tags[tag]))}
+          aria-label={`Reset ${tag}`}
+        >
+          Reset
+        </button>
+      </Tooltip>
       {f.bad && (
         <small id={`${id}-e`} className="st-err" role="alert">
           {COLOR_ERROR}

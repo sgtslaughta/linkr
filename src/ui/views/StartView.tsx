@@ -13,6 +13,8 @@ import { columnsOf, flipFold, isOpen, SHOWN, useStartFold, type Col } from './st
 import { StartLink } from './StartLink'
 import { StartSection } from './StartSection'
 import { isSectionOpen, sectionsUnder, setSections, useSections } from './startSections'
+import { Tooltip } from '../tooltip/Tooltip'
+import { gate } from '../kit/gate'
 
 interface Props {
   collection: Collection
@@ -105,22 +107,28 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
   return (
     <section ref={setNodeRef} className={`start-col${isOver && !pinned ? ' drop' : ''}`} aria-labelledby={hid} data-shut={shut || undefined}>
       <div className="start-h">
-        <button type="button" className="start-fold" aria-expanded={!shut} aria-controls={lid} aria-label={`${shut ? 'Expand' : 'Collapse'} ${col.name}`} onClick={onShut}>
-          <ChevronDown size={16} aria-hidden />
-        </button>
+        <Tooltip label={`${shut ? 'Expand' : 'Collapse'} ${col.name}`}>
+          <button type="button" className="start-fold" aria-expanded={!shut} aria-controls={lid} aria-label={`${shut ? 'Expand' : 'Collapse'} ${col.name}`} onClick={onShut}>
+            <ChevronDown size={16} aria-hidden />
+          </button>
+        </Tooltip>
         <h2 id={hid}>
-          {onPick ? <button type="button" className="start-pick" onClick={onPick} title={`Show ${col.name}`}>{col.name}</button> : col.name}
+          {onPick ? <Tooltip label={`Show ${col.name}`}><button type="button" className="start-pick" onClick={onPick}>{col.name}</button></Tooltip> : col.name}
         </h2>
         <span className="start-n">{col.all.length}</span>
         {subs.length > 0 && (
-          <button type="button" className="start-all" onClick={() => setSections(subs.map(({ g }) => g.id), anyShut)}
-            aria-label={`${anyShut ? 'Expand' : 'Collapse'} all in ${col.name}`} title={anyShut ? 'Expand all subgroups' : 'Collapse all subgroups'}>
-            {anyShut ? <ChevronsUpDown size={16} aria-hidden /> : <ListCollapse size={16} aria-hidden />}
-          </button>
+          <Tooltip label={anyShut ? 'Expand all subgroups' : 'Collapse all subgroups'}>
+            <button type="button" className="start-all" onClick={() => setSections(subs.map(({ g }) => g.id), anyShut)}
+              aria-label={`${anyShut ? 'Expand' : 'Collapse'} all in ${col.name}`}>
+              {anyShut ? <ChevronsUpDown size={16} aria-hidden /> : <ListCollapse size={16} aria-hidden />}
+            </button>
+          </Tooltip>
         )}
-        <button type="button" className="start-all" onClick={onOpenAll} disabled={!safe} aria-label={`Open all ${safe} in ${col.name}`} title={`Open all ${safe} links in new tabs`}>
-          <ExternalLink size={14} aria-hidden />
-        </button>
+        <Tooltip label={`Open all ${safe} links in new tabs`}>
+          <button type="button" className="start-all" {...gate(!safe, onOpenAll)} aria-label={`Open all ${safe} in ${col.name}`}>
+            <ExternalLink size={14} aria-hidden />
+          </button>
+        </Tooltip>
       </div>
       <div id={lid} className="start-body">
         {col.all.length === 0 && <p className="start-empty">No links</p>}

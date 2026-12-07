@@ -8,6 +8,7 @@ import { CheckPanel, SyncPanel } from './sources/Panels'
 import { SourceList } from './sources/SourceList'
 import { useDiscard } from './sources/useDiscard'
 import { Wizard } from './sources/Wizard'
+import { Tooltip } from './tooltip/Tooltip'
 
 type View = { mode: 'list' } | { mode: 'add' } | { mode: 'check' | 'sync'; s: SourceConfig }
 
@@ -28,20 +29,24 @@ export function SourceDialog({ open, onClose }: { open: boolean; onClose(): void
     <>
       <Dialog open={open} wide title={TITLE(view)} onClose={() => (view.mode === 'add' ? guard(close) : close())}>
         {view.mode !== 'list' && (
-          <button type="button" className="btn wz-back" title="Back to the list of sources" onClick={toList}>
-            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
-            All sources
-          </button>
+          <Tooltip label="Back to the list of sources">
+            <button type="button" className="btn wz-back" onClick={toList}>
+              <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
+              All sources
+            </button>
+          </Tooltip>
         )}
         {view.mode === 'list' && (
           <>
             <SourceList onDone={close} onPanel={setView} />
             <AsideCopies />
             <div className="form-acts src-add">
-              <button type="button" className="btn pri" title="Set up a new place for the library, step by step" onClick={() => setView({ mode: 'add' })}>
-                <Plus size={16} strokeWidth={1.5} aria-hidden />
-                Add a source
-              </button>
+              <Tooltip label="Set up a new place for the library, step by step">
+                <button type="button" className="btn pri" onClick={() => setView({ mode: 'add' })}>
+                  <Plus size={16} strokeWidth={1.5} aria-hidden />
+                  Add a source
+                </button>
+              </Tooltip>
             </div>
           </>
         )}

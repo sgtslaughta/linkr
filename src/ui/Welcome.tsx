@@ -9,6 +9,7 @@ import { useDiscard } from './sources/useDiscard'
 import { Wizard } from './sources/Wizard'
 import { HowItWorks } from './welcome/HowItWorks'
 import { OpenExisting } from './welcome/OpenExisting'
+import { Tooltip } from './tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const BIG = { size: 24, strokeWidth: 1.5 } as const
@@ -52,17 +53,23 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
             <>
               <span className="welcome-f">
                 Nothing is saved until you choose where it lives. ·{' '}
-                <a className="welcome-how" href="#/help/how-it-works" title="A short illustrated explanation of how Linkr works">
-                  How Linkr works
-                </a>
+                <Tooltip label="A short illustrated explanation of how Linkr works">
+                  <a className="welcome-how" href="#/help/how-it-works">
+                    How Linkr works
+                  </a>
+                </Tooltip>
               </span>
               <span className="welcome-acts">
-                <button type="button" className="btn" disabled={busy} onClick={() => void freshThenImport()} title="Start a library in this browser, then choose your browser's bookmarks HTML file">
-                  Import browser bookmarks
-                </button>
-                <button type="button" className="btn pri" onClick={onClose} title="Close this and browse the demo library. Reopen with Get started.">
-                  Explore the demo
-                </button>
+                <Tooltip label="Start a library here, then pick a bookmarks HTML file">
+                  <button type="button" className="btn" disabled={busy} onClick={() => void freshThenImport()}>
+                    Import browser bookmarks
+                  </button>
+                </Tooltip>
+                <Tooltip label="Close this and browse the demo library">
+                  <button type="button" className="btn pri" onClick={onClose}>
+                    Explore the demo
+                  </button>
+                </Tooltip>
               </span>
             </>
           )
@@ -70,10 +77,12 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
       >
         {scope ? (
           <>
-            <button type="button" className="btn wz-back" title="Back to the ways to start" onClick={() => guard(() => (reset(), setScope(null)))}>
-              <ArrowLeft {...I} />
-              Ways to start
-            </button>
+            <Tooltip label="Back to the ways to start">
+              <button type="button" className="btn wz-back" onClick={() => guard(() => (reset(), setScope(null)))}>
+                <ArrowLeft {...I} />
+                Ways to start
+              </button>
+            </Tooltip>
             <Wizard key={scope} only={scope} fresh touchedRef={touched} onDone={() => undefined} />
           </>
         ) : (
@@ -82,18 +91,22 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
             <h2 className="welcome-q">Where should your library live?</h2>
             <div className="welcome-where">
               {WHERE.map(({ scope: s, title, desc, icon: Icon }) => (
-                <button key={s} type="button" className="ch-o welcome-o" onClick={() => setScope(s)} title={desc}>
-                  <span className="ch-i" aria-hidden>
-                    <Icon {...BIG} />
-                  </span>
-                  <span className="ch-t">{title}</span>
-                  <span className="ch-d">{desc}</span>
-                </button>
+                <Tooltip label={desc}>
+                  <button key={s} type="button" className="ch-o welcome-o" onClick={() => setScope(s)}>
+                    <span className="ch-i" aria-hidden>
+                      <Icon {...BIG} />
+                    </span>
+                    <span className="ch-t">{title}</span>
+                    <span className="ch-d">{desc}</span>
+                  </button>
+                </Tooltip>
               ))}
             </div>
             <OpenExisting busy={busy} onBusy={setBusy} onError={setError} onOpened={onClose} />
             <details className="welcome-bm">
-              <summary title="Save any page into Linkr with one click">Save from any page</summary>
+              <Tooltip label="Save any page into Linkr with one click">
+                <summary>Save from any page</summary>
+              </Tooltip>
               <BookmarkletSteps />
             </details>
             {error && (

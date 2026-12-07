@@ -11,6 +11,7 @@ import { GroupList } from './GroupList'
 import { NavSection } from './NavSection'
 import { SmartList } from './SmartList'
 import { TagList } from './TagList'
+import { Tooltip } from './tooltip/Tooltip'
 
 interface Props {
   groups: Group[]
@@ -54,17 +55,18 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
       <SmartList activeId={smartId} onRun={onSmart} onOpenUrls={actions.openUrls} />
       <ul className="nav-end" {...menu.handlers}>
         <li>
-          <button
-            className="nav-item"
-            aria-pressed={trashActive}
-            aria-label={`Trash, ${trashCount.toLocaleString()} ${trashCount === 1 ? 'item' : 'items'}`}
-            title="Deleted items, kept for 30 days"
-            onClick={onTrash}
-          >
-            <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-            <span className="name">Trash</span>
-            <span className="count">{trashCount.toLocaleString()}</span>
-          </button>
+          <Tooltip label="Deleted items, kept for 30 days" hoverOnly>
+            <button
+              className="nav-item"
+              aria-pressed={trashActive}
+              aria-label={`Trash, ${trashCount.toLocaleString()} ${trashCount === 1 ? 'item' : 'items'}`}
+              onClick={onTrash}
+            >
+              <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+              <span className="name">Trash</span>
+              <span className="count">{trashCount.toLocaleString()}</span>
+            </button>
+          </Tooltip>
         </li>
       </ul>
       {menu.el}

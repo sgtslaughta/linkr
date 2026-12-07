@@ -25,6 +25,7 @@ import { readOnlyWhy } from '../useExternalDrop'
 import { readOnlyGrip } from './grip'
 import { commitTable, useTable, useTableUi } from './tableState'
 import { HeaderCheck, SelectBox, useSelected } from '../selection/SelectBox'
+import { Tooltip } from '../tooltip/Tooltip'
 
 interface Props {
   links: Link[]
@@ -65,9 +66,11 @@ function reveal(top: number, i: number, rowH: number, headH: number, vh: number)
 
 /** Launch: shown on hover and on the selected row, always on touch (CSS). Never a Tab stop; Enter opens too. */
 const OpenBtn = ({ l }: { l: Link }) => (
-  <button type="button" className="btn icon dt-open" tabIndex={-1} aria-label={`Open ${l.title}`} title={`Open ${l.title} in a new tab`} {...launch(l.url)}>
-    <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-  </button>
+  <Tooltip label={`Open ${l.title} in a new tab`}>
+    <button type="button" className="btn icon dt-open" tabIndex={-1} aria-label={`Open ${l.title}`} {...launch(l.url)}>
+      <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+    </button>
+  </Tooltip>
 )
 
 function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; title: TitleHandlers; desc: boolean }) {
@@ -115,19 +118,20 @@ const Row = memo(function Row({ l, index, hdr, selected, cols, settings, lensLab
       <td className="dt-c-sel">
         <span className="dt-sel-in">
           <SelectBox l={l} on={sel.on} onCursor={pick} />
-          <button
-            ref={setActivatorNodeRef}
-            type="button"
-            {...attributes}
-            {...(ro ? readOnlyGrip : {})}
-            tabIndex={selected ? 0 : -1}
-            className="btn icon grip"
-            aria-label={`Drag ${l.title}`}
-            title={ro ? readOnlyWhy() : why}
-            onClick={(e) => (e.stopPropagation(), pick())}
-          >
-            <GripVertical size={16} strokeWidth={1.5} aria-hidden />
-          </button>
+          <Tooltip label={ro ? readOnlyWhy() : why}>
+            <button
+              ref={setActivatorNodeRef}
+              type="button"
+              {...attributes}
+              {...(ro ? readOnlyGrip : {})}
+              tabIndex={selected ? 0 : -1}
+              className="btn icon grip"
+              aria-label={`Drag ${l.title}`}
+              onClick={(e) => (e.stopPropagation(), pick())}
+            >
+              <GripVertical size={16} strokeWidth={1.5} aria-hidden />
+            </button>
+          </Tooltip>
         </span>
       </td>
       {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} desc={desc} />)}

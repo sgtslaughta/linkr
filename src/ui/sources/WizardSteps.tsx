@@ -8,6 +8,7 @@ import { toDraft } from '../sourceForm'
 import { WATCH_LABEL, whereOf } from './kinds'
 import { SyncControls } from './SyncControls'
 import type { Wiz } from './useWizard'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const links = (n: number) => plural(n, 'link')
 const useLocalLinks = () => useLibrary((s) => count(s.collection.groups).links)
@@ -73,12 +74,16 @@ export function RepoWarning({ text, onEncrypt, onPlain }: { text: string; onEncr
     <div className="warn-box" role="alert">
       <p>{text}</p>
       <div className="form-acts">
-        <button type="button" className="btn pri" title="Turn on encryption for this source" onClick={onEncrypt}>
-          Encrypt first
-        </button>
-        <button type="button" className="btn" title="Save without encryption. Anyone who can read the repo can read it." onClick={onPlain}>
-          Save unencrypted
-        </button>
+        <Tooltip label="Turn on encryption for this source">
+          <button type="button" className="btn pri" onClick={onEncrypt}>
+            Encrypt first
+          </button>
+        </Tooltip>
+        <Tooltip label="Save without encryption; anyone with repo access can read it">
+          <button type="button" className="btn" onClick={onPlain}>
+            Save unencrypted
+          </button>
+        </Tooltip>
       </div>
     </div>
   )

@@ -11,6 +11,7 @@ import { TagsEditor } from './TagsEditor'
 import { Section, useLockedWhy } from './Section'
 import { useDraft } from './useDraft'
 import { askBeforeOpen, setAskBeforeOpen } from '../openTabs'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export const TABS_ERROR = 'Use a number from 1 to 200'
 type Icons = Settings['iconService']
@@ -60,13 +61,15 @@ function General({ ask }: { ask: boolean }) {
       />
       <div className="field">
         <label htmlFor={`${id}-i`}>Icon service</label>
-        <select id={`${id}-i`} value={s.iconService} disabled={!!why} aria-describedby={`${id}-ih`} onChange={(e) => edit((d) => void (d.settings.iconService = e.target.value as Icons))}>
-          {ICONS.map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </select>
+        <Tooltip label={why ?? 'Choose where link icons come from'}>
+          <select id={`${id}-i`} value={s.iconService} disabled={!!why} aria-describedby={`${id}-ih`} onChange={(e) => edit((d) => void (d.settings.iconService = e.target.value as Icons))}>
+            {ICONS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </Tooltip>
         <small id={`${id}-ih`}>Direct asks each site for its own icon. DuckDuckGo or Google fetch icons through that service. None makes no icon requests.</small>
       </div>
       <div className="field">
@@ -78,16 +81,18 @@ function General({ ask }: { ask: boolean }) {
       </div>
       <div className="field">
         <label htmlFor={`${id}-v`}>Default view</label>
-        <select id={`${id}-v`} value={isViewId(s.view) ? s.view : 'cards'} disabled={!!why} onChange={(e) => {
-            const v = e.target.value
-            if (isViewId(v)) edit((d) => rememberView(d, v))
-          }}>
-          {VIEWS.filter((v) => v.available).map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.label}
-            </option>
-          ))}
-        </select>
+        <Tooltip label={why ?? 'Choose the view this library opens in'}>
+          <select id={`${id}-v`} value={isViewId(s.view) ? s.view : 'cards'} disabled={!!why} onChange={(e) => {
+              const v = e.target.value
+              if (isViewId(v)) edit((d) => rememberView(d, v))
+            }}>
+            {VIEWS.filter((v) => v.available).map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </Tooltip>
       </div>
     </Section>
   )
@@ -111,14 +116,15 @@ function Shortcuts() {
   const id = useId()
   return (
     <Section title="Shortcuts" id={id} help="keyboard-shortcuts">
-      <button
-        type="button"
-        className="btn"
-        title="See and change every shortcut"
-        onClick={() => useUi.getState().openDialog('keyboard')}
-      >
-        Keyboard shortcuts
-      </button>
+      <Tooltip label="See and change every shortcut">
+        <button
+          type="button"
+          className="btn"
+          onClick={() => useUi.getState().openDialog('keyboard')}
+        >
+          Keyboard shortcuts
+        </button>
+      </Tooltip>
     </Section>
   )
 }

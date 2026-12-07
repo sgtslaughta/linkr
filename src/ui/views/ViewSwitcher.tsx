@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
 import { VIEWS, type ViewId } from '../../views/registry'
+import { Tip } from '../tooltip/Tip'
 
 interface Props {
   value: ViewId
@@ -27,20 +28,21 @@ export function ViewSwitcher({ value, onChange }: Props) {
         const on = i === at
         const Icon = v.icon
         return (
-          <button
-            key={v.id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={v.label}
-            tabIndex={on ? 0 : -1}
-            className="vs-opt"
-            title={`${v.label} view`}
-            onClick={() => onChange(v.id)}
-          >
-            <Icon size={16} strokeWidth={1.5} aria-hidden />
-            <span className="vs-l" aria-hidden>{v.label}</span>
-          </button>
+          <Tip id={`view.${v.id}`}>
+            <button
+              key={v.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={v.label}
+              tabIndex={on ? 0 : -1}
+              className="vs-opt"
+              onClick={() => onChange(v.id)}
+            >
+              <Icon size={16} strokeWidth={1.5} aria-hidden />
+              <span className="vs-l" aria-hidden>{v.label}</span>
+            </button>
+          </Tip>
         )
       })}
     </div>

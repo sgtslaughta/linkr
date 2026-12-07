@@ -3,6 +3,8 @@ import { useLibrary } from '../../store/library'
 import { BUILTIN_TYPES } from '../../model/detect'
 import type { TypeDef } from '../../model/types'
 import { Section, useLockedWhy } from './Section'
+import { Tooltip } from '../tooltip/Tooltip'
+import { gate } from '../kit/gate'
 
 const ID = /^[a-z0-9-]+$/
 const HEX = /^#[0-9a-f]{6}$/i
@@ -78,7 +80,7 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
       {field('color', 'Color', { mono: true, hint: 'Hex, such as #E4002B. Optional.' })}
       {field('domains', 'Domains', { mono: true, hint: 'Sites of this type, separated by commas, such as itch.io, store.steampowered.com.' })}
       <div className="st-row">
-        <button type="submit" className="btn pri" disabled={locked}>
+        <button type="submit" data-tip="none" className="btn pri" disabled={locked}>
           {onCancel ? 'Save type' : 'Add type'}
         </button>
         {onCancel && (
@@ -156,12 +158,16 @@ export function TypesEditor() {
                 </>
               ) : (
                 <>
-                  <button type="button" className="btn" disabled={!!why} aria-label={`Edit type ${t.name}`} title={why || `Change the ${t.name} type`} onClick={() => setEditing(t.id)}>
-                    Edit
-                  </button>
-                  <button type="button" className="btn danger" data-del-btn={t.id} disabled={!!why} aria-label={`Delete type ${t.name}`} title={why || `Delete the ${t.name} type; links keep their type id`} onClick={() => setDeleting(t.id)}>
-                    Delete
-                  </button>
+                  <Tooltip label={why || `Change the ${t.name} type`}>
+                    <button type="button" className="btn" {...gate(!!why, () => setEditing(t.id))} aria-label={`Edit type ${t.name}`} >
+                      Edit
+                    </button>
+                  </Tooltip>
+                  <Tooltip label={why || `Delete the ${t.name} type; links keep their type id`}>
+                    <button type="button" className="btn danger" data-del-btn={t.id} {...gate(!!why, () => setDeleting(t.id))} aria-label={`Delete type ${t.name}`} >
+                      Delete
+                    </button>
+                  </Tooltip>
                 </>
               )}
             </li>

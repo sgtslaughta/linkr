@@ -4,15 +4,10 @@ import { setThemeField } from '../theme/edit'
 import { useResolvedTheme } from '../theme/useTheme'
 import { useLibrary } from '../store/library'
 import { currentLib, setViewPrefs } from '../views/viewPrefs'
+import { Tip } from './tooltip/Tip'
 import { DENSITIES, type Density } from './views/density'
 
 const ICONS: Record<Density, LucideIcon> = { compact: Rows4, comfortable: Rows3, spacious: Rows2 }
-const HINT: Record<Density, string> = {
-  compact: 'small cards, 28px table rows',
-  comfortable: 'medium cards with descriptions, 32px rows',
-  spacious: 'large cards with previews and notes, 44px rows with descriptions',
-}
-
 /** Saved in the library; a read-only library keeps it on this device. */
 export const setDensity = (d: Density) =>
   useLibrary.getState().readOnly ? setViewPrefs(currentLib(), { density: d }) : void setThemeField('layout.density', d, 'synced')
@@ -22,7 +17,7 @@ export const setDensity = (d: Density) =>
  * radios). Each choice is one synced store.edit (kept on this device when read-only). The "Density" label folds away below 1500px (forms.css);
  * below 1280px the whole control moves into More (topFold.ts).
  */
-export function DensityControl({ readOnly, readOnlyTip }: { readOnly: boolean; readOnlyTip: string }) {
+export function DensityControl({ readOnly }: { readOnly: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const density = useResolvedTheme().layout.density
   const at = Math.max(0, DENSITIES.findIndex(([d]) => d === density))
@@ -42,19 +37,19 @@ export function DensityControl({ readOnly, readOnlyTip }: { readOnly: boolean; r
         const Icon = ICONS[d]
         const on = i === at
         return (
-          <button
-            key={d}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={name}
-            tabIndex={on ? 0 : -1}
-            className="density-s"
-            title={`${name} density: ${HINT[d]}${readOnly ? ` · ${readOnlyTip}` : ''}`}
-            onClick={() => choose(i)}
-          >
-            <Icon size={16} strokeWidth={1.5} aria-hidden />
-          </button>
+          <Tip key={d} id={`density.${d}`} label={readOnly ? `${name} density (this device only)` : undefined}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={name}
+              tabIndex={on ? 0 : -1}
+              className="density-s"
+              onClick={() => choose(i)}
+            >
+              <Icon size={16} strokeWidth={1.5} aria-hidden />
+            </button>
+          </Tip>
         )
       })}
     </div>

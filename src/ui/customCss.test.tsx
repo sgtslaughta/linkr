@@ -8,6 +8,7 @@ import type { SourceConfig } from '../storage/types'
 import { useLibrary } from '../store/library'
 import { containedSheet, currentCustomCss, useCustomCssProblems } from './CustomCssStyle'
 import { Shell } from './Shell'
+import { tipText } from './tooltip/testkit'
 
 const own: SourceConfig = { id: 's_own', name: 'Mine', kind: 'idb' }
 const third: SourceConfig = { id: 's_url', name: 'Team links', kind: 'url', url: 'https://x.test/linkr.yaml' }
@@ -46,8 +47,8 @@ test('url source: banner until allowed; Allow applies it and remembers the hash'
   expect(region).toHaveTextContent('This collection includes custom CSS from Team links. Allow it on this device?')
   expect(currentCustomCss()).toBeNull()
   const allow = screen.getByRole('button', { name: 'Allow' })
-  expect(allow).toHaveAttribute('title')
-  expect(screen.getByRole('button', { name: 'Keep off' })).toHaveAttribute('title')
+  expect(tipText(allow)).toBeTruthy()
+  expect(tipText(screen.getByRole('button', { name: 'Keep off' }))).toBeTruthy()
   await user.click(allow)
   await waitFor(() => expect(currentCustomCss()).toContain('[data-lr-root]'))
   expect(screen.queryByRole('region', { name: 'Custom CSS' })).toBeNull()

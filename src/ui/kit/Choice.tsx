@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { Tooltip } from '../tooltip/Tooltip'
 
 export interface ChoiceOption<T> {
   value: T
@@ -84,25 +85,27 @@ export function ChoiceTiles<T>({ label, value, options, onChange, layout = 'tile
       render={(i, on, props) => {
         const o = options[i]
         return (
-          <button key={String(o.value)} type="button" className={`ch-o${on ? ' on' : ''}`} title={o.desc ?? o.title} {...props}>
-            <span className="ch-dot" aria-hidden />
-            {o.icon && (
-              <span className="ch-i" aria-hidden>
-                {o.icon}
-              </span>
-            )}
-            <span className="ch-t">{o.title}</span>
-            {o.desc && <span className="ch-d">{o.desc}</span>}
-            {!!o.badges?.length && (
-              <span className="ch-bs">
-                {o.badges.map((b) => (
-                  <span key={b} className="ch-b">
-                    {b}
-                  </span>
-                ))}
-              </span>
-            )}
-          </button>
+          <Tooltip label={o.desc ?? o.title}>
+            <button key={String(o.value)} type="button" className={`ch-o${on ? ' on' : ''}`} {...props}>
+              <span className="ch-dot" aria-hidden />
+              {o.icon && (
+                <span className="ch-i" aria-hidden>
+                  {o.icon}
+                </span>
+              )}
+              <span className="ch-t">{o.title}</span>
+              {o.desc && <span className="ch-d">{o.desc}</span>}
+              {!!o.badges?.length && (
+                <span className="ch-bs">
+                  {o.badges.map((b) => (
+                    <span key={b} className="ch-b">
+                      {b}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </button>
+          </Tooltip>
         )
       }}
     />
@@ -127,9 +130,11 @@ export function Segmented<T>({ label, value, options, onChange }: SegProps<T>) {
       className="seg"
       disabledAt={() => false}
       render={(i, on, props) => (
-        <button key={String(options[i].value)} type="button" className={`seg-o${on ? ' on' : ''}`} title={options[i].title ?? options[i].label} {...props}>
-          {options[i].label}
-        </button>
+        <Tooltip label={options[i].title ?? options[i].label}>
+          <button key={String(options[i].value)} type="button" className={`seg-o${on ? ' on' : ''}`} {...props}>
+            {options[i].label}
+          </button>
+        </Tooltip>
       )}
     />
   )

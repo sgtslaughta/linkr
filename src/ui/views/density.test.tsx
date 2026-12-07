@@ -7,6 +7,7 @@ import { normalizeThemeSettings } from '../../theme/normalize'
 import type { ThemeSettings } from '../../theme/types'
 import { Shell } from '../Shell'
 import { TABLE_ROW_H } from './density'
+import { tipText } from '../tooltip/testkit'
 
 const DEV = 'g_00000002'
 const RS = 'l_00000002'
@@ -47,7 +48,7 @@ test('the top-bar control is a labelled three-step radiogroup; a click writes on
   expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Compact', 'Comfortable', 'Spacious'])
   expect(radios[1]).toHaveAttribute('aria-checked', 'true')
   expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1]) // roving: only the checked one is a Tab stop
-  radios.forEach((r) => expect(r).toHaveAttribute('title'))
+  radios.forEach((r) => expect(tipText(r)).toBeTruthy())
   await user.click(radios[2])
   expect(layoutOf()?.density).toBe('spacious')
   expect(document.documentElement.dataset.density).toBe('spacious')
@@ -72,7 +73,7 @@ test('read-only: the density radios stay enabled (session only)', () => {
   const c = structuredClone(SAMPLE)
   act(() => useLibrary.getState().load(c, true))
   render(<Shell />)
-  within(screen.getByRole('radiogroup', { name: 'Density' })).getAllByRole('radio').forEach((r) => expect(r).toBeEnabled())
+  within(screen.getByRole('radiogroup', { name: 'Density' })).getAllByRole('radio').forEach((r) => expect(r).not.toBeOff())
 })
 
 test('table rows: 28 / 32 / 44px, from one table of heights', () => {

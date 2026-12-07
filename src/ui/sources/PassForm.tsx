@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { SecretField } from '../kit/SecretField'
 import { hasErrors, MIN_PASS, passErrors } from '../sourceForm'
 import { strength } from './ConnectFields'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** Passphrase typed twice, then `onSubmit`. Errors from it are shown inline. */
 export function PassForm({ submit, onSubmit }: { submit: string; onSubmit(pass: string): Promise<void> }) {
@@ -35,9 +36,11 @@ export function PassForm({ submit, onSubmit }: { submit: string; onSubmit(pass: 
         </p>
       )}
       <div className="form-acts">
-        <button type="submit" className="btn pri" disabled={busy} title="Encrypt with this passphrase and save now (Enter)">
-          {busy ? 'Saving…' : submit}
-        </button>
+        <Tooltip label="Encrypt with this passphrase and save now (Enter)">
+          <button type="submit" className="btn pri" disabled={busy}>
+            {busy ? 'Saving…' : submit}
+          </button>
+        </Tooltip>
       </div>
     </form>
   )

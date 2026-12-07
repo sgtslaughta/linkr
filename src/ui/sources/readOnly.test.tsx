@@ -84,7 +84,7 @@ describe('Continue read-only', () => {
     await setSourceSync(repo, { autosave: true, watch: 60 })
     expect((await listSources())[0].sync).toEqual({ autosave: false, watch: 60 })
     render(<SyncPanel s={repo} onDone={() => {}} />)
-    expect(screen.getByRole('switch', { name: 'Save changes automatically' })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: 'Save changes automatically' })).toBeOff()
   })
 
   it('sync settings keep what was recorded meanwhile (no stale copy)', async () => {

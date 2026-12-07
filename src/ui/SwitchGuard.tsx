@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { activeSource } from '../storage/connect'
 import { editsKept, hasUnsaved } from '../storage/sync'
 import { Dialog } from './kit/Dialog'
+import { Tooltip } from './tooltip/Tooltip'
 
 /**
  * Wrap an action that replaces the open library. Nothing unsaved → it runs at once with `leaveUnsaved` false.
@@ -27,20 +28,25 @@ export function useSwitchGuard(): { guard(run: (leaveUnsaved: boolean) => void):
         onClose={close}
         footer={
           <>
-            <button type="button" className="btn" autoFocus onClick={close} title="Stay here (Esc)">
-              Cancel
-            </button>
-            <button
-              type="button"
-              className={ask.kept ? 'btn' : 'btn danger'}
-              onClick={() => pick(true)}
-              title={ask.kept ? 'Switch now. The edits stay on this device and return when you reopen this library.' : 'Switch now. These edits are not kept anywhere and will be lost.'}
-            >
-              {ask.kept ? 'Switch without saving' : 'Discard and switch'}
-            </button>
-            <button type="button" className="btn pri" onClick={() => pick(false)} title="Save the edits first, then switch. If saving fails, nothing switches.">
-              Save and switch
-            </button>
+            <Tooltip label="Stay here (Esc)">
+              <button type="button" className="btn" autoFocus onClick={close}>
+                Cancel
+              </button>
+            </Tooltip>
+            <Tooltip label={ask.kept ? 'Switch now; edits stay on this device' : 'Switch now; these edits will be lost'}>
+              <button
+                type="button"
+                className={ask.kept ? 'btn' : 'btn danger'}
+                onClick={() => pick(true)}
+              >
+                {ask.kept ? 'Switch without saving' : 'Discard and switch'}
+              </button>
+            </Tooltip>
+            <Tooltip label="Save the edits, then switch; stays put if saving fails">
+              <button type="button" className="btn pri" onClick={() => pick(false)}>
+                Save and switch
+              </button>
+            </Tooltip>
           </>
         }
       >

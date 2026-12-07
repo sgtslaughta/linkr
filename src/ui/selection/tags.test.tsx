@@ -44,7 +44,7 @@ test('every library tag, tri-state from the selection; filterable', async () => 
   expect(box('dev/rust')).toHaveAttribute('aria-checked', 'true')
   expect(box('reference')).toHaveAttribute('aria-checked', 'mixed')
   expect(box('work')).toHaveAttribute('aria-checked', 'false')
-  expect(apply()).toBeDisabled()
+  expect(apply()).toBeOff()
   await user.type(within(dlg()).getByRole('searchbox', { name: 'Find or create tags' }), 'rust')
   expect(within(dlg()).getAllByRole('checkbox').map((b) => b.textContent)).toEqual(['dev/rust'])
 })
@@ -71,7 +71,7 @@ test('a mixed tag cycles all → none → as is', async () => {
   expect(box('reference')).toHaveAttribute('aria-checked', 'false')
   await user.click(box('reference'))
   expect(box('reference')).toHaveAttribute('aria-checked', 'mixed')
-  expect(apply()).toBeDisabled()
+  expect(apply()).toBeOff()
 })
 
 test('typing new names offers to create them, split on commas like the link form', async () => {

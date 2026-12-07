@@ -1,5 +1,6 @@
 import type { KeyboardEvent, RefObject } from 'react'
 import { X } from 'lucide-react'
+import { Tooltip } from './tooltip/Tooltip'
 
 interface Props {
   inputRef: RefObject<HTMLInputElement | null>
@@ -43,9 +44,11 @@ export function NavFind({ inputRef, value, onValue, label, placeholder, controls
         spellCheck={false}
       />
       {value && (
-        <button type="button" className="nav-find-x" tabIndex={-1} aria-label="Clear" title="Clear (Esc)" onClick={clear}>
-          <X size={14} strokeWidth={1.5} aria-hidden />
-        </button>
+        <Tooltip label="Clear (Esc)">
+          <button type="button" className="nav-find-x" tabIndex={-1} aria-label="Clear" onClick={clear}>
+            <X size={14} strokeWidth={1.5} aria-hidden />
+          </button>
+        </Tooltip>
       )}
     </div>
   )

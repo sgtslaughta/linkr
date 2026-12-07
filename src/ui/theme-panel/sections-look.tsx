@@ -5,6 +5,7 @@ import { setDeviceTheme } from '../../theme/device'
 import type { Mode, ThemeSettings } from '../../theme/types'
 import { parseUrlParams } from '../../urlParams'
 import { ColorField, RangeField, Section, TextField, builtinOf, usePanel, useSet, type Scope } from './fields'
+import { Tooltip } from '../tooltip/Tooltip'
 
 const MODES: { value: Mode; label: string; title: string }[] = [
   { value: 'light', label: 'Light', title: 'Always light' },
@@ -30,19 +31,25 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
     <Section title="Theme & mode" open>
       <fieldset className="tp-seg">
         <legend>Apply changes to</legend>
-        <label title={readOnly ? 'Read-only library: only this device can change' : 'Saved in your library, on every device'}>
-          <input type="radio" name="tp-scope" checked={scope === 'synced'} disabled={readOnly} onChange={() => onScope('synced')} />
-          All devices
-        </label>
-        <label title="Saved on this device only; it overrides the library here">
-          <input type="radio" name="tp-scope" checked={scope === 'device'} onChange={() => onScope('device')} />
-          This device only
-        </label>
+        <Tooltip label={readOnly ? 'Read-only library: only this device can change' : 'Saved in your library, on every device'}>
+          <label>
+            <input type="radio" name="tp-scope" checked={scope === 'synced'} disabled={readOnly} onChange={() => onScope('synced')} />
+            All devices
+          </label>
+        </Tooltip>
+        <Tooltip label="Saved on this device only; it overrides the library here">
+          <label>
+            <input type="radio" name="tp-scope" checked={scope === 'device'} onChange={() => onScope('device')} />
+            This device only
+          </label>
+        </Tooltip>
       </fieldset>
       {hasDevice && (
-        <button type="button" className="btn" onClick={() => void setDeviceTheme(null)} title="Drop this device's theme override and use the library's again">
-          Reset this device
-        </button>
+        <Tooltip label="Drop this device's override and use the library's theme">
+          <button type="button" className="btn" onClick={() => void setDeviceTheme(null)}>
+            Reset this device
+          </button>
+        </Tooltip>
       )}
       <fieldset className="tp-cards">
         <legend>Theme</legend>
@@ -50,16 +57,18 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
           const sw = t[resolved.mode]
           const on = base === t.id
           return (
-            <label key={t.id} className="tp-card" title={`Use ${t.name}`}>
-              <input type="radio" name="tp-theme" checked={on} onChange={() => set('base', t.id)} />
-              <span className="tp-card-n">{t.name}</span>
-              <span className="tp-mini" aria-hidden>
-                {[sw.bg, sw.fg, sw.accent].map((c, i) => (
-                  <i key={i} style={{ background: c }} />
-                ))}
-              </span>
-              {on && <Check className="tp-card-ok" size={14} strokeWidth={2} aria-hidden />}
-            </label>
+            <Tooltip label={`Use ${t.name}`}>
+              <label key={t.id} className="tp-card">
+                <input type="radio" name="tp-theme" checked={on} onChange={() => set('base', t.id)} />
+                <span className="tp-card-n">{t.name}</span>
+                <span className="tp-mini" aria-hidden>
+                  {[sw.bg, sw.fg, sw.accent].map((c, i) => (
+                    <i key={i} style={{ background: c }} />
+                  ))}
+                </span>
+                {on && <Check className="tp-card-ok" size={14} strokeWidth={2} aria-hidden />}
+              </label>
+            </Tooltip>
           )
         })}
       </fieldset>
@@ -67,10 +76,12 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
       <fieldset className="tp-seg">
         <legend>Mode</legend>
         {MODES.map((m) => (
-          <label key={m.value} title={m.title}>
-            <input type="radio" name="tp-mode" checked={mode === m.value} onChange={() => set('mode', m.value)} />
-            {m.label}
-          </label>
+          <Tooltip label={m.title}>
+            <label key={m.value}>
+              <input type="radio" name="tp-mode" checked={mode === m.value} onChange={() => set('mode', m.value)} />
+              {m.label}
+            </label>
+          </Tooltip>
         ))}
       </fieldset>
       {shadow('mode') && <p className="tp-note">{shadow('mode')}</p>}
@@ -83,10 +94,12 @@ export function ColorsSection({ both, onBoth }: { both: boolean; onBoth(b: boole
   const mode = resolved.mode === 'dark' ? 'Dark' : 'Light'
   return (
     <Section title="Colors">
-      <label className="tp-check" title={both ? 'Edits apply to light and dark' : `Edits apply to ${mode.toLowerCase()} mode only`}>
-        <input type="checkbox" checked={both} onChange={(e) => onBoth(e.target.checked)} />
-        Both modes {!both && <span className="tp-note">(editing {mode.toLowerCase()})</span>}
-      </label>
+      <Tooltip label={both ? 'Edits apply to light and dark' : `Edits apply to ${mode.toLowerCase()} mode only`}>
+        <label className="tp-check">
+          <input type="checkbox" checked={both} onChange={(e) => onBoth(e.target.checked)} />
+          Both modes {!both && <span className="tp-note">(editing {mode.toLowerCase()})</span>}
+        </label>
+      </Tooltip>
       <ColorField label="Background" path="bg" />
       <ColorField label="Surface" path="surface" />
       <ColorField label="Text" path="fg" against="bg" />

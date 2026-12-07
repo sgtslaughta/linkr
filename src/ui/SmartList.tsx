@@ -12,6 +12,7 @@ import { NavSection } from './NavSection'
 import { plural } from './trashFormat'
 import { queryUrls, smartMenu } from './navMenu'
 import { useNavMenu } from './useNavMenu'
+import { Tooltip } from './tooltip/Tooltip'
 
 type Smart = Collection['settings']['smart'][number]
 
@@ -55,12 +56,16 @@ export function NameDialog({ title, initial, confirm, confirmTitle, helper, onSa
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="btn" onClick={onClose} title="Keep everything as it is (Esc)">
-            Cancel
-          </button>
-          <button type="submit" form={form} className="btn pri" title={confirmTitle}>
-            {confirm}
-          </button>
+          <Tooltip label="Keep everything as it is (Esc)">
+            <button type="button" className="btn" onClick={onClose}>
+              Cancel
+            </button>
+          </Tooltip>
+          <Tooltip label={confirmTitle}>
+            <button type="submit" form={form} className="btn pri">
+              {confirm}
+            </button>
+          </Tooltip>
         </>
       }
     >
@@ -105,11 +110,13 @@ export function SmartList({ activeId, onRun, onOpenUrls }: Props) {
           {smart.map((s) => (
             <li key={s.id}>
               <div className="nav-row">
-                <button className="nav-item" data-smart-id={s.id} aria-pressed={s.id === activeId} aria-label={`${s.name}, smart collection, ${plural(counts.get(s.id) ?? 0, 'link')}`} title={`Search ${s.query}`} onClick={() => onRun(s)}>
-                  <ListFilter size={16} strokeWidth={1.5} aria-hidden />
-                  <span className="name">{s.name}</span>
-                  <span className="count">{counts.get(s.id)}</span>
-                </button>
+                <Tooltip label={`Search ${s.query}`} hoverOnly>
+                  <button className="nav-item" data-smart-id={s.id} aria-pressed={s.id === activeId} aria-label={`${s.name}, smart collection, ${plural(counts.get(s.id) ?? 0, 'link')}`} onClick={() => onRun(s)}>
+                    <ListFilter size={16} strokeWidth={1.5} aria-hidden />
+                    <span className="name">{s.name}</span>
+                    <span className="count">{counts.get(s.id)}</span>
+                  </button>
+                </Tooltip>
                 {!readOnly && (
                   <div className="nav-opts">
                     <MenuButton

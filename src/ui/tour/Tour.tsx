@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
-import { useShortcutHint } from '../../keys/useShortcutHint'
+import { tipFor } from '../../help/tips'
+import { useLibrary } from '../../store/library'
 import { useModalStack } from '../kit/modalStack'
 import { Tooltip } from '../tooltip/Tooltip'
 import { placeCard } from './tourPlace'
@@ -27,7 +28,8 @@ function Card({ step }: { step: number }) {
   const id = useId()
   const card = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const search = useShortcutHint('palette')
+  const shortcuts = useLibrary((x) => x.collection.settings.shortcuts)
+  const search = tipFor('search', shortcuts).shortcut ?? ''
 
   // Each step: announce by focusing the heading; mark and scroll to the target; park the card beside it
   // (centered when there is no target or no room) and keep it there while the page scrolls, resizes or settles.

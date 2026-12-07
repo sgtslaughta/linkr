@@ -10,6 +10,8 @@ import { Dialog } from './kit/Dialog'
 import { HelpLink } from './help/HelpLink'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
 
 type Format = 'html' | 'yaml' | 'json'
 
@@ -42,9 +44,11 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
   const footer = (
     <div className="exp-f">
       <HelpLink topic="import-export" />
-      <button type="button" className="btn pri" disabled={empty || noHtml} onClick={download} title={empty || noHtml ? 'Nothing to export in this format yet' : 'Save the file to your Downloads folder'}>
-        Download
-      </button>
+      <Tooltip label={empty || noHtml ? 'Nothing to export in this format yet' : 'Save the file to your Downloads folder'}>
+        <button type="button" className="btn pri" {...gate(empty || noHtml, download)} >
+          Download
+        </button>
+      </Tooltip>
       <p className="note">Exported files are plain text, not encrypted.</p>
       {encrypted && <p className="note warn">Your library is encrypted; this export is not.</p>}
     </div>
@@ -59,25 +63,31 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
           <fieldset className="choice">
             <legend>Format</legend>
             {FORMATS.map((f) => (
-              <label key={f.id} className="choice-row" title={f.desc}>
-                <input type="radio" name="exp-format" checked={format === f.id} onChange={() => setFormat(f.id)} aria-labelledby={`exp-${f.id}-l`} aria-describedby={`exp-${f.id}`} />
-                <span id={`exp-${f.id}-l`}>{f.label}</span>
-                <small id={`exp-${f.id}`}>{f.desc}</small>
-              </label>
+              <Tooltip label={f.desc}>
+                <label key={f.id} className="choice-row">
+                  <input type="radio" name="exp-format" checked={format === f.id} onChange={() => setFormat(f.id)} aria-labelledby={`exp-${f.id}-l`} aria-describedby={`exp-${f.id}`} />
+                  <span id={`exp-${f.id}-l`}>{f.label}</span>
+                  <small id={`exp-${f.id}`}>{f.desc}</small>
+                </label>
+              </Tooltip>
             ))}
           </fieldset>
           {format === 'html' && (
             <fieldset className="choice">
               <legend>Scope</legend>
-              <label className="choice-row" title="Every group and link, without Trash">
-                <input type="radio" name="exp-scope" checked={!oneGroup} onChange={() => setScope('all')} />
-                <span>Whole library</span>
-              </label>
-              {group && (
-                <label className="choice-row" title="This group and its subgroups only">
-                  <input type="radio" name="exp-scope" checked={oneGroup} onChange={() => setScope('group')} />
-                  <span>Current group “{group.name}”</span>
+              <Tooltip label="Every group and link, without Trash">
+                <label className="choice-row">
+                  <input type="radio" name="exp-scope" checked={!oneGroup} onChange={() => setScope('all')} />
+                  <span>Whole library</span>
                 </label>
+              </Tooltip>
+              {group && (
+                <Tooltip label="This group and its subgroups only">
+                  <label className="choice-row">
+                    <input type="radio" name="exp-scope" checked={oneGroup} onChange={() => setScope('group')} />
+                    <span>Current group “{group.name}”</span>
+                  </label>
+                </Tooltip>
               )}
             </fieldset>
           )}

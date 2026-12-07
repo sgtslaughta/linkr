@@ -1,3 +1,4 @@
+import { tipText } from '../tooltip/testkit'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -66,7 +67,7 @@ test('an unsafe-scheme link is focusable, explained, and never opens', async () 
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const user = show((c) => void (c.groups[0].links[0] = { ...c.groups[0].links[0], url: 'javascript:alert(1)', title: 'Evil' }))
   const bad = screen.getByRole('link', { name: /Evil/ })
-  expect(bad).toHaveAttribute('title', 'Linkr only opens http, https, ftp, mailto and file links')
+  expect(tipText(bad)).toBe('Linkr only opens http, https, ftp, mailto and file links')
   expect(bad).toHaveAttribute('tabindex', '0')
   await user.click(bad)
   expect(open).not.toHaveBeenCalled()

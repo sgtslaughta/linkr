@@ -5,6 +5,7 @@ import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
 import { Check, Field } from './Sheet'
+import { Tooltip } from './tooltip/Tooltip'
 
 const REMEMBER_HINT = 'Stored unencrypted in this browser. Anyone using this browser profile can open your library.'
 
@@ -56,12 +57,16 @@ function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string })
       <p className="note">{REMEMBER_HINT}</p>
       <p className="note warn">If you lose this passphrase, your bookmarks cannot be recovered.</p>
       <div className="form-acts">
-        <button type="submit" className="btn pri" disabled={busy} title="Unlock with this passphrase (Enter)">
-          {busy ? 'Unlocking…' : 'Unlock'}
-        </button>
-        <button type="button" className="btn" onClick={onClose} title="Close. The library stays locked and nothing is saved (Esc)">
-          Not now
-        </button>
+        <Tooltip label="Unlock with this passphrase (Enter)">
+          <button type="submit" className="btn pri" disabled={busy}>
+            {busy ? 'Unlocking…' : 'Unlock'}
+          </button>
+        </Tooltip>
+        <Tooltip label="Close. The library stays locked and nothing is saved (Esc)">
+          <button type="button" className="btn" onClick={onClose}>
+            Not now
+          </button>
+        </Tooltip>
       </div>
     </form>
   )

@@ -11,6 +11,7 @@ import { toast } from '../kit/toast'
 import { millerColumns, type MillerColumn } from './miller'
 import { MillerGroup, MillerLink, UNSAFE } from './MillerItem'
 import type { RowMenuAt } from './rowPointer'
+import { Tip } from '../tooltip/Tip'
 /** Below this width only the last column shows, with a back control. */
 const PHONE = 560
 
@@ -161,7 +162,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
             <section className="miller-col" key={i} aria-label={name}>
               <p className="miller-empty">
                 {name} is empty. Drag links here or add one.
-                {c.parentId && onAddTo && <button type="button" className="btn" onClick={() => onAddTo(c.parentId!)}>Add link</button>}
+                {c.parentId && onAddTo && <Tip id="addLink"><button type="button" className="btn" onClick={() => onAddTo(c.parentId!)}>Add link</button></Tip>}
               </p>
             </section>
           ) : (

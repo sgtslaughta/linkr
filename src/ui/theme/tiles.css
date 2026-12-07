@@ -224,8 +224,8 @@
 }
 .density-s:hover { background: var(--hover); color: var(--fg); }
 .density-s[aria-checked='true'] { background: var(--fg); color: var(--bg); }
-.density-s:disabled { cursor: not-allowed; }
-.density-s:disabled:not([aria-checked='true']) { color: var(--fg-3); }
+.density-s:disabled, .density-s[aria-disabled='true'] { cursor: not-allowed; }
+.density-s:is(:disabled, [aria-disabled='true']):not([aria-checked='true']) { color: var(--fg-3); }
 .density-s:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* a windowed grid's stand-in for the rows it doesn't render: spans them, draws nothing */
 .tiles-gap { grid-column: 1 / -1; padding: 0; pointer-events: none; }

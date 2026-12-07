@@ -107,8 +107,8 @@ test('three-item cluster keeps data, trashed links stay whole, shorts merge', as
 test('read-only disables merging', () => {
   act(() => useLibrary.getState().load(dupes(), true))
   render(<DuplicatesDialog open onClose={() => {}} />)
-  expect(screen.getByRole('button', { name: 'Merge into kept link' })).toBeDisabled()
-  expect(screen.getByRole('button', { name: 'Merge all' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Merge into kept link' })).toBeOff()
+  expect(screen.getByRole('button', { name: 'Merge all' })).toBeOff()
 })
 
 test('caps rendered sets at 100 but says so', () => {
@@ -140,5 +140,5 @@ test('empty state when no duplicates', () => {
   render(<DuplicatesDialog open onClose={() => {}} />)
   expect(screen.getByText('No duplicates found')).toBeInTheDocument()
   expect(screen.getByText(/after removing tracking parameters/)).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Merge all' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Merge all' })).toBeOff()
 })

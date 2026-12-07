@@ -8,6 +8,8 @@ import { sanitizeCss } from '../../theme/customCss'
 import { allowCollectionCss, allowOwnCss, useCssGate, useCustomCssProblems } from '../CustomCssStyle'
 import { toast } from '../kit/toast'
 import { ChoiceField, RangeField, Section, TextField, builtinOf, usePanel } from './fields'
+import { Tooltip } from '../tooltip/Tooltip'
+import { gate as gated } from '../kit/gate'
 
 const opts = (...vals: string[]) => vals.map((value) => ({ value, label: value.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))
 
@@ -83,16 +85,22 @@ export function PresetsSection() {
   const row = (p: Preset, own: boolean) => (
     <li key={p.id}>
       <span className="tp-pname">{p.name}</span>
-      <button type="button" className="btn" onClick={() => apply(p)} disabled={scope === 'synced' && readOnly} aria-label={`Apply preset ${p.name}`} title={`Use ${p.name} (Undo restores the current theme)`}>
-        Apply
-      </button>
-      <button type="button" className="btn" onClick={() => download(p)} aria-label={`Export preset ${p.name}`} title="Download as a .linkr-theme.yaml file">
-        Export
-      </button>
-      {own && (
-        <button type="button" className="btn" disabled={readOnly} onClick={() => remove(p)} aria-label={`Delete preset ${p.name}`} title="Delete this preset from your library">
-          Delete
+      <Tooltip label={`Use ${p.name} (Undo restores the current theme)`}>
+        <button type="button" className="btn" {...gated(scope === 'synced' && readOnly, () => apply(p))} aria-label={`Apply preset ${p.name}`}>
+          Apply
         </button>
+      </Tooltip>
+      <Tooltip label="Download as a .linkr-theme.yaml file">
+        <button type="button" className="btn" onClick={() => download(p)} aria-label={`Export preset ${p.name}`}>
+          Export
+        </button>
+      </Tooltip>
+      {own && (
+        <Tooltip label="Delete this preset from your library">
+          <button type="button" className="btn" {...gated(readOnly, () => remove(p))} aria-label={`Delete preset ${p.name}`}>
+            Delete
+          </button>
+        </Tooltip>
       )}
     </li>
   )
@@ -103,33 +111,44 @@ export function PresetsSection() {
         {(synced.presets ?? []).map((p) => row(p, true))}
       </ul>
       <div className="tp-inline">
-        <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Preset name" title="A name for the current look" placeholder="Preset name" />
-        <button type="button" className="btn" disabled={!name.trim() || readOnly} onClick={save} aria-label="Save current as preset" title="Save the current look as a preset in your library">
-          Save current as…
-        </button>
+        <Tooltip label="A name for the current look">
+          <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Preset name" placeholder="Preset name" />
+        </Tooltip>
+        <Tooltip label="Save the current look as a preset in your library">
+          <button type="button" className="btn" {...gated(!name.trim() || readOnly, save)} aria-label="Save current as preset">
+            Save current as…
+          </button>
+        </Tooltip>
       </div>
       <label htmlFor={`${id}-y`} className="sr-only">Preset YAML</label>
-      <textarea id={`${id}-y`} className="tp-css" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} spellCheck={false} title="Paste a preset's YAML here" placeholder={'name: …\ntheme:\n  base: index-grid'} />
+      <Tooltip label="Paste a preset's YAML here">
+        <textarea id={`${id}-y`} className="tp-css" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} spellCheck={false} placeholder={'name: …\ntheme:\n  base: index-grid'} />
+      </Tooltip>
       <div className="tp-inline">
-        <button type="button" className="btn" disabled={!paste.trim() || readOnly} onClick={() => importText(paste)} aria-label="Import pasted preset" title="Add the pasted preset to your library">
-          Import pasted
-        </button>
-        <label className="btn" title="Add a preset from a .linkr-theme.yaml file">
-          Import file…
-          <input
-            type="file"
-            className="sr-only"
-            accept=".yaml,.yml,text/yaml,application/yaml"
-            disabled={readOnly}
-            aria-label="Import preset file"
-            title="Add a preset from a .linkr-theme.yaml file"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              e.target.value = ''
-              if (f) void f.text().then(importText)
-            }}
-          />
-        </label>
+        <Tooltip label="Add the pasted preset to your library">
+          <button type="button" className="btn" {...gated(!paste.trim() || readOnly, () => importText(paste))} aria-label="Import pasted preset">
+            Import pasted
+          </button>
+        </Tooltip>
+        <Tooltip label="Add a preset from a .linkr-theme.yaml file">
+          <label className="btn">
+            Import file…
+            <Tooltip label="Add a preset from a .linkr-theme.yaml file">
+              <input
+                type="file"
+                className="sr-only"
+                accept=".yaml,.yml,text/yaml,application/yaml"
+                disabled={readOnly}
+                aria-label="Import preset file"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  e.target.value = ''
+                  if (f) void f.text().then(importText)
+                }}
+              />
+            </Tooltip>
+          </label>
+        </Tooltip>
       </div>
       {note && <p className={`tp-hint${note.bad ? ' bad' : ''}`} role={note.bad ? 'alert' : 'status'}>{note.text}</p>}
     </Section>
@@ -185,31 +204,36 @@ export function CustomCssSection() {
       {gate.waiting && (
         <div className="tp-inline">
           <p className="tp-hint">This collection's CSS is waiting for your OK.</p>
-          <button type="button" className="btn" disabled={!gate.hash || gate.empty} onClick={() => void allow()} title="Apply this collection's styles on this device; then you can edit them here">
-            Allow on this device
-          </button>
+          <Tooltip label="Apply this library's styles on this device, then edit them">
+            <button type="button" className="btn" {...gated(!gate.hash || gate.empty, () => void allow())} >
+              Allow on this device
+            </button>
+          </Tooltip>
         </div>
       )}
       {changed && (
         <div className="tp-inline">
           <p className="tp-hint">The collection's CSS changed</p>
-          <button type="button" className="btn" onClick={() => (setDraft(from), setChanged(false))} title="Replace your edits with the collection's current CSS">
-            Reload
-          </button>
+          <Tooltip label="Replace your edits with the collection's current CSS">
+            <button type="button" className="btn" onClick={() => (setDraft(from), setChanged(false))}>
+              Reload
+            </button>
+          </Tooltip>
         </div>
       )}
       <label htmlFor={id} className="sr-only">Custom CSS</label>
-      <textarea
-        id={id}
-        className="tp-css"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        spellCheck={false}
-        rows={10}
-        aria-describedby={`${id}-p ${id}-n`}
-        title="CSS for Linkr only; it is scoped to the app and saved in your library"
-        placeholder=".row { letter-spacing: 0.02em; }"
-      />
+      <Tooltip label="CSS scoped to Linkr, saved in your library">
+        <textarea
+          id={id}
+          className="tp-css"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          spellCheck={false}
+          rows={10}
+          aria-describedby={`${id}-p ${id}-n`}
+          placeholder=".row { letter-spacing: 0.02em; }"
+        />
+      </Tooltip>
       <ul id={`${id}-p`} className="tp-problems" aria-live="polite">
         {shown.map((p) => (
           <li key={p}>{p}</li>
@@ -218,16 +242,16 @@ export function CustomCssSection() {
       <p id={`${id}-n`} className="tp-note">
         Custom CSS only styles Linkr. CSS you allow can still cover the screen or reveal what you type in fields to a site it loads images from — only use CSS you trust.
       </p>
-      <button
-        type="button"
-        className="btn pri"
-        disabled={broken || draft === from || readOnly}
-        onClick={() => void apply()}
-        aria-label="Apply custom CSS"
-        title={broken ? 'Fix the problems listed above first' : 'Save this CSS to your library and apply it'}
-      >
-        Apply
-      </button>
+      <Tooltip label={broken ? 'Fix the problems listed above first' : 'Save this CSS to your library and apply it'}>
+        <button
+          type="button"
+          className="btn pri"
+          {...gated(broken || draft === from || readOnly, () => void apply())}
+          aria-label="Apply custom CSS"
+        >
+          Apply
+        </button>
+      </Tooltip>
     </Section>
   )
 }

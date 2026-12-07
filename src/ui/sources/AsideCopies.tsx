@@ -12,6 +12,8 @@ import { BLOCKED, useLibrary, type LibraryState } from '../../store/library'
 import { Confirm } from '../kit/Confirm'
 import { SecretField } from '../kit/SecretField'
 import { toast } from '../kit/toast'
+import { Tooltip } from '../tooltip/Tooltip'
+import { gate } from '../kit/gate'
 
 type Act = 'restore' | 'download'
 type Ask = { key: string; act: Act }
@@ -128,26 +130,36 @@ export function AsideCopies() {
               </span>
             </div>
             <div className="src-a">
-              <button type="button" className="btn" disabled={!!blockedWhy} title={blockedWhy || 'Replace the open library with this copy (asks first; undo brings it back)'} onClick={() => void run(c, 'restore')}>
-                Restore
-              </button>
-              <button type="button" className="btn" title="Save this copy as a plain, unencrypted .yaml file" onClick={() => void run(c, 'download')}>
-                Download
-              </button>
-              <button type="button" className="btn danger-o" title="Delete this copy from this device" onClick={() => setPending({ kind: 'delete', copy: c })}>
-                Delete
-              </button>
+              <Tooltip label={blockedWhy || 'Replace the open library with this copy (undoable)'}>
+                <button type="button" className="btn" {...gate(!!blockedWhy, () => void run(c, 'restore'))} >
+                  Restore
+                </button>
+              </Tooltip>
+              <Tooltip label="Save this copy as a plain, unencrypted .yaml file">
+                <button type="button" className="btn" onClick={() => void run(c, 'download')}>
+                  Download
+                </button>
+              </Tooltip>
+              <Tooltip label="Delete this copy from this device">
+                <button type="button" className="btn danger-o" onClick={() => setPending({ kind: 'delete', copy: c })}>
+                  Delete
+                </button>
+              </Tooltip>
             </div>
             {ask?.key === c.key && (
               <form className="src-enc stack" noValidate onSubmit={(e) => submit(e, c)}>
                 <SecretField key={c.key} label="Passphrase for this copy" initial="" stored={false} onChange={setPass} hint="Used once to open this copy; not kept." />
                 <div className="form-acts">
-                  <button type="submit" className="btn pri" title="Open the copy with this passphrase (Enter)">
-                    {ask.act === 'restore' ? 'Open and restore' : 'Open and download'}
-                  </button>
-                  <button type="button" className="btn" title="Leave the copy locked" onClick={() => (setAsk(null), setPass(''), setError(null))}>
-                    Cancel
-                  </button>
+                  <Tooltip label="Open the copy with this passphrase (Enter)">
+                    <button type="submit" className="btn pri">
+                      {ask.act === 'restore' ? 'Open and restore' : 'Open and download'}
+                    </button>
+                  </Tooltip>
+                  <Tooltip label="Leave the copy locked">
+                    <button type="button" className="btn" onClick={() => (setAsk(null), setPass(''), setError(null))}>
+                      Cancel
+                    </button>
+                  </Tooltip>
                 </div>
               </form>
             )}

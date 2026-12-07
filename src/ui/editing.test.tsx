@@ -125,11 +125,11 @@ test('Ctrl+Z after a YAML rename restores Dev, Ctrl+Y redoes', async () => {
 test('read-only library disables editing with a reason', async () => {
   act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
   const user = await openDev()
-  expect(screen.getByRole('button', { name: 'Add link' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Add link' })).toBeOff()
   expect(screen.queryByRole('button', { name: 'Edit group' })).toBeNull()
   expect(screen.queryByText(/Read-only library: editing is off/)).toBeNull()
   await user.keyboard('j')
-  expect(screen.getByRole('button', { name: 'Edit link' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Edit link' })).toBeOff()
 })
 
 const dev = (c =useLibrary.getState().collection) => c.groups.find((g) => g.name === 'Dev' || g.name === 'Synced')

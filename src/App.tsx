@@ -20,6 +20,7 @@ import { onWelcomeRequest } from './ui/welcomeRequest'
 import { autoStartTour, tourReady } from './ui/tour/tourStore'
 import { SAMPLE } from './sample'
 import { parseUrlParams } from './urlParams'
+import { Tooltip } from './ui/tooltip/Tooltip'
 
 const TOUR_DELAY = 400
 
@@ -41,12 +42,16 @@ function useBanner(onStart: () => void, demo: boolean) {
       <div className="banner" role="note">
         <span className="banner-tag">Demo</span>
         <span>Demo library: changes aren't saved</span>
-        <button type="button" className="btn" onClick={keep} title="Save the demo as it is now, as a library in this browser">
-          Keep a copy
-        </button>
-        <button type="button" className="btn pri" onClick={onStart} title="Choose where your own library lives">
-          Get started
-        </button>
+        <Tooltip label="Save the demo as it is now, as a library in this browser">
+          <button type="button" className="btn" onClick={keep}>
+            Keep a copy
+          </button>
+        </Tooltip>
+        <Tooltip label="Choose where your own library lives">
+          <button type="button" className="btn pri" onClick={onStart}>
+            Get started
+          </button>
+        </Tooltip>
       </div>
     )
   if (!readOnly) return null

@@ -10,6 +10,7 @@ import type { Collection, Group, Id, Link } from '../model/types'
 
 const MERGE_TITLE = 'Copies tags and missing details into the kept link, moves the others to Trash'
 import { READ_ONLY_NEWER as READ_ONLY } from './readOnly'
+import { Tooltip } from './tooltip/Tooltip'
 /** Rendering every cluster of a huge library would freeze the page; actions still cover all of them. */
 const SHOW_MAX = 100
 
@@ -88,16 +89,16 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
   const sets = `${clusters.length.toLocaleString()} ${clusters.length === 1 ? 'set' : 'sets'}`
 
   const footer = (
-    <button
-      type="button"
-      className="btn pri"
-      disabled={readOnly || !clusters.length}
-      title={readOnly ? READ_ONLY : MERGE_TITLE}
-      aria-description={`Merges ${sets}`}
-      onClick={() => run(clusters)}
-    >
-      Merge all
-    </button>
+    <Tooltip label={readOnly ? READ_ONLY : MERGE_TITLE}>
+      <button
+        type="button"
+        className="btn pri"
+        aria-disabled={readOnly || !clusters.length || undefined} onClick={readOnly || !clusters.length ? undefined : () => run(clusters)}
+        aria-description={`Merges ${sets}`}
+      >
+        Merge all
+      </button>
+    </Tooltip>
   )
 
   return (
@@ -120,32 +121,34 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
                 <legend>{cl.key}</legend>
                 <p className="dup-hint">Choose the link to keep</p>
                 {cl.items.map(({ link, groupId }) => (
-                  <label key={link.id} className="dup-row" title="Keep this link; the others in this set are merged into it">
-                    <input
-                      type="radio"
-                      name={`keep-${cl.key}`}
-                      checked={kept === link.id}
-                      onChange={() => setKeep((k) => ({ ...k, [cl.key]: link.id }))}
-                      aria-label={`Keep ${link.title || link.url}`}
-                    />
-                    <span>
-                      {link.title || link.url}
-                      {link.archived && <span className="dup-arch">Archived</span>}
-                    </span>
-                    <span>{paths.get(groupId)}</span>
-                    <span>{link.added ? day(link.added) : ''}</span>
-                  </label>
+                  <Tooltip label="Keep this link; the others in this set are merged into it">
+                    <label key={link.id} className="dup-row">
+                      <input
+                        type="radio"
+                        name={`keep-${cl.key}`}
+                        checked={kept === link.id}
+                        onChange={() => setKeep((k) => ({ ...k, [cl.key]: link.id }))}
+                        aria-label={`Keep ${link.title || link.url}`}
+                      />
+                      <span>
+                        {link.title || link.url}
+                        {link.archived && <span className="dup-arch">Archived</span>}
+                      </span>
+                      <span>{paths.get(groupId)}</span>
+                      <span>{link.added ? day(link.added) : ''}</span>
+                    </label>
+                  </Tooltip>
                 ))}
-                <button
-                  type="button"
-                  className="btn"
-                  data-merge={cl.key}
-                  disabled={readOnly}
-                  title={readOnly ? READ_ONLY : MERGE_TITLE}
-                  onClick={() => run([cl], nextKey(i))}
-                >
-                  Merge into kept link
-                </button>
+                <Tooltip label={readOnly ? READ_ONLY : MERGE_TITLE}>
+                  <button
+                    type="button"
+                    className="btn"
+                    data-merge={cl.key}
+                    aria-disabled={readOnly || undefined} onClick={readOnly ? undefined : () => run([cl], nextKey(i))}
+                  >
+                    Merge into kept link
+                  </button>
+                </Tooltip>
               </fieldset>
             )
           })}

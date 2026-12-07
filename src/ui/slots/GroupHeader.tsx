@@ -4,13 +4,14 @@ import { Glyph } from '../../icons/Glyph'
 import { collectLinks, groupPaths } from '../../model/tree'
 import type { Group, Id, Link } from '../../model/types'
 import { isSafeUrl } from '../../model/url'
-import { useShortcutHint } from '../../keys/useShortcutHint'
 import { useLibrary } from '../../store/library'
 import { useSlots } from '../../theme/useTheme'
 import { plural } from '../trashFormat'
 import { FlapCount, FlapText } from './Flap'
 import { GridNumeral } from './GridNumeral'
 import { Odometer, Ticker, Typed, charCount, motionKey, useTitleMotion } from './TitleMotion'
+import { Tip } from '../tooltip/Tip'
+import { Tooltip } from '../tooltip/Tooltip'
 
 interface Props {
   /** null in search mode and smart collections: title and count only */
@@ -37,37 +38,44 @@ interface Props {
   tools?: ReactNode
 }
 
-type ActProps = Pick<Props, 'title' | 'onHome' | 'onOpenAll' | 'onAdd' | 'onAutoGroup' | 'tools'> & { openCount: number; openTitle: string }
+type ActProps = Pick<Props, 'title' | 'onHome' | 'onOpenAll' | 'onAdd' | 'onAutoGroup' | 'tools'> & { openCount: number; openTitle?: string }
 
 /** Open all / Add link / Auto-group: the same row under every header style. */
 function Actions({ title, onHome, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, tools }: ActProps) {
-  const openKey = useShortcutHint('openGroup')
   if (!openCount && !onAdd && !onAutoGroup && !tools && !onHome) return null
   return (
     <div className="gh-acts">
       {onHome && (
-        <button className="btn" onClick={onHome} title="Back to the whole library">
-          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
-          Back to Library
-        </button>
+        <Tooltip label="Back to the whole library">
+          <button className="btn" onClick={onHome}>
+            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
+            Back to Library
+          </button>
+        </Tooltip>
       )}
       {openCount > 0 && (
-        <button className="btn pri" onClick={onOpenAll} title={`${openTitle} (${openKey})`}>
-          <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-          Open all {openCount} in tabs
-        </button>
+        <Tip id="openAll" label={openTitle}>
+          <button className="btn pri" onClick={onOpenAll}>
+            <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
+            Open all {openCount} in tabs
+          </button>
+        </Tip>
       )}
       {onAdd && (
-        <button className="btn" onClick={onAdd} aria-label={`Add link to ${title}`} title="Add a link to this group">
-          <Plus size={16} strokeWidth={1.5} aria-hidden />
-          Add link
-        </button>
+        <Tip id="addLink">
+          <button className="btn" onClick={onAdd} aria-label={`Add link to ${title}`}>
+            <Plus size={16} strokeWidth={1.5} aria-hidden />
+            Add link
+          </button>
+        </Tip>
       )}
       {onAutoGroup && (
-        <button className="btn" onClick={onAutoGroup} title="Sort this group's links into subgroups by site or type">
-          <Shapes size={16} strokeWidth={1.5} aria-hidden />
-          Auto-group
-        </button>
+        <Tip id="autoGroup">
+          <button className="btn" onClick={onAutoGroup}>
+            <Shapes size={16} strokeWidth={1.5} aria-hidden />
+            Auto-group
+          </button>
+        </Tip>
       )}
       {tools}
     </div>
@@ -112,7 +120,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
       title={title}
       onHome={onHome}
       openCount={openCount ?? (all ?? links).filter((l) => isSafeUrl(l.url)).length}
-      openTitle={openTitle ?? 'Open every link in this group and its subgroups in new tabs'}
+      openTitle={openTitle}
       onOpenAll={onOpenAll}
       onAdd={onAdd}
       onAutoGroup={onAutoGroup}
@@ -140,9 +148,11 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             {subs.length > 0 && (
               <div className="gh-subs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (
-                  <button key={s.id} className="gh-chip" title={`Open ${s.name}`} onClick={() => onSelectGroup(s.id)}>
-                    {s.name} <em>{s.n}</em>
-                  </button>
+                  <Tooltip label={`Open ${s.name}`}>
+                    <button key={s.id} className="gh-chip" onClick={() => onSelectGroup(s.id)}>
+                      {s.name} <em>{s.n}</em>
+                    </button>
+                  </Tooltip>
                 ))}
               </div>
             )}
@@ -169,10 +179,12 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             {subs.length > 0 && (
               <div className="gh-chs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (
-                  <button key={s.id} className="gh-ch" title={`Open ${s.name}`} onClick={() => onSelectGroup(s.id)}>
-                    {s.name} <span>{s.n}</span>
-                    <ArrowRight size={20} strokeWidth={2.25} aria-hidden />
-                  </button>
+                  <Tooltip label={`Open ${s.name}`}>
+                    <button key={s.id} className="gh-ch" onClick={() => onSelectGroup(s.id)}>
+                      {s.name} <span>{s.n}</span>
+                      <ArrowRight size={20} strokeWidth={2.25} aria-hidden />
+                    </button>
+                  </Tooltip>
                 ))}
               </div>
             )}

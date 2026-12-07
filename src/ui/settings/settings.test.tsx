@@ -148,8 +148,8 @@ test('an icon that is a URL is rejected', async () => {
 
 test('read-only: collection settings are disabled with a reason, device settings still work', async () => {
   open(true)
-  expect(screen.getByRole('switch', { name: 'Autosave' })).toBeDisabled()
-  expect(screen.getByLabelText('Icon service')).toBeDisabled()
+  expect(screen.getByRole('switch', { name: 'Autosave' })).toBeOff()
+  expect(screen.getByLabelText('Icon service')).toBeOff()
   await user().click(screen.getByRole('switch', { name: 'Look up page titles automatically' }))
   expect(localStorage.getItem('linkr:no-auto-lookup')).toBe('1')
 })

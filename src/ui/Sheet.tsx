@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import type { Check } from '../model/validate'
 import { CheckNote, TriedContext, useCheckView } from './kit/CheckNote'
 import { useLightDismiss, wrapTab } from './kit/lightDismiss'
+import { Tooltip } from './tooltip/Tooltip'
 
 interface SheetProps {
   title: string
@@ -71,17 +72,23 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }:
         <form className="sheet-form" noValidate onSubmit={submit}>
           <div className="sheet-h">
             <h2 id={id}>{title}</h2>
-            <button type="button" className="btn icon" onClick={onClose} aria-label="Close" title="Close (Esc)">
-              <X size={16} strokeWidth={1.5} aria-hidden />
-            </button>
+            <Tooltip label="Close (Esc)">
+              <button type="button" className="btn icon" onClick={onClose} aria-label="Close">
+                <X size={16} strokeWidth={1.5} aria-hidden />
+              </button>
+            </Tooltip>
           </div>
           <p className="sheet-help">{helper}</p>
           <TriedContext.Provider value={tried}>
             <div className="fields">{children}</div>
           </TriedContext.Provider>
           <div className="sheet-f">
-            <button type="submit" className="btn pri" title="Save (Enter)">Save</button>
-            <button type="button" className="btn" onClick={onClose} title="Discard changes (Esc)">Cancel</button>
+            <Tooltip label="Save (Enter)">
+              <button type="submit" className="btn pri">Save</button>
+            </Tooltip>
+            <Tooltip label="Discard changes (Esc)">
+              <button type="button" className="btn" onClick={onClose}>Cancel</button>
+            </Tooltip>
           </div>
         </form>
       </div>
@@ -161,9 +168,11 @@ export function Field({ label, value, onChange, hint, error, check, onFix, force
 
 export function Check({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange(v: boolean): void }) {
   return (
-    <label className="check" title={hint}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
+    <Tooltip label={hint}>
+      <label className="check">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        {label}
+      </label>
+    </Tooltip>
   )
 }

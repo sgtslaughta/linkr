@@ -6,6 +6,8 @@ import { Dialog } from './kit/Dialog'
 import { moveItem } from './Dnd'
 import { moveTree, visible, type MoveNode } from './moveTree'
 import { bulk } from './selection/bulk'
+import { Tooltip } from './tooltip/Tooltip'
+import { gate } from './kit/gate'
 
 const matches = (n: MoveNode, q: string) => n.name.toLowerCase().includes(q.trim().toLowerCase())
 
@@ -98,33 +100,40 @@ export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; 
       footer={
         <>
           {onTrash && (
-            <button type="button" className="btn move-trash" onClick={onTrash} title={`Move ${nodes.some((n) => n.id === itemId) ? 'this group and its links' : 'this link'} to Trash for 30 days`}>
-              <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-              Move to Trash
-            </button>
+            <Tooltip label={`Move ${nodes.some((n) => n.id === itemId) ? 'this group and its links' : 'this link'} to Trash for 30 days`}>
+              <button type="button" className="btn move-trash" onClick={onTrash}>
+                <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+                Move to Trash
+              </button>
+            </Tooltip>
           )}
-          <button type="button" className="btn" onClick={onClose} title="Keep it where it is (Esc)">
-            Cancel
-          </button>
-          <button type="button" className="btn pri" disabled={!target} onClick={move} title={target ? `Move to ${target.name} (Enter)` : 'Pick a group first'}>
-            Move
-          </button>
+          <Tooltip label="Keep it where it is (Esc)">
+            <button type="button" className="btn" onClick={onClose}>
+              Cancel
+            </button>
+          </Tooltip>
+          <Tooltip label={target ? `Move to ${target.name} (Enter)` : 'Pick a group first'}>
+            <button type="button" className="btn pri" {...gate(!target, move)} >
+              Move
+            </button>
+          </Tooltip>
         </>
       }
     >
-      <input
-        type="search"
-        className="move-q"
-        aria-label="Find a group"
-        aria-controls={shown.length ? `${id}-tree` : undefined}
-        placeholder="Find a group"
-        title="Type to filter · ↓ to the tree · Enter to move · Esc to close"
-        autoComplete="off"
-        spellCheck={false}
-        value={query}
-        onChange={(e) => search(e.target.value)}
-        onKeyDown={onSearchKey}
-      />
+      <Tooltip label="Type to filter, Down for the tree, Enter to move">
+        <input
+          type="search"
+          className="move-q"
+          aria-label="Find a group"
+          aria-controls={shown.length ? `${id}-tree` : undefined}
+          placeholder="Find a group"
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          onChange={(e) => search(e.target.value)}
+          onKeyDown={onSearchKey}
+        />
+      </Tooltip>
       {shown.length > 0 && (
         <ul ref={tree} id={`${id}-tree`} role="tree" aria-label="Groups" className="move-tree" onKeyDown={onTreeKey}>
           {shown.map((n) => {
