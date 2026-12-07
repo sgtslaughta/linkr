@@ -66,6 +66,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 9.16 | Unknown keys preserved | model/yaml.test.ts :: keeps unknown keys at all levels | done |
 | 9.17 | Comments best effort; one-line notice in the editor | ui/yamlEditor.test.tsx :: says up front that comments are not kept…, Format… keeps comments | done |
 | 9.18 | Go-links / capture with no source → welcome, then continue; locked → passphrase | ui/go.test.tsx :: no source: Welcome first, then Start fresh opens the palette…; ui/flows.test.tsx :: locked status asks for the passphrase | done |
+| 9.19 | Unreadable device copies set aside, sealed on encryption, restorable | storage/aside.test.ts; ui/sources/asideCopies.test.tsx :: Restore asks first…one undo step, a sealed copy asks for the passphrase; a wrong one is refused…, Download saves decrypted YAML only after the passphrase | done |
 
 ## §10 Encryption
 
@@ -73,7 +74,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 |---|---|---|---|
 | 10.1 | New Gist/snippet is secret by default | ui/flows.test.tsx :: Connect GitHub Gist creates a secret Gist… | done |
 | 10.2 | Unencrypted save to a public repo warns first | ui/flows.test.tsx :: adding an unencrypted repo file in a public repo warns first, the public-repo check fails closed | done |
-| 10.3 | PBKDF2-SHA256 ≥600k → AES-GCM-256 envelope | crypto/crypto.test.ts :: uses 600000 iterations, round trips | done |
+| 10.3 | PBKDF2-SHA256 ≥600k → AES-GCM-256 envelope | crypto/crypto.test.ts :: uses 600000 iterations, round trips; derived key cached per source for the session (non-extractable, fresh IV per save, cleared on close/removal/re-encrypt): crypto/keyCache.test.ts; storage/sync.test.ts :: saves of an opened encrypted source reuse its derived key…; storage/switch.test.ts :: removing a source forgets its cached key | done |
 | 10.4 | Passphrase per session; optional remember on device | ui/openFile.test.tsx :: …passphrase not stored; PassphraseDialog.tsx "Remember" | partial (remember path untested) |
 | 10.5 | Lost passphrase = unrecoverable, stated in UI | manual: src/ui/PassphraseDialog.tsx:57, src/ui/sources/PassForm.tsx:29 | partial (no test) |
 
@@ -130,7 +131,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | # | Requirement | Evidence | Status |
 |---|---|---|---|
 | 13.1 | `settings.theme` synced, per-device override, per-group override | ui/theme-panel/panel.test.tsx :: This device only…; theme/useTheme.test.tsx :: device override applies…; theme/groupOverride.test.ts | done |
-| 13.2 | Background solid/gradient/image URL/local; blur, dim, tint | theme/background.test.ts; ui/BackgroundLayer.test.tsx | done |
+| 13.2 | Background solid/gradient/image URL/local; blur, dim, tint | theme/background.test.ts; ui/BackgroundLayer.test.tsx; ui/theme-panel/rulings.test.tsx :: image URL field: http intranet address applies… | ruling (Image URL takes http: as well as https: for airgapped intranets; data: only via the file picker; .superpowers/sdd/2026-12-05-linkr-finish/progress.md line 51) |
 | 13.3 | Surfaces, color, type, shape, layout knobs | ui/theme-panel/panel.test.tsx; theme/resolve.test.ts | done |
 | 13.4 | Presets built-in + user, shareable YAML | theme/presets.test.ts :: has one builtin preset per theme, round-trips through yaml; ui/theme-panel/rulings.test.tsx :: presets: import pasted YAML | done |
 | 13.5 | Custom CSS | ui/theme-panel/rulings.test.tsx :: custom CSS Apply…; theme/customCss.test.ts | done |
@@ -146,7 +147,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 14.2 | `img-src` https: + data: (+ http:, blob: for intranet and local backgrounds) | spec.test.ts :: img-src | done |
 | 14.3 | `connect-src` https: (+ http: intranet title lookups) | spec.test.ts :: connect-src; model/url.test.ts :: secureHost (storage stays https) | done |
 | 14.4 | Reject javascript:/data:/vbscript: link URLs on import/load/edit | model/url.test.ts :: isSafeUrl; model/yaml.test.ts :: drops unsafe urls; ui/editing.test.tsx :: javascript: url shows an error | done |
-| 14.5 | Markdown notes rendered sanitized (no raw HTML) | notes render as plain text (DetailPanel, cards :: notesSnippet): safe, but no markdown | gap (G2) |
+| 14.5 | Markdown notes rendered sanitized (no raw HTML) | ui/notesMarkdown.test.tsx (tokens, `<script>`/`<img onerror>`/`javascript:`/`data:` stay text, pathological input under 50ms); ui/DetailPanel.test.tsx :: notes render as safe markdown…; cards keep the stripped snippet (ui/views/cardText.ts) | done |
 | 14.6 | Custom CSS from non-own sources off until allowed | ui/customCss.test.tsx :: url source: banner until allowed…; ui/theme-panel/consent.test.tsx | done |
 | 14.7 | Tokens never leave the device except to their API | ui/flows.test.tsx :: …never shows the token; pwa-options.test.ts :: git host APIs are network-only | done |
 | 14.8 | `frame-ancestors` (cannot be set in a meta tag) | README.md "Content Security Policy": hosts add it as a header | done (documented) |
@@ -171,7 +172,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | Toasts over the list footer at 1440 | already resolved: toasts sit bottom-right, above the footer (measured: toast bottom 836 < footer top 848 at 1440×900; 704 < 716 at 1366×768) |
 | Save status truncating at 1366 | fixed (fix(topbar)): one status word in 1020–1599px, chip never shrinks; measured 1020–1920, no truncation, no top-bar overflow |
 | G3: settings.view, groups[].theme, PWA | 8.2, 13.1, 2.7 above |
-| sync.ts size | 478 lines (under 500; split before more storage work) |
+| sync.ts size | 486 lines (under 500; split before more storage work) |
 
 ## CSP verification (production build)
 
@@ -183,11 +184,4 @@ background image (data: URL) and local file (blob: URL), YAML editor (CodeMirror
 
 ## Open gaps
 
-- **G2 — notes are plain text, not rendered markdown (§8 `notes: markdown`, §14).** Safe today (no HTML), but `code`,
-  emphasis and links show raw. Plan, ~1.5 h: a small inline renderer to React elements (no innerHTML): paragraphs,
-  `code`, **bold**, *em*, and `[text](url)` links only when `isSafeUrl`, opened through `openLink`; tests for each
-  token and for `<script>`/`javascript:` staying text.
-- **G3 — deferred from the ledger:** PBKDF2 derived-key cache (each encrypted save re-derives 600k iterations; plan:
-  cache the CryptoKey per source+salt in memory for the session, reuse the salt until the passphrase changes, ~1 h
-  with tests); sealed set-aside entries are write-only (no restore UI; plan: list them in Sources → "Set-aside
-  copies" with Restore/Download, ~2 h).
+None. G1–G4 are closed; see rows 8.11, 10.3, 12.14, 13.2, 14.5, 17.3 and 9.19 above.
