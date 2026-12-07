@@ -50,6 +50,19 @@
 .bucket-n { font: 400 12px var(--mono); color: var(--fg-3); }
 
 .tiles-lens { outline: none; }
+/* Small buckets share a row (P3-048): each wants --n cards' width (LinkTiles) and grows to fill; a big one takes the row */
+.tiles-lens {
+  --lens-w: calc(var(--card-w, 168px) * 1.548); /* the card width per density, as tiles.css */
+  --lens-gap: calc(var(--space) * 2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: var(--lens-gap);
+}
+.tiles-lens[data-density='compact'] { --lens-w: calc(var(--card-w, 168px) * 1.072); --lens-gap: calc(var(--space) * 1.25); }
+.tiles-lens[data-density='spacious'] { --lens-w: calc(var(--card-w, 168px) * 2.024); --lens-gap: calc(var(--space) * 2.5); }
+:is([data-grid='faint'], [data-grid='visible']) .tiles-lens { --lens-gap: var(--grid-cell, 24px); }
+.tiles-lens > .bucket { flex: 1 1 calc(var(--n, 1) * var(--lens-w) + (var(--n, 1) - 1) * var(--lens-gap)); min-width: min(100%, var(--lens-w)); }
 /* Construction Grid insets its cards by a grid cell (the .tiles padding, not .cards): the labels take the same gutter (P1-039) */
 [data-theme='construction-grid'] .tiles-lens .bucket-h { padding-inline: var(--grid-cell, 24px); }
 @container (max-width: 400px) {

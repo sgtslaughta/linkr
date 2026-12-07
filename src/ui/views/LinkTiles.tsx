@@ -52,8 +52,9 @@ export function activeOption(links: Link[], buckets: Bucket[] | null | undefined
 
 /** A lens bucket: a labelled row group of the grid (the visible label is presentational; the group carries the name). */
 export function BucketGroup({ b, labelId, children, as: El = 'li' }: { b: Bucket; labelId?: string; children: ReactNode; as?: 'li' | 'div' }) {
+  // --n: the cards it wants side by side; small buckets share a row (views.css, P3-048)
   return (
-    <El role="rowgroup" className="bucket" aria-label={`${b.label}, ${plural(b.links.length, 'link')}`}>
+    <El role="rowgroup" className="bucket" aria-label={`${b.label}, ${plural(b.links.length, 'link')}`} style={{ '--n': Math.min(b.links.length, 3) } as CSSProperties}>
       <div className="bucket-h" aria-hidden>
         <span className="bucket-t" id={labelId}>{b.label}</span>
         <span className="bucket-n">{b.links.length}</span>
@@ -86,7 +87,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   const cls = `tiles tiles-${style}`
   if (buckets) {
     return (
-      <div className="tiles-lens" role="grid" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
+      <div className="tiles-lens" data-density={density} role="grid" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
           <BucketGroup key={b.key} b={b} labelId={bucketLabel(i)} as="div">
             <div ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</div>
