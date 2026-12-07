@@ -126,6 +126,17 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 7. **Dialog chrome isn't one component.** Footer alignment (autogroup), close/help/options sizes (28 vs 32, bordered vs not), help presence and Close tab order vary by dialog (P3-027, P3-032, P3-052, P3-090).
 8. **Scale holds except End.** Windowing (< 100 rendered items, no long scroll frames) and typing (every key < 200ms) pass on table-10k and cards-10k; card-grid End is the one hard failure (P3-012).
 
+## Motion
+
+The budget (T3, T3a). UI transitions (menus, panels, sheets, the drawer, dialogs, tooltips, toasts) take 200 ms or less. Exempt:
+
+- **Bookmarklet arrival pulse:** one 600 ms inward pulse. It is an attention signal the user asked for. Under reduced motion it is a still outline.
+- **How it works stepper:** 300–400 ms. It is figure content, not UI chrome.
+- **Theme title motions** (flap, rise, type, stamp): each theme's signature, kept at 600 ms or less.
+- **Looping status animations** (save pulse, skeletons, spinners): they are not transitions.
+
+Reduced motion stops all of these, the YAML caret blink included.
+
 ## Pass-1/2 verification
 
 **Pass 1**
