@@ -168,7 +168,7 @@
 .yaml-err {
   margin: 0;
   padding: 10px 24px;
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line); /* under the header: its line is the header's, this one closes the notice */
   font-size: 12px;
   color: var(--fg-3);
 }
@@ -182,7 +182,7 @@
 .yaml-warn {
   margin: 0;
   padding: 10px 24px 10px 40px;
-  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
   font: 500 12px/1.5 var(--mono);
   color: var(--fg-2);
   max-height: 30%;
