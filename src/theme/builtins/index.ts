@@ -20,7 +20,7 @@ export const DEFAULT_THEME_ID: ThemeId = 'catalog-number'
 
 const shared: Partial<Tokens> = {
   tag1: '#E4002B', tag2: '#00A3E0', tag3: '#FFC72C', tag4: '#00B140',
-  ok: '#00B140', warn: '#FFC72C', fontSize: '13px', tracking: '0', weight: '500', space: '8px',
+  ok: '#00B140', fontSize: '13px', tracking: '0', weight: '500', space: '8px',
   iconSize: '16px', cardW: '168px', borderW: '1px', shadow: 'none', surfaceAlpha: '1', surfaceBlur: '0px',
 }
 
@@ -36,7 +36,13 @@ function alpha(hex: string, a: number): string {
 
 function build(s: ThemeSource, mode: 'light' | 'dark'): Tokens {
   const dark = mode === 'dark'
-  const t: Partial<Tokens> & Pick<Tokens, 'fg' | 'bg' | 'line' | 'bad'> = { ...shared, bad: dark ? '#E4002B' : '#C8001F', ...s.common, ...s[mode] } as Tokens
+  const t: Partial<Tokens> & Pick<Tokens, 'fg' | 'bg' | 'line' | 'bad'> = {
+    ...shared,
+    bad: dark ? '#E4002B' : '#C8001F',
+    warn: dark ? '#FFC72C' : '#8A5A00', // yellow is under 1.6:1 on light grounds (status glyphs, warn rules)
+    ...s.common,
+    ...s[mode],
+  } as Tokens
   return {
     line2: alpha(t.fg, 0.14),
     hover: alpha(t.fg, dark ? 0.05 : 0.04),

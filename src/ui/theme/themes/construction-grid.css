@@ -6,6 +6,8 @@
   [data-theme='construction-grid'] .shell:not(.with-yaml):not(.no-detail) { grid-template-columns: 240px minmax(0, 1fr) 408px; }
 }
 [data-theme='construction-grid'] .brand { font-size: 20px; font-weight: 800; letter-spacing: 0; }
+/* rings are cobalt (--focus = --accent): the shared --focus ground under #0e0e0e text is under 3:1 */
+[data-theme='construction-grid'] ::selection { background: var(--accent); color: var(--on-accent); }
 
 /* The grid fades in under the list header: a ground-coloured veil hangs off the header's bottom edge (the header's
    height varies, so it is anchored there, not to the top of .main) and clears over --cg-fade. It sits at z -1 in the

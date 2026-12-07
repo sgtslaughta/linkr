@@ -67,6 +67,7 @@
   --nav: #f7f7f5;
   --on-nav: #111111;
   --grid-line: rgba(17, 17, 17, 0.2);
+  --warn: #8a5a00; /* #FFC72C is under 1.6:1 on light grounds */
 }
 
 html,
