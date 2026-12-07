@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, type CSSProperties } from 'react'
-import { ChevronDown, ExternalLink } from 'lucide-react'
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Collection, Id, Settings } from '../../model/types'
@@ -11,6 +11,8 @@ import { useOpenTabs } from '../PopupGuide'
 import type { RowMenuAt } from './rowPointer'
 import { columnsOf, flipFold, isOpen, SHOWN, useStartFold, type Col } from './startCols'
 import { StartLink } from './StartLink'
+import { StartSection } from './StartSection'
+import { isSectionOpen, sectionsUnder, setSections, useSections } from './startSections'
 
 interface Props {
   collection: Collection
@@ -53,7 +55,7 @@ export function StartView({ collection, groupId, settings, selectedId = null, on
           <Column key={c.key} col={c} selectedId={selectedId} shut={shut.has(c.key)} hidden={hidden} open={open}
             onPick={c.id ? () => pick(c.id as Id) : undefined}
             onMore={() => flipFold('more', c.key)} onShut={() => flipFold('shut', c.key)}
-            onOpenAll={() => openList(c.links.map((l) => l.url))} onMenu={onMenu} onSelect={onSelect} />
+            onOpenAll={() => openList(c.all.map((l) => l.url))} onMenu={onMenu} onSelect={onSelect} />
         )
       })}
       {guide}
@@ -83,7 +85,9 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
   const pinned = !col.id
   const { setNodeRef, isOver } = useDroppable({ id: col.id ? copyId(GROUP + col.id, col.key.startsWith('in:') ? 'in' : 'start') : PINNED, disabled: ro })
   const shown = open ? col.links : col.links.slice(0, SHOWN)
-  const safe = col.links.filter((l) => isSafeUrl(l.url)).length
+  const safe = col.all.filter((l) => isSafeUrl(l.url)).length
+  const subs = sectionsUnder(col.groups)
+  const anyShut = useSections((s) => subs.some(({ g, depth }) => !isSectionOpen(s.open, g, depth)))
   const items = shown.map((l) => (pinned ? copyId(l.id, 'pin') : l.id))
   return (
     <section ref={setNodeRef} className={`start-col${isOver && !pinned ? ' drop' : ''}`} aria-labelledby={hid} data-shut={shut || undefined}>
@@ -94,13 +98,19 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
         <h2 id={hid}>
           {onPick ? <button type="button" className="start-pick" onClick={onPick} title={`Show ${col.name}`}>{col.name}</button> : col.name}
         </h2>
-        <span className="start-n">{col.links.length}</span>
+        <span className="start-n">{col.all.length}</span>
+        {subs.length > 0 && (
+          <button type="button" className="start-all" onClick={() => setSections(subs.map(({ g }) => g.id), anyShut)}
+            aria-label={`${anyShut ? 'Expand' : 'Collapse'} all in ${col.name}`} title={anyShut ? 'Show every subgroup' : 'Hide every subgroup'}>
+            {anyShut ? <ChevronsUpDown size={14} aria-hidden /> : <ChevronsDownUp size={14} aria-hidden />}
+          </button>
+        )}
         <button type="button" className="start-all" onClick={onOpenAll} disabled={!safe} aria-label={`Open all ${safe} in ${col.name}`} title={`Open all ${safe} links in new tabs`}>
           <ExternalLink size={14} aria-hidden />
         </button>
       </div>
       <div id={lid} className="start-body">
-        {shown.length === 0 && <p className="start-empty">No links</p>}
+        {col.all.length === 0 && <p className="start-empty">No links</p>}
         <ul>
           <SortableContext items={items} strategy={verticalListSortingStrategy}>
             {shown.map((l) => <StartLink key={l.id} l={l} pinned={pinned} current={l.id === selectedId} onSelect={onSelect} onMenu={onMenu} />)}
@@ -111,6 +121,7 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
             {hidden > 0 ? `Show ${hidden} more` : 'Show fewer'}
           </button>
         )}
+        {col.groups.map((g) => <StartSection key={g.id} g={g} depth={1} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} />)}
       </div>
     </section>
   )

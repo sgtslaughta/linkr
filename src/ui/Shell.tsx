@@ -39,6 +39,7 @@ import { bucketLinks, isBucketLens, type Lens } from '../views/lens'
 import { useViewMode } from './views/useViewMode'
 import { useLensCursor } from './views/useLensCursor'
 import { columnsOf, idsOf, useStartFold, visibleStartLinks } from './views/startCols'
+import { useSections } from './views/startSections'
 import { FilterToggle } from './views/TableHead'
 import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
@@ -144,7 +145,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   )
   const startIds = useMemo(() => startCols && idsOf(startCols), [startCols])
   const fold = useStartFold()
-  const startRows = useMemo(() => startCols && visibleStartLinks(startCols, fold, linkId), [startCols, fold, linkId])
+  const sections = useSections((s) => s.open)
+  const startRows = useMemo(() => startCols && visibleStartLinks(startCols, fold, linkId, sections), [startCols, fold, linkId, sections])
   const keyList = startRows ?? keyRows
   const order = useMemo(() => (keyList ?? links).map((l) => l.id), [keyList, links])
   useEffect(() => void (shownOrder.order = order), [order])

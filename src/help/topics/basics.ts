@@ -125,7 +125,7 @@ Press \`o\` to open every link in the group and its subgroups, in display order.
 
 - Cards: sidebar tree with a card grid. This is the default.
 - Table: a dense table with a detail panel for the selected link.
-- Columns: every group as a column of links, a launchpad. Click a name to open it, the row to select it.
+- Columns: every group as a column of links, a launchpad. Click a name to open it, the row to select it. Subgroups fold inside their column: click a subgroup (or press ← / →) to show or hide its links. Big and deeply nested subgroups start folded, and this device remembers what you fold.
 - Start: walk the group tree column by column, from the library down to a group's links.
 
 The view you choose applies to every group and is remembered in \`settings.view\`, as are density and the table's columns. A read-only library (the demo, a URL source) remembers them on this device instead.

@@ -252,14 +252,18 @@ test('mouse: a drop off every target cancels', () => {
 
 test('Shift+click ranges over the links on screen only (not behind "Show n more")', async () => {
   const user = open()
+  const T = '2026-03-02T10:00:00.000Z'
+  // Dev gets 13 links of its own: 12 show, x2 waits behind "Show 1 more"
+  act(() => lib().edit((d) => void findGroup(d, g(2))!.links.push(...[0, 1, 2].map((i) => ({ id: `x${i}`, url: `https://x.com/${i}`, title: `X ${i}`, added: T, updated: T })))))
   await user.keyboard('{Control>}')
   await user.click(row('GitHub'))
   await user.keyboard('{/Control}{Shift>}')
   await user.click(row('itch.io', 'Games'))
   await user.keyboard('{/Shift}')
   const sel = useSelection.getState().ids
-  expect(sel.size).toBe(13) // Dev shows 12 of its 15, then Games' one
-  expect(sel.has(l(40))).toBe(false)
+  expect(sel.size).toBe(18) // Dev's 12 own on screen, its sections' 5, then Games' one
+  expect(sel.has('x2')).toBe(false)
+  expect(sel.has(l(40))).toBe(true)
   expect(sel.has(l(60))).toBe(true)
 })
 
