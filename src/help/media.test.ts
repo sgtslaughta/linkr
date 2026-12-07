@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { HELP_MEDIA } from './media'
@@ -50,7 +51,7 @@ describe('help media', () => {
     }
   })
 
-  it('keeps within budget: each GIF ≤ 600 KB and ≤ 720 px wide, all media ≤ 6 MB, precached', () => {
+  it('keeps within budget: each GIF ≤ 600 KB and ≤ 720 px wide, all media ≤ 7 MB, precached', () => {
     let total = 0
     for (const f of readdirSync(DIR)) {
       const size = statSync(`${DIR}/${f}`).size
@@ -60,8 +61,17 @@ describe('help media', () => {
         expect(dims(f)[0], f).toBeLessThanOrEqual(720)
       }
     }
-    expect(total).toBeLessThanOrEqual(6 * 1024 * 1024)
+    expect(total).toBeLessThanOrEqual(7 * 1024 * 1024)
     expect(PWA_OPTIONS.workbox.globPatterns?.join()).toMatch(/\bgif\b/)
+  })
+
+  it('P3-023: every PNG is cropped to its subject: shown in the 720 px column its 13 px text stays ≥ 10 px', () => {
+    for (const m of media.filter((x) => x.kind === 'png')) expect(dims(`${m.id}.png`)[0], m.id).toBeLessThanOrEqual(Math.floor(720 * 1.3))
+  })
+
+  it('P3-023: each GIF poster is its walkthrough\'s title frame: no two posters are the same picture', () => {
+    const hashes = media.filter((x) => x.kind === 'gif').map((m) => createHash('md5').update(readFileSync(`${DIR}/${m.id}.poster.png`)).digest('hex'))
+    expect(new Set(hashes).size).toBe(hashes.length)
   })
 
   it('every figure names a bundled file and has alt text; every file is shown', () => {

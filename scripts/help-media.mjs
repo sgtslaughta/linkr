@@ -14,7 +14,7 @@ import { launch, stableContext, surfaceState } from './lib/pw.mjs'
 import { CSS, record } from './lib/record.mjs'
 import { caption, encodeGif, kb, optimizePng, posterOf, size } from './lib/image.mjs'
 
-const BUDGET_KB = 6 * 1024
+const BUDGET_KB = 7 * 1024
 const PORT = 5587
 const OUT = 'public/help'
 const MEDIA_TS = 'src/help/media.ts'

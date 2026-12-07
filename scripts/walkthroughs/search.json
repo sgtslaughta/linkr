@@ -6,7 +6,7 @@
     { "url": "/?demo=1" },
     { "wait": 500 },
     { "say": "Press `/` to search.", "key": "/" },
-    { "say": "Type an operator, such as tag:dev/rust, and a space: it becomes a chip.", "type": { "text": "tag:dev/rust", "burst": true } },
+    { "say": "Type an operator, such as `tag:dev/rust`, and a space: it becomes a chip.", "type": { "text": "tag:dev/rust", "burst": true } },
     { "key": "Space" },
     { "say": "Add words, such as book, to narrow the results.", "type": { "text": "book", "burst": true } },
     { "say": "Press Esc, then Ctrl+K (⌘K on Mac) for the command palette.", "key": "Escape" },

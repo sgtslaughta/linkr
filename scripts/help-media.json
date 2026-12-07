@@ -9,7 +9,7 @@
     { "id": "organize", "kind": "gif", "walkthrough": "organize" },
     { "id": "drag", "kind": "gif", "walkthrough": "drag" },
     { "id": "open-tabs", "kind": "gif", "walkthrough": "open-tabs" },
-    { "id": "views-table", "kind": "png", "surface": "view-table" },
+    { "id": "views-table", "kind": "png", "surface": "view-table", "crop": { "x": 248, "y": 110, "width": 690, "height": 610 } },
     { "id": "search", "kind": "gif", "walkthrough": "search" },
     { "id": "smart-collection", "kind": "png", "surface": "smart-collection", "crop": "main" },
     { "id": "go-links", "kind": "gif", "walkthrough": "go-links" },
@@ -18,12 +18,12 @@
     { "id": "import-dedup", "kind": "png", "surface": "import-dedup", "crop": "dialog[open]" },
     { "id": "export", "kind": "png", "surface": "export", "crop": "dialog[open]" },
     { "id": "trash-restore", "kind": "gif", "walkthrough": "trash-restore" },
-    { "id": "archived", "kind": "png", "surface": "archived-hidden" },
+    { "id": "archived", "kind": "png", "surface": "archived-hidden", "crop": { "x": 248, "y": 440, "width": 690, "height": 280 } },
     { "id": "auto-group", "kind": "png", "surface": "autogroup", "crop": "dialog[open]" },
     { "id": "themes", "kind": "gif", "walkthrough": "themes", "theme": "", "mode": "" },
-    { "id": "theme-colors", "kind": "png", "surface": "appearance-colors", "crop": "dialog[open]" },
+    { "id": "theme-colors", "kind": "png", "surface": "appearance-colors-default", "crop": "dialog[open]" },
     { "id": "custom-css", "kind": "png", "surface": "appearance-css", "crop": "dialog[open]" },
-    { "id": "yaml-editor", "kind": "png", "surface": "yaml-editor" },
+    { "id": "yaml-editor", "kind": "png", "surface": "yaml-editor", "crop": { "x": 742, "y": 100, "width": 538, "height": 620 } },
     { "id": "sources", "kind": "png", "surface": "sources", "crop": "dialog[open]" },
     { "id": "storage-device", "kind": "png", "walkthrough": "shot-device", "crop": "dialog[open]" },
     { "id": "save-to", "kind": "gif", "walkthrough": "save-to" },
@@ -35,7 +35,7 @@
     { "id": "encryption", "kind": "gif", "walkthrough": "encryption" },
     { "id": "passphrase", "kind": "png", "surface": "passphrase", "crop": "dialog[open]" },
     { "id": "conflict", "kind": "gif", "walkthrough": "conflict" },
-    { "id": "offline", "kind": "png", "surface": "status-offline" },
+    { "id": "offline", "kind": "png", "surface": "status-offline", "viewport": "900x360" },
     { "id": "popup-guide", "kind": "png", "surface": "popup-guide", "crop": "dialog[open]" }
   ]
 }

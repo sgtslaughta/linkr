@@ -12,6 +12,8 @@
     { "say": "Check where the links go and what happens to links you already have.", "hover": { "role": "combobox", "name": "Put into", "scope": "dialog" } },
     { "wait": 1200 },
     { "say": "Choose Import. One undo removes the whole import.", "click": { "role": "button", "name": "Import", "scope": "dialog", "exact": true } },
-    { "wait": 1200 }
+    { "wait": 800 },
+    { "click": { "role": "treeitem", "name": "Recipes" } },
+    { "wait": 1500 }
   ]
 }

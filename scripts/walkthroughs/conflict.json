@@ -31,6 +31,6 @@
     { "wait": 3500 },
     { "say": "In the dialog, pick the version to keep for each item.", "click": { "role": "radio", "name": "Linear (team)", "scope": "dialog" } },
     { "say": "Choose Apply choices. Linkr saves them.", "click": { "role": "button", "name": "Apply choices", "scope": "dialog", "exact": true } },
-    { "wait": 2500 }
+    { "show": { "css": ".toast" } }
   ]
 }

@@ -21,6 +21,7 @@
 //   { "select": { "label": "Theme", "option": "Index Grid" } }      pick an option of a <select>
 //   { "choose": { "click": { ... }, "file": "scripts/walkthroughs/fixtures/x.html" } }  click, then pick a file
 //   { "key": "Control+k" }                                   press a key
+//   { "show": { "css": ".toast" } }                         pan the window to a box (a CSS selector or a click-style locator), then hold
 //   { "wait": 500 }                                          hold still for ms
 //   { "drag": { "from": { ...same as click }, "to": { ... } } }   drag one control onto another
 //   { "remote": ["from", "to"] }                             another device edits the stored file (a mock's hook)
@@ -95,6 +96,7 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   const vp = page.viewportSize()
   // the crop window (null without spec.crop)
   let cam = spec.crop ? { x: spec.crop.x ?? 0, y: spec.crop.y ?? 0, width: spec.crop.width, height: spec.crop.height } : null
+  const home = cam && { ...cam }
   const clamp = (v, max) => Math.round(Math.max(0, Math.min(v, max)))
   /**
    * Pan the window just enough to show box b (plus MARGIN). On an axis where b is bigger than the window, pan just
@@ -110,6 +112,7 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   }
   /** Keep the open dialog or menu in view (as much of it as fits); with none, the focused control (keyboard walkthroughs). */
   const follow = async () => {
+    if (pin) return
     const b = await page.evaluate(([sel, keys]) => {
       const a = keys ? document.activeElement : null
       const el = [...document.querySelectorAll(sel)].filter((e) => e.id !== 'wt-overlay' && e.getClientRects().length).at(-1) ?? (a && a !== document.body ? a : null)
@@ -118,12 +121,14 @@ export async function record(page, spec, { base, dir, theme, mode }) {
     }, [LAYER, spec.pointer === false])
     if (b) show(b)
   }
+  let pin = false // a `show` step: the window stays where it put it until the next step that does something
   let skipped = 0 // ms spent in quiet steps: left out of the timeline
   const t0 = Date.now()
   const now = () => Date.now() - t0 - skipped
   const frame = async () => {
     if (quiet) return
-    if (cam) await follow()
+    // the first frame is the title card (the GIF's poster): the window at its start, before any pan (P3-023)
+    if (cam) frames.length ? await follow() : (cam = { ...home })
     const buf = await page.screenshot({ clip: cam ?? spec.clip })
     if (last && buf.equals(last) && frames.at(-1).say === said) return
     last = buf
@@ -190,6 +195,7 @@ export async function record(page, spec, { base, dir, theme, mode }) {
         saidAt = now()
       }
       quiet = !!step.quiet
+      if (!step.show && step.wait === undefined) pin = false
       const q0 = Date.now()
       if (step.url || step.surface) {
         await page.goto(params(step.url ?? `/?demo=1&surface=${step.surface}`))
@@ -253,6 +259,12 @@ export async function record(page, spec, { base, dir, theme, mode }) {
         await frame()
       } else if (step.remote) {
         await page.evaluate(([a, b]) => window.wtRemoteEdit(a, b), step.remote)
+      } else if (step.show) {
+        const loc = step.show.css ? page.locator(step.show.css).last() : locate(step.show)
+        await top()
+        if (cam) show(await loc.boundingBox())
+        pin = true
+        await frame()
       } else if (step.wait) {
         await hold(step.wait)
       } else if (!step.say) throw new Error('unknown step')
