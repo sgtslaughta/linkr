@@ -155,7 +155,8 @@
 .md { line-height: 1.5; }
 .md > :is(p, ul, ol) { margin: 0 0 8px; }
 .md > :last-child { margin-bottom: 0; }
-.md > :is(ul, ol) { padding-left: 20px; }
+.md > ul { list-style: disc; padding-left: 20px; }
+.md > ol { list-style: decimal; padding-left: 24px; }
 .md a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 .detail code,
 .hint kbd {
