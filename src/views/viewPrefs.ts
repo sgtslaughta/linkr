@@ -20,11 +20,22 @@ const DENSITIES: readonly string[] = ['compact', 'comfortable', 'spacious']
 /** The id of the library on screen: the active source, else the sample. */
 export const currentLib = () => useSources.getState().activeId ?? 'sample'
 
+/**
+ * What was parsed from localStorage, per `cache` object (a reset starts over): a render reads the same
+ * object every time, or `useTable` would return a new sort/filters each render and TableView would loop.
+ */
+const parsed = new WeakMap<object, Map<string, ViewPrefs>>()
+
 /** Stored text is untrusted: bad JSON or unknown values are dropped, valid parts kept. */
 export function readViewPrefs(lib: string): ViewPrefs {
-  const cached = useViewPrefs.getState().cache[lib]
-  if (cached) return cached
+  const { cache } = useViewPrefs.getState()
+  if (cache[lib]) return cache[lib]
+  let seen = parsed.get(cache)
+  if (!seen) parsed.set(cache, (seen = new Map()))
+  const hit = seen.get(lib)
+  if (hit) return hit
   const out: ViewPrefs = {}
+  seen.set(lib, out)
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(viewPrefsKey(lib)) ?? 'null')
     if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {

@@ -108,3 +108,10 @@ test('filter cells are cells, not column headers, and keep their labels', () => 
   expect(document.querySelectorAll('.dt-filters th')).toHaveLength(0)
   expect(screen.getAllByRole('columnheader')).toHaveLength(8) // 7 + select all
 })
+
+test('read-only, after a reload: a sort and filter kept on this device render without a re-render loop', () => {
+  act(() => lib().load(emptyCollection(), true))
+  localStorage.setItem('linkr:view-prefs:sample', JSON.stringify({ table: { sort: { key: 'title', dir: 'desc' }, filters: { domain: 's0' } } }))
+  render(<TableView links={mk(4)} settings={lib().collection.settings} selectedId="l_2" onSelect={() => {}} />)
+  expect([...document.querySelectorAll('tbody td.dt-name')].map((td) => td.textContent)).toEqual(['L2', 'L0'])
+})
