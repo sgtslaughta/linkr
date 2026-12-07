@@ -32,6 +32,7 @@
   border-bottom: 1px solid var(--line);
 }
 .modal-h h2 { margin: 0; font: 700 18px/1.2 var(--sans); }
+.modal-h h2:focus { outline: none; box-shadow: none; } /* focused on open (Welcome) to start the reading order, not a control */
 .modal-h .modal-icon { display: inline-flex; flex: none; margin-inline-end: 12px; }
 /* Close: a quiet 28px ghost, sized to the 18px title rather than a full button */
 .modal-h > .btn.icon { flex-shrink: 0; width: 28px; height: 28px; border-color: transparent; }

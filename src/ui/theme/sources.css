@@ -2,7 +2,7 @@
 .wz { display: flex; flex-direction: column; }
 .wz-b { display: flex; flex-direction: column; gap: 16px; max-width: 720px; }
 .wz-h { margin: 0; font-size: 16px; font-weight: 700; }
-.wz-h:focus { outline: none; }
+h3.wz-h:focus { outline: none; box-shadow: none; } /* focused to announce the step, not a control */
 .wz-f {
   display: flex;
   flex-wrap: wrap;
