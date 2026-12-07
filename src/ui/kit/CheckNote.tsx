@@ -1,6 +1,7 @@
 import { createContext, useContext, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import type { Check } from '../../model/validate'
+import { Tooltip } from '../tooltip/Tooltip'
 
 /** True once the surrounding form was submitted: every field then shows its verdict. */
 export const TriedContext = createContext(false)
@@ -37,9 +38,11 @@ export function CheckNote({ id, hint, check, onFix, fixLabel, keepHint }: { id: 
         {msg}
       </small>
       {c.fix && onFix && (
-        <button type="button" className="btn fix" onClick={() => onFix(c.fix!)}>
-          {fixLabel ?? `Use ${c.fix}`}
-        </button>
+        <Tooltip label="Put this suggestion in the field">
+          <button type="button" className="btn fix" onClick={() => onFix(c.fix!)}>
+            {fixLabel ?? `Use ${c.fix}`}
+          </button>
+        </Tooltip>
       )}
     </>
   )
