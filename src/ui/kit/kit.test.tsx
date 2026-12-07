@@ -277,6 +277,13 @@ describe('EmptyState', () => {
     render(<EmptyState title="Nothing" helper="Add one." level={3} />)
     expect(screen.getByRole('heading', { level: 3, name: 'Nothing' })).toBeInTheDocument()
   })
+
+  it('P2-070: the help link is glued to the helper, never alone on a line', () => {
+    render(<EmptyState title="Nothing" helper="No links yet." help="smart-collections" />)
+    const glue = document.querySelector('.empty-state p .nowrap')!
+    expect(glue.textContent?.startsWith('\u00a0')).toBe(true)
+    expect(glue.querySelector('.help-link')).not.toBeNull()
+  })
 })
 
 describe('Dialog lifecycle', () => {

@@ -32,7 +32,8 @@ export function EmptyState({ title, helper, icon: Icon, actions, help, children,
       <H className="empty-state-t">{title}</H>
       <p>
         {helper}
-        {help && <> <HelpLink topic={help} /></>}
+        {/* a no-break space: the "?" stays on the helper's last line, never alone on one (P2-070) */}
+        {help && <span className="nowrap">{'\u00a0'}<HelpLink topic={help} /></span>}
       </p>
       {acts && (
         <div className="empty-state-a">
