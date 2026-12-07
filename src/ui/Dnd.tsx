@@ -78,11 +78,13 @@ const screenReaderInstructions = {
   draggable: 'Press Space to pick up. Arrow keys move, Space drops, Escape cancels. Or press m for Move to.',
 }
 
-// Groups only land on groups; the pointer wins, keyboard drags fall back to the nearest target.
+// Groups only land on groups; the pointer wins. A missed pointer snaps to the nearest row (never a faraway group); keyboard drags use the nearest target.
 const collide: CollisionDetection = (args) => {
   const a = isGroup(args.active.id) ? { ...args, droppableContainers: args.droppableContainers.filter((d) => isGroup(d.id)) } : args
   const hit = pointerWithin(a)
-  return hit.length ? hit : closestCenter(a)
+  if (hit.length) return hit
+  if (!args.pointerCoordinates || isGroup(args.active.id)) return closestCenter(a)
+  return closestCenter({ ...a, droppableContainers: a.droppableContainers.filter((d) => !isGroup(d.id)) })
 }
 
 const keyboardCodes = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] }
