@@ -110,7 +110,7 @@ test('no source: Welcome first, then the Save link form', async () => {
   await startAt(userEvent.setup(), w, 'Local', 'Browser storage')
   await runWizard(userEvent.setup(), w)
   // The library loads just after the source is chosen.
-  await screen.findByLabelText('URL', undefined, { timeout: 4000 }) // slower under full-suite load
+  await screen.findByLabelText('URL')
   expect(within(screen.getByRole('dialog', { name: 'Save link' })).getByLabelText('URL')).toHaveValue('https://a.com')
   expect(useToasts.getState().items.map((t) => t.message)).not.toContain('Your library lives in this browser. Add a group to begin.')
   // An empty library gets an Inbox group, in the same undo step.

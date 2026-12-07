@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
+import { configure } from '@testing-library/react'
+
+// ponytail: CI and parallel agents load the CPU; 1 s findBy/waitFor flakes there. Tests still fail fast on real bugs (15 s test cap).
+configure({ asyncUtilTimeout: 5000 })
 
 // jsdom has no modal <dialog> support (node-environment tests have no DOM at all)
 if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
