@@ -12,6 +12,6 @@ export const PLAIN_LEFT =
 export const updatedFrom = (name: string) => `Updated from ${name}`
 
 export const setAside = (name: string) =>
-  `Unsaved edits to ${name} on this device couldn't be read, so they were set aside. Your library was loaded from the source.`
+  `Unsaved edits to ${name} on this device couldn't be read, so they were set aside (Sources → Set-aside copies). Your library was loaded from the source.`
 export const notKept = (name: string) =>
   `Unsaved edits to ${name} on this device couldn't be read or set aside. They were left unchanged, and nothing is kept on this device until you reload. Your library was loaded from the source.`

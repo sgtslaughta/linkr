@@ -3,6 +3,7 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import { useSources } from '../storage/connect'
 import type { SourceConfig } from '../storage/types'
 import { Dialog } from './kit/Dialog'
+import { AsideCopies } from './sources/AsideCopies'
 import { CheckPanel, SyncPanel } from './sources/Panels'
 import { SourceList } from './sources/SourceList'
 import { useDiscard } from './sources/useDiscard'
@@ -35,6 +36,7 @@ export function SourceDialog({ open, onClose }: { open: boolean; onClose(): void
         {view.mode === 'list' && (
           <>
             <SourceList onDone={close} onPanel={setView} />
+            <AsideCopies />
             <div className="form-acts src-add">
               <button type="button" className="btn pri" title="Set up a new place for the library, step by step" onClick={() => setView({ mode: 'add' })}>
                 <Plus size={16} strokeWidth={1.5} aria-hidden />

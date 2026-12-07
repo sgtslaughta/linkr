@@ -56,6 +56,8 @@
 .src-q { color: var(--fg-2); font-size: 12px; }
 .src-enc { flex-basis: 100%; max-width: 440px; padding: 4px 0 4px; }
 .src-add { margin-top: 28px; }
+.aside-copies { margin-top: 28px; }
+.aside-copies > .note { max-width: 640px; margin-top: 4px; }
 .src-add .stack { margin-top: 12px; max-width: 560px; }
 .warn-box { padding: 12px 14px; border: 1px solid var(--warn); display: flex; flex-direction: column; gap: 12px; }
 .warn-box p { margin: 0; font-weight: 600; }

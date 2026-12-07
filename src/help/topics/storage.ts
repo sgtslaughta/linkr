@@ -22,6 +22,7 @@ export const STORAGE: HelpTopic[] = [
 - Save several sources and switch between them in Sources. One is active at a time.
 - Save to… copies your collection to another saved source, or to a new one.
 - On startup Linkr shows the copy cached on this device at once, then fetches the latest from the source.
+- If that cached copy can't be read, it is set aside rather than overwritten. Sources → Set-aside copies lists them with Restore (one undo step), Download (plain YAML; locked copies ask for the passphrase) and Delete.
 
 ## What stays on this device
 
