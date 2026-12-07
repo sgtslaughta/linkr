@@ -168,7 +168,20 @@
 .dt-lens { font-weight: 600; color: var(--fg); }
 .dt-tags .tags { display: flex; flex-direction: row; align-items: center; gap: 4px; overflow: hidden; }
 .dt-tags .tags > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long tag ends in "…" */
-.dt-more { flex: none; font: 400 11px var(--mono); color: var(--fg-2); }
+.dt-tags .tags > .dt-more {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg-2);
+  font: 400 11px var(--mono);
+  cursor: pointer;
+}
+.dt-tags .dt-more:hover { color: var(--fg); border-color: var(--fg); }
+.dt-tags .dt-more:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* Inside a selected row: outlined chips and pills, the gate-code bar in --on-sel (as in list rows) */
 .dt-row[aria-selected='true'] .short-gate-code { border-left-color: var(--on-sel); }
 .dt-row[aria-selected='true'] :is(.short-pill, .chip, .fav.picto) {

@@ -21,6 +21,7 @@ describe('cards', () => {
   })
   test('a chip wider than its card or cell ends in an ellipsis, never mid-word (P1-031)', () => {
     expect(t).toMatch(/:is\(\.tile, \.dt-tags\) \.tags > \.chip\s*\{\s*display:\s*inline-block;\s*overflow:\s*hidden;\s*text-overflow:\s*ellipsis/)
+    expect(t).toMatch(/:is\(\.tile, \.dt-tags\) \.tags > \.tag\s*\{\s*display:\s*inline-block;\s*overflow:\s*hidden;\s*text-overflow:\s*ellipsis/)
   })
 })
 

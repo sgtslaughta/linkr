@@ -64,11 +64,26 @@ test('tags: one chip, the rest folded into "+N" (named in full), never clipped m
   links[0].tags = ['documentation', 'reference-material', 'javascript']
   render(<TableView links={links} settings={s} selectedId={null} onSelect={() => {}} />)
   const cells = screen.getByRole('grid').querySelectorAll('td.dt-tags')
-  const more = cells[0].querySelector('.dt-more')!
+  const more = within(cells[0] as HTMLElement).getByRole('button', { name: '2 more tags: reference-material, javascript' })
   expect(more).toHaveTextContent('+2')
-  expect(more).toHaveAttribute('title', 'documentation, reference-material, javascript')
+  expect(tipText(more)).toBe('documentation, reference-material, javascript')
   expect(cells[0].querySelectorAll('.tags > :not(.dt-more)')).toHaveLength(1)
   expect(cells[1].querySelector('.dt-more')).toBeNull() // one tag: no fold
+})
+
+test('"+N" is a tab stop on the selected row only; activating it selects the row (the detail lists every tag)', async () => {
+  const links = mk(2)
+  links[0].tags = ['a', 'b', 'c']
+  links[1].tags = ['d', 'e']
+  const onSelect = vi.fn()
+  render(<TableView links={links} settings={s} selectedId="l_0" onSelect={onSelect} />)
+  const [on, off] = screen.getAllByRole('button', { name: /more tags?:/ })
+  expect(on).toHaveAttribute('tabindex', '0')
+  expect(off).toHaveAttribute('tabindex', '-1')
+  const user = userEvent.setup()
+  act(() => off.focus())
+  await user.keyboard('{Enter}')
+  expect(onSelect).toHaveBeenCalledWith('l_1')
 })
 
 test('10000 links render fewer than 100 rows, and the selected row is rendered', () => {

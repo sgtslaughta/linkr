@@ -26,6 +26,8 @@ import { readOnlyGrip } from './grip'
 import { commitTable, useTable, useTableUi } from './tableState'
 import { HeaderCheck, SelectBox, useSelected } from '../selection/SelectBox'
 import { Tooltip } from '../tooltip/Tooltip'
+import { plural } from '../../text/plural'
+import { showDetails } from '../sheetState'
 
 interface Props {
   links: Link[]
@@ -73,7 +75,30 @@ const OpenBtn = ({ l }: { l: Link }) => (
   </Tooltip>
 )
 
-function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; title: TitleHandlers; desc: boolean }) {
+/**
+ * The tags past the first, as "+N": named in full (the hidden ones in its name, all of them in its tooltip), a tab
+ * stop on the selected row like the row's other controls; activating it selects the row and shows its details.
+ */
+function MoreTags({ tags, selected, pick }: { tags: string[]; selected: boolean; pick(): void }) {
+  const rest = tags.slice(1)
+  return (
+    <Tooltip label={tags.join(', ')}>
+      <button
+        type="button"
+        className="dt-more"
+        tabIndex={selected ? 0 : -1}
+        aria-label={`${plural(rest.length, 'more tag')}: ${rest.join(', ')}`}
+        onClick={(e) => (e.stopPropagation(), pick(), showDetails())}
+      >
+        +{rest.length}
+      </button>
+    </Tooltip>
+  )
+}
+
+type CellProps = { col: Col['key']; l: Link; settings: Settings; lensLabel?: string; title: TitleHandlers; desc: boolean; selected: boolean; pick(): void }
+
+function Cell({ col, l, settings, lensLabel, title, desc, selected, pick }: CellProps) {
   switch (col) {
     case 'lens': return <td className="dt-lens">{lensLabel}</td>
     case 'short': return <td className="dt-short"><ShortName link={l} /></td>
@@ -92,7 +117,7 @@ function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l
         <td className="dt-tags">
           <span className="tags">
             {t.slice(0, 1).map((x) => <TagDisplay key={x} tag={x} settings={settings} />)}
-            {t.length > 1 && <span className="dt-more" title={t.join(', ')}>+{t.length - 1}</span>}
+            {t.length > 1 && <MoreTags tags={t} selected={selected} pick={pick} />}
           </span>
         </td>
       )
@@ -145,7 +170,7 @@ const Row = memo(function Row({ l, index, hdr, selected, cols, settings, lensLab
           </Tooltip>
         </span>
       </td>
-      {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} desc={desc} />)}
+      {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} desc={desc} selected={selected} pick={pick} />)}
     </tr>
   )
 })
