@@ -28,4 +28,4 @@ Content-Security-Policy: frame-ancestors 'none'
 
 `img-src` and `connect-src` allow `http:` so favicons, backgrounds and page-title lookups work on intranet hosts; storage still requires https (except localhost).
 
-Browser floor for the CSP: `document.adoptedStyleSheets` (Chrome 73+, Firefox 101+, Safari 16.4+). Older browsers run Linkr, but the YAML editor shows unstyled and custom CSS says it needs a newer browser.
+Browser floor: Firefox 110+, Chrome 105+, Safari 16.4+. The app shell uses CSS container queries (Firefox 110, Chrome 105, Safari 16) and the CSP needs `document.adoptedStyleSheets` (Chrome 73+, Firefox 101+, Safari 16.4+). Browsers without `:has()` (Firefox before 121) still work: a docked Appearance or Help panel then covers the app instead of narrowing it.
