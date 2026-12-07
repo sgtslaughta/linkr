@@ -68,7 +68,7 @@ test('Welcome → Start fresh opens the tour once; a remount does not repeat it'
   unmount()
   act(() => useTourStore.setState(readTour()))
   render(<App />)
-  await screen.findByText('Linkr')
+  await screen.findAllByText('Linkr')
   expect(card()).toBeNull()
 })
 
@@ -254,7 +254,7 @@ test('the tour starts once for an existing library, not in the plain demo, and n
   act(() => useTourStore.setState({ status: 'unseen', step: 0 }))
   history.replaceState(null, '', '/?demo=1')
   render(<App />)
-  await screen.findByText('Linkr')
+  await screen.findAllByText('Linkr')
   await new Promise((r) => setTimeout(r, 100))
   expect(card()).toBeNull()
   history.replaceState(null, '', '/')

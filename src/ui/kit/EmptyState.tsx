@@ -12,6 +12,8 @@ interface EmptyStateProps {
   /** A help topic id: adds a help link after the buttons. */
   help?: string
   children?: ReactNode
+  /** Below the buttons (e.g. a tip). */
+  foot?: ReactNode
   /** Heading level, to fit the surrounding outline. Default 2. */
   level?: 2 | 3 | 4
 }
@@ -20,7 +22,7 @@ interface EmptyStateProps {
 export const Typed = ({ text }: { text: string }) => <>“<span className="empty-q">{text}</span>”</>
 
 /** Placeholder for an empty list, view or dialog: what is missing and how to fill it. */
-export function EmptyState({ title, helper, icon: Icon, actions, help, children, level = 2 }: EmptyStateProps) {
+export function EmptyState({ title, helper, icon: Icon, actions, help, children, foot, level = 2 }: EmptyStateProps) {
   const H = `h${level}` as const
   const acts = !!(children || actions?.length)
   return (
@@ -39,6 +41,7 @@ export function EmptyState({ title, helper, icon: Icon, actions, help, children,
           ))}
         </div>
       )}
+      {foot}
     </div>
   )
 }

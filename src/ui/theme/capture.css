@@ -45,24 +45,19 @@
 .bm-tip { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 2px solid var(--line-3); }
 .bm-tip p { margin: 0; line-height: 1.5; color: var(--fg-2); }
 .bm-tip-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.bm-small, .bm-big { text-decoration: none; cursor: grab; }
 .bm-drag { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
 /* the draggable bookmarklet: a chip, never a button beside the form's own Save */
 .bm-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px dashed var(--line-3); border-radius: var(--radius); background: var(--chip); color: var(--fg); font-weight: 600; text-decoration: none; cursor: grab; }
 .bm-chip:hover { border-color: var(--fg); }
 .sheet-f + .bm-tip { margin: 0 24px 16px; }
-.bm-off { background: none; border: 0; padding: 0; min-height: 24px; color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; }
-.bm-off:hover { color: var(--fg); }
-.bm-tip-r a[href^='#'] { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; } /* "Set up" reads as a link, like "Don't show again" (P2-062) */
+/* "Set up" reads as a link (P2-062) */
+.bm-tip-r a[href^='#'] { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; }
 .bm-tip-r a[href^='#']:hover { color: var(--fg); }
-/* No bookmarks bar on phones or touch: the tip would only take room (P2-023) */
-@media (max-width: 639px), (pointer: coarse) { .bm-tip { display: none; } }
-.welcome-bm { margin-top: 12px; }
-.welcome-bm summary { cursor: pointer; color: var(--fg-2); min-height: 24px; }
-.welcome-bm[open] summary { margin-bottom: 8px; }
-.bm-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.bm-big { padding: 12px 20px; font-size: 16px; }
-.bm-steps ol { margin: 0; padding-left: 20px; line-height: 1.55; color: var(--fg-2); max-width: 46ch; }
+/* Phones and touch (< 768px or coarse pointer) get copy-and-paste steps from BookmarkletPrompt, not the drag tip, so nothing is hidden here (P2-023) */
+.bm-note { margin: 0; max-width: 62ch; line-height: 1.55; color: var(--fg-2); }
+.bm-tip-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.bm-x { flex: none; }
+.bm-steps { list-style: decimal; margin: 0; padding-left: 20px; line-height: 1.55; color: var(--fg-2); max-width: 46ch; }
 
 /* Setup page: go-links */
 .go-url-r { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -77,3 +72,6 @@
 .go-t th { font-size: 12px; font-weight: 600; color: var(--fg-2); }
 .go-t tbody tr { border-top: 1px solid var(--line-2); }
 .go-t td.mono { width: 30%; color: var(--fg); }
+
+.welcome-where ~ .bm-tip { margin-top: 12px; }
+.empty-state .bm-tip { text-align: left; max-width: 62ch; margin-top: 16px; }

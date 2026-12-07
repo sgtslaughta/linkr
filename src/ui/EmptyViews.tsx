@@ -1,6 +1,7 @@
 import { SAMPLE } from '../sample'
 import { boot, useSources } from '../storage/connect'
 import { useLibrary } from '../store/library'
+import { BookmarkletPrompt } from './BookmarkletTip'
 import { EmptyState, Typed } from './kit/EmptyState'
 import { toast } from './kit/toast'
 
@@ -21,6 +22,7 @@ export function LibraryEmpty({ readOnly, onAdd, onImport }: { readOnly: boolean;
       helper="Add your first link, import your bookmarks, or load the demo links."
       actions={readOnly ? undefined : [{ label: 'Add link', onClick: onAdd }, { label: 'Import bookmarks', onClick: onImport }, { label: 'Load demo links', onClick: loadSample }]}
       help="getting-started"
+      foot={readOnly ? undefined : <BookmarkletPrompt />}
     />
   )
 }

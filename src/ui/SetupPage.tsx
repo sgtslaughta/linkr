@@ -1,11 +1,12 @@
 import { ArrowLeft, Copy } from 'lucide-react'
-import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
+import { appUrl, bookmarkletSource, homeUrl } from '../capture/bookmarklet'
 import { navigate } from '../app/route'
 import { HelpBody } from '../help/HelpBody'
 import { HELP_TOPICS } from '../help/topics'
-import { BookmarkletLink } from './BookmarkletTip'
+import { BookmarkletLink, copyText, DRAG_BOTH, LinkrBookmarkLink } from './BookmarkletTip'
+import { setTipsOff, useTips } from './bookmarkletTips'
 import { GoLinksSetup } from './GoLinksSetup'
-import { toast, Toaster } from './kit/toast'
+import { Toaster } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
@@ -14,14 +15,9 @@ const PHONE = '(max-width: 767px), (pointer: coarse)'
 
 /** "Save pages": the bookmarklet, to drag or copy. */
 function SavePages() {
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(bookmarkletSource(appUrl()))
-      toast.success('Copied')
-    } catch {
-      toast.error('Couldn’t copy. Drag the button to your bookmarks bar instead.')
-    }
-  }
+  const off = useTips((s) => s.off)
+  const copy = () => copyText(bookmarkletSource(appUrl()), 'Couldn’t copy. Drag the button to your bookmarks bar instead.')
+  const copyLink = () => copyText(homeUrl(), 'Couldn’t copy. Drag the button to your bookmarks bar instead.')
   // phones can't drag to a bookmarks bar: lead with Copy code there (P1-112)
   const phone = !!window.matchMedia?.(PHONE).matches
   const copyBtn = (
@@ -38,14 +34,32 @@ function SavePages() {
       {phone ? (
         <p>Copy the code, then create a bookmark and paste the code as its address. On any page, open that bookmark to save the page here.</p>
       ) : (
-        <p>Drag this button to your bookmarks bar. On any page, click it to save that page here.</p>
+        <p>{DRAG_BOTH}</p>
       )}
       <div className="form-acts">
         {phone && copyBtn}
         <BookmarkletLink hint="Drag this to your bookmarks bar, or use Copy code" />
         {!phone && copyBtn}
       </div>
+      <div className="form-acts">
+        <LinkrBookmarkLink />
+        <Tooltip label="Copy Linkr’s address">
+          <button type="button" className="btn" onClick={copyLink} aria-description="Puts Linkr’s address on the clipboard">
+            <Copy {...I} />
+            Copy link
+          </button>
+        </Tooltip>
+      </div>
       {!phone && <p className="note">On mobile, create a bookmark and paste this code as its address.</p>}
+      {off && (
+        <div className="form-acts">
+          <Tooltip label="Bring back the tip in Welcome, the Add form and empty states">
+            <button type="button" className="btn" onClick={() => setTipsOff(false)}>
+              Show bookmarklet tips again
+            </button>
+          </Tooltip>
+        </div>
+      )}
       {howTo && (
         <details className="setup-how">
           <Tooltip label="Show the bookmarklet help topic">

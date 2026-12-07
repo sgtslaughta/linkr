@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { Bookmark } from 'lucide-react'
-import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
-import { setTipsOff } from './bookmarkletTips'
+import { Bookmark, Copy, X } from 'lucide-react'
+import { appUrl, bookmarkletSource, homeUrl } from '../capture/bookmarklet'
+import { setTipsOff, useTips } from './bookmarkletTips'
 import { toast } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
 
@@ -24,44 +24,99 @@ export function BookmarkletLink({ className = 'btn pri setup-bm', hint = 'Drag t
         }}
       >
         <Bookmark size={16} strokeWidth={1.5} aria-hidden />
-        Save to Linkr
+        {/* ▣ marks it in the bookmarks bar (bookmarklets get no favicon); screen readers skip it */}
+        <span aria-hidden>▣ </span>Save to Linkr
       </a>
     </Tooltip>
   )
 }
 
-/** Welcome's "Save from any page": the button and the three steps. */
-export function BookmarkletSteps() {
+/** The plain "Linkr" bookmark: an ordinary link to this app, so the browser shows the Linkr favicon for it. */
+export function LinkrBookmarkLink({ className = 'btn setup-bm' }: { className?: string }) {
   return (
-    <div className="bm-steps">
-      <BookmarkletLink className="btn pri bm-big" />
-      <ol>
-        <li>Drag the button to your bookmarks bar.</li>
-        <li>Open any page you want to keep.</li>
-        <li>Click Save to Linkr there. Title and description come along.</li>
-      </ol>
-    </div>
+    <Tooltip label="Drag to your bookmarks bar">
+      <a
+        className={className}
+        href={homeUrl()}
+        aria-description="A bookmark to Linkr: drag it to the bookmarks bar"
+        onClick={(e) => {
+          e.preventDefault()
+          toast('Drag this to your bookmarks bar')
+        }}
+      >
+        <Bookmark size={16} strokeWidth={1.5} aria-hidden />
+        Linkr
+      </a>
+    </Tooltip>
   )
 }
 
-/** Compact reminder in the Add dialog, until the bookmarklet is used or the tips are switched off. */
-export function BookmarkletReminder() {
+export const DRAG_BOTH = 'Drag both to your bookmarks bar. Linkr opens your library and shows the Linkr icon; Save to Linkr saves the page you’re on.'
+
+/** Copy `text` to the clipboard, with a toast either way (the keyboard route to what is otherwise dragged). */
+export async function copyText(text: string, failed: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success('Copied')
+  } catch {
+    toast.error(failed)
+  }
+}
+
+/** A phone or touch screen: nothing to drag to, so the prompt gives copy-and-paste steps. */
+export const isTouch = () => !!window.matchMedia?.('(max-width: 767px), (pointer: coarse)').matches
+
+/**
+ * "Save pages faster": the bookmarklet prompt (Welcome, the Add form, empty states). Always complete; the x hides
+ * it on this device (Setup brings it back). Never rendered inside the bookmarklet-opened form (that passes `stay`).
+ */
+export function BookmarkletPrompt() {
+  const off = useTips((s) => s.off)
+  if (off) return null
+  const phone = isTouch()
+  const copyCode = (
+    <Tooltip label="Copy the bookmarklet code">
+      <button type="button" className="btn" onClick={() => void copyText(bookmarkletSource(appUrl()), 'Couldn’t copy. Try again, or open Capture and go-links.')}>
+        <Copy size={16} strokeWidth={1.5} aria-hidden />
+        Copy code
+      </button>
+    </Tooltip>
+  )
   return (
     <div className="bm-tip" role="note">
-      <p>Tip: save pages in one click and fill title and description from any page.</p>
-      <div className="bm-tip-r">
-        <span className="bm-drag">
-          Drag to bookmarks bar: <BookmarkletLink className="bm-chip" />
-        </span>
-        <Tooltip label="More about the Save to Linkr bookmarklet">
-          <a href="#/setup">Set up</a>
-        </Tooltip>
-        <Tooltip label="Hide bookmarklet tips on this device">
-          <button type="button" className="bm-off" onClick={() => setTipsOff(true)}>
-            Don’t show again
+      <div className="bm-tip-h">
+        <p>
+          <strong>Save pages faster:</strong> {phone ? 'add the Save to Linkr bookmark.' : 'drag ▣ Save to Linkr to your bookmarks bar.'} It fills in the title, description and icon.
+        </p>
+        <Tooltip label="Hide this tip on this device">
+          <button type="button" className="btn icon bm-x" aria-label="Hide this tip" onClick={() => setTipsOff(true)}>
+            <X size={16} strokeWidth={1.5} aria-hidden />
           </button>
         </Tooltip>
       </div>
+      {phone ? (
+        <>
+          <ol className="bm-steps">
+            <li>Copy the code.</li>
+            <li>Bookmark any page, then edit the bookmark.</li>
+            <li>Paste the code as its address. Open that bookmark on a page to save it here.</li>
+          </ol>
+          <div className="bm-tip-r">{copyCode}</div>
+        </>
+      ) : (
+        <>
+          <div className="bm-tip-r">
+            <span className="bm-drag">
+              Drag to bookmarks bar: <BookmarkletLink className="bm-chip" /> <LinkrBookmarkLink className="bm-chip" />
+            </span>
+            {copyCode}
+            <Tooltip label="More about the Save to Linkr bookmarklet">
+              <a href="#/setup">Set up</a>
+            </Tooltip>
+          </div>
+          <p className="bm-note">{DRAG_BOTH}</p>
+        </>
+      )}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Cloud, HardDrive } from 'lucide-react'
 import { startFresh } from '../storage/connect'
-import { BookmarkletSteps } from './BookmarkletTip'
+import { BookmarkletPrompt } from './BookmarkletTip'
 import { Dialog } from './kit/Dialog'
 import { LogoMark } from './LogoMark'
 import type { Scope } from './sources/kinds'
@@ -110,13 +110,8 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
                 </Tooltip>
               ))}
             </div>
+            <BookmarkletPrompt />
             <OpenExisting busy={busy} onBusy={setBusy} onError={setError} onOpened={onClose} />
-            <details className="welcome-bm">
-              <Tooltip label="Save any page into Linkr with one click">
-                <summary>Save from any page with the bookmarklet</summary>
-              </Tooltip>
-              <BookmarkletSteps />
-            </details>
             {error && (
               <p className="form-err" role="alert">
                 {error}

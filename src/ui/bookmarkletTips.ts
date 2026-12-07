@@ -45,7 +45,5 @@ export function setAutoLookup(on: boolean) {
   useTips.setState({ noLookup: !on })
 }
 
-/** The Add dialog's reminder: until the bookmarklet is used or the tips are off. */
-export const useShowReminder = () => useTips((s) => !s.done && !s.off)
 /** The "next time" hint after a manual add that could not look the page up. */
 export const useShowNudge = () => useTips((s) => !s.off)

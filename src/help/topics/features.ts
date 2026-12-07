@@ -97,13 +97,13 @@ Go-links read the copy of your file cached on this device, so they are fast and 
     related: ['groups-and-links', 'go-links'],
     body: `The bookmarklet saves the page you are on with one click.
 
-1. Open the bookmarklet setup in Linkr and drag the Save to Linkr button to your bookmarks bar.
+1. Open the bookmarklet setup in Linkr and drag both buttons to your bookmarks bar: Save to Linkr (marked with ▣) and Linkr. Linkr opens your library and shows the Linkr icon; browsers never show an icon for Save to Linkr itself. Use Copy link or Copy code if you cannot drag.
 2. On any page, click it. Linkr opens with the title, description, preview image and icon filled in.
 3. Pick a group, adjust anything you like, and save.
 
-![The Capture and go-links page: the Save to Linkr button to drag to the bookmarks bar, with Copy code for mobile](help/bookmarklet.png "Capture and go-links, under Library")
+![The Capture and go-links page: the Save to Linkr and Linkr buttons to drag to the bookmarks bar, with Copy code for mobile](help/bookmarklet.png "Capture and go-links, under Library")
 
-Linkr also offers the bookmarklet in the Add dialog until you have used it. Turn those reminders off or on with Bookmarklet tips in the Library menu. When you type or paste a link yourself, Linkr tries to read the page's title and description from its own site; many sites block that, and the bookmarklet always works.
+Linkr opens a Save this page form with the site's icon and domain, and puts the cursor on the first field that needs you. Linkr also offers the bookmarklet in Welcome, the Add dialog and empty views. Hide that tip with its x button; bring it back with Show bookmarklet tips again on the setup page, or the Bookmarklet tips switch in Settings. When you type or paste a link yourself, Linkr tries to read the page's title and description from its own site; many sites block that, and the bookmarklet always works.
 
 The bookmarklet copies the page's icon into the link as a small image, so Linkr never has to fetch it. If the browser does not allow that (for example, the icon is on another site), Linkr stores the icon's address instead.
 

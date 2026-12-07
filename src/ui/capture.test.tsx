@@ -1,3 +1,4 @@
+import { homeUrl } from '../capture/bookmarklet'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear } from 'idb-keyval'
@@ -103,6 +104,18 @@ test('the sample sandbox never takes a saved page', () => {
   useSources.setState({ sample: false })
 })
 
+test('the first-run tour does not start over the bookmarklet form', async () => {
+  location.hash = '#/add?url=https%3A%2F%2Fa.com&title=&desc=&preview=&icon='
+  const user = userEvent.setup()
+  render(<App />)
+  const w = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
+  await startAt(user, w, 'Local', 'Browser storage')
+  await runWizard(user, w)
+  await screen.findByRole('dialog', { name: 'Save this page' })
+  await new Promise((r) => setTimeout(r, 1500))
+  expect(screen.queryByText(/quick steps show the essentials/)).toBeNull()
+})
+
 test('no source: Welcome first, then the Save link form', async () => {
   location.hash = '#/add?url=https%3A%2F%2Fa.com'
   render(<App />)
@@ -135,6 +148,21 @@ test('setup page: draggable bookmarklet, copy code, back to library', async () =
   expect(useToasts.getState().items.at(-1)?.message).toBe('Copied')
   await userEvent.click(screen.getByRole('button', { name: 'Back to library' }))
   expect(location.hash).toBe('#/')
+})
+
+test('setup page: plain Linkr bookmark (own URL, no hash) beside the bookmarklet, with Copy link', async () => {
+  location.hash = '#/setup'
+  const writeText = vi.fn<(s: string) => Promise<void>>(async () => {})
+  render(<SetupPage />)
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  const plain = screen.getByRole('link', { name: 'Linkr' })
+  expect(plain.getAttribute('href')).toBe(homeUrl())
+  expect(homeUrl()).not.toContain('#')
+  expect(screen.getByText(/Drag both to your bookmarks bar\. Linkr opens your library and shows the Linkr icon; Save to Linkr saves the page you’re on\./)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Save to Linkr' }).textContent).toBe('▣ Save to Linkr')
+  await userEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+  expect(writeText).toHaveBeenCalledWith(homeUrl())
+  expect(location.hash).toBe('#/setup')
 })
 
 test('112: on a phone the setup page leads with Copy code', () => {

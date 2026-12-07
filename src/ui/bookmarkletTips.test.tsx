@@ -1,6 +1,7 @@
+import { homeUrl } from '../capture/bookmarklet'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import type { AddDraft } from '../app/route'
 import { sanitizeDraft } from '../app/route'
 import { SAMPLE } from '../sample'
@@ -10,6 +11,9 @@ import { DONE_KEY, OFF_KEY, reloadTips } from './bookmarkletTips'
 import { useUi } from '../store/ui'
 import { SettingsPanel } from './settings/SettingsPanel'
 import { Welcome } from './Welcome'
+import { SetupPage } from './SetupPage'
+import { LibraryEmpty } from './EmptyViews'
+import { LinkForm } from './LinkForm'
 
 const draft = (d: Partial<AddDraft> = {}): AddDraft => ({ url: 'https://new.example', title: 'New', desc: '', preview: '', icon: '', rejected: false, ...d })
 
@@ -44,11 +48,70 @@ test('the Settings dialog switch turns tips off and on, per device', async () =>
   expect(localStorage.getItem(OFF_KEY)).toBeNull()
 })
 
-test('Welcome offers Save from any page without adding a step to the first choice', async () => {
+test('Welcome shows the bookmarklet prompt open by default, after the storage choice', () => {
   render(<Welcome onClose={() => {}} />)
-  const how = screen.getByText('Save from any page with the bookmarklet')
-  expect(how.closest('details')).not.toHaveAttribute('open')
-  await userEvent.click(how)
+  expect(document.querySelector('details.welcome-bm')).toBeNull()
   expect(screen.getByRole('link', { name: 'Save to Linkr' }).getAttribute('href')).toMatch(/^javascript:/)
-  expect(screen.getByText(/Drag the button to your bookmarks bar/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Linkr' }).getAttribute('href')).toBe(homeUrl())
+  expect(screen.getByText(/Drag both to your bookmarks bar/)).toBeInTheDocument()
+  const where = document.querySelector('.welcome-where')!
+  expect(where.compareDocumentPosition(screen.getByRole('note')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('prompt: shown by default, hidden by its x, back via Setup; the full prompt stays after first use', async () => {
+  const { unmount } = render(<Welcome onClose={() => {}} />)
+  localStorage.setItem(DONE_KEY, '1')
+  reloadTips()
+  expect(screen.getByRole('note')).toBeInTheDocument() // first use does not shrink it
+  await userEvent.click(screen.getByRole('button', { name: 'Hide this tip' }))
+  expect(screen.queryByRole('note')).toBeNull()
+  expect(localStorage.getItem(OFF_KEY)).toBe('1')
+  unmount()
+  render(<SetupPage />)
+  await userEvent.click(screen.getByRole('button', { name: 'Show bookmarklet tips again' }))
+  expect(localStorage.getItem(OFF_KEY)).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Show bookmarklet tips again' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Save to Linkr' })).toBeInTheDocument()
+})
+
+test('prompt on a phone gives copy-and-paste steps, not a drag', async () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('767px'), addEventListener() {}, removeEventListener() {} }))
+  render(<Welcome onClose={() => {}} />)
+  expect(screen.getByText(/Paste the code as its address/)).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Save to Linkr' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Copy code' })).toBeInTheDocument()
+  vi.unstubAllGlobals()
+})
+
+test('the empty library offers the prompt; the bookmarklet-opened form (stay) never does', () => {
+  render(<LibraryEmpty readOnly={false} onAdd={() => {}} onImport={() => {}} />)
+  expect(screen.getByRole('note')).toBeInTheDocument()
+})
+
+test('arrival: heading, site, attention, focus, tab title; a manual add has none of it', () => {
+  const { unmount } = render(<AddFromPage draft={draft({ bookmarklet: true, title: '', url: 'https://site.example/p' })} />)
+  expect(screen.getByRole('dialog', { name: 'Save this page' })).toHaveClass('attn', 'pulse')
+  expect(screen.getByText('site.example')).toBeInTheDocument()
+  expect(screen.getByLabelText('Title')).toHaveFocus()
+  expect(screen.queryByRole('note')).toBeNull()
+  expect(document.title).toBe('Save this page · Linkr')
+  unmount()
+  expect(document.title).not.toBe('Save this page · Linkr')
+  render(<AddFromPage draft={draft({ bookmarklet: true, title: 'Has one' })} />)
+  expect(screen.getByLabelText('Group')).toHaveFocus()
+})
+
+test('arrival with reduced motion: static outline, no pulse', () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }))
+  render(<AddFromPage draft={draft({ bookmarklet: true })} />)
+  const sheet = screen.getByRole('dialog', { name: 'Save this page' })
+  expect(sheet).toHaveClass('attn', 'still')
+  expect(sheet).not.toHaveClass('pulse')
+  vi.unstubAllGlobals()
+})
+
+test('a manual + Link form has no attention class and shows the prompt', () => {
+  render(<LinkForm groupId={SAMPLE.groups[0].id} onClose={() => {}} />)
+  expect(screen.getByRole('dialog')).not.toHaveClass('attn')
+  expect(screen.getByRole('note')).toBeInTheDocument()
 })

@@ -3,7 +3,7 @@ import App from './App'
 
 test('renders the shell with the sample library', async () => {
   render(<App />)
-  expect(screen.getByText('Linkr')).toBeInTheDocument()
+  expect(screen.getAllByText('Linkr').length).toBeGreaterThan(0)
   const nav = screen.getByRole('navigation', { name: 'Library' })
   expect(await within(nav).findByRole('treeitem', { name: /^Dev\b/ })).toBeInTheDocument()
 })

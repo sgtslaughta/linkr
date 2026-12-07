@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { BookmarkletPrompt } from './BookmarkletTip'
 import type { Collection, Group, Id, Link, Settings } from '../model/types'
 import { groupCounts } from '../text/count'
 import { useLayout, useResolvedTheme } from '../theme/useTheme'
@@ -179,7 +180,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       {blocked ? (
         blocked
       ) : none ? (
-        (empty ?? <EmptyState title={`${group?.name ?? title} is empty`} helper="Drag links here or add one." actions={onAddLink ? [{ label: 'Add link', onClick: onAddLink }] : undefined} />)
+        (empty ?? <EmptyState title={`${group?.name ?? title} is empty`} helper="Drag links here or add one." actions={onAddLink ? [{ label: 'Add link', onClick: onAddLink }] : undefined} foot={onAddLink ? <BookmarkletPrompt /> : undefined} />)
       ) : miller ? (
         <MillerView collection={collection!} path={millerPath} onPath={onPath!} onAddTo={onAddTo} selectedLinkId={selectedId} onSelectLink={onSelect} onMenu={onMenu} />
       ) : start ? (

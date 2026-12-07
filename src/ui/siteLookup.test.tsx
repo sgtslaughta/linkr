@@ -213,12 +213,12 @@ test('the nudge shows only when the page could not be read, and the tips switch 
   expect(screen.queryByText(NUDGE)).toBeNull()
 })
 
-test('the reminder offers the draggable bookmarklet, persists "Don\'t show again", and is off when tips are off or the bookmarklet was used', async () => {
+test('the reminder offers the draggable bookmarklet, persists its x (Hide this tip), and stays after the bookmarklet was used', async () => {
   const { unmount } = open()
   const link = screen.getByRole('link', { name: 'Save to Linkr' })
   expect(link.getAttribute('href')).toMatch(/^javascript:/)
   expect(screen.getByRole('link', { name: 'Set up' })).toHaveAttribute('href', '#/setup')
-  await userEvent.click(screen.getByRole('button', { name: 'Don’t show again' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Hide this tip' }))
   expect(screen.queryByRole('note')).toBeNull()
   expect(localStorage.getItem(OFF_KEY)).toBe('1')
   unmount()
@@ -228,7 +228,7 @@ test('the reminder offers the draggable bookmarklet, persists "Don\'t show again
   setTipsOff(false)
   act(() => markBookmarkletDone())
   open()
-  expect(screen.queryByRole('note')).toBeNull()
+  expect(screen.getByRole('note')).toBeInTheDocument()
 })
 
 test('editing a link shows no reminder', () => {
