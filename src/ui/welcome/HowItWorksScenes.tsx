@@ -149,7 +149,7 @@ export function Scenes({ step }: { step: number }) {
             </div>
             <div className="gh">
               <i />
-              Work<em>Open in tabs</em>
+              Work<em>Open all {TILES.length}</em>
             </div>
             <div className="tls">
               {TILES.map(([sh, t], i) => (

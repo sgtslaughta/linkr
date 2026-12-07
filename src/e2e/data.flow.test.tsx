@@ -36,7 +36,7 @@ describe('import, export and trash', { timeout: 60_000 }, () => {
   test('import with a duplicate → Skip → one GitHub; export has it; a deleted group comes back from Trash', async () => {
     const { user } = await bootApp()
     const welcome = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
-    await user.click(within(welcome).getByRole('button', { name: 'Import browser bookmarks' }))
+    await user.click(within(welcome).getByRole('button', { name: 'Import bookmarks' }))
     const dlg = await screen.findByRole('dialog', { name: 'Import bookmarks' })
     await user.upload(within(dlg).getByLabelText('Bookmarks file'), new File([BOOKMARKS], 'bookmarks.html', { type: 'text/html' }))
     const preview = await within(dlg).findByRole('status', { name: 'Import preview' })

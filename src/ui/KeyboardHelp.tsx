@@ -8,6 +8,7 @@ import { Dialog } from './kit/Dialog'
 import { Confirm } from './kit/Confirm'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
+import { READ_ONLY } from './readOnly'
 
 const GROUPS: [string, Action[]][] = [
   ['Move around', ['next', 'prev', 'open', 'openGroup', 'search']],
@@ -136,7 +137,7 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
                     )}
                   </td>
                   <td className="kh-act">
-                    <Tooltip label={readOnly ? 'Read-only library: shortcuts cannot change' : `Record a new shortcut for ${label}`}>
+                    <Tooltip label={readOnly ? READ_ONLY : `Record a new shortcut for ${label}`}>
                       <button
                         type="button"
                         className={`btn${rec ? ' pri' : ''}`}

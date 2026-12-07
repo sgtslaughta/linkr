@@ -4,7 +4,7 @@ import { useLibrary } from '../store/library'
 import { EmptyState, Typed } from './kit/EmptyState'
 import { toast } from './kit/toast'
 
-/** Fill an empty library with the sample collection, as one undoable edit. A library that has groups is never touched. */
+/** Fill an empty library with the demo links, as one undoable edit. A library that has groups is never touched. */
 export function loadSample() {
   useLibrary.getState().edit((d) => {
     if (d.groups.length) return
@@ -18,8 +18,8 @@ export function LibraryEmpty({ readOnly, onAdd, onImport }: { readOnly: boolean;
   return (
     <EmptyState
       title="No links yet"
-      helper="Add your first link, import your browser bookmarks, or explore the sample collection."
-      actions={readOnly ? undefined : [{ label: 'Add link', onClick: onAdd }, { label: 'Import bookmarks', onClick: onImport }, { label: 'Load sample', onClick: loadSample }]}
+      helper="Add your first link, import your bookmarks, or load the demo links."
+      actions={readOnly ? undefined : [{ label: 'Add link', onClick: onAdd }, { label: 'Import bookmarks', onClick: onImport }, { label: 'Load demo links', onClick: loadSample }]}
       help="getting-started"
     />
   )

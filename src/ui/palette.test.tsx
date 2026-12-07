@@ -157,7 +157,7 @@ const ALL = { newLink: noop, newGroup: noop, importFile: noop, exportFile: noop,
 
 test('read-only disables editing commands with a reason', () => {
   const cmds = buildCommands(ALL, { readOnly: 'Read-only library: editing is off.' })
-  const add = cmds.find((c) => c.label === 'New link')!
+  const add = cmds.find((c) => c.label === 'Add link')!
   expect(add.disabled).toBe(true)
   expect(add.title).toMatch(/read-only/i)
   expect(cmds.find((c) => c.label === 'Open Trash')!.disabled).toBeFalsy()
@@ -171,8 +171,8 @@ test('an unwired command is absent', () => {
   expect(labels).toContain('Import bookmarks…')
 })
 
-test('New link needs a group', () => {
-  const add = buildCommands(ALL, { noGroups: true }).find((c) => c.label === 'New link')!
+test('Add link needs a group', () => {
+  const add = buildCommands(ALL, { noGroups: true }).find((c) => c.label === 'Add link')!
   expect(add).toMatchObject({ disabled: true, title: 'Add a group first: links live in groups' })
 })
 

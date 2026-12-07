@@ -188,7 +188,7 @@ export function GlyphPicker({ value, onPick, onClose }: { value: string; onPick(
         <p key={s.id} className="gp-hint gp-err" role="alert">
           Couldn’t load {s.label}.{' '}
           <button type="button" className="gp-retry" onMouseDown={(e) => e.preventDefault()} onClick={() => (void loadSet(s.set!), input.current?.focus())}>
-            Retry
+            Try again
           </button>
         </p>
       ))}

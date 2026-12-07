@@ -69,7 +69,7 @@ describe('help topics', () => {
 
   it('keyboard topic is generated from the keymap', () => {
     expect(byId('keyboard-shortcuts').body).toContain('Command palette')
-    expect(byId('keyboard-shortcuts').body).toContain('Open group in tabs')
+    expect(byId('keyboard-shortcuts').body).toContain('Open all in tabs')
   })
 
   it('storage guides name the token permissions', () => {

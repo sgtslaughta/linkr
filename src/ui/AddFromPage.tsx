@@ -9,6 +9,7 @@ import { markBookmarkletDone } from './bookmarkletTips'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
 import { LinkForm } from './LinkForm'
+import { READ_ONLY_REASON } from './readOnly'
 import { Tooltip } from './tooltip/Tooltip'
 
 export const CAPTURE_GROUP = 'linkr:capture-group'
@@ -133,7 +134,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
   if (readOnly)
     return (
       <Notice>
-        <p className="note warn">This library is read-only. To save pages, use Sources and save the library to another place.</p>
+        <p className="note warn">{READ_ONLY_REASON}</p>
       </Notice>
     )
 

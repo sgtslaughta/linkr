@@ -51,8 +51,8 @@ const NO_GROUP = NEED_GROUP
 type Spec = [id: keyof CommandActions, label: string, title: string, edits?: boolean, key?: Action]
 
 const SPECS: Spec[] = [
-  ['newLink', 'New link', 'Add a link to the open group', true],
-  ['newGroup', 'New group', 'Add a top-level group', true],
+  ['newLink', 'Add link', 'Add a link to the open group', true],
+  ['newGroup', 'Add group', 'Add a top-level group', true],
   ['importFile', 'Import bookmarks…', 'Bring in links from a browser export, YAML or JSON file', true],
   ['exportFile', 'Export…', 'Save a copy of the library as YAML, JSON or browser bookmarks'],
   ['duplicates', 'Find duplicates…', 'List links that point to the same address'],

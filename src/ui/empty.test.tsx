@@ -29,16 +29,16 @@ const box = () => screen.getByRole('searchbox', { name: 'Search' })
 const main = () => screen.getByRole('main')
 const empty = () => within(main().querySelector<HTMLElement>('.empty-state')!)
 
-test('empty library offers three starts; Load sample fills it', async () => {
+test('empty library offers three starts; Load demo links fills it', async () => {
   const user = userEvent.setup()
   load(emptyCollection())
   render(<Shell />)
   expect(screen.getByRole('heading', { name: 'No links yet' })).toBeInTheDocument()
-  expect(screen.getByText('Add your first link, import your browser bookmarks, or explore the sample collection.')).toBeInTheDocument()
+  expect(screen.getByText('Add your first link, import your bookmarks, or load the demo links.')).toBeInTheDocument()
   expect(empty().getByRole('button', { name: 'Add link' })).not.toBeOff()
   expect(empty().getByRole('button', { name: 'Import bookmarks' })).not.toBeOff()
   expect(empty().getByRole('button', { name: 'Help: Getting started' })).toBeInTheDocument()
-  await user.click(empty().getByRole('button', { name: 'Load sample' }))
+  await user.click(empty().getByRole('button', { name: 'Load demo links' }))
   expect(useLibrary.getState().collection.groups.map((g) => g.name)).toEqual(SAMPLE.groups.map((g) => g.name))
   expect(screen.queryByText('No links yet')).toBeNull()
 })
@@ -110,13 +110,13 @@ test('080: a query with a filter suggests removing it', async () => {
   expect(await screen.findByText('Check the spelling or remove a filter.')).toBeInTheDocument()
 })
 
-test('044: an empty library says "No groups yet" in the Groups section and offers New group', async () => {
+test('044: an empty library says "No groups yet" in the Groups section and offers Add group', async () => {
   const user = userEvent.setup()
   load(emptyCollection())
   render(<Shell />)
   const nav = within(screen.getByRole('navigation', { name: 'Library' }))
   expect(nav.getByText(/No groups yet/)).toBeInTheDocument()
-  await user.click(nav.getByRole('button', { name: 'New group' }))
+  await user.click(nav.getByRole('button', { name: 'Add group' }))
   expect(await screen.findByRole('dialog', { name: /group/i })).toBeInTheDocument()
 })
 
@@ -226,7 +226,7 @@ describe('a source that could not be opened', () => {
     expect(screen.getByRole('heading', { name: "Couldn't open Work gist" })).toBeInTheDocument()
     expect(screen.getByText("Linkr couldn't reach your storage. Your library hasn't changed.")).toBeInTheDocument()
     expect(screen.queryByText('No links yet')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Load sample' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Load demo links' })).toBeNull()
     expect(empty().getByRole('button', { name: 'Help: Troubleshooting' })).toBeInTheDocument()
   })
 
@@ -276,11 +276,11 @@ describe('nothing edits a library that is not open', () => {
     expect(document.querySelector('.detail, .stats')).toBeNull()
   })
 
-  test('palette New group does nothing while blocked', async () => {
+  test('palette Add group does nothing while blocked', async () => {
     const user = userEvent.setup()
     block('loading')
     render(<Shell />)
-    await user.keyboard('{Control>}k{/Control}new group')
+    await user.keyboard('{Control>}k{/Control}add group')
     const opt = await screen.findAllByRole('option')
     await user.click(opt[0])
     expect(screen.queryByRole('dialog', { name: /group/i })).toBeNull()

@@ -156,13 +156,13 @@ test('export scope offers the current group for HTML only', async () => {
   expect(screen.queryByRole('radio', { name: /Current group/ })).not.toBeInTheDocument()
 })
 
-test('Welcome: Import browser bookmarks starts fresh, then opens Import', async () => {
+test('Welcome: Import bookmarks starts fresh, then opens Import', async () => {
   vi.useRealTimers()
   await clear()
   const user = userEvent.setup()
   render(<App />)
   const welcome = await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
-  const row = within(welcome).getByRole('button', { name: /Import browser bookmarks/ })
+  const row = within(welcome).getByRole('button', { name: /Import bookmarks/ })
   expect(row).not.toBeOff()
   expect(welcome).not.toHaveTextContent('Coming in the next update')
   await user.click(row)

@@ -48,7 +48,7 @@ test('no active source → Welcome: local, remote or the demo, with the demo lab
   expect(within(dlg).getByRole('heading', { name: 'Where should your library live?' })).toBeInTheDocument()
   expect(within(dlg).getByRole('button', { name: /^Local/ })).toBeInTheDocument()
   expect(within(dlg).getByRole('button', { name: /^Remote/ })).toBeInTheDocument()
-  expect(within(dlg).getByRole('button', { name: 'Import browser bookmarks' })).not.toBeOff()
+  expect(within(dlg).getByRole('button', { name: 'Import bookmarks' })).not.toBeOff()
   expect(within(dlg).getByRole('button', { name: 'Explore the demo' })).toBeInTheDocument()
   expect(within(dlg).queryByText(/Choose where your YAML file lives/)).toBeNull()
   expect(screen.getByText(/Demo library/)).toBeInTheDocument()

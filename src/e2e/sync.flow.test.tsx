@@ -87,7 +87,7 @@ async function connected(server: ReturnType<typeof gistServer>) {
   expect(server.s.version).toBe(1)
   expectNoToken()
 
-  await user.click(screen.getByRole('button', { name: 'Add group' }))
+  await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add group' }))
   await user.type(within(screen.getByRole('dialog', { name: 'Add group' })).getByLabelText('Name'), 'Dev{Enter}')
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
   await addLink(user, 'https://github.com/', 'GitHub')

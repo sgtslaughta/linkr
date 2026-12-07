@@ -23,7 +23,7 @@ describe('first run', { timeout: 60_000 }, () => {
     await user.click(within(card()!).getByRole('button', { name: 'Skip tour' }))
     expect(card()).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Add group' }))
+    await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add group' }))
     const gf = screen.getByRole('dialog', { name: 'Add group' })
     await user.type(within(gf).getByLabelText('Name'), 'Dev')
     await user.click(within(gf).getByRole('button', { name: 'Save' }))

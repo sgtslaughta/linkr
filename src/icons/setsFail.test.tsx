@@ -30,7 +30,7 @@ test('the picker says a set could not load and retries it', async () => {
   const alert = await screen.findByRole('alert')
   expect(alert).toHaveTextContent('Couldn’t load Fun (Fluent Emoji).')
   IMPORTS.fun = real
-  await user.click(within(alert).getByRole('button', { name: 'Retry' }))
+  await user.click(within(alert).getByRole('button', { name: 'Try again' }))
   await waitFor(() => expect(setStatus('fun')).toBe('done'))
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
   expect(screen.getByRole('button', { name: /^Fun \(Fluent Emoji\), / })).toBeInTheDocument()
