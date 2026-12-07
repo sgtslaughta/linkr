@@ -186,7 +186,7 @@ export function ColorField({ label, path, against, min = 4.5 }: { label: string;
   const [badAt, setBadAt] = useState({ at: value, msg: '' })
   const bad = badAt.at === value ? badAt.msg : '' // a change from outside clears it
   const ok = panel.write ? (v: string) => isColor(v) && isOpaqueColor(v) : isColor
-  const explain = (v: string) => (ok(v) ? '' : validateColor(v).error || 'Use an opaque colour: hex, rgb() or a name')
+  const explain = (v: string) => (ok(v) ? '' : validateColor(v).error ? 'Use a colour like #1F3FFF, rgb(31 63 255) or a colour name' : 'Use a colour without transparency')
   const hint = (against || bad) && (
     <p className="tp-hint bad" id={`${id}-n`} role={bad ? 'alert' : undefined} aria-live={bad ? undefined : 'polite'}>
       {bad || (failing && `Contrast ${ratio.toFixed(1)}:1 — below AA (${min}:1)`)}

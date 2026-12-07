@@ -1,4 +1,4 @@
-import { isSafeUrl } from './url'
+import { isSafeUrl, secureHost } from './url'
 import type { Collection, Group, Id, Link } from './types'
 
 /** One field's verdict: `fix` is a suggested replacement value offered as a button. */
@@ -15,12 +15,18 @@ const GIST_ID = /^[0-9a-f]{20,}$/i
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const HOST_PORT = /^[^/:\s]+:\d+(\/|$)/
 
-export function validateUrl(v: string): Check {
+/** A value the user didn't change is never blocked for a format rule (it may predate it): the error becomes a warning. */
+const legacy = (c: Check, same: boolean): Check => (same && c.error ? { warning: c.error, ...(c.fix && { fix: c.fix }) } : c)
+const SAFE_SCHEMES = new Set(['http', 'https', 'ftp', 'mailto', 'file'])
+
+/** `stored`: the saved value, if any. */
+export function validateUrl(v: string, stored?: string): Check {
   const s = v.trim()
   if (!s) return { error: 'Enter a URL' }
-  if (/\s/.test(s)) return { error: 'This URL contains a space' }
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(s.replace(/[\t\n\r]/g, ''))?.[1].toLowerCase()
+  if (scheme && !SAFE_SCHEMES.has(scheme) && !HOST_PORT.test(s)) return { error: UNSAFE_URL }
+  if (/\s/.test(s)) return s === stored?.trim() ? { warning: 'This URL contains a space', fix: s.replace(/\s+/g, '%20') } : { error: 'This URL contains a space' }
   if (isSafeUrl(s)) return {}
-  if (SCHEME.test(s) && !HOST_PORT.test(s)) return { error: UNSAFE_URL }
   const guess = `https://${s}`
   return isSafeUrl(guess) && /^https:\/\/[^/?#]*(\.|localhost)/i.test(guess)
     ? { error: 'Add https:// to the start', fix: guess }
@@ -29,13 +35,14 @@ export function validateUrl(v: string): Check {
 
 const every = (gs: Group[]): Link[] => gs.flatMap((g) => [...g.links, ...every(g.groups)])
 
-export function validateShort(v: string, c: Collection, selfId: Id | null): Check {
+export function validateShort(v: string, c: Collection, selfId: Id | null, stored?: string): Check {
   const s = v.trim()
   if (!s) return {}
-  if (s.length > 32) return { error: 'Use 32 characters or fewer' }
+  const same = s === stored?.trim()
+  if (s.length > 32) return legacy({ error: 'Use 32 characters or fewer' }, same)
   if (!SHORT_RE.test(s)) {
     const fix = s.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|-+$/g, '')
-    return { error: 'Use lowercase letters, numbers, - or _ only', ...(SHORT_RE.test(fix) && { fix }) }
+    return legacy({ error: 'Use lowercase letters, numbers, - or _ only', ...(SHORT_RE.test(fix) && { fix }) }, same)
   }
   const dup = every(c.groups).find((l) => l.id !== selfId && l.short === s)
   return dup ? { error: `Shortname "${s}" is already used by ${dup.title}` } : {}
@@ -51,10 +58,10 @@ export function validateTag(v: string): Check {
 }
 
 /** A comma-separated tag list: the first tag with a problem decides; its fix rewrites that tag in the list. */
-export function validateTags(list: string): Check {
+export function validateTags(list: string, stored?: string): Check {
   const parts = list.split(',')
   for (let i = 0; i < parts.length; i++) {
-    const c = validateTag(parts[i])
+    const c = legacy(validateTag(parts[i]), list.trim() === stored?.trim())
     if (c.error || c.warning || c.fix) return c.fix ? { ...c, fix: parts.map((p, j) => (j === i ? c.fix : p.trim())).filter(Boolean).join(', ') } : c
   }
   return {}
@@ -90,7 +97,9 @@ export function validateGistId(v: string): Check {
 export function validateHost(v: string): Check {
   const s = v.trim()
   if (!s) return {}
-  if (/^https:\/\/\S/.test(s) || /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(s)) return {}
+  const u = URL.canParse(s) ? new URL(s) : null
+  if (u && (u.username || u.password)) return { error: 'Remove the user name and password from the address' }
+  if (secureHost(s)) return {}
   if (SCHEME.test(s) && !HOST_PORT.test(s)) return { error: 'Use an https:// address' }
   return { error: 'Add https:// to the start', fix: `https://${s}` }
 }

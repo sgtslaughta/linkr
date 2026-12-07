@@ -13,6 +13,8 @@ interface Props {
   /** A live verdict, shown like a Field's: after blur, then as you type; the fix button rewrites the value. */
   check?: Check
   force?: boolean
+  /** Keep the hint beside a warning (a passphrase's strength and where it is kept). */
+  keepHint?: boolean
   /** False when the secret is not stored at all: drops the "Stored only on this device" note. */
   stored?: boolean
 }
@@ -23,7 +25,7 @@ export const STORED_HERE = 'Stored only on this device.'
  * Password-style field with a show/hide toggle. Uncontrolled: React would otherwise mirror the secret into the
  * DOM `value` attribute. The hint always says the secret stays on this device.
  */
-export function SecretField({ label, initial, onChange, hint, error, check, force, stored = true }: Props) {
+export function SecretField({ label, initial, onChange, hint, error, check, force, keepHint, stored = true }: Props) {
   const id = useId()
   const ref = useRef<HTMLInputElement>(null)
   const [shown, setShown] = useState(false)
@@ -46,7 +48,7 @@ export function SecretField({ label, initial, onChange, hint, error, check, forc
           autoComplete="new-password"
           spellCheck={false}
           aria-invalid={!!c?.error}
-          aria-describedby={`${id}-n`}
+          aria-describedby={note || c?.error || c?.warning ? `${id}-n` : undefined}
           onChange={(e) => onChange(e.target.value)}
           onBlur={view.onBlur}
         />
@@ -65,6 +67,8 @@ export function SecretField({ label, initial, onChange, hint, error, check, forc
       <CheckNote
         id={`${id}-n`}
         hint={note}
+        keepHint={keepHint}
+        fixLabel="Remove spaces"
         check={c}
         onFix={(v) => {
           view.fixed()

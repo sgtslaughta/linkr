@@ -9,7 +9,7 @@ import { Field } from '../Sheet'
 import { canEncrypt, GIST_WARNING, MIN_PASS, TOKEN_HINT, tokenCheck, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
 import { MEMORY_PASS } from './CheckRows'
 import { showYamlPicker } from './pickFile'
-import { validateGistId, validateHost } from '../../model/validate'
+import { validateGistId, validateHost, validatePassphrase } from '../../model/validate'
 
 export interface Props {
   f: SourceForm
@@ -50,7 +50,7 @@ export function EncryptFields({ f, set, errors }: Props) {
       {f.kind === 'gist' && <p className="note warn">{GIST_WARNING}</p>}
       {f.encrypt && (
         <>
-          <SecretField key="p1" label="Passphrase" initial={f.pass} onChange={set('pass')} error={errors.pass} hint={`${f.pass ? strength(f.pass) : `At least ${MIN_PASS} characters. A short sentence works well.`} ${MEMORY_PASS}`} stored={false} />
+          <SecretField key="p1" label="Passphrase" initial={f.pass} onChange={set('pass')} error={errors.pass} check={f.pass.length >= MIN_PASS ? validatePassphrase(f.pass) : undefined} keepHint hint={`${f.pass ? strength(f.pass) : `At least ${MIN_PASS} characters. A short sentence works well.`} ${MEMORY_PASS}`} stored={false} />
           <SecretField key="p2" label="Repeat passphrase" initial={f.pass2} onChange={set('pass2')} error={errors.pass2} hint="Type it again to rule out typos." stored={false} />
         </>
       )}

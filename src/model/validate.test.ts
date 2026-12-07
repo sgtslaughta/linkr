@@ -53,6 +53,19 @@ describe('validate', () => {
     expect(validateHost('http://localhost:9000')).toEqual({})
     expect(validateHost('https://x.io')).toEqual({})
   })
+  it('unchanged legacy values only warn; unsafe schemes and duplicates stay errors', () => {
+    expect(validateShort('Legacy Short', col, null, 'Legacy Short')).toEqual({ warning: 'Use lowercase letters, numbers, - or _ only', fix: 'legacy-short' })
+    expect(validateShort('Legacy Short', col, null, 'other')).toMatchObject({ error: expect.any(String) })
+    expect(validateShort('rs', col, null, 'rs')).toEqual({ error: 'Shortname "rs" is already used by Rust std docs' })
+    expect(validateTags('my tag', 'my tag')).toEqual({ warning: 'Use - instead of spaces', fix: 'my-tag' })
+    expect(validateUrl('https://x.com/a b', 'https://x.com/a b')).toEqual({ warning: 'This URL contains a space', fix: 'https://x.com/a%20b' })
+    expect(validateUrl('javascript:alert(1)', 'javascript:alert(1)')).toMatchObject({ error: expect.any(String) })
+    expect(validateUrl('java\nscript:alert(1)')).toEqual({ error: 'Only http, https, ftp, mailto and file links are allowed' })
+  })
+  it('host rejects user info', () => {
+    expect(validateHost('http://127.0.0.1:80@evil.com')).toEqual({ error: 'Remove the user name and password from the address' })
+    expect(validateHost('http://localhost:9000')).toEqual({})
+  })
   it('passphrase', () => {
     expect(validatePassphrase('short')).toEqual({ warning: 'Use at least 12 characters' })
     expect(validatePassphrase('a long enough one', 'different')).toEqual({ error: 'Passphrases don’t match' })

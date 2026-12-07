@@ -25,9 +25,9 @@ export function useCheckView(check: Check | undefined, force?: boolean) {
 }
 
 /** The note under a field: hint, or the verdict in its place (a warning leads with an icon), plus the fix button. */
-export function CheckNote({ id, hint, check, onFix }: { id: string; hint?: string; check?: Check; onFix?(v: string): void }) {
+export function CheckNote({ id, hint, check, onFix, fixLabel, keepHint }: { id: string; hint?: string; check?: Check; onFix?(v: string): void; /** Button text; defaults to `Use {fix}` (secrets must not echo the value). */ fixLabel?: string; /** A warning is added to the hint, not put in its place. */ keepHint?: boolean }) {
   const c = check ?? {}
-  const msg = c.error || c.warning || hint
+  const msg = c.error || (c.warning && keepHint && hint ? `${c.warning}. ${hint}` : c.warning) || hint
   if (!msg && !c.fix) return null
   const warn = !c.error && !!c.warning
   return (
@@ -38,7 +38,7 @@ export function CheckNote({ id, hint, check, onFix }: { id: string; hint?: strin
       </small>
       {c.fix && onFix && (
         <button type="button" className="btn fix" onClick={() => onFix(c.fix!)}>
-          Use {c.fix}
+          {fixLabel ?? `Use ${c.fix}`}
         </button>
       )}
     </>

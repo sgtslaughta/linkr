@@ -128,7 +128,7 @@ export function Field({ label, value, onChange, hint, error, check, onFix, force
   const id = useId()
   const view = useCheckView(check, force)
   const c: Check | undefined = error ? { error } : view.show
-  const note = c?.error || c?.warning || c?.fix || hint
+  const note = c?.error || c?.warning || hint
   const props = {
     id,
     // Secrets stay uncontrolled: React mirrors a controlled value into the DOM `value` attribute.

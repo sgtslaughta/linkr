@@ -131,7 +131,9 @@ export function useWizard({ kind, only, fresh: noLibrary }: WizardOpts) {
     if (at === 'connect' && !connectOk) {
       setTried(true)
       // once the verdicts render: the first wrong field gets focus
-      return void setTimeout(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus())
+      // the wizard's own box (.wz), found from where focus is
+      const box = document.activeElement?.closest('.wz') ?? document.querySelector('.wz')
+      return void setTimeout(() => box?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
     }
     if (at === 'check' && !checkOk) return
     if (at === 'sync' && how === 'replace' && choice && !replaceOk) return setError('Confirm the replace first, or choose another option.')

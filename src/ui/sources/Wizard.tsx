@@ -132,17 +132,17 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
         <>
           <Heading>{`Connect: ${KIND_LABEL[w.f.kind]}`}</Heading>
           <TriedContext.Provider value={w.tried}>
-          <div className="stack">
-            {w.f.kind === 'file' && <FilePick picked={w.picked} onPick={w.pickFile} error={w.errors.file || undefined} />}
-            <KindFields f={w.f} set={w.set} errors={w.errors} />
-            <Field label="Name" value={w.f.name} onChange={w.set('name')} hint="Optional. How this source appears in the list." />
-            <EncryptFields f={w.f} set={w.set} errors={w.errors} />
-            {w.f.kind === 'url' && (
-              <button type="button" className="btn wz-alt" title="Open a linkr.yaml from this computer instead" onClick={() => w.pickKind('file')}>
-                Open a file instead…
-              </button>
-            )}
-          </div>
+            <div className="stack">
+              {w.f.kind === 'file' && <FilePick picked={w.picked} onPick={w.pickFile} error={w.errors.file || undefined} />}
+              <KindFields f={w.f} set={w.set} errors={w.errors} />
+              <Field label="Name" value={w.f.name} onChange={w.set('name')} hint="Optional. How this source appears in the list." />
+              <EncryptFields f={w.f} set={w.set} errors={w.errors} />
+              {w.f.kind === 'url' && (
+                <button type="button" className="btn wz-alt" title="Open a linkr.yaml from this computer instead" onClick={() => w.pickKind('file')}>
+                  Open a file instead…
+                </button>
+              )}
+            </div>
           </TriedContext.Provider>
         </>
       )

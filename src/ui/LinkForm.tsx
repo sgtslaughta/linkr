@@ -59,7 +59,11 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
     setF((p) => ({ ...p, [k]: v }))
   }
   const short = f.short.trim()
-  const checks = { url: validateUrl(url), short: validateShort(short, collection, linkId ?? null), tags: validateTags(f.tags) }
+  const checks = {
+    url: validateUrl(url, link?.url),
+    short: validateShort(short, collection, linkId ?? null, link?.short),
+    tags: validateTags(f.tags, link?.tags?.join(', ') ?? ''),
+  }
 
   const save = () => {
     if (checks.url.error || checks.short.error || checks.tags.error) return
