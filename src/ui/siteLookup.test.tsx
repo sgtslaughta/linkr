@@ -71,16 +71,49 @@ test('typing into an auto-filled title replaces it; once typed, the text is the 
   expect(title()).toHaveValue('Docs home')
 })
 
-test('a paste replaces an auto-filled title; Ctrl+A and arrow keys do not count as typing', async () => {
+test('an auto-filled title shows selected on focus; a paste replaces it; a moved caret is the user\'s', async () => {
   mockFetch(async () => new Response('', { status: 404 }))
   open()
   await paste('https://a.example/x')
-  expect(title()).toHaveValue('a.example › x')
-  await userEvent.click(title())
-  await userEvent.keyboard('{ArrowLeft}{Control>}c{/Control}')
-  expect(title()).toHaveValue('a.example › x')
+  const t = title() as HTMLInputElement
+  expect(t).toHaveValue('a.example › x')
+  const all = () => [t.selectionStart, t.selectionEnd]
+  await userEvent.click(t)
+  expect(all()).toEqual([0, t.value.length]) // visibly selected, so a screen reader reads it as selected
   await userEvent.paste('Pasted')
-  expect(title()).toHaveValue('Pasted')
+  expect(t).toHaveValue('Pasted')
+  await userEvent.click(desc())
+  await userEvent.click(t)
+  expect(all()).toEqual([6, 6]) // the user's now: a click leaves the caret where it lands
+})
+
+test('typing after moving the caret makes the auto-filled title the user\'s', async () => {
+  let done!: (r: Response) => void
+  mockFetch(() => new Promise((r) => (done = r)))
+  open()
+  await paste('https://a.example/x')
+  const t = title() as HTMLInputElement
+  await userEvent.click(t)
+  await userEvent.keyboard('{End}!')
+  expect(t).toHaveValue('a.example › x!')
+  await waitFor(() => expect(done).toBeDefined())
+  await act(async () => done(html('Page title')))
+  expect(t).toHaveValue('a.example › x!') // the user's now
+})
+
+test('the page title arriving while the title field has focus shows selected', async () => {
+  let done!: (r: Response) => void
+  mockFetch(() => new Promise((r) => (done = r)))
+  open()
+  await paste('https://a.example/x')
+  const t = title() as HTMLInputElement
+  await userEvent.click(t)
+  await waitFor(() => expect(done).toBeDefined())
+  await act(async () => done(html('Page title')))
+  await waitFor(() => expect(t).toHaveValue('Page title'))
+  expect([t.selectionStart, t.selectionEnd]).toEqual([0, 10])
+  await userEvent.keyboard('Mine')
+  expect(t).toHaveValue('Mine')
 })
 
 test('a title and description typed before the URL are kept and nothing is fetched', async () => {

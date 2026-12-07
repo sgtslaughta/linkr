@@ -130,20 +130,34 @@ interface FieldProps {
   list?: string
   mono?: boolean
   type?: 'text' | 'password' | 'url'
-  /** The value was filled in for the user: the first typed or pasted text replaces it rather than adding to it. */
+  /** The value was filled in for the user: focusing the field selects it (shown, and read out), so typing replaces it. */
   replaceOnType?: boolean
 }
 
-/** Select all before a keystroke or paste lands, so it replaces the value (not with shortcuts or caret keys). */
-const replaceAll = (e: { key?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; currentTarget: HTMLInputElement | HTMLTextAreaElement }) => {
-  if (e.key !== undefined && (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey)) return
-  const el = e.currentTarget
-  if (el.selectionStart === el.selectionEnd) el.select()
+type Box = HTMLInputElement | HTMLTextAreaElement
+
+/**
+ * A filled-in value shows selected while the field has focus: on focus (Tab or click: the click's own caret is
+ * undone once, after it lands), and when it arrives in a focused field. Moving the caret or typing is the user's.
+ */
+function useSelectFilled(on: boolean, value: string) {
+  const box = useRef<Box | null>(null)
+  const clicked = useRef(false)
+  useEffect(() => {
+    if (on && box.current && document.activeElement === box.current) box.current.select()
+  }, [on, value])
+  return {
+    ref: (el: Box | null) => void (box.current = el),
+    onFocus: (e: { currentTarget: Box }) => void (on && ((clicked.current = true), e.currentTarget.select())),
+    onClick: (e: { currentTarget: Box }) => void (clicked.current && ((clicked.current = false), on && e.currentTarget.select())),
+    onBlur: () => void (clicked.current = false),
+  }
 }
 
 export function Field({ label, value, onChange, hint, error, check, onFix, force, multiline, placeholder, list, mono, type = 'text', replaceOnType }: FieldProps) {
   const id = useId()
   const view = useCheckView(check, force)
+  const sel = useSelectFilled(!!replaceOnType, value)
   const c: Check | undefined = error ? { error } : view.show
   const note = c?.error || c?.warning || hint
   const props = {
@@ -156,9 +170,10 @@ export function Field({ label, value, onChange, hint, error, check, onFix, force
     'aria-invalid': !!c?.error,
     'aria-describedby': note ? `${id}-n` : undefined,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-    onBlur: view.onBlur,
-    onKeyDown: replaceOnType ? replaceAll : undefined,
-    onPaste: replaceOnType ? replaceAll : undefined,
+    onBlur: () => (sel.onBlur(), view.onBlur()),
+    ref: sel.ref,
+    onFocus: sel.onFocus,
+    onClick: sel.onClick,
   }
   return (
     <div className="field">
