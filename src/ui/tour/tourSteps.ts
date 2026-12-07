@@ -25,16 +25,16 @@ const LIBRARY = '.top button[aria-label="Library"]'
 export const TOUR_STEPS: TourStep[] = [
   { id: 'welcome', target: null, title: 'Welcome to Linkr', body: 'Your links live in one YAML file that you own. These {count} quick steps show the essentials.' },
   { id: 'nav', target: 'nav', title: 'Groups', body: 'Nest groups as deep as you like. Drag links onto a group, or use Move to… from the keyboard.' },
-  { id: 'search', target: 'search', title: 'Find anything', body: 'Press {search} to search links, groups and commands. Operators like tag:, type: and domain: narrow results.', touch: 'Tap Search to find links, groups and commands. Operators like tag:, type: and domain: narrow results.' },
+  { id: 'search', target: 'search', title: 'Find anything', body: 'Press {search} to search links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.', touch: 'Tap Search to find links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.' },
   { id: 'add', target: 'add', title: 'Add links', body: 'Add a link here, or capture any page with the bookmarklet.' },
   {
     id: 'detail',
     target: null,
     title: 'Shortnames',
-    body: 'Give a link a shortname, then type lr <shortname> in the address bar to open it. Set up go-links once from Library ▸ Capture and go-links.',
+    body: 'Give a link a shortname, then type `lr <shortname>` in the address bar to open it. Set up go-links once from Library ▸ Capture and go-links.',
     alts: [
-      { sel: 'main .short', body: 'This is a shortname. Type lr <shortname> in the address bar to open its link. Set up go-links once from Library ▸ Capture and go-links.' },
-      { sel: '[data-tour="add"]', body: 'Give a link a shortname when you add or edit it, then type lr <shortname> in the address bar to open it. Set up go-links once from Library ▸ Capture and go-links.' },
+      { sel: 'main .short', body: 'This is a shortname. Type `lr <shortname>` in the address bar to open its link. Set up go-links once from Library ▸ Capture and go-links.' },
+      { sel: '[data-tour="add"]', body: 'Give a link a shortname when you add or edit it, then type `lr <shortname>` in the address bar to open it. Set up go-links once from Library ▸ Capture and go-links.' },
     ],
   },
   // the view is library-wide (settings.view), not per group
@@ -68,7 +68,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'help',
     target: 'help',
     title: 'Help is one key away',
-    body: 'Select ? or press the ? key any time. You can replay this tour from Help.',
+    body: 'Choose ? or press the ? key any time. You can replay this tour from Help.',
     alts: [{ sel: LIBRARY, title: 'Help is always here', body: 'Open Help from the Library menu any time. You can replay this tour from there.' }],
   },
 ]

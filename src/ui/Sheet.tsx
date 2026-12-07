@@ -4,6 +4,8 @@ import type { Check } from '../model/validate'
 import { CheckNote, TriedContext, useCheckView } from './kit/CheckNote'
 import { useLightDismiss, wrapTab } from './kit/lightDismiss'
 import { Tooltip } from './tooltip/Tooltip'
+import { plainText } from './kit/codeText'
+import { undoHint } from '../text/undo'
 
 interface SheetProps {
   title: string
@@ -29,7 +31,8 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children, f
   // The invoker, read once (a StrictMode effect re-run would see the sheet's own field).
   const [back] = useState(() => document.activeElement as HTMLElement | null)
   useEffect(() => {
-    ref.current?.querySelector<HTMLElement>('input, textarea, select')?.focus()
+    const q = (sel: string) => ref.current?.querySelector<HTMLElement>(sel)
+    ;(q('[data-autofocus]') ?? q('input, textarea, select'))?.focus()
     // Deferred: an outside press moves focus after this sheet is gone; keep it where the user put it.
     return () =>
       void setTimeout(() => {
@@ -115,6 +118,11 @@ export function useDraft<T>(key: string, init: () => T) {
 
 export const RESTORED = ' Your unsaved edits are restored; Cancel discards them.'
 
+/** A phone or touch screen: no keyboard to press shortcuts on (as SetupPage). */
+const touch = () => !!window.matchMedia?.('(max-width: 767px), (pointer: coarse)').matches
+/** The sheets' one undo line, or '' where there is no keyboard (P2-062, P2-064). */
+export const undoNote = () => (touch() ? '' : ` Changes are one undo step (${undoHint()}).`)
+
 interface FieldProps {
   label: string
   value: string
@@ -135,6 +143,8 @@ interface FieldProps {
   type?: 'text' | 'password' | 'url'
   /** The value was filled in for the user: focusing the field selects it (shown, and read out), so typing replaces it. */
   replaceOnType?: boolean
+  /** The field the sheet focuses when it opens (else its first field). */
+  autoFocus?: boolean
 }
 
 type Box = HTMLInputElement | HTMLTextAreaElement
@@ -158,7 +168,7 @@ function useSelectFilled(on: boolean, value: string) {
   }
 }
 
-export function Field({ label, value, onChange, hint, error, check, onFix, force, multiline, placeholder, list, mono, type = 'text', replaceOnType }: FieldProps) {
+export function Field({ label, value, onChange, hint, error, check, onFix, force, multiline, placeholder, list, mono, type = 'text', replaceOnType, autoFocus }: FieldProps) {
   const id = useId()
   const view = useCheckView(check, force)
   const sel = useSelectFilled(!!replaceOnType, value)
@@ -169,8 +179,9 @@ export function Field({ label, value, onChange, hint, error, check, onFix, force
     // Secrets stay uncontrolled: React mirrors a controlled value into the DOM `value` attribute.
     value: type === 'password' ? undefined : value,
     placeholder,
-    title: hint ?? label,
+    title: hint ? plainText(hint) : label,
     className: mono ? 'mono' : undefined,
+    'data-autofocus': autoFocus || undefined,
     'aria-invalid': !!c?.error,
     'aria-describedby': note ? `${id}-n` : undefined,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),

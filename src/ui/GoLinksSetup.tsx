@@ -84,7 +84,7 @@ export function GoLinksSetup() {
         <EmptyState
           level={4}
           title="No shortnames yet"
-          helper="Give a link a shortname in its edit form to open it with lr <shortname>."
+          helper={<>Give a link a shortname in its edit form to open it with <code>lr &lt;shortname&gt;</code>.</>}
         />
       ) : (
         <table className="go-t" aria-label="Your shortnames">

@@ -2,11 +2,10 @@ import { useState, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { addGroup, findGroup, updateGroup } from '../model/tree'
 import type { Id } from '../model/types'
-import { Field, RESTORED, Sheet, useDraft } from './Sheet'
+import { Field, RESTORED, Sheet, undoNote, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { GroupAppearance } from './GroupAppearance'
 import { validateColor } from '../model/validate'
-import { undoHint } from '../text/undo'
 
 /** The label color field with a swatch of the value beside it (nothing while it is empty or invalid). */
 function ColorDot({ color, children }: { color: string; children: ReactNode }) {
@@ -54,17 +53,17 @@ export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parent
   return (
     <Sheet
       title={g ? `Edit group: ${g.name}` : parent ? 'Add subgroup' : 'Add group'}
-      helper={(groupId ? `Rename or restyle this group. ${undoHint()} undoes.` : parent ? `Added inside “${parent.name}”.` : 'New groups are added at the top level.') + (draft.restored ? RESTORED : '')}
+      helper={(groupId ? 'Rename or restyle this group.' + undoNote() : parent ? `Added inside “${parent.name}”.` : 'New groups are added at the top level.') + (draft.restored ? RESTORED : '')}
       onClose={() => (draft.drop(), onClose())}
       onDismiss={() => (draft.keep(), onClose())}
       onSubmit={save}
     >
-      <Field label="Name" value={f.name} onChange={set('name')} check={checks.name} />
+      <Field label="Name" value={f.name} onChange={set('name')} placeholder="Reading list" check={checks.name} />
       <IconField label="Icon" value={f.icon} onChange={set('icon')} />
       <ColorDot color={checks.color.error ? '' : color}>
-        <Field label="Label color" value={f.color} onChange={set('color')} mono placeholder="#RRGGBB" check={checks.color} hint="Dot beside the group in the sidebar" />
+        <Field label="Label color" value={f.color} onChange={set('color')} mono placeholder="#RRGGBB" check={checks.color} hint="Dot beside the group in the sidebar." />
       </ColorDot>
-      <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
+      <Field label="Description" value={f.desc} onChange={set('desc')} multiline placeholder="What this group is for" />
       {groupId && <GroupAppearance groupId={groupId} theme={look} onTheme={setLook} />}
     </Sheet>
   )

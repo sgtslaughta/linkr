@@ -4,13 +4,12 @@ import { addGroup, addLink, findLink, groupPaths, updateLink } from '../model/tr
 import { hostOf } from '../model/url'
 import { validateShort, validateTags, validateUrl } from '../model/validate'
 import type { Id, Link } from '../model/types'
-import { Check, Field, RESTORED, Sheet, useDraft } from './Sheet'
+import { Check, Field, RESTORED, Sheet, undoNote, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { useSiteLookup } from './useSiteLookup'
 import { BookmarkletReminder } from './BookmarkletTip'
 import { useShowNudge, useShowReminder } from './bookmarkletTips'
 import { Tooltip } from './tooltip/Tooltip'
-import { undoHint } from '../text/undo'
 
 interface Props {
   linkId?: Id
@@ -117,7 +116,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   return (
     <Sheet
       title={linkId ? 'Edit link' : groupPicker ? 'Save link' : 'Add link'}
-      helper={`Only the URL is required. Changes are one undo step (${undoHint()}).` + (draft.restored ? RESTORED : '')}
+      helper={'Only the URL is required.' + undoNote() + (draft.restored ? RESTORED : '')}
       onClose={() => (draft.drop(), onClose())}
       onDismiss={stay ? null : () => (draft.keep(), onClose())}
       onSubmit={save}
@@ -125,23 +124,23 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
     >
       {notice}
       {groupPicker && groupField}
-      <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file" />
+      <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file." autoFocus />
       {!linkId && (
         <small className="lookup" role="status" aria-live="polite">
           {lookup.loading ? 'Looking up title…' : lookup.blocked && nudge && !stay ? 'Next time, use Save to Linkr on the page to get its title and description' : ''}
         </small>
       )}
       {!groupPicker && groupField}
-      <Field label="Title" value={f.title} onChange={set('title')} hint="Leave empty to use the domain" replaceOnType={lookup.auto('title')} />
-      <Field label="Shortname" value={f.short} onChange={set('short')} mono check={checks.short} hint="Unique. Type lr <shortname> in the address bar to open it" />
-      <Field label="Tags" value={f.tags} onChange={set('tags')} placeholder="dev/rust, docs" check={checks.tags} hint="Comma separated" />
+      <Field label="Title" value={f.title} onChange={set('title')} placeholder="Rust std docs" hint="Leave empty to use the domain." replaceOnType={lookup.auto('title')} />
+      <Field label="Shortname" value={f.short} onChange={set('short')} mono placeholder="rs" check={checks.short} hint="Unique. Type `lr <shortname>` in the address bar to open it." />
+      <Field label="Tags" value={f.tags} onChange={set('tags')} placeholder="dev/rust, docs" check={checks.tags} hint="Comma separated." />
       <Field label="Type" value={f.type} onChange={set('type')} list="link-types" placeholder="repo, docs, video…" />
       <datalist id="link-types">
         {collection.settings.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
       </datalist>
-      <IconField label="Icon" value={f.icon} onChange={set('icon')} hint="Pick a glyph or brand, or leave it automatic to use the site's favicon. An image URL must be on the link's own site" />
-      <Field label="Description" value={f.desc} onChange={set('desc')} multiline replaceOnType={lookup.auto('desc')} />
-      <Field label="Notes" value={f.notes} onChange={set('notes')} multiline hint="Markdown: **bold**, *italic*, `code`, [link](https://…)" />
+      <IconField label="Icon" value={f.icon} onChange={set('icon')} hint="Pick a glyph or brand, or leave it automatic to use the site's favicon. An image URL must be on the link's own site." />
+      <Field label="Description" value={f.desc} onChange={set('desc')} multiline placeholder="What the page is for" replaceOnType={lookup.auto('desc')} />
+      <Field label="Notes" value={f.notes} onChange={set('notes')} multiline placeholder="Why you saved it, how to use it" hint="Markdown: `**bold**`, `*italic*`, `` `code` ``, `[link](https://…)`." />
       <div className="checks">
         <Check label="Pinned" hint="Show in Pinned" checked={f.pinned} onChange={set('pinned')} />
         <Check label="Archived" hint="Hide from lists, keep in file" checked={f.archived} onChange={set('archived')} />

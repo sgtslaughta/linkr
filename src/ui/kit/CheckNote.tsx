@@ -2,6 +2,7 @@ import { createContext, useContext, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import type { Check } from '../../model/validate'
 import { Tooltip } from '../tooltip/Tooltip'
+import { codeText } from './codeText'
 
 /** True once the surrounding form was submitted: every field then shows its verdict. */
 export const TriedContext = createContext(false)
@@ -25,7 +26,7 @@ export function useCheckView(check: Check | undefined, force?: boolean) {
   }
 }
 
-/** The note under a field: hint, or the verdict in its place (a warning leads with an icon), plus the fix button. */
+/** The note under a field: hint, or the verdict in its place (a warning leads with an icon), plus the fix button. `code` in a hint renders as code. */
 export function CheckNote({ id, hint, check, onFix, fixLabel, keepHint }: { id: string; hint?: string; check?: Check; onFix?(v: string): void; /** Button text; defaults to `Use {fix}` (secrets must not echo the value). */ fixLabel?: string; /** A warning is added to the hint, not put in its place. */ keepHint?: boolean }) {
   const c = check ?? {}
   const msg = c.error || (c.warning && keepHint && hint ? `${c.warning}. ${hint}` : c.warning) || hint
@@ -35,7 +36,7 @@ export function CheckNote({ id, hint, check, onFix, fixLabel, keepHint }: { id: 
     <>
       <small id={id} className={c.error ? 'err' : warn ? 'warn' : undefined} role={c.error ? 'alert' : warn ? 'status' : undefined}>
         {warn && <TriangleAlert size={12} strokeWidth={2} aria-hidden />}
-        {msg}
+        {codeText(msg ?? '')}
       </small>
       {c.fix && onFix && (
         <Tooltip label="Put this suggestion in the field">

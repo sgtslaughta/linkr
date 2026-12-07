@@ -3,6 +3,7 @@ import { tipFor } from '../../help/tips'
 import { useLibrary } from '../../store/library'
 import { useModalStack } from '../kit/modalStack'
 import { Tooltip } from '../tooltip/Tooltip'
+import { codeText } from '../kit/codeText'
 import { placeCard, revealTarget } from './tourPlace'
 import { endTour, goTo, onTourEnd, useTour } from './tourStore'
 import { TOUR_STEPS, resolveStep } from './tourSteps'
@@ -133,7 +134,7 @@ function Card({ step }: { step: number }) {
       >
         <p className="tour-n">{step + 1} of {TOUR_STEPS.length}</p>
         <h2 id={id} ref={heading} tabIndex={-1}>{at.title}</h2>
-        <p className="tour-body">{at.body.replace('{search}', search).replace('{count}', String(TOUR_STEPS.length))}</p>
+        <p className="tour-body">{codeText(at.body.replace('{search}', search).replace('{count}', String(TOUR_STEPS.length)))}</p>
         <div className="tour-acts">
           <Tooltip label="Close the tour; replay it from Help">
             <button type="button" className="btn" onClick={() => endTour('skipped')}>Skip tour</button>
