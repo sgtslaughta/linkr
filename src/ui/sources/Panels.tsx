@@ -14,10 +14,14 @@ export function CheckPanel({ s }: { s: SourceConfig }) {
   const [busy, setBusy] = useState(false)
   const gen = useRef(0)
   const handle = useRef<Awaited<ReturnType<typeof getFileHandle>>>(undefined)
+  /** `typed`: a passphrase entered in the Encryption row (checked, not stored). */
+  const typed = useRef<string | undefined>(undefined)
   const run = async () => {
     const my = ++gen.current
     setBusy(true)
-    const { token, passphrase } = await secretsFor(s)
+    const kept = await secretsFor(s)
+    const token = kept.token
+    const passphrase = typed.current ?? kept.passphrase
     if (s.kind === 'file') handle.current = await getFileHandle(s.id)
     await checkSource({ cfg: s, token, passphrase, handle: handle.current }, (r) => my === gen.current && setRows(r))
     if (my === gen.current) setBusy(false)
@@ -35,7 +39,7 @@ export function CheckPanel({ s }: { s: SourceConfig }) {
     await handle.current?.requestPermission?.({ mode: 'readwrite' }).catch(() => 'denied')
     await run()
   }
-  return <CheckRows rows={rows} busy={busy} onAgain={() => void run()} onGrant={() => void grant()} />
+  return <CheckRows rows={rows} busy={busy} onAgain={() => void run()} onGrant={() => void grant()} onPassphrase={(p) => ((typed.current = p), void run())} />
 }
 
 /** Step 4's settings for a saved source; Save applies them (the active source reopens with them). */
