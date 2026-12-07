@@ -56,6 +56,8 @@
   border-radius: var(--radius);
 }
 .start-link:hover { background: var(--hover); text-decoration: underline; }
+.start-link[aria-current='true'] { background: var(--sel); }
+.start-bad { opacity: 0.6; cursor: not-allowed; text-decoration: line-through; }
 .start-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .start-empty { margin: 8px 4px; font-size: 13px; color: var(--fg-2); }
 .start-more {

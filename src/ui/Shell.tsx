@@ -109,22 +109,24 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     return [...m].sort((a, b) => a[0].localeCompare(b[0]))
   }, [everything])
 
-  const group = (groupId && findGroup(collection, groupId)) || collection.groups[0]
+  const views = useViewMode()
+  // Start with nothing chosen is the library's launchpad: no first-group fallback
+  const startHome = views.shown === 'start' && view === 'library' && !groupId && collection.groups.length > 0
+  const group = startHome ? undefined : (groupId && findGroup(collection, groupId)) || collection.groups[0]
   const sv = useSearchView(query)
   const searching = sv.active
   const plainGroup = group && !searching ? group : undefined
-  const views = useViewMode()
   const table = view === 'library' && views.shown === 'table'
   const smart = searching ? collection.settings.smart.find((s) => s.query === query.trim()) : undefined
   const tag = (searching && tagCounts.find(([t]) => addToken('', 'tag', t) === query.trim())?.[0]) || null
   const flat = lens !== 'tree'
   const [title, listed, hidden] = useMemo((): [string, Link[], number] => {
     if (searching) return [smart?.name ?? sv.title, sv.links, 0]
-    if (!group) return ['Library', [], 0]
+    if (!group) return ['Library', startHome ? collection.groups.flatMap((g) => collectLinks(g, true)) : [], 0]
     if (flat) return [group.name, collectLinks(group, true), archivedIn(group)]
     const live = collectLinks(group, false)
     return [group.name, live, group.links.length - live.length]
-  }, [searching, smart, sv.title, sv.links, group, flat])
+  }, [searching, smart, sv.title, sv.links, group, flat, startHome, collection.groups])
   const { settings } = collection
   const buckets = useMemo(() => (isBucketLens(lens) && listed.length ? bucketLinks(listed, lens, settings) : null), [listed, lens, settings])
   // what Delete and the detail panel walk: bucket order, each link once (j/k walk every copy: useLensCursor)
@@ -307,6 +309,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             dropGroupId={plainGroup?.id ?? null}
             group={plainGroup ?? null}
             onSelectGroup={pickGroup}
+            collection={collection}
+            onHome={groupId && !searching ? () => select({ groupId: null, linkId: null }) : undefined}
             onOpenAll={openAll}
             onSelect={lc.onSelect}
             activeBucket={lc.activeBucket}

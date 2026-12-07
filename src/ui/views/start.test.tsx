@@ -28,7 +28,7 @@ test('no group: one column per top-level group, in order', () => {
 
 test('a pinned link adds a first Pinned column', () => {
   show((c) => void (c.groups[0].links[0].pinned = true))
-  expect(heads()[0]).toBe('Pinned')
+  expect(heads()[0]).toBe('Pinned links')
   expect(heads().slice(1)).toEqual(SAMPLE.groups.map((g) => g.name))
 })
 
@@ -60,4 +60,14 @@ test('a heading selects its group; Open all opens the column', async () => {
   expect(useLibrary.getState().selection.groupId).toBe('g_00000003')
   await user.click(screen.getByRole('button', { name: /Open all.*Rust/ }))
   expect(open).toHaveBeenCalled()
+})
+
+test('an unsafe-scheme link is focusable, explained, and never opens', async () => {
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  const user = show((c) => void (c.groups[0].links[0] = { ...c.groups[0].links[0], url: 'javascript:alert(1)', title: 'Evil' }))
+  const bad = screen.getByRole('link', { name: /Evil/ })
+  expect(bad).toHaveAttribute('title', 'Linkr only opens http, https, ftp, mailto and file links')
+  expect(bad).toHaveAttribute('tabindex', '0')
+  await user.click(bad)
+  expect(open).not.toHaveBeenCalled()
 })

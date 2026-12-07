@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { ArrowRight, ExternalLink, Folder, Plus, Search, Shapes } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Folder, Plus, Search, Shapes } from 'lucide-react'
 import { Glyph } from '../../icons/Glyph'
 import { collectLinks, groupPaths } from '../../model/tree'
 import type { Group, Id, Link } from '../../model/types'
@@ -29,18 +29,26 @@ interface Props {
   onAdd?: () => void
   onAutoGroup?: () => void
   onSelectGroup(id: Id): void
+  /** back to the library (clears the chosen group) */
+  onHome?: () => void
   /** lens select and view switcher, at the end of the action row */
   tools?: ReactNode
 }
 
-type ActProps = Pick<Props, 'title' | 'onOpenAll' | 'onAdd' | 'onAutoGroup' | 'tools'> & { openCount: number; openTitle: string }
+type ActProps = Pick<Props, 'title' | 'onHome' | 'onOpenAll' | 'onAdd' | 'onAutoGroup' | 'tools'> & { openCount: number; openTitle: string }
 
 /** Open all / Add link / Auto-group: the same row under every header style. */
-function Actions({ title, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, tools }: ActProps) {
+function Actions({ title, onHome, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, tools }: ActProps) {
   const openKey = useShortcutHint('openGroup')
-  if (!openCount && !onAdd && !onAutoGroup && !tools) return null
+  if (!openCount && !onAdd && !onAutoGroup && !tools && !onHome) return null
   return (
     <div className="gh-acts">
+      {onHome && (
+        <button className="btn" onClick={onHome} title="Back to the whole library">
+          <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
+          Back to Library
+        </button>
+      )}
       {openCount > 0 && (
         <button className="btn pri" onClick={onOpenAll} title={`${openTitle} (${openKey})`}>
           <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
@@ -81,7 +89,7 @@ function SignTitle({ title }: { title: string }) {
   )
 }
 
-export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, tools }: Props) {
+export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, onHome, tools }: Props) {
   const variant = useSlots().header
   const groups = useLibrary((s) => s.collection.groups)
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
@@ -93,6 +101,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   const acts = (
     <Actions
       title={title}
+      onHome={onHome}
       openCount={openCount ?? (all ?? links).filter((l) => isSafeUrl(l.url)).length}
       openTitle={openTitle ?? 'Open every link in this group and its subgroups in new tabs'}
       onOpenAll={onOpenAll}

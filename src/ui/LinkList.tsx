@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import type { Group, Id, Link, Settings } from '../model/types'
+import type { Collection, Group, Id, Link, Settings } from '../model/types'
 import { collectLinks } from '../model/tree'
 import { useLayout, useResolvedTheme } from '../theme/useTheme'
 import { EmptyState } from './kit/EmptyState'
@@ -9,7 +9,6 @@ import { openLink } from './openLink'
 import { activeOption, LinkTiles, SubgroupTiles } from './views/LinkTiles'
 import { TableView } from './views/TableView'
 import { StartView } from './views/StartView'
-import { useLibrary } from '../store/library'
 import type { RowMenuAt } from './views/rowPointer'
 import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
@@ -58,6 +57,10 @@ interface Props {
   activeBucket?: number
   /** lens select and view switcher for the header's action row */
   tools?: ReactNode
+  /** the library, for the Start view's columns */
+  collection?: Collection
+  /** back to the library (clears the chosen group); undefined when not in a group */
+  onHome?: () => void
   /** the routed view: cards/list, or the table */
   view?: ViewId
   /** the session lens, for the table's key column */
@@ -72,15 +75,13 @@ interface Props {
   bulk?: ReactNode
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', lens, onOrder, shown, order = [], bulk }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, view = 'cards', collection, onHome, lens, onOrder, shown, order = [], bulk }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
   const gridCell = slots.gridCell
   const table = view === 'table'
-  const collection = useLibrary((s) => s.collection)
-  const selGroup = useLibrary((s) => s.selection.groupId)
-  const start = view === 'start' && collection.groups.length > 0
+  const start = view === 'start' && !!collection && collection.groups.length > 0 && !(group && links.length === 0 && group.groups.length === 0)
   const cards = layout.cardStyle
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
@@ -135,6 +136,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onAdd={onAddLink}
         onAutoGroup={onAutoGroup}
         onSelectGroup={onSelectGroup}
+        onHome={onHome}
         tools={tools}
       />
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
@@ -148,7 +150,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           )}
         </EmptyState>)
       ) : start ? (
-        <StartView collection={collection} groupId={selGroup && group ? group.id : null} settings={settings} onSelectGroup={onSelectGroup} onMenu={onMenu} />
+        <StartView collection={collection!} groupId={group?.id ?? null} settings={settings} selectedId={selectedId} onSelectGroup={onSelectGroup} onMenu={onMenu} />
       ) : table ? (
         <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} canDrag={canDrag} />
       ) : (
