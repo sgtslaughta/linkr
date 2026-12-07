@@ -11,7 +11,7 @@ import type { Id } from '../model/types'
 import { toast } from './kit/toast'
 import { bulk } from './selection/bulk'
 import { shown, useSelection } from './selection/store'
-import { plural } from './format'
+import { plural } from '../text/plural'
 import { readOnlyWhy } from './useExternalDrop'
 import { endDragOpens } from './views/startSections'
 

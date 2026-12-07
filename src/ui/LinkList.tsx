@@ -17,7 +17,7 @@ import type { Bucket, Lens } from '../views/lens'
 import type { ViewId } from '../views/registry'
 import { BulkBar, SelectionStatus } from './selection/BulkBar'
 import { Tooltip } from './tooltip/Tooltip'
-import { plural } from './format'
+import { plural } from '../text/plural'
 
 export { openLink }
 

@@ -1,5 +1,5 @@
 import { count } from '../../storage/checks'
-import { plural } from '../format'
+import { plural } from '../../text/plural'
 import { KIND_LABEL } from '../../storage/connect'
 import type { FirstSync } from '../../storage/setup'
 import { useLibrary } from '../../store/library'

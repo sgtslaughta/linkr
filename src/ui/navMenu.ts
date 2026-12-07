@@ -4,7 +4,7 @@ import type { Collection, Group, Id } from '../model/types'
 import { search } from '../search/engine'
 import { isSafeUrl } from '../model/url'
 import type { MenuItem } from './kit/Menu'
-import { plural } from './format'
+import { plural } from '../text/plural'
 
 /** The current key for an action as the platform writes it; undefined when unbound. */
 export type KeyHint = (a: Action) => string | undefined

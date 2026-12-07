@@ -9,7 +9,7 @@ import { GROUP } from './Dnd'
 import type { TreeRow } from './groupFilter'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { Tooltip } from './tooltip/Tooltip'
-import { plural } from './format'
+import { plural } from '../text/plural'
 
 const live = (g: Group) => g.links.filter((l) => !l.archived).length
 const DRAG_HINT = 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up, m moves'

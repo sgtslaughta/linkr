@@ -12,7 +12,7 @@ import { basePlan, calmError, forStrategy, MAX_IMPORT_BYTES, previewParts, readI
 import { useImportBlocked } from './readOnly'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
-import { plural } from './format'
+import { plural } from '../text/plural'
 
 interface Props {
   open: boolean

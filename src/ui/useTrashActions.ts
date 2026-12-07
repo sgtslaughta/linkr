@@ -4,7 +4,7 @@ import { locate } from '../model/merge-flatten'
 import type { Collection, Id } from '../model/types'
 import { toast } from './kit/toast'
 import { linksIn, nameOf, parentName } from './trashFormat'
-import { plural } from './format'
+import { plural } from '../text/plural'
 
 /** After restoring `id`: a restored link whose short is now used by another live link loses it. Returns the dropped shorts. */
 function dropTakenShorts(d: Collection, id: Id): string[] {

@@ -1,7 +1,7 @@
 import { decrypt, encrypt, isEncrypted } from '../crypto/crypto'
 import type { Collection, Group } from '../model/types'
 import { parseCollection } from '../model/yaml'
-import { plural } from '../ui/format'
+import { plural } from '../text/plural'
 import { explain } from './connect'
 import type { FileHandle } from './file'
 import { tokenInfo } from './github'

@@ -4,7 +4,7 @@ import { trashItem } from '../../model/trash'
 import type { Collection, Id, Link } from '../../model/types'
 import { useLibrary } from '../../store/library'
 import { toast } from '../kit/toast'
-import { plural } from '../format'
+import { plural } from '../../text/plural'
 import { readOnlyWhy } from '../useExternalDrop'
 import { shown } from './store'
 

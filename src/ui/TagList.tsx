@@ -8,7 +8,7 @@ import { useNavMenu } from './useNavMenu'
 import { useLibrary } from '../store/library'
 import { addToken } from '../search/query'
 import { Tooltip } from './tooltip/Tooltip'
-import { plural } from './format'
+import { plural } from '../text/plural'
 
 /** above this many tags the section gets a filter field */
 const FIND_FROM = 6

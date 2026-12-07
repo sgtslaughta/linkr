@@ -1,5 +1,5 @@
 import { isGroup } from '../model/trash'
-import { plural } from './format'
+import { plural } from '../text/plural'
 import { findGroup } from '../model/tree'
 import { ROOT, type Collection, type Group, type Id, type Link, type TrashEntry } from '../model/types'
 

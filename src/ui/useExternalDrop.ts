@@ -9,7 +9,7 @@ import { useLibrary } from '../store/library'
 import { useSources } from '../storage/connect'
 import { MAX_IMPORT_BYTES, TOO_BIG } from './importPreview'
 import { toast } from './kit/toast'
-import { plural } from './format'
+import { plural } from '../text/plural'
 
 export const SAMPLE_READ_ONLY = "The demo can't be changed; choose Get started to add links"
 export const LIBRARY_READ_ONLY = 'This library is read-only'
