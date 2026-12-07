@@ -166,10 +166,12 @@ test('saving keeps the newest SECTIONS_MAX choices', () => {
 })
 
 test('a column folded in the phone layout is off screen there, and back once the list is wide again', async () => {
-  let report: (w: number) => void = () => {}
+  // every observer hears the width (the view also has its masonry observer)
+  const cbs: ResizeObserverCallback[] = []
+  const report = (w: number) => cbs.forEach((cb) => cb([{ contentRect: { width: w } } as ResizeObserverEntry], {} as never))
   vi.stubGlobal('ResizeObserver', class {
-    constructor(private cb: ResizeObserverCallback) {
-      report = (w) => this.cb([{ contentRect: { width: w } } as ResizeObserverEntry], this as never)
+    constructor(cb: ResizeObserverCallback) {
+      cbs.push(cb)
     }
     observe() {}
     disconnect() {}

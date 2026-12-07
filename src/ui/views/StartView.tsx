@@ -57,6 +57,32 @@ export function StartView({ collection, groupId, settings, selectedId = null, on
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
+  // masonry (P3-045): each column spans the grid's small rows its height needs, so a short column sits under a
+  // short one instead of below the tallest in its row; DOM (and Tab) order stays column by column
+  useEffect(() => {
+    const el = root.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((es) => {
+      const cs = getComputedStyle(el)
+      const unit = Number.parseFloat(cs.gridAutoRows) || 0
+      if (!unit) return
+      for (const e of es) {
+        const col = e.target as HTMLElement
+        const h = e.borderBoxSize?.[0]?.blockSize ?? col.offsetHeight
+        col.style.gridRowEnd = `span ${Math.max(1, Math.ceil((h + (Number.parseFloat(getComputedStyle(col).marginBottom) || 0)) / unit))}`
+      }
+    })
+    const watch = () => el.querySelectorAll(':scope > .start-col').forEach((c) => ro.observe(c))
+    watch()
+    el.dataset.masonry = ''
+    const mo = new MutationObserver(watch)
+    mo.observe(el, { childList: true })
+    return () => {
+      ro.disconnect()
+      mo.disconnect()
+      delete el.dataset.masonry
+    }
+  }, [])
   const [, guide, openList] = useOpenTabs([], settings.openTabsConfirmAbove)
   useEffect(() => {
     if (selectedId) document.querySelector('.start [aria-current=true]')?.scrollIntoView?.({ block: 'nearest' })
@@ -118,7 +144,12 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
           {onPick ? <Tooltip label={`Show ${col.name}`}><button type="button" className="start-pick" onClick={onPick}>{col.name}</button></Tooltip> : col.name}
         </h2>
         {/* R1 (P2-009): the group's own count, as in the sidebar; its subgroups' links named apart */}
-        <span className="start-n">{col.all.length > col.links.length ? `${formatCount(col.links.length)} here · ${formatCount(col.all.length - col.links.length)} in subgroups` : formatCount(col.all.length)}</span>
+        {/* with subgroups the count is a line of its own under the name: the name always wins (P3-013) */}
+        {col.all.length > col.links.length ? (
+          <span className="start-n start-n-split">{`${formatCount(col.links.length)} here · ${formatCount(col.all.length - col.links.length)} in subgroups`}</span>
+        ) : (
+          <span className="start-n">{formatCount(col.all.length)}</span>
+        )}
         {subs.length > 0 && (
           <Tooltip label={anyShut ? 'Expand all subgroups' : 'Collapse all subgroups'}>
             <button type="button" className="start-all" onClick={() => setSections(subs.map(({ g }) => g.id), anyShut)}

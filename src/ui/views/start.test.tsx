@@ -27,6 +27,15 @@ test('no group: one column per top-level group, in order', () => {
   expect(heads()).toEqual(SAMPLE.groups.map((g) => g.name))
 })
 
+test('P3-013: a column with subgroups keeps its whole name; the split count is a line of its own', () => {
+  show()
+  const col = screen.getByRole('region', { name: 'Dev' })
+  expect(within(col).getByRole('heading')).toHaveTextContent(/^Dev$/)
+  const n = col.querySelector('.start-h > .start-n-split')
+  expect(n).toHaveTextContent(/^\d+ here · \d+ in subgroups$/)
+  expect(screen.getByRole('region', { name: SAMPLE.groups[0].name }).querySelector('.start-n-split')).toBeNull() // no subgroups: the plain count
+})
+
 test('a pinned link adds a first Pinned column', () => {
   show((c) => void (c.groups[0].links[0].pinned = true))
   expect(heads()[0]).toBe('Pinned links')
