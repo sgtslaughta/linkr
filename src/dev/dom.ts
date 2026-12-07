@@ -61,7 +61,8 @@ export async function menu(button: string, item: string | RegExp): Promise<void>
 export const field = (label: string, root: ParentNode = document) =>
   until<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`field "${label}"`, () => {
     const want = norm(label)
-    for (const l of root.querySelectorAll('label')) if (norm(l.textContent ?? '').startsWith(want) && l.control) return l.control as HTMLInputElement
+    const flat = (s: string) => norm(s).replace(/ /g, '') // "Short name" also finds "Shortname"
+    for (const l of root.querySelectorAll('label')) if (flat(l.textContent ?? '').startsWith(flat(want)) && l.control) return l.control as HTMLInputElement
     return [...root.querySelectorAll<HTMLInputElement>('[aria-label]')].find((e) => norm(e.getAttribute('aria-label')!) === want)
   })
 

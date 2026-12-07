@@ -1,6 +1,6 @@
 import { useUi } from '../store/ui'
 import type { ThemeSettings } from '../theme/types'
-import { BOTH, G, def, edit, show } from './state'
+import { BOTH, G, def, edit, fakeSource, show } from './state'
 import { openPanelSection, press, showHeading } from './dom'
 
 const theme = (t: ThemeSettings) => edit((d) => void (d.settings.theme = { ...d.settings.theme, ...t }))
@@ -24,8 +24,11 @@ export const look = [
   def('appearance-slots', BOTH, panel('Slots')),
   def('appearance-presets', BOTH, panel('Presets', () => theme({ presets: [{ id: 'p_demo', name: 'Quiet blue', theme: { base: 'index-grid', mode: 'light' } }] }))),
   def('appearance-css', BOTH, panel('Custom CSS')),
-  // CSS this device has not allowed yet: the consent gate
-  def('css-consent', BOTH, panel('Custom CSS', () => theme({ customCss: '.shell { outline: 2px dashed currentColor; }' }))),
+  // A remote source's CSS this device has not allowed yet: the consent gate (applied, it would frame every card)
+  def('css-consent', BOTH, panel('Custom CSS', () => {
+    fakeSource('saved', '', { kind: 'github-file' })
+    theme({ customCss: '.tile { outline: 3px dashed currentColor; outline-offset: -3px; }' })
+  })),
   def('group-override', BOTH, () => {
     edit((d) => void (d.groups[1].theme = { accent: '#e4002b', layout: { cardStyle: 'icon' } }))
     show(G.dev)

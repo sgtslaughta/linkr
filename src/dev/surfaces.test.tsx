@@ -8,6 +8,7 @@ import { useSources } from '../storage/connect'
 import { useLibrary } from '../store/library'
 import { useUi } from '../store/ui'
 import { useSelection } from '../ui/selection/store'
+import { currentCustomCss } from '../ui/CustomCssStyle'
 import { runSurface } from './run'
 import { SURFACES } from './surfaces'
 
@@ -80,6 +81,33 @@ describe('surface registry', () => {
     await open('cards-10k')
     expect(document.querySelectorAll('.tile').length).toBeLessThan(100)
     expect(screen.getByRole('grid')).toHaveAttribute('data-count', '10000')
+  })
+
+  it('move-to opens the Move dialog', async () => {
+    await open('move-to')
+    expect(screen.getByRole('dialog', { name: /^Move / })).toBeInTheDocument()
+  })
+
+  it('undo-toast shows the Trash toast', async () => {
+    await open('undo-toast')
+    expect([...document.querySelectorAll('.toast')].some((t) => /to Trash/.test(t.textContent ?? ''))).toBe(true)
+  })
+
+  it('css-consent waits for consent: a remote source, the Allow button, the CSS not applied', async () => {
+    await open('css-consent')
+    expect(useSources.getState().sources[0].kind).toBe('github-file')
+    expect(screen.getAllByRole('button', { name: 'Allow on this device' }).length).toBeGreaterThan(0)
+    expect(currentCustomCss()).toBeNull()
+  })
+
+  it.each(['group-edit', 'group-appearance'])('%s edits Dev', async (id) => {
+    await open(id)
+    expect(screen.getByRole('textbox', { name: /^Name/ })).toHaveValue('Dev')
+  })
+
+  it('link-errors captures the tag error (Tags blurred)', async () => {
+    await open('link-errors')
+    expect(screen.getByRole('textbox', { name: /^Tags/ })).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('a setup that throws shows the banner and flags failed:', async () => {

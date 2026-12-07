@@ -41,7 +41,15 @@ async function yamlError() {
 /** The Move to menu for a selected link (the m key). */
 export async function moveTo() {
   show(G.dev, L.rustStd)
-  await keyUntil('m', 'the Move to menu', () => document.querySelector('[role=tree]'))
+  await keyUntil('m', 'the Move dialog', () => document.querySelector('dialog[open].move'))
+}
+
+/** Dev on screen first: `e` edits the shown group, which must be Dev and not the last one. */
+async function editDev() {
+  show(G.dev)
+  await until('the Dev heading', () => [...document.querySelectorAll('h1')].find((h) => h.textContent?.includes('Dev')))
+  const form = await keyUntil('e', 'the group form', () => document.querySelector<HTMLElement>('.sheet[role=dialog], dialog[open]'))
+  await until('the form for Dev', () => form.querySelector<HTMLInputElement>('input')?.value === 'Dev')
 }
 
 export const edits = [
@@ -50,14 +58,14 @@ export const edits = [
     show(G.dev)
     await press('Add link')
     await typeInto('URL', 'htp:/not a url')
-    await typeInto('Short name', 'gh') // already taken by GitHub
+    await typeInto('Short name', 'gh') // already taken by GitHub ("Shortname" matches too)
     await typeInto('Tags', 'ok, bad tag!')
+    ;(document.activeElement as HTMLElement | null)?.blur() // the tag error shows on blur
     await tick(100)
   }),
-  def('group-edit', BOTH, async () => (show(G.dev), void (await keyUntil('e', 'the group form', () => document.querySelector('.sheet[role=dialog], dialog[open]'))))),
+  def('group-edit', BOTH, editDev),
   def('group-appearance', BOTH, async () => {
-    show(G.dev)
-    await keyUntil('e', 'the group form', () => document.querySelector('.sheet[role=dialog], dialog[open]'))
+    await editDev()
     await openPanelSection('Group appearance')
   }),
   def('yaml-editor', BOTH, async () => (await press(/^YAML/), void (await until('the YAML editor', () => document.querySelector('.yaml'))))),
@@ -65,7 +73,7 @@ export const edits = [
   def('move-to', BOTH, moveTo),
   def('undo-toast', BOTH, async () => {
     show(G.dev, L.rustStd)
-    await keyUntil('Delete', 'the Trash toast', () => document.body.textContent?.includes('to Trash'))
+    await keyUntil('Delete', 'the Trash toast', () => [...document.querySelectorAll('.toast')].some((t) => t.textContent?.includes('to Trash')))
   }),
   def('palette', BOTH, () => openPalette('')),
   def('palette-commands', BOTH, () => openPalette('new')),
