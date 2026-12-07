@@ -6,6 +6,7 @@ import { findGroup } from '../../model/tree'
 import { useViewPrefs } from '../../views/viewPrefs'
 import { useLibrary } from '../../store/library'
 import { shown, useSelection } from '../selection/store'
+import { onDragEnd } from '../Dnd'
 import { Shell } from '../Shell'
 import { tipText } from '../tooltip/testkit'
 
@@ -33,6 +34,7 @@ const titles = () => [...document.querySelectorAll('.tile[role="row"] .tile-t')]
 beforeEach(() => {
   localStorage.clear()
   useViewPrefs.setState({ cache: {} })
+  useSelection.setState({ ids: new Set(), anchor: null })
   useLibrary.setState({ readOnly: false })
 })
 
@@ -127,9 +129,20 @@ describe('per-group sort', () => {
     expect(useSelection.getState().ids.size).toBe(3)
   })
 
-  test.each(['table'])('%s: no reorder grip or drop in a sorted group', (view) => {
+  test.each(['table', 'start', 'miller'])('%s: dropping a link on a sibling of a sorted group changes nothing', (view) => {
     load('title', false, view)
     if (view === 'table') expect(tipText(screen.getAllByRole('button', { name: /^Drag / })[0])).toEqual(expect.not.stringContaining('reorder'))
-    else expect(document.querySelectorAll('[aria-roledescription=sortable]').length).toBeGreaterThanOrEqual(0)
+    const order = () => findGroup(useLibrary.getState().collection, 'g1')!.links.map((l) => l.id)
+    const rev = useLibrary.getState().rev
+    act(() => onDragEnd({ active: { id: 'l1' }, over: { id: 'l3' } }))
+    expect(order()).toEqual(['l1', 'l2', 'l3'])
+    expect(useLibrary.getState().rev).toBe(rev)
+    expect(screen.getAllByText(/switch the group to Manual to reorder/).length).toBeGreaterThan(0)
+  })
+
+  test('a manual group still reorders on a drop', () => {
+    load()
+    act(() => onDragEnd({ active: { id: 'l1' }, over: { id: 'l3' } }))
+    expect(findGroup(useLibrary.getState().collection, 'g1')!.links.map((l) => l.id)).toEqual(['l2', 'l3', 'l1'])
   })
 })

@@ -33,7 +33,8 @@ describe('sortedDeep and dates', () => {
     expect(ids(sortedDeep(top))).toBe('azyx')
   })
   it('compares mixed date formats as times', () => {
-    const m = [l('a', 'a', 'https://a.com', '2026-03-02'), l('b', 'b', 'https://a.com', '2026-03-02T10:00:00Z')]
+    // 23:00 at -05:00 is 04:00Z the next day: later than 01:00Z, though it sorts earlier as text
+    const m = [l('a', 'a', 'https://a.com', '2026-03-03T01:00:00Z'), l('b', 'b', 'https://a.com', '2026-03-02T23:00:00-05:00')]
     expect(ids(sortLinks(m, 'added'))).toBe('ba')
   })
 })

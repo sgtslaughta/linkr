@@ -8,6 +8,7 @@ import { getEventCoordinates } from '@dnd-kit/utilities'
 import { useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tree'
 import type { Id } from '../model/types'
+import { SORT_LABELS } from '../model/sort'
 import { toast } from './kit/toast'
 import { bulk } from './selection/bulk'
 import { shown, useSelection } from './selection/store'
@@ -106,6 +107,9 @@ export function onDragEnd({ active, over }: End) {
   }
   const f = !isGroup(active.id) && findLink(c, target)
   if (!f) return
+  // a sorted group has no order of its own to change: dropping on a sibling would only shuffle the file
+  const here = (x: Id) => findLink(c, x)?.group.id === f.group.id
+  if ((f.group.sort ?? 'manual') !== 'manual' && (many ? many.every(here) : here(id))) return void toast(`Sorted by ${SORT_LABELS[f.group.sort!]}: switch the group to Manual to reorder`)
   if (many) return reorderBlock(many, id, target, f.group.id)
   moveItem(id, f.group.id, f.group.links.indexOf(f.link))
 }

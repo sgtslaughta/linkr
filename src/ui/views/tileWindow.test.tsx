@@ -7,7 +7,7 @@ import { useLibrary } from '../../store/library'
 import { DndShell, isDragging, onDragEnd } from '../Dnd'
 import { Shell } from '../Shell'
 import { LinkTiles } from './LinkTiles'
-import { rowRange, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
+import { pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (n: number): Link[] => Array.from({ length: n }, (_, i) => ({ id: `l_${i}`, url: `https://s${i % 9}.example/${i}`, title: `Link ${i}`, added: T, updated: T }))
@@ -22,6 +22,18 @@ describe('window math', () => {
   test('segments merge the window with the kept rows', () => {
     expect(segments([10, 14], [3, 12, 13, 40], 100)).toEqual([[3, 4], [10, 14], [40, 41]])
     expect(segments([0, 0], [-1, 200], 100)).toEqual([])
+  })
+  test('measured rows: tops add heights and gaps, unmeasured rows take the estimate', () => {
+    const tops = rowTops(4, new Map([[0, 100], [2, 300]]), 50, 10)
+    expect([...tops]).toEqual([0, 110, 170, 480, 540])
+  })
+  test('pxRange: rows overlapping the viewport plus the pixel overscan', () => {
+    const tops = rowTops(100, new Map(), 100, 0)
+    expect(pxRange(tops, 5000, 5600)).toEqual([46, 61])
+    expect(pxRange(tops, 0, 500)).toEqual([0, 10])
+  })
+  test('slotsOf with heights: a px spacer for each run left out', () => {
+    expect(slotsOf([[1, 2]], 1, 5, 5, (a, b) => (b - a) * 90)).toEqual([{ px: 90 }, { i: 1 }, { px: 270 }])
   })
   test('slotsOf: links by index, spacers span the rows left out', () => {
     expect(slotsOf([[1, 2], [4, 5]], 2, 9, 5)).toEqual([{ spacer: 1 }, { i: 2 }, { i: 3 }, { spacer: 2 }, { i: 8 }])
@@ -82,7 +94,9 @@ describe('LinkTiles windowing', () => {
     Object.defineProperty(sc, 'clientHeight', { value: 800, configurable: true })
     fireEvent.scroll(sc)
   }
-  const spans = () => [...document.querySelectorAll<HTMLElement>('.tiles-gap')].map((g) => Number(g.style.gridRow.replace('span ', '')))
+  /** rows a spacer stands for: measured rows are 120 (the guess) in jsdom */
+  const rowsOf = (g: HTMLElement) => (g.style.height ? Number.parseFloat(g.style.height) / 120 : Number(g.style.gridRow.replace('span ', '')))
+  const spans = () => [...document.querySelectorAll<HTMLElement>('.tiles-gap')].map(rowsOf)
 
   test('spacers plus mounted rows always add up to every row, and the last spacer is exact', () => {
     render(tiles(mk(1000)))
@@ -92,7 +106,7 @@ describe('LinkTiles windowing', () => {
       expect(mounted + spans().reduce((a, b) => a + b, 0)).toBe(1000)
     }
     act(() => scrollTo(120 * 500))
-    const last = Number(document.querySelector<HTMLElement>('.tiles-gap:last-child')!.style.gridRow.replace('span ', ''))
+    const last = rowsOf(document.querySelector<HTMLElement>('.tiles-gap:last-child')!)
     expect(last).toBe(1000 - 1 - Number(options()[options().length - 1].getAttribute('aria-rowindex')) + 1)
   })
 
