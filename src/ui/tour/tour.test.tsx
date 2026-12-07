@@ -341,3 +341,11 @@ test('the card follows its target when the page scrolls', async () => {
   act(() => void window.dispatchEvent(new Event('scroll')))
   expect(card()!.style.getPropertyValue('--ty')).not.toBe(before)
 })
+
+test('the first click after Esc ends the tour acts (review-bm minor 3: Copy needed two clicks)', async () => {
+  const user = await shellTour()
+  await user.keyboard('{ArrowRight}{ArrowRight}{Escape}')
+  expect(card()).toBeNull()
+  await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add group' }))
+  expect(screen.getByRole('dialog', { name: 'Add group' })).toBeInTheDocument()
+})
