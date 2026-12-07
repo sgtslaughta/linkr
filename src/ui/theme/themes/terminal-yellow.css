@@ -23,6 +23,15 @@
   [data-theme='terminal-yellow'] .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
 }
 
+/* A docked panel (or a window) leaving the app under 1100px: the "/" hint and the magnifier go (the framed field and
+   its placeholder say what it is; the tooltip keeps the key) and the bar tightens, so the whole placeholder still
+   shows (P2-010; at 1280 with Appearance the search had 100px of the 184px it needs) */
+@container app (min-width: 768px) and (max-width: 1099px) {
+  [data-theme='terminal-yellow'] .top { gap: 8px; padding-inline: 16px; }
+  [data-theme='terminal-yellow'] .search { padding-inline: 10px; }
+  [data-theme='terminal-yellow'] .search :is(kbd, svg) { display: none; }
+}
+
 /* Nav: --nav ground, every colour re-mapped from --on-nav (>=4.5:1 text, >=3:1 lines). */
 [data-theme='terminal-yellow'] .nav {
   --bg: var(--nav);
