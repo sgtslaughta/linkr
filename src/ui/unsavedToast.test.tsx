@@ -50,14 +50,29 @@ test('a normal autosave pending stays quiet until it has been unsaved for 10 s',
   expect(sync.grant).toHaveBeenCalledOnce()
 })
 
-test('an error shows at once with Retry', async () => {
+test('an error shows at once with Try again', async () => {
   mount()
   dirty()
   status('error', 'boom')
   edit()
   expect(toasts()).toHaveLength(1)
-  await clickAction('Retry')
+  await clickAction('Try again')
   expect(sync.grant).toHaveBeenCalledOnce()
+})
+
+test('no toast while the error banner says it (P2-021)', () => {
+  act(() => useSources.setState({ ready: true }))
+  mount()
+  dirty()
+  status('error', 'boom')
+  edit()
+  expect(toasts()).toHaveLength(0)
+  sync.needs = true
+  status('error', 'Linkr needs your OK to save to links.yaml. Choose Allow saving.')
+  expect(toasts()).toHaveLength(0)
+  status('conflict', '1 conflict')
+  expect(toasts()).toHaveLength(1)
+  act(() => useSources.setState({ ready: false }))
 })
 
 test('permission, download and conflict get their own action', async () => {
@@ -132,17 +147,17 @@ test('Resolve: the toast comes back when its dialog closes without fixing anythi
   expect(toasts()).toHaveLength(1)
 })
 
-test('Retry that fails again brings it back; so does a refused permission prompt after a moment', async () => {
+test('Try again that fails again brings it back; so does a refused permission prompt after a moment', async () => {
   mount()
   dirty()
   status('error', 'boom')
   edit()
-  await clickAction('Retry')
+  await clickAction('Try again')
   expect(toasts()).toHaveLength(0)
   status('saving')
   status('error', 'boom') // same message as before
   expect(toasts()).toHaveLength(1)
-  await clickAction('Retry')
+  await clickAction('Try again')
   expect(toasts()).toHaveLength(0)
   act(() => void vi.advanceTimersByTime(3_100)) // nothing changed
   expect(toasts()).toHaveLength(1)
@@ -162,14 +177,14 @@ test('it is a warning toast, and the 3-toast cap never evicts it for a passing o
   expect(toasts().some((t) => t.dataset.kind === 'warn')).toBe(true)
 })
 
-test('a Retry that is still saving does not flash a label-less "Still saving" toast', async () => {
+test('a Try again that is still saving does not flash a label-less "Still saving" toast', async () => {
   mount()
   dirty()
   status('unsaved')
   edit()
   act(() => void vi.advanceTimersByTime(10_100)) // late
   status('error', 'boom')
-  await clickAction('Retry')
+  await clickAction('Try again')
   status('saving')
   expect(toasts()).toHaveLength(0)
   act(() => void vi.advanceTimersByTime(10_100))
@@ -182,20 +197,20 @@ test('the hold timer is cleared: a status change frees it, a second click restar
   dirty()
   status('error', 'boom')
   edit()
-  await clickAction('Retry')
+  await clickAction('Try again')
   status('saving') // frees: the pending hold timer is cleared
   expect(clear).toHaveBeenCalled()
   status('error', 'boom2')
-  await clickAction('Retry')
+  await clickAction('Try again')
   act(() => void vi.advanceTimersByTime(2_000))
   status('error', 'boom3') // a new status; toast back
-  await clickAction('Retry')
+  await clickAction('Try again')
   act(() => void vi.advanceTimersByTime(2_000)) // the first click's timer would fire here, if it were still armed
   expect(toasts()).toHaveLength(0)
   act(() => void vi.advanceTimersByTime(1_100))
   expect(toasts()).toHaveLength(1)
   clear.mockClear()
-  await clickAction('Retry')
+  await clickAction('Try again')
   unmount()
   expect(clear).toHaveBeenCalled()
   expect(vi.getTimerCount()).toBe(0)

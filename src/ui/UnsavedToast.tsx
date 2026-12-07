@@ -22,8 +22,8 @@ interface Plan {
 function plan(status: SaveStatus, name: string, allow: boolean, download: boolean): Plan {
   if (allow) return { reason: `Linkr needs your OK to save to ${name}`, now: true, label: 'Allow saving', go: 'save' }
   if (status === 'conflict') return { reason: 'Conflicts need your choice', now: true, label: 'Resolve', go: 'status' }
-  if (status === 'error') return { reason: `Couldn't save to ${name}`, now: true, label: 'Retry', go: 'save' }
-  if (status === 'offline') return { reason: 'Offline, will retry', now: true, label: 'Retry', go: 'save' }
+  if (status === 'error') return { reason: `Couldn't save to ${name}`, now: true, label: 'Try again', go: 'save' }
+  if (status === 'offline') return { reason: 'Offline, will retry', now: true, label: 'Try again', go: 'save' }
   if (download) return { reason: `${name} saves only when you download it`, now: true, label: 'Download', go: 'save' }
   if (status === 'saving') return { reason: `Still saving to ${name}`, now: false }
   return { reason: `Not saved to ${name} yet`, now: false, label: 'Save now', go: 'save' }
@@ -39,6 +39,11 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
   const status = useLibrary((s) => s.status)
   const readOnly = useLibrary((s) => s.readOnly)
   const name = useSources((s) => s.sources.find((x) => x.id === s.activeId)?.name)
+  // the Banner already says it, with Try again (P2-021): one message, never a toast over it (same test as Banner.tsx)
+  const ready = useSources((s) => s.ready)
+  const sample = useSources((s) => s.sample)
+  const openFailed = useLibrary((s) => s.openFailed)
+  const bannerUp = ready && (status === 'error' || status === 'offline') && !openFailed && !sample
   // not reactive on its own: every change of it comes with a rev or status change
   const unsaved = !readOnly && !!name && hasUnsaved()
   const [late, setLate] = useState(false)
@@ -78,7 +83,7 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
   )
 
   const p = unsaved ? plan(status, name!, needsFileAccess() && (status === 'error' || status === 'offline'), savesOnRequest()) : null
-  const want = !!p && (p.now || late) && dismissed !== rev && !held
+  const want = !!p && !bannerUp && (p.now || late) && dismissed !== rev && !held
   const text = p ? `Unsaved changes: ${p.reason}` : ''
   const label = p?.label
   const mode = p?.go
