@@ -26,3 +26,5 @@ Content-Security-Policy: frame-ancestors 'none'
 ```
 
 `img-src` and `connect-src` allow `http:` so favicons, backgrounds and page-title lookups work on intranet hosts; storage still requires https (except localhost).
+
+Browser floor for the CSP: `document.adoptedStyleSheets` (Chrome 73+, Firefox 101+, Safari 16.4+). Older browsers run Linkr, but the YAML editor shows unstyled and custom CSS says it needs a newer browser.

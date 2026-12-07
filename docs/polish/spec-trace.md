@@ -27,15 +27,15 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 |---|---|---|---|
 | 8.1 | `version`; older files migrate, newer open read-only | model/yaml.test.ts :: migrates v1 files…, files newer than FORMAT_VERSION stay read-only and unmigrated | done |
 | 8.2 | `settings.view` default view | views/registry.test.ts :: rememberView sets settings.view…; model/yaml.test.ts :: round-trips settings.view and group.view | done |
-| 8.3 | `openTabsConfirmAbove` | ui/Shell.test.tsx :: confirming opens them all inside the click | done |
+| 8.3 | `openTabsConfirmAbove` | ui/navContextMenu.test.tsx :: smart collection menu: open, open all, rename, delete (threshold set to 100 is honoured); ui/Shell.test.tsx :: confirming opens them all inside the click | done |
 | 8.4 | `autosave` toggle | ui/sources/wizard.test.tsx :: …Continue read-only, which turns autosave off; storage/file.test.ts :: …skips autosave | done |
-| 8.5 | `iconService` duckduckgo / google / none | model/yaml.test.ts :: iconService defaults to direct…; icons/resolve.test.ts :: google stays opt-in second source | ruling (airgap: default `direct`, no third party) |
+| 8.5 | `iconService` duckduckgo / google / none | model/yaml.test.ts :: iconService defaults to direct…; icons/resolve.test.ts :: google stays opt-in second source | ruling (airgap: default `direct`, no third party; .superpowers/sdd/2026-12-06-ui-feedback/progress.md line 2, F) |
 | 8.6 | Types: built-in + user-defined with `domains` | model/detect.test.ts :: detects built-in types from domain, matches user-defined types from settings | done |
 | 8.7 | Tags hierarchical by `/`, with colors | search/engine.test.ts :: filters by hierarchical tag; ui/views/tableFilter.test.ts :: tags match hierarchically | done |
 | 8.8 | `shortcuts` in settings, rebindable | keys/useShortcuts.test.tsx :: user overrides rebind; ui/keys.test.tsx :: rebinding next to n… | done |
 | 8.9 | `theme` in settings | theme/edit.test.ts; ui/theme-panel/panel.test.tsx | done |
 | 8.10 | `smart` saved queries | ui/search.test.tsx (Save search); ui/navMenu.test.ts :: smart: open, open all, rename, delete | done |
-| 8.11 | Group fields (icon, color, desc, view, sort, dates) | model/yaml.test.ts :: validates group and type icons; ui/groupAppearance.test.tsx | done |
+| 8.11 | Group fields (icon, color, desc, view, sort, dates) | model/yaml.test.ts :: validates group and type icons; ui/groupAppearance.test.tsx. `sort` is stored but not validated or applied (see 12.14) | partial (G4) |
 | 8.12 | Link fields (short, notes, tags, type, icon, pinned, archived, preview, source) | model/yaml.test.ts :: validates preview, validates icon; import/apply.test.ts :: assigns ids and source | done |
 | 8.13 | Trash entries `{item, from, deleted}`, 30-day purge | model/trash.test.ts :: moves a link to the front of trash…, drops entries older than 30 days | done |
 | 8.14 | Missing IDs assigned on load; duplicates regenerated | model/yaml.test.ts :: fills missing timestamps and ids, regenerates duplicate ids | done |
@@ -75,7 +75,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 10.2 | Unencrypted save to a public repo warns first | ui/flows.test.tsx :: adding an unencrypted repo file in a public repo warns first, the public-repo check fails closed | done |
 | 10.3 | PBKDF2-SHA256 ≥600k → AES-GCM-256 envelope | crypto/crypto.test.ts :: uses 600000 iterations, round trips | done |
 | 10.4 | Passphrase per session; optional remember on device | ui/openFile.test.tsx :: …passphrase not stored; PassphraseDialog.tsx "Remember" | partial (remember path untested) |
-| 10.5 | Lost passphrase = unrecoverable, stated in UI | manual: PassphraseDialog.tsx:57, sources/PassForm.tsx:29 | partial (no test) |
+| 10.5 | Lost passphrase = unrecoverable, stated in UI | manual: src/ui/PassphraseDialog.tsx:57, src/ui/sources/PassForm.tsx:29 | partial (no test) |
 
 ## §11 Icons
 
@@ -84,7 +84,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 11.1 | Explicit `icon` first | icons/resolve.test.ts :: resolveIcon, simple: prefix gives brand | done |
 | 11.2 | Bundled brand by domain | icons/resolve.test.ts; icons/glyphs.test.ts :: finds lucide and brand glyphs | done |
 | 11.3 | SW-cached favicon | pwa-options.test.ts :: favicons: cache-first, 500 entries, 200 only… | done |
-| 11.4 | Live favicon, then icon service (`none` disables) | icons/resolve.test.ts :: service direct…, service none: no icon requests | ruling (airgap: direct favicon default) |
+| 11.4 | Live favicon, then icon service (`none` disables) | icons/resolve.test.ts :: service direct…, service none: no icon requests | ruling (airgap: direct favicon default; .superpowers/sdd/2026-12-06-ui-feedback/progress.md line 2, F) |
 | 11.5 | Letter avatar fallback | icons/setsFail.test.tsx :: …shows the letter avatar… | done |
 | 11.6 | Lucide bundled for glyph picking | ui/glyphPicker.test.tsx | done |
 | 11.7 | Icon sets code-split and precached | icons/glyphs.test.ts :: appends Logos and Fun sections once their chunks land; pwa-options (12 MB precache limit) | done |
@@ -98,7 +98,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 12.3 | v1.1 views B (start page) and C (Miller) | ui/views/startShell.test.tsx; ui/views/miller.test.tsx | done |
 | 12.4 | View modes Tree / By domain / By tag / By type / Flat | views/lens.test.ts :: domain buckets…, tag buckets…, type buckets… | done |
 | 12.5 | Density compact/comfortable | ui/readOnlyView.test.tsx :: read-only: density is choosable…; ui/topFold.test.tsx | done |
-| 12.6 | Per-group view memory | views/registry.test.ts :: effectiveView… group.view is ignored | ruling (one library view; group overrides dropped) |
+| 12.6 | Per-group view memory | views/registry.test.ts :: effectiveView… group.view is ignored | ruling (one library view, group overrides dropped; .superpowers/sdd/2026-12-06-ui-feedback/progress.md line 107) |
 | 12.7 | Auto-group by domain/type on a scope, one undo, min 2 per bucket | model/autogroup.test.ts; ui/autogroup.test.tsx :: preview, apply, toast, undo | done |
 | 12.8 | Open in tabs: depth-first, confirm above N, popup-block guide | ui/openTabs.test.ts; ui/Shell.test.tsx :: blocked pop-ups show the guide… | done |
 | 12.9 | MiniSearch fuzzy over title/desc/notes/short/tags/url | search/engine.test.ts :: ranks short first and tolerates typos | done |
@@ -106,7 +106,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 12.11 | Filter chips build the same query | search/query.test.ts :: parses tag/type with text and chips; ui/search.test.tsx :: tag:dev… shows a chip | done |
 | 12.12 | Smart collections | ui/navContextMenu.test.tsx :: smart collection menu…; ui/search.test.tsx | done |
 | 12.13 | Trash excluded everywhere but Trash view; archived hidden unless `is:archived` | search/engine.test.ts :: hides archived and trash unless is:archived; ui/Shell.test.tsx :: archived links are hidden; ui/palette.test.tsx :: archived links are not offered | done |
-| 12.14 | Sort manual/title/added/updated/domain per group | ui/dnd.test.tsx :: non-manual sort shows no Drag buttons but keeps Move to; ui/views/tableSort | done |
+| 12.14 | Sort manual/title/added/updated/domain per group | `Group.sort` only turns off drag (ui/Shell.tsx); nothing reorders by title/added/updated/domain or validates the value. ui/dnd.test.tsx :: non-manual sort shows no Drag buttons… proves only that | gap (G4) |
 | 12.15 | ⌘K palette: links/groups/commands, exact short first, Enter opens | ui/palette.test.tsx :: the exact-shortname link comes first and Enter opens it, a command runs on Enter | done |
 | 12.16 | Go-links `#/go?q=`, setup page, exact short redirects, else palette; Safari noted | app/go.test.ts; ui/go.test.tsx; app/opensearch.test.ts; manual: #/setup names Safari | done |
 | 12.17 | Bookmarklet: title, description, og:image, favicon → `#/add?…` | capture/bookmarklet.test.ts; ui/capture.test.tsx :: Save adds the link… | done |
@@ -155,8 +155,8 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 
 | # | Requirement | Evidence | Status |
 |---|---|---|---|
-| 17.1 | Chromium + Firefox desktop/Android | manual: Chromium headless preview; Firefox file source fix (FFSAVE ledger) | partial (no Firefox automation) |
-| 17.2 | Safari fallbacks: no FSA → upload/download; no go-link engine; no share target | storage/file.test.ts :: labels download fallback when the API is missing; GoLinksSetup.tsx names Safari | done |
+| 17.1 | Chromium + Firefox desktop/Android | manual: Chromium headless preview; Firefox file source fix (FFSAVE ledger). Browser floor: `document.adoptedStyleSheets` (Chrome 73+, Firefox 101+, Safari 16.4+); older browsers run the app but show the YAML editor unstyled (CodeMirror falls back to a `<style>` the CSP blocks) and custom CSS reports it needs a newer browser. | partial (no Firefox automation) |
+| 17.2 | Safari fallbacks: no FSA → upload/download; no go-link engine; no share target | storage/file.test.ts :: labels download fallback when the API is missing; GoLinksSetup.tsx names Safari. Browser floor: `document.adoptedStyleSheets` (Chrome 73+, Firefox 101+, Safari 16.4+); older browsers run the app but show the YAML editor unstyled (CodeMirror falls back to a `<style>` the CSP blocks) and custom CSS reports it needs a newer browser. | done |
 | 17.3 | Virtualize a list above ~200 visible items | table: ui/views/table.test.tsx :: windowRange…, ui/views/tableColumns.test.tsx :: a filtered 10k table still windows; groups: ui/groupFind.test.tsx :: 1000 groups render windowed. Cards/list (view A) and Start are not windowed | gap (G1) |
 | 17.4 | DnD within visible + auto-scroll; long moves via sidebar or Move to… | ui/views/tableSidebarDrag.test.tsx; ui/dnd.test.tsx :: Move to… from the detail panel… | done |
 
@@ -196,3 +196,8 @@ background image (data: URL) and local file (blob: URL), YAML editor (CodeMirror
   cache the CryptoKey per source+salt in memory for the session, reuse the salt until the passphrase changes, ~1 h
   with tests); sealed set-aside entries are write-only (no restore UI; plan: list them in Sources → "Set-aside
   copies" with Restore/Download, ~2 h).
+- **G4 — per-group sort not built (§8 `sort`, §12 Sort).** Help (help/topics/basics.ts, help/schema.ts) already
+  promises it. Plan, ~2 h: validate `sort` in model/yaml (manual|title|added|updated|domain, else drop with an issue);
+  apply it in Shell's list builder for plain groups (title: locale compare; added/updated: newest first; domain:
+  hostOf then title; manual: file order); a Sort control in the group menu/header (one undo step); tests per mode,
+  drag still off for non-manual, Home/End and j/k follow the sorted order.

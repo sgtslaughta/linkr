@@ -50,6 +50,7 @@ test('saving pulses, saved is a plain dot (no short label)', () => {
 test.each<[Status, string, string]>([
   ['saved', '', 'Saved'],
   ['saved', 'Updated from Home', 'Updated'],
+  ['saved', 'Saved a copy elsewhere', 'Saved'],
   ['saving', '', 'Saving…'],
   ['unsaved', '', 'Unsaved'],
   ['offline', '', 'Offline'],

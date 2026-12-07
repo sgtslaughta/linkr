@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { CircleAlert, GitMerge, Lock, WifiOff, type LucideIcon } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
-import { AT_RISK, SAVE_TO_DOWNLOAD } from '../storage/messages'
+import { AT_RISK, SAVE_TO_DOWNLOAD, updatedFrom } from '../storage/messages'
 import { grantFileAccess, needsFileAccess } from '../storage/sync'
 import { DemoChip } from './DemoChip'
 
@@ -74,7 +74,7 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
       ? 'Save now'
       : (TIP[status] ?? 'Open Sources')
   const tip = `${label}. ${action}`
-  const mid = allow ? 'Allow saving' : status === 'saved' && message ? 'Updated' : MID[status]
+  const mid = allow ? 'Allow saving' : status === 'saved' && message.startsWith(updatedFrom('')) ? 'Updated' : MID[status]
   // Saving here, not from a dialog: the permission prompt and the download need this click's user activation
   const color = COLOR[status]
   const Glyph = GLYPH[status]

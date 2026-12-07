@@ -24,6 +24,9 @@ export const CSP = [
 /**
  * Build only: the dev server needs inline scripts and <style> tags for HMR. Also makes style-mod (CodeMirror)
  * adopt a constructable stylesheet on the document; it otherwise injects a <style> element, which the CSP blocks.
+ * Adopted sheets cascade after the app's <link> stylesheets, so at equal specificity CodeMirror's theme beats app
+ * CSS: style `.cm-*` through EditorView.theme (yamlEditorSetup.ts), not a plain stylesheet. Browsers without
+ * document.adoptedStyleSheets (Safari < 16.4, Firefox < 101, Chrome < 73) fall back to <style>: editor unstyled.
  */
 export const cspPlugin = (): Plugin => ({
   name: 'linkr-csp',
