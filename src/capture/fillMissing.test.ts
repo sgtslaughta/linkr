@@ -49,3 +49,10 @@ test('lookupAll: abort stops early and keeps what was found', async () => {
   const r = await lookupAll(Array.from({ length: 20 }, (_, i) => link(`l${i}`, { title: '' })), ac.signal, () => {})
   expect(r.length).toBeLessThan(20)
 })
+
+test('lookupAll never follows redirects', async () => {
+  const f = vi.fn(async () => html('T'))
+  vi.stubGlobal('fetch', f)
+  await lookupAll([link('a', { title: '' })], new AbortController().signal, () => {})
+  expect(f).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ redirect: 'manual' }))
+})

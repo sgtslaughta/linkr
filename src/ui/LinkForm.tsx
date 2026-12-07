@@ -58,7 +58,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   const url = f.url.trim()
   const reminder = useShowReminder()
   const nudge = useShowNudge()
-  const lookup = useSiteLookup(url, !linkId, f, setF)
+  const lookup = useSiteLookup(url, !linkId, f, setF, initial?.url)
   const set = (k: keyof typeof f) => (v: string | boolean) => {
     if (k === 'title' || k === 'desc') lookup.touch(k)
     setF((p) => ({ ...p, [k]: v }))

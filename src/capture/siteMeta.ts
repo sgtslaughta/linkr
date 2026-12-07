@@ -25,11 +25,21 @@ const isHttp = (url: string) => {
 }
 const tidy = (s: string | null | undefined, max: number) => (s ?? '').replace(/\s+/g, ' ').trim().slice(0, max)
 
+/** The charset named in content-type; utf-8 when absent or unknown. */
+function decoder(type: string | null): TextDecoder {
+  const label = /charset=["']?([\w:.-]+)/i.exec(type ?? '')?.[1]
+  try {
+    return new TextDecoder(label)
+  } catch {
+    return new TextDecoder()
+  }
+}
+
 /** First 512 KB of the body as text. */
 async function readText(res: Response): Promise<string> {
   if (!res.body) return (await res.text()).slice(0, BYTES_MAX)
   const reader = res.body.getReader()
-  const dec = new TextDecoder()
+  const dec = decoder(res.headers.get('content-type'))
   let out = ''
   let size = 0
   while (size < BYTES_MAX) {
@@ -42,16 +52,21 @@ async function readText(res: Response): Promise<string> {
   return out.slice(0, BYTES_MAX)
 }
 
-export async function fetchSiteMeta(url: string, signal: AbortSignal): Promise<SiteMeta | null> {
+/**
+ * `follow: false` (bulk) refuses redirects: a redirect is a request to a host nobody consented to, so it
+ * counts as no data. The Add form follows them, but only for a URL the user typed or pasted.
+ */
+export async function fetchSiteMeta(url: string, signal: AbortSignal, { follow = true } = {}): Promise<SiteMeta | null> {
   if (!isHttp(url) || signal.aborted) return null
   const ac = new AbortController()
   const stop = () => ac.abort()
   signal.addEventListener('abort', stop)
   const timer = setTimeout(stop, TIMEOUT_MS)
   try {
-    const res = // security: a link's URL may come from a shared file, so this stays a plain, header-less GET with no cookies,
-    // no referrer and no cache; callers must have the user's consent (Add: their own URL; bulk: confirmed hosts).
-    await fetch(url.trim(), { method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer', signal: ac.signal })
+    // security: a link's URL may come from a shared file and a GET can trigger an action on an intranet host (it is
+    // sent before CORS can block the read). So: plain header-less GET, no cookies, referrer or cache; callers ask
+    // consent first (bulk: per host, no redirects; Add: the URL the user typed, none for outside drafts with a query).
+    const res = await fetch(url.trim(), { method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit', redirect: follow ? 'follow' : 'manual', referrerPolicy: 'no-referrer', signal: ac.signal })
     if (!res.ok || !/^text\/html\b/i.test(res.headers.get('content-type') ?? '')) return null
     const doc = new DOMParser().parseFromString(await readText(res), 'text/html')
     const meta = (key: string) => doc.querySelector(`meta[name="${key}" i], meta[property="${key}" i]`)?.getAttribute('content')

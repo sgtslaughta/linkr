@@ -80,3 +80,17 @@ test('aborts on the caller signal and after 5 s', async () => {
   expect(await p).toBeNull()
   vi.useRealTimers()
 })
+
+test('follow: false sends redirect manual; an opaque redirect yields null', async () => {
+  const f = stub(new Response(null, { status: 302 })) // browsers hand back an opaque redirect: not ok
+  expect(await fetchSiteMeta('https://a.example', sig(), { follow: false })).toBeNull()
+  expect(f).toHaveBeenCalledWith('https://a.example', expect.objectContaining({ redirect: 'manual' }))
+})
+
+test('decodes with the charset from content-type, utf-8 when unknown', async () => {
+  const bytes = new Uint8Array([...new TextEncoder().encode('<title>caf'), 0xe9, ...new TextEncoder().encode('</title>')])
+  stub(new Response(bytes, { headers: { 'content-type': 'text/html; charset=windows-1252' } }))
+  expect((await fetchSiteMeta('https://a.example', sig()))?.title).toBe('café')
+  stub(new Response(new TextEncoder().encode('<title>café</title>'), { headers: { 'content-type': 'text/html; charset=bogus-xyz' } }))
+  expect((await fetchSiteMeta('https://a.example', sig()))?.title).toBe('café')
+})

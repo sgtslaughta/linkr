@@ -34,7 +34,7 @@ export async function lookupAll(links: Link[], signal: AbortSignal, onProgress: 
   const worker = async () => {
     while (!signal.aborted && next < links.length) {
       const l = links[next++]
-      const p = propose(l, await fetchSiteMeta(l.url, signal))
+      const p = propose(l, await fetchSiteMeta(l.url, signal, { follow: false }))
       if (signal.aborted) return
       if (p) out.push(p)
       onProgress(++checked)

@@ -1,5 +1,5 @@
 import { useMemo, type ComponentType } from 'react'
-import { Copy, ExternalLink, FolderInput, MoreHorizontal, Pin, PinOff, Tag, Trash2 } from 'lucide-react'
+import { Copy, ExternalLink, FileText, FolderInput, MoreHorizontal, Pin, PinOff, Tag, Trash2 } from 'lucide-react'
 import { isSafeUrl } from '../../model/url'
 import { useLibrary } from '../../store/library'
 import { MenuButton } from '../kit/Menu'
@@ -34,7 +34,7 @@ export function BulkActions({ openList, panel = false }: { openList(urls: string
   ]
   const more: Act[] = [
     { label: 'Copy URLs', Icon: Copy, title: 'Copy their URLs, one per line', run: () => bulk.copy(ids) },
-    { label: 'Fill in missing titles & descriptions…', Icon: Copy, title: 'Look up the title and description of the selected links that lack them', run: () => openFillMissing([...ids]), edit: true },
+    { label: 'Fill in missing titles & descriptions…', Icon: FileText, title: 'Look up the title and description of the selected links that lack them', run: () => openFillMissing([...ids]), edit: true },
   ]
   const off = (a: Act) => !!(a.edit && why)
   const run = (a: Act) => (off(a) ? () => toast(why!) : a.run)

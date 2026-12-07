@@ -9,3 +9,8 @@
 .fm-host { font: 13px/1.4 var(--mono); overflow-wrap: anywhere; }
 .fm-url { font: 12px/1.4 var(--mono); color: var(--fg-3); overflow-wrap: anywhere; }
 .fm-chg { overflow-wrap: anywhere; line-height: 1.4; }
+.fm-list li { position: relative; }
+.fm-more { position: absolute; top: 6px; right: 8px; min-width: 24px; min-height: 24px; display: grid; place-items: center; background: none; border: 0; color: var(--fg-2); cursor: pointer; }
+.fm-more:hover { color: var(--fg); }
+.fm-list .fm-urls { border: 0; max-height: none; padding: 0 12px 8px 36px; }
+.fm-urls li { font: 12px/1.5 var(--mono); color: var(--fg-2); overflow-wrap: anywhere; border: 0; }

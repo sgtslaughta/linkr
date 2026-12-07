@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { create } from 'zustand'
 import { descMissing, lookupAll, needsFill, titleMissing, type Proposal } from '../capture/fillMissing'
 import { collectLinks, findLink, updateLink } from '../model/tree'
@@ -9,8 +10,8 @@ import { toast } from './kit/toast'
 import { plural } from './trashFormat'
 
 /** Which links the dialog covers: `ids` the selection, or undefined for the whole library. */
-export const useFillMissing = create<{ open: boolean; ids?: Id[] }>(() => ({ open: false }))
-export const openFillMissing = (ids?: Id[]) => useFillMissing.setState({ open: true, ids })
+export const useFillMissing = create<{ open: boolean; ids?: Id[]; n: number }>(() => ({ open: false, n: 0 }))
+export const openFillMissing = (ids?: Id[]) => useFillMissing.setState((s) => ({ open: true, ids, n: s.n + 1 }))
 const close = () => useFillMissing.setState({ open: false, ids: undefined })
 
 const candidates = (ids?: Id[]): Link[] => {
@@ -21,8 +22,16 @@ const candidates = (ids?: Id[]): Link[] => {
 
 /** Fill in missing titles & descriptions: looks each page up, shows old → new, applies the ticked rows in one undo step. */
 export function FillMissingDialog() {
-  const { open, ids } = useFillMissing()
-  return open ? <Run ids={ids} /> : null
+  const { open, ids, n } = useFillMissing()
+  return open ? <Run key={n} ids={ids} /> : null
+}
+
+const CH = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
+/** Path and query of a URL, cut to 80 characters (the full address is the tooltip). */
+const pathOf = (u: string) => {
+  const x = new URL(u.trim())
+  const s = x.pathname + x.search
+  return s.length > 80 ? s.slice(0, 79) + '…' : s
 }
 
 /** What a lookup would visit: one row per host, with links that carry a query string split out (a GET with a query may trigger an action). */
@@ -61,6 +70,7 @@ function Run({ ids }: { ids?: Id[] }) {
   const [checked, setChecked] = useState(0)
   const [found, setFound] = useState<Proposal[]>([])
   const [off, setOff] = useState<Set<string>>(new Set())
+  const [shown, setShown] = useState<Set<string>>(new Set()) // host rows expanded to their URLs
   const [ac] = useState(() => new AbortController())
   useEffect(() => () => ac.abort(), [ac])
 
@@ -132,6 +142,19 @@ function Run({ ids }: { ids?: Id[] }) {
                       <span className="fm-host">{t.host} · {plural(t.links.length, 'link')}</span>
                       {t.query && <span className="fm-chg">With a query string: may trigger an action</span>}
                     </label>
+                    <button type="button" className="fm-more" aria-expanded={shown.has(t.key)} onClick={() => setShown((s) => flip(s, t.key))} title="Show or hide the exact addresses that would be visited">
+                      {shown.has(t.key) ? <ChevronDown {...CH} /> : <ChevronRight {...CH} />}
+                      <span className="sr-only">Show URLs for {t.host}{t.query ? ' with a query string' : ''}</span>
+                    </button>
+                    {shown.has(t.key) && (
+                      <ul className="fm-urls" aria-label={`URLs on ${t.host}`}>
+                        {t.links.map((l) => (
+                          <li key={l.id} title={l.url}>
+                            {pathOf(l.url)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>

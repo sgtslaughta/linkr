@@ -113,3 +113,23 @@ test('opening makes no request; only ticked hosts are fetched; query-string link
   await screen.findByRole('list', { name: 'Proposed changes' })
   expect(f.mock.calls.map((x) => (x as unknown as string[])[0])).toEqual(['https://one.corp/a'])
 })
+
+test('a host row expands to the exact URLs; reopening for other links recomputes', async () => {
+  const c = structuredClone(SAMPLE)
+  const [a, b] = c.groups[0].links
+  a.title = ''
+  a.url = 'https://one.corp/a/b?x=1'
+  b.title = ''
+  b.url = 'https://two.corp/z'
+  act(() => useLibrary.getState().load(c))
+  render(<FillMissingDialog />)
+  act(() => openFillMissing([a.id]))
+  const more = await screen.findByRole('button', { name: /Show URLs for one\.corp/ })
+  expect(more).toHaveAttribute('aria-expanded', 'false')
+  await userEvent.click(more)
+  expect(more).toHaveAttribute('aria-expanded', 'true')
+  expect(screen.getByText('/a/b?x=1')).toBeInTheDocument()
+  act(() => openFillMissing([b.id]))
+  expect(await screen.findByText(/two\.corp · 1 link/)).toBeInTheDocument()
+  expect(screen.queryByText(/one\.corp/)).toBeNull()
+})
