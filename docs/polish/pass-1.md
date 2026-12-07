@@ -54,38 +54,38 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | P1-038 | columns-sections | CN dark · 1440 | consistency | "Back to Library" appears only in the Columns view. | P2 | |
 | P1-039 | lens-domain | CG light · 390 | layout | Domain section headings sit flush at x=0 while the cards are inset 16px. | P1 | |
 | P1-040 | lens-domain | all · 1440 | design | Every section holds one half-width card, so 15 links take about 5 screens. | P2 | |
-| P1-041 | detail-link | all · 1440 | mockup / clarity **(ruling R15)** | The actions are Open plus 5 icon-only buttons, where the mockup labels "Open / Edit / Copy URL". The note "Moves to Trash for 30 days" floats far from the delete icon. | P1 | |
+| P1-041 | detail-link | all · 1440 | mockup / clarity **(ruling R15)** | The actions are Open plus 5 icon-only buttons, where the mockup labels "Open / Edit / Copy URL". The note "Moves to Trash for 30 days" floats far from the delete icon. | P1 | `37b8953` |
 | P1-042 | detail-group | all · 1440 | mockup **(ruling R5)** | With group Dev shown, the panel shows Library stats. Spec §13 asks for a group panel ("LINKS ADDED · DEV") with a hairline plot, but the chart is a filled area. | P1 | |
 | P1-043 | empty-library | CG light · 1440 | copy | The monumental "0" is labelled "matching links", which implies a filter. | P1 | |
 | P1-044 | empty-library | all · both | states | The GROUPS sidebar section is blank: no "No groups yet" line and no New group action. TAGS and SMART COLLECTIONS both have empty copy. | P1 | |
 | P1-045 | empty-library, search-empty | all · both | states / clarity | The top-bar "+ Link" is disabled without a reason. The view switcher, Group by, Save search and "j/k to move" still show when there are 0 links or 0 results. | P2 | |
 | P1-046 | empty-library | all · both | design | The inline "?" icon raises the line box, so the empty-state paragraph has uneven leading. | P2 | |
 | P1-047 | empty-group, cards-list | all · 1440 | clarity | Auto-group is offered on an empty group and gives no hint of what it does. "Add link" appears twice. | P2 | |
-| P1-048 | loading | all · 1440; IG light · 390 | states / copy | The full library renders while the banner says "Loading your library…" and the top bar says "Opening…", with no skeletons (LoadingRows is unused). At 390 the "Opening…" chip shrinks to a bare black square. | P1 | |
+| P1-048 | loading | all · 1440; IG light · 390 | states / copy | The full library renders while the banner says "Loading your library…" and the top bar says "Opening…", with no skeletons (LoadingRows is unused). At 390 the "Opening…" chip shrinks to a bare black square. | P1 | `da77b81` |
 | P1-049 | mobile-drawer | all · 390 | a11y / clarity | The "move group" icon button on every row is `aria-hidden` with `tabIndex=-1` (GroupItem.tsx:101), but it is still visible and tappable, and unlabelled. | P1 | |
 | P1-050 | mobile-drawer | CN dark · 390 | keyboard | When the drawer opens, focus stays on BODY and Tab goes behind the drawer. The first Esc collapses search instead of closing the drawer, and focus is not returned to "Show groups". | P1 | |
 | P1-051 | mobile-drawer | CN dark, CG light · 390 | design | The scrim is weak: the page behind still reads at near-full contrast. | P2 | |
-| P1-052 | mobile-move-to, move-to (live) | all · both | clarity | Move stays enabled when "Already in this group" is shown. "Move to Trash" sits next to Cancel. "Top level · CAN'T MOVE HERE" gives no reason. | P2 | |
+| P1-052 | mobile-move-to, move-to (live) | all · both | clarity | Move stays enabled when "Already in this group" is shown. "Move to Trash" sits next to Cancel. "Top level · CAN'T MOVE HERE" gives no reason. | P2 | `843fb3b` |
 | P1-053 | table-10k | CN dark, CG light · 1440 | design | The chart's y-axis label "10,000" collides with the end dot and is clipped ("0,000"). The Types legend truncates "Untyped" (P2). | P1 | |
-| P1-054 | table-10k, open-tabs-confirm | all · both | data risk **(ruling R6)** | "Open all 10000 in tabs" has no hard cap. Once "Don't ask again" is set (openTabs.ts), all 10000 tabs open, and nothing says how to undo the choice. | P2 | |
-| P1-055 | demo-chip | all · 1440 | first-use clarity | There are 3 demo calls to action. The chip reads "Demo" and opens the same thing as Get started. "Keep a copy" only explains itself in a tooltip. | P1 | |
-| P1-056 | bulk-bar | all · 390 | clarity | The bulk-bar buttons are icon-only, and touch screens never show tooltips. | P2 | |
+| P1-054 | table-10k, open-tabs-confirm | all · both | data risk **(ruling R6)** | "Open all 10000 in tabs" has no hard cap. Once "Don't ask again" is set (openTabs.ts), all 10000 tabs open, and nothing says how to undo the choice. | P2 | `22224f3, 55fc4ba` |
+| P1-055 | demo-chip | all · 1440 | first-use clarity | There are 3 demo calls to action. The chip reads "Demo" and opens the same thing as Get started. "Keep a copy" only explains itself in a tooltip. | P1 | `da77b81` |
+| P1-056 | bulk-bar | all · 390 | clarity | The bulk-bar buttons are icon-only, and touch screens never show tooltips. | P2 | `e5b926a, 3caef2b` |
 | P1-057 | trash | CG · 1440 | copy | The column is headed "Kept", but every value reads "Removed in 30 days". | P1 | |
 | P1-058 | trash | all | copy | "Empty Trash" is title case. | rejected: Trash is used as a proper noun throughout ("Moves to Trash", "Move to Trash"), so it is consistent | |
 | P1-059 | trash-empty | TY · 1440 | states | At 0 items the dimmed "Empty Trash" button and the footer hints are still shown. | P2 | |
 | P1-060 | trash, trash-empty, link-add, group-edit, yaml-editor, add-page | all · both | copy | "Ctrl+Z" is hard-coded, so Mac users see it instead of ⌘Z (`isMac` exists). | P2 | |
-| P1-061 | link-add | all · both | first-use clarity **(ruling R17)** | The form opened from + Link or Add link has no Group field, and nothing says where the link will go. | P1 | |
-| P1-062 | link-add | all · both | confusing control | A button-styled "Save to Linkr" (the bookmarklet) sits right above the form's own Save. | P1 | |
-| P1-063 | link-add, add-page | all · both | copy / terms | The label "Short name" breaks the `shortname` term rule, and the hint "becomes the catalog number" is CN-only jargon. | P1 | |
-| P1-064 | link-add, add-page | all · both | layout | There is about 40px of empty reserved space under the URL hint, a blank glyph slot in the Icon select, and the jargon hint "Image URLs (YAML)…". | P2 | |
+| P1-061 | link-add | all · both | first-use clarity **(ruling R17)** | The form opened from + Link or Add link has no Group field, and nothing says where the link will go. | P1 | `2bd691a` |
+| P1-062 | link-add | all · both | confusing control | A button-styled "Save to Linkr" (the bookmarklet) sits right above the form's own Save. | P1 | `2bd691a` |
+| P1-063 | link-add, add-page | all · both | copy / terms | The label "Short name" breaks the `shortname` term rule, and the hint "becomes the catalog number" is CN-only jargon. | P1 | `2bd691a` |
+| P1-064 | link-add, add-page | all · both | layout | There is about 40px of empty reserved space under the URL hint, a blank glyph slot in the Icon select, and the jargon hint "Image URLs (YAML)…". | P2 | `2bd691a` |
 | P1-065 | link-errors | all · both | copy (errors say how to fix) | For "htp:/not a url" the error reads "Only http, https, ftp, mailto and file links are allowed": wrong for a typo, and it offers no fix. | P1 | |
 | P1-066 | link-errors | all | copy | The shortname-taken error suggests no alternative. | P2 | |
 | P1-067 | link-errors | all | shot setup | The tag error shows only on blur, and the fixture leaves Tags focused, so the error is never captured. | P2 | da60017, 7da2ad8 |
-| P1-068 | group-edit | all · both | copy / clarity | The "Color" placeholder #00A3E0 looks like a real value, and the field doesn't say what it colours. It clashes with "Accent" under Group appearance. | P1 | |
-| P1-069 | group-edit | all | clarity | The title "Edit group" doesn't name the group. | P2 | |
+| P1-068 | group-edit | all · both | copy / clarity | The "Color" placeholder #00A3E0 looks like a real value, and the field doesn't say what it colours. It clashes with "Accent" under Group appearance. | P1 | `7567f32` |
+| P1-069 | group-edit | all | clarity | The title "Edit group" doesn't name the group. | P2 | `7567f32` |
 | P1-070 | group-edit, group-appearance | all · both | broken surface (harness) | The form shows Name "Pinned" while Dev is on screen, because `e` fires before `plainGroup` updates. | P1 | da60017 |
-| P1-071 | group-appearance | all · both | commit model **(ruling R7)** | "Changes apply now, without Save", yet the sheet has Save and Cancel, and Cancel doesn't revert. | P1 | |
-| P1-072 | group-appearance | all | copy | It says "Saved with the collection" (not a product term), and the section toggle is a lone +/−. | P2 | |
+| P1-071 | group-appearance | all · both | commit model **(ruling R7)** | "Changes apply now, without Save", yet the sheet has Save and Cancel, and Cancel doesn't revert. | P1 | `7567f32, 186d454` |
+| P1-072 | group-appearance | all | copy | It says "Saved with the collection" (not a product term), and the section toggle is a lone +/−. | P2 | `7567f32` |
 | P1-073 | group-appearance, appearance-colors | TY light · 1440 | alarming warning **(ruling R8)** | The built-in default accent #FFCE00 shows a red "Contrast 1.4:1 — below AA (3:1)" before the user has changed anything. | P1 | 832b04e, 07ce0eb |
 | P1-074 | yaml-editor | CN dark · 390; desktop | focus | On open, focus lands on "More" (mobile) or stays on body (desktop), not in the editor. | P2 | |
 | P1-075 | yaml-error | all · both | copy (error) | The raw parser message is shown, with no plain summary and no reassurance that the library is safe. | P1 | |
@@ -96,22 +96,22 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | P1-080 | search-empty, go-miss | all; CN/IG · 1440 | copy fidelity | `.cap` upper-cases the user's query ("ZZZZQQ"). "Remove a filter" is shown when no filter is applied. | P2 | |
 | P1-081 | appearance-*, tour, tips, validate.ts, settings-types | all | copy / spelling **(ruling R9)** | US and UK spellings are mixed ("Colors", "Solid color" vs "Colour strip", "Every colour", "Use a hex colour"). | P1 | 832b04e (E: panel, settings) |
 | P1-082 | filter-chips | CG light+dark · 1440 | layout / mockup | The CG header plane renders the search as a 2-line display title plus a 130px cell "3". It takes about 410 of 900px, leaving one row of results. | P1 || 7861122 |
-| P1-083 | filter-chips | all | clarity | Clicking the chip body removes the filter, and the chips show raw syntax ("type:docs"). | P2 | |
-| P1-084 | smart-collection | all · both | confusing **(ruling R18)** | "Save search" is offered on a saved collection, which would create a duplicate. There is no Update, Rename or Delete in the header. | P1 | |
+| P1-083 | filter-chips | all | clarity | Clicking the chip body removes the filter, and the chips show raw syntax ("type:docs"). | P2 | `cb607dd` |
+| P1-084 | smart-collection | all · both | confusing **(ruling R18)** | "Save search" is offered on a saved collection, which would create a duplicate. There is no Update, Rename or Delete in the header. | P1 | `cb607dd, 78ba7cd` |
 | P1-085 | smart-empty | all | copy | There is a stray space before the full stop ("`tag:…` ."), and the accent-red "0" count reads as an error. | P2 | |
-| P1-086 | keyboard-map | all · both | first-use clarity | The map omits `m` Move to, `Space` select, `Shift+↓` extend and `Esc`. "Edit" is ambiguous. | P1 | |
-| P1-087 | keyboard-map | all | focus | Initial focus is on the first "Change", so Enter starts rebinding. "Reset all" has no confirm. | P2 | |
+| P1-086 | keyboard-map | all · both | first-use clarity | The map omits `m` Move to, `Space` select, `Shift+↓` extend and `Esc`. "Edit" is ambiguous. | P1 | `af53130` |
+| P1-087 | keyboard-map | all | focus | Initial focus is on the first "Change", so Enter starts rebinding. "Reset all" has no confirm. | P2 | `af53130` |
 | P1-088 | import | all · both | copy | The empty state mentions only the HTML export, although .yaml, .yml and .json are accepted. There is no Cancel, and the "?" has no label (P2). | P1 | |
 | P1-089 | import-dedup | all · both | first-use clarity | Skip, Merge and Keep both are unexplained, and "2 duplicates skipped" doesn't say which. | P1 | |
 | P1-090 | export | all · both | defaults **(ruling R10)** | HTML is the default, although YAML is "the best backup". | P2 | |
-| P1-091 | autogroup, autogroup-empty | all · 1440 | keyboard / radio semantics | Focus opens on the unchecked "Whole library", and its ring reads as selected. Tab then moves to the checked radio in the same group, so there is no roving tabindex. | P1 | |
+| P1-091 | autogroup, autogroup-empty | all · 1440 | keyboard / radio semantics | Focus opens on the unchecked "Whole library", and its ring reads as selected. Tab then moves to the checked radio in the same group, so there is no roving tabindex. | P1 | `ec96c23` |
 | P1-092 | autogroup, autogroup-empty | TY dark, IG dark · 390 | layout | The Scope segmented control wraps, leaving "This group and its subgroups" detached on a second line. | P1 | |
-| P1-093 | autogroup, autogroup-empty | all · 1440 | copy (moves data) | Nothing says that Apply *moves* links or that one Undo reverts it. The dialog jumps about 31px when the preview height changes. There is no Cancel. The empty case offers no next step (P2). | P1 | |
-| P1-094 | welcome | all · 1440 | keyboard (tab order) | Close and the step dots come after the footer in tab order. The Local card is auto-focused with an accent ring that looks pre-selected (P2). | P1 | |
-| P1-095 | welcome-gist, source-github | all · 1440 | navigation clarity | Two back affordances ("← Ways to start" or "← All sources", and the footer "Back") go to different places. | P2 | |
-| P1-096 | welcome-gist, welcome-url | all · 1440 | keyboard (Esc) **(ruling R16)** | Esc is inconsistent: nothing happens, an immediate close, or "Discard this source?" on an untouched form, which blames the user. | P1 | |
-| P1-097 | sources | all · both | first-use clarity | The only way into a source's actions is an unlabelled "⋯". | P1 | |
-| P1-098 | sources, appearance-theme, settings-general | all · both | keyboard | Initial focus lands on a help or overflow button and pops its tooltip. The Settings help label doesn't match its section. | P2 | |
+| P1-093 | autogroup, autogroup-empty | all · 1440 | copy (moves data) | Nothing says that Apply *moves* links or that one Undo reverts it. The dialog jumps about 31px when the preview height changes. There is no Cancel. The empty case offers no next step (P2). | P1 | `ec96c23` |
+| P1-094 | welcome | all · 1440 | keyboard (tab order) | Close and the step dots come after the footer in tab order. The Local card is auto-focused with an accent ring that looks pre-selected (P2). | P1 | `478a26b, 9eb14e6` |
+| P1-095 | welcome-gist, source-github | all · 1440 | navigation clarity | Two back affordances ("← Ways to start" or "← All sources", and the footer "Back") go to different places. | P2 | `478a26b` |
+| P1-096 | welcome-gist, welcome-url | all · 1440 | keyboard (Esc) **(ruling R16)** | Esc is inconsistent: nothing happens, an immediate close, or "Discard this source?" on an untouched form, which blames the user. | P1 | `478a26b` |
+| P1-097 | sources | all · both | first-use clarity | The only way into a source's actions is an unlabelled "⋯". | P1 | `478a26b` |
+| P1-098 | sources, appearance-theme, settings-general | all · both | keyboard | Initial focus lands on a help or overflow button and pops its tooltip. The Settings help label doesn't match its section. | P2 | `af53130` |
 | P1-099 | source-github, source-gitlab | IG light (all) · 390; IG dark · 1440x900 | layout | The sticky footer leaves a gap where scrolled content shows below Back/Continue. On desktop the footer is not sticky, so Continue is below the fold (P2). | P1 | |
 | P1-100 | source-github | all · 1440 | setup success | The token steps have no link to `github.com/settings/personal-access-tokens/new`. Nothing says the repo must exist or whether it can be private. | P1 | |
 | P1-101 | source-github, passphrase | all | copy / terms | "Bookmarks can't be recovered" should say "links". | P2 | |
@@ -119,12 +119,12 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | P1-103 | passphrase | all · both | copy (alarming) | "Stored unencrypted in this browser…" is shown while "Remember on this device" is unticked. | P1 | |
 | P1-104 | passphrase | all | copy | The unlock copy says "bookmarks", "Not now" doesn't say what happens next, and "it" is ambiguous. | P2 | |
 | P1-105 | conflict | all · both | copy / never confused | "Mine" and "Theirs" don't say where the other version came from. It is unclear whether Keep all and Take all apply at once (P2). | P1 | |
-| P1-106 | status-saving | all · 390 | clarity | The compact chip relies on a small shape alone to tell Saved from Saving. | P2 | |
-| P1-107 | status-offline, status-error | all · both | error state | The reason and next step ("will retry", "don't close this tab", "The source refused the write") appear only in the tooltip and aria-label, so touch users never see them. The chip just says "Error", and at 390 the "?" is gone too. | P1 | |
-| P1-108 | read-only | all · both | recovery action | The banner "To edit, use Sources…" has no button. | P1 | |
-| P1-109 | read-only | all | states | The chip shows a green "Saved" for a read-only source. | P2 | |
-| P1-110 | popup-guide | all · both | recovery | There is no Try again, and at 390 only desktop instructions are shown. | P2 | |
-| P1-111 | update-available | all · both | copy / icon | The warning triangle is used for a benign update, and the copy doesn't say whether reloading is safe. | P2 | |
+| P1-106 | status-saving | all · 390 | clarity | The compact chip relies on a small shape alone to tell Saved from Saving. | P2 | `da77b81` |
+| P1-107 | status-offline, status-error | all · both | error state | The reason and next step ("will retry", "don't close this tab", "The source refused the write") appear only in the tooltip and aria-label, so touch users never see them. The chip just says "Error", and at 390 the "?" is gone too. | P1 | `da77b81, d5728e8` |
+| P1-108 | read-only | all · both | recovery action | The banner "To edit, use Sources…" has no button. | P1 | `da77b81` |
+| P1-109 | read-only | all | states | The chip shows a green "Saved" for a read-only source. | P2 | `da77b81` |
+| P1-110 | popup-guide | all · both | recovery | There is no Try again, and at 390 only desktop instructions are shown. | P2 | `22224f3` |
+| P1-111 | update-available | all · both | copy / icon | The warning triangle is used for a benign update, and the copy doesn't say whether reloading is safe. | P2 | `22224f3` |
 | P1-112 | setup-page | all · 390 | mobile order | The page leads with "Drag this button to your bookmarks bar", which can't be done on a phone. | P2 | |
 | P1-113 | go-miss | all · both | empty state / recovery | "Nothing matches 'zzzz'" offers no action. At 390 it shows key hints and an empty strip (P2). | P1 | |
 | P1-114 | help-index | all · both | findability **(ruling R19)** | 31 topics in one flat list with no sections or search. The storage topics are below the fold. | P1 | |
@@ -161,7 +161,7 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | P1-145 | tour-start, tour-mid | all · 390 **(ruling R20)** | tour target | Steps 5 and 7–10 have no visible target on mobile, and step 10 says "Press ?" on a touch device. | P1 | |
 | P1-146 | tour-start, tour-mid | all · 1440 | copy / keyboard | "This short tour" has 10 steps. There is no scrim. Tab escapes the non-modal card. | P2 | |
 | P1-147 | tooltip-disabled, menu-disabled | all | copy | The read-only reasons are phrased differently, and the tooltip gives no fix ("save a copy in Sources to edit"). | P2 | |
-| P1-148 | fill-missing | CN dark · 1440 | keyboard / clarity | Each row has 2 tab stops (36 in all), there is no Select all, and the chevron's meaning is hidden. | P2 | |
+| P1-148 | fill-missing | CN dark · 1440 | keyboard / clarity | Each row has 2 tab stops (36 in all), there is no Select all, and the chevron's meaning is hidden. | P2 | `e5b926a` |
 
 ## Clean surfaces
 
