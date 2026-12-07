@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { useUi } from '../../store/ui'
+import { useSources } from '../../storage/connect'
 import { collectLinks } from '../../model/tree'
 import { linkType } from '../../model/linkType'
 import { TagList } from '../TagList'
@@ -13,8 +14,9 @@ import { typeErrors } from './TypesEditor'
 const settings = () => useLibrary.getState().collection.settings
 const user = () => userEvent.setup()
 
-function open(readOnly = false) {
+function open(readOnly = false, demo = false) {
   act(() => {
+    useSources.setState({ ready: true, sources: demo ? [] : [{ id: 's_x', name: 'Home', kind: 'idb' }], activeId: demo ? null : 's_x', sample: demo })
     const c = structuredClone(SAMPLE)
     c.settings.tags = {} // the sample colours its tags; start clean
     useLibrary.getState().load(c, readOnly)
@@ -33,6 +35,14 @@ test('Autosave switch writes settings.autosave in one undoable edit', async () =
   expect(settings().autosave).toBe(false)
   act(() => useLibrary.getState().undo())
   expect(settings().autosave).toBe(true)
+})
+
+test('P2-101: in the demo Autosave is off and says nothing is saved', () => {
+  open(false, true)
+  const sw = screen.getByRole('switch', { name: 'Autosave' })
+  expect(sw).toHaveAttribute('aria-checked', 'false')
+  expect(sw).toBeOff()
+  expect(screen.getByText('Demo library: nothing is saved. Choose Get started to keep your links')).toBeInTheDocument()
 })
 
 test('icon service and default view write settings', async () => {
@@ -151,6 +161,20 @@ test('Types: an intro, ID with its hint, required marks, the glyph picker for Ic
   expect(within(form).getByLabelText('Color picker')).toHaveAttribute('type', 'color')
 })
 
+test('P2-028/P2-102: Types fields have example placeholders, no color reads as none, the * is explained', async () => {
+  open()
+  const form = screen.getByRole('form', { name: 'Add a type' })
+  for (const el of form.querySelectorAll<HTMLInputElement>('input:not([type=color])')) {
+    expect(el.placeholder, el.id).toBeTruthy()
+    expect(el.placeholder).not.toBe(el.labels?.[0]?.textContent?.replace(' *', ''))
+  }
+  expect(form).toHaveTextContent('Fields marked * are required')
+  const pick = within(form).getByLabelText('Color picker')
+  expect(pick).toHaveClass('st-sw-none')
+  await user().type(within(form).getByLabelText(/^Color/, { selector: 'input:not([type=color])' }), '#E4002B')
+  expect(pick).not.toHaveClass('st-sw-none')
+})
+
 test('tab limit: its switch sits beside the number, which is off while the switch is off', async () => {
   open()
   const general = screen.getByRole('region', { name: 'General' })
@@ -165,7 +189,7 @@ test('tab limit: its switch sits beside the number, which is off while the switc
 test('the title lookup and tab limit hints read plainly', () => {
   open()
   expect(screen.getByText("When you add a link, Linkr asks its site for the page's title and description")).toBeInTheDocument()
-  expect(screen.getByText('Open all asks first when a group has more links than the number below. Saved on this device')).toBeInTheDocument()
+  expect(screen.getByText('Open all asks first when a group has more links than the number below. On or off for this device only; the number is saved in your library')).toBeInTheDocument()
 })
 
 test('read-only: collection settings are disabled with a reason, device settings still work', async () => {

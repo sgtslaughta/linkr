@@ -53,7 +53,7 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
       setShown(false)
     }
   }
-  const field = (k: keyof Draft, text: string, opts: { mono?: boolean; disabled?: boolean; hint?: string; required?: boolean; swatch?: boolean } = {}) => (
+  const field = (k: keyof Draft, text: string, opts: { mono?: boolean; disabled?: boolean; hint?: string; required?: boolean; swatch?: boolean; placeholder?: string } = {}) => (
     <div className="field">
       <label htmlFor={`${uid}-${k}`}>
         {text}
@@ -64,6 +64,7 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
           id={`${uid}-${k}`}
           className={opts.mono ? 'mono' : undefined}
           value={d[k]}
+          placeholder={opts.placeholder}
           required={opts.required}
           disabled={locked || opts.disabled}
           aria-invalid={!!err(k)}
@@ -71,7 +72,8 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
           onChange={(e) => setD({ ...d, [k]: e.target.value })}
         />
         {opts.swatch && (
-          <input type="color" className="st-sw-pick" aria-label="Color picker" value={HEX.test(d[k]) ? d[k].toLowerCase() : '#000000'} disabled={locked} onChange={(e) => setD({ ...d, [k]: e.target.value.toUpperCase() })} />
+          // no color yet: the native picker can't be empty, so it reads as "none" instead of a solid black choice (P2-028)
+          <input type="color" className={HEX.test(d[k]) ? 'st-sw-pick' : 'st-sw-pick st-sw-none'} aria-label="Color picker" value={HEX.test(d[k]) ? d[k].toLowerCase() : '#000000'} disabled={locked} onChange={(e) => setD({ ...d, [k]: e.target.value.toUpperCase() })} />
         )}
       </div>
       {opts.hint && <small id={`${uid}-${k}-h`}>{opts.hint}</small>}
@@ -84,12 +86,15 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
   )
   return (
     <form className="st-form" onSubmit={submit} aria-label={label}>
-      {field('id', 'ID', { mono: true, disabled: !!onCancel, required: true, hint: "Lowercase letters, numbers and hyphens, such as games; can't be changed later" })}
-      {field('name', 'Name', { required: true })}
-      <IconField label="Icon" value={d.icon} onChange={(icon) => setD({ ...d, icon })} hint="Optional" />
+      <p className="st-note" aria-hidden>
+        Fields marked <span className="st-req">*</span> are required
+      </p>
+      {field('id', 'ID', { mono: true, disabled: !!onCancel, required: true, placeholder: 'games', hint: "Lowercase letters, numbers and hyphens, such as games; can't be changed later" })}
+      {field('name', 'Name', { required: true, placeholder: 'Games' })}
+      <IconField label="Icon" value={d.icon} onChange={(icon) => setD({ ...d, icon })} hint="Optional: an icon or emoji for links of this type" />
       {err('icon') && <small className="st-err" role="alert">{err('icon')}</small>}
-      {field('color', 'Color', { mono: true, swatch: true, hint: 'Hex, such as #E4002B; optional' })}
-      {field('domains', 'Domains', { mono: true, hint: 'Sites of this type, separated by commas, such as itch.io, store.steampowered.com' })}
+      {field('color', 'Color', { mono: true, swatch: true, placeholder: '#E4002B', hint: 'Optional: a hex color, such as #E4002B' })}
+      {field('domains', 'Domains', { mono: true, placeholder: 'itch.io, store.steampowered.com', hint: 'Sites of this type, separated by commas, such as itch.io, store.steampowered.com' })}
       <div className="st-row">
         <button type="submit" data-tip="none" className="btn pri" disabled={locked}>
           {onCancel ? 'Save type' : 'Add type'}

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { useLibrary } from '../../store/library'
 import { useUi } from '../../store/ui'
+import { useSources } from '../../storage/connect'
 import { rememberView, VIEWS, isViewId } from '../../views/registry'
 import type { Settings } from '../../model/types'
 import { Dialog } from '../kit/Dialog'
@@ -42,8 +43,11 @@ export function SettingsPanel() {
 
 function General({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
   const s = useLibrary((x) => x.collection.settings)
+  // the demo (or no library yet) saves nothing: Autosave would promise what the banner says isn't happening (P2-101)
+  const demo = useSources((x) => x.sample || !x.activeId)
   const edit = useLibrary((x) => x.edit)
   const why = useLockedWhy()
+  const saveWhy = why || (demo ? 'Demo library: nothing is saved. Choose Get started to keep your links' : '')
   const id = useId()
   const tabs = useDraft(
     String(s.openTabsConfirmAbove),
@@ -54,11 +58,11 @@ function General({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
     <Section title="General" id={`${id}-g`} why={why} help="sync-and-conflicts">
       <Switch
         label="Autosave"
-        desc="Write changes to the file as you make them"
-        checked={s.autosave}
-        disabled={!!why}
-        why={why}
-        whyId={`${id}-g-why`}
+        desc={demo && !why ? saveWhy : 'Save changes to your library as you make them'}
+        checked={s.autosave && !demo}
+        disabled={!!saveWhy}
+        why={saveWhy}
+        whyId={why ? `${id}-g-why` : undefined}
         onChange={(on) => edit((d) => void (d.settings.autosave = on))}
       />
       <div className="field">
@@ -74,7 +78,8 @@ function General({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
         </Tooltip>
         <small id={`${id}-ih`}>Direct asks each site for its own icon. DuckDuckGo or Google fetch icons through that service. None makes no icon requests.</small>
       </div>
-      <Switch label="Ask before opening many tabs" desc="Open all asks first when a group has more links than the number below. Saved on this device" checked={ask} onChange={onAsk} />
+      {/* the switch is this device's; the number below is the library's (P2-101: say so, beside each other) */}
+      <Switch label="Ask before opening many tabs" desc="Open all asks first when a group has more links than the number below. On or off for this device only; the number is saved in your library" checked={ask} onChange={onAsk} />
       <div className="field">
         <label htmlFor={`${id}-t`}>Ask before opening more than this many tabs</label>
         <input id={`${id}-t`} inputMode="numeric" className="st-num" disabled={!!why || !ask} aria-invalid={tabs.bad} aria-describedby={`${id}-th${why ? ` ${id}-g-why` : ''}`} {...tabs.props} />
