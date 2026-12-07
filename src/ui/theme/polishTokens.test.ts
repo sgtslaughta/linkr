@@ -54,6 +54,22 @@ test('P1-014 / P1-015: programmatically focused headings and regions draw no rin
   for (const m of modes) expect(BUILTINS['construction-grid'][m].focus).toBe(BUILTINS['construction-grid'][m].accent)
 })
 
+test('P1-017: the CG primary fill skips disabled buttons', () => {
+  const cg = css('themes/construction-grid.css')
+  expect(cg).toContain(".btn.pri:not(:disabled):not([aria-disabled='true'])")
+  expect(cg).not.toMatch(/\.btn\.pri\s*\{/)
+})
+
+test('P1-018: CG disabled controls read as disabled yet legible', () => {
+  expect(css('themes/construction-grid.css')).toMatch(/\.btn:is\(:disabled, \[aria-disabled='true'\]\)[^{]*\{[^}]*color-mix\(in srgb, var\(--fg\) 45%, var\(--bg\)\)/)
+  for (const m of modes) {
+    const t = BUILTINS['construction-grid'][m]
+    const off = mix(t.fg, 0.45, t.bg)
+    expect(contrast(off, t.bg), m).toBeGreaterThanOrEqual(3)
+    expect(contrast(off, t.fg), m).toBeGreaterThanOrEqual(1.5)
+  }
+})
+
 test('P1-025: a focused disabled menu item is not painted as selected', () => {
   const tokens = rules('tokens.css')
   for (const r of tokens) expect(split(r.sel.replace(/^:is\(|\)\s*:focus-visible$|\):focus-visible$/g, ''))).not.toContain(".mb-i[aria-disabled='true']:focus")

@@ -83,8 +83,15 @@
   outline-color: var(--focus);
 }
 
-/* Controls: primary in accent; shortnames and tags as 1px boxes. */
-[data-theme='construction-grid'] .btn.pri { background: var(--accent); color: var(--on-accent); }
+/* Controls: primary in accent; shortnames and tags as 1px boxes. Disabled ones step back to 45% ink (>=3:1 on the
+   ground, >=1.5:1 from enabled): --fg-3 (#444) is too close to --fg to read as disabled. */
+[data-theme='construction-grid'] .btn.pri:not(:disabled):not([aria-disabled='true']) { background: var(--accent); color: var(--on-accent); }
+[data-theme='construction-grid'] .btn:is(:disabled, [aria-disabled='true']) {
+  --cg-off: color-mix(in srgb, var(--fg) 45%, var(--bg));
+  color: var(--cg-off);
+  border-color: var(--cg-off);
+}
+[data-theme='construction-grid'] .tools .btn:is(:disabled, [aria-disabled='true']) { border-color: transparent; }
 [data-theme='construction-grid'] :is(.short-pill, .detail dd code) {
   padding: 0 6px;
   border-radius: 0;
