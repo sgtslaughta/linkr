@@ -6,8 +6,9 @@ import { addGroup, findGroup } from '../../model/tree'
 import { useLibrary } from '../../store/library'
 import { DndShell, isDragging, onDragEnd } from '../Dnd'
 import { Shell } from '../Shell'
+import { useSelection } from '../selection/store'
 import { LinkTiles } from './LinkTiles'
-import { EST_FREEZE, estimate, heightOf, pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
+import { EST_FREEZE, estimate, frozenEst, heightOf, pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (n: number): Link[] => Array.from({ length: n }, (_, i) => ({ id: `l_${i}`, url: `https://s${i % 9}.example/${i}`, title: `Link ${i}`, added: T, updated: T }))
@@ -226,7 +227,8 @@ describe('scroll anchor', () => {
     const { rerender } = render(tiles(mk(1000)))
     const st = mockLayout()
     scrolled(st, max())
-    for (const shift of [5000, -7000]) {
+    st.from = 999 // the last row, below the first visible card, grows: only pinning keeps the bottom
+    for (const shift of [500, 900]) {
       st.shift = shift
       rerender(tiles(mk(1000)))
       expect(sc().scrollTop).toBe(max())
@@ -259,10 +261,13 @@ describe('scroll anchor', () => {
   })
 
   test('the estimate freezes once enough rows are measured', () => {
-    const sizes = new Map(Array.from({ length: EST_FREEZE }, (_, i) => [`l_${i}`, 100]))
-    expect(estimate(sizes, 0)).toBe(100)
-    expect(estimate(new Map([...sizes, ['l_x', 1100]]), 100)).toBe(100) // frozen: a tall row moves only itself
-    expect(estimate(new Map([['a', 100], ['b', 300]]), 0)).toBe(200) // not yet: the average
+    const sizes = new Map(Array.from({ length: EST_FREEZE - 1 }, (_, i) => [`l_${i}`, 100]))
+    expect(frozenEst(sizes, 0)).toBe(0) // not yet: unmeasured rows take the average
+    expect(estimate(new Map([...sizes, ['a', 300]]), 0)).toBe(110)
+    const enough = new Map([...sizes, ['l_y', 100]])
+    expect(frozenEst(enough, 0)).toBe(100) // the 20th row fixes it
+    expect(frozenEst(new Map([...enough, ['l_x', 1100]]), 100)).toBe(100) // then a tall row moves only itself
+    expect(estimate(new Map([...enough, ['l_x', 1100]]), 100)).toBe(100)
   })
 
   test('scrolling itself is not corrected', () => {
@@ -319,6 +324,26 @@ describe('keyboard in a 10k Cards list', () => {
     expect(useLibrary.getState().selection.linkId).toBe('l_0')
     expect(document.getElementById('row-l_0')).toBeInTheDocument()
     expect(options().length).toBeLessThan(100)
+  })
+
+  test('ArrowDown walks past the mounted cards to the 21st link', () => {
+    render(<Shell />)
+    const list = screen.getByRole('grid')
+    list.focus()
+    fireEvent.keyDown(list, { key: 'Home' })
+    for (let k = 0; k < 20; k++) fireEvent.keyDown(list, { key: 'ArrowDown' })
+    expect(useLibrary.getState().selection.linkId).toBe('l_20') // 1 column in jsdom
+    expect(document.getElementById('row-l_20')).toHaveAttribute('aria-rowindex', '21')
+  })
+
+  test('Shift+ArrowDown extends the range past the mounted cards', () => {
+    render(<Shell />)
+    const list = screen.getByRole('grid')
+    list.focus()
+    fireEvent.keyDown(list, { key: 'Home' })
+    for (let k = 0; k < 40; k++) fireEvent.keyDown(list, { key: 'ArrowDown', shiftKey: true })
+    expect(useLibrary.getState().selection.linkId).toBe('l_40')
+    expect(useSelection.getState().ids.size).toBe(41)
   })
 
   test('a sorted group windows in its sorted order', () => {

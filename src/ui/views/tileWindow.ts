@@ -64,6 +64,9 @@ export function estimate(sizes: ReadonlyMap<Id, number>, frozen: number): number
   return sizes.size ? sum / sizes.size : GUESS_ROW
 }
 
+/** The estimate to keep after a measurement: once fixed it stays; it is fixed when EST_FREEZE rows are measured; else 0 (not yet). */
+export const frozenEst = (sizes: ReadonlyMap<Id, number>, was: number) => was || (sizes.size >= EST_FREEZE ? estimate(sizes, 0) : 0)
+
 /** Measured heights follow the content: a row's height is kept under its first link, so a sort, filter or insert keeps them. */
 export const heightOf = (links: Link[], cols: number, sizes: ReadonlyMap<Id, number>) => (row: number) => sizes.get(links[row * cols]?.id)
 
@@ -254,8 +257,7 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
             const live = new Set(ls.map((l) => l.id)) // rows of links that are gone
             for (const id of next.keys()) if (!live.has(id)) next.delete(id)
           }
-          const est = same && p.est ? p.est : next.size >= EST_FREEZE ? estimate(next, 0) : 0
-          return { key: k, map: next, est }
+          return { key: k, map: next, est: frozenEst(next, same ? p.est : 0) }
         }),
       )
     })

@@ -64,8 +64,8 @@ export function columnsOf(ul: HTMLElement): number {
   return n
 }
 
-/** The card grids of a cards grid (itself, or one per lens bucket): their sizes and column counts. */
+/** The card grids of a cards grid (itself, or one per lens bucket): their sizes and column counts. A windowed grid has all its links in `aria-rowcount`, not just the mounted ones. */
 export function gridsOf(list: HTMLElement): { sizes: number[]; cols: number[] } {
   const uls = list.matches('.tiles') ? [list] : [...list.querySelectorAll<HTMLElement>('.tiles')]
-  return { sizes: uls.map((u) => u.childElementCount), cols: uls.map(columnsOf) }
+  return { sizes: uls.map((u) => Number(u.getAttribute('aria-rowcount')) || u.childElementCount), cols: uls.map(columnsOf) }
 }
