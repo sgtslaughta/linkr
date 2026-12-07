@@ -1,10 +1,13 @@
 import type { KeyboardEvent, MouseEvent } from 'react'
-import { Check, ChevronRight, GripVertical } from 'lucide-react'
+import { Check, ChevronRight, Folder, GripVertical } from 'lucide-react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Group, Id, Link } from '../../model/types'
 import { isSafeUrl } from '../../model/url'
 import { useLibrary } from '../../store/library'
+import { Glyph } from '../../icons/Glyph'
+import { useIconPx, useResolvedTheme } from '../../theme/useTheme'
+import { formatCount, groupCounts } from '../../text/count'
 import { copyId, GROUP } from '../Dnd'
 import { useSelected } from '../selection/SelectBox'
 import { LinkGlyph } from '../slots/LinkGlyph'
@@ -28,6 +31,9 @@ export function MillerGroup({ g, selected, roving, onClick }: { g: Group; select
   const ro = useLibrary((s) => s.readOnly)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver, active } = useSortable({ id: copyId(GROUP + g.id, 'miller'), disabled: ro })
   const drop = isOver && !isDragging && active !== null
+  const counts = groupCounts(g)
+  const icon = useIconPx(16)
+  const ground = useResolvedTheme().tokens.bg
   return (
     <div
       ref={setNodeRef}
@@ -43,8 +49,11 @@ export function MillerGroup({ g, selected, roving, onClick }: { g: Group; select
       title={ro ? undefined : GROUP_HINT}
       onClick={onClick}
     >
+      {/* like the sidebar row (P3-047): its icon, name and own-link count */}
       <div role="gridcell" className="row-cell">
+        <Glyph value={g.icon ?? ''} size={icon} ground={ground} fallback={<Folder size={icon} strokeWidth={1.5} aria-hidden />} />
         <span className="miller-t">{g.name}</span>
+        <span className="miller-n" aria-hidden data-zero={!counts.direct || undefined}>{formatCount(counts.direct)}</span>
         <ChevronRight size={14} aria-hidden />
       </div>
     </div>

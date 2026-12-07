@@ -60,6 +60,13 @@ test('each column is a named listbox; the path is selected', () => {
   expect(opt('Dev', 'Rust')).toBeInTheDocument()
 })
 
+test('P3-047: a group row shows a folder icon and its own link count, like the sidebar', () => {
+  show([DEV])
+  const dev = opt('Library', 'Dev')
+  expect(dev.querySelector('svg.lucide-folder')).not.toBeNull()
+  expect(dev.querySelector('.miller-n')).toHaveTextContent(/^\d+$/)
+})
+
 test('ArrowRight enters the group; ArrowLeft goes back', async () => {
   const { user, onPath } = show([DEV])
   opt('Library', 'Dev').focus()

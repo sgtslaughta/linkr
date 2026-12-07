@@ -20,6 +20,8 @@
 .miller-link { font-size: 13px; }
 .miller-bad { opacity: 0.6; cursor: not-allowed; text-decoration: line-through; }
 .miller-t { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miller-n { flex: none; font: 400 11px var(--mono); color: var(--fg-2); }
+.miller-n[data-zero] { color: var(--fg-3); }
 .miller-empty { margin: 8px; font-size: 13px; color: var(--fg-2); }
 .miller-hint { align-self: center; margin: 0 auto; padding: 24px; font-size: 13px; color: var(--fg-2); }
 .miller-back {
