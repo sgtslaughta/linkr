@@ -1,9 +1,10 @@
 /* Group headers by slots.header (src/ui/slots/GroupHeader.tsx). References: docs/design/themes/*.html.
    Text on accent grounds is --on-accent, never --fg (headerContrast.test.ts). */
 
-/* Shared: Open all / Add link / Auto-group, then the view tools: one aligned row that never wraps inside
-   (it moves below the title as a unit); narrow lists let it wrap (end of file). */
-.gh-acts { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+/* Shared: Open all / Add link / Auto-group, then the view tools (.mh-tools, one unit). The row moves below the
+   title first; when it is still wider than the list column, the view tools wrap to their own line, right-aligned,
+   so nothing runs under the detail pane. */
+.gh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mh.gh:not(.gh-plain) { display: block; min-height: 0; padding: 0 var(--main-x); }
 .mh.gh:not(.gh-plain) .gh-acts { padding: 12px 0; }
 .gh-h1 {
@@ -19,7 +20,7 @@
 /* plain (Catalog Number): title and count, the actions beside them, or below once they don't fit */
 .gh-plain { column-gap: 16px; row-gap: 12px; padding-block: 16px; }
 .gh-plain .gh-h1 { flex: 0 1 auto; } /* basis = the whole title: too long, and the actions wrap below */
-.gh-plain .gh-acts { flex: none; margin-left: auto; }
+.gh-plain .gh-acts { flex: 0 1 auto; min-width: 0; margin-left: auto; }
 .gh-plain .n { flex: none; font: 400 13px var(--mono); color: var(--fg-3); }
 
 /* monumental-count (Index Grid): the title and the count share one font token (--gh-big), so they match in size,
