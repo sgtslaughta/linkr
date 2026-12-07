@@ -53,7 +53,8 @@
 /* "Set up" reads as a link (P2-062) */
 .bm-tip-r a[href^='#'] { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; }
 .bm-tip-r a[href^='#']:hover { color: var(--fg); }
-/* Phones and touch (< 768px or coarse pointer) get copy-and-paste steps from BookmarkletPrompt, not the drag tip, so nothing is hidden here (P2-023) */
+/* No bookmarks bar on phones or touch: the drag tip would only take room (P2-023). BookmarkletPrompt renders its copy-and-paste steps there instead (no .bm-tip-drag) */
+@media (max-width: 639px), (pointer: coarse) { .bm-tip-drag { display: none; } }
 .bm-note { margin: 0; max-width: 62ch; line-height: 1.55; color: var(--fg-2); }
 .bm-tip-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .bm-x { flex: none; }
@@ -75,4 +76,4 @@
 
 .welcome-where ~ .bm-tip { margin-top: 12px; }
 .empty-state:has(+ .bm-tip) { padding-bottom: 16px; }
-.empty-state + .bm-tip { max-width: 62ch; }
+.empty-state + .bm-tip { max-width: 62ch; margin-bottom: 16px; }

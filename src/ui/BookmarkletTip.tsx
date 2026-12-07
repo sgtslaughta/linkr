@@ -83,7 +83,7 @@ export function BookmarkletPrompt() {
     </Tooltip>
   )
   return (
-    <div className="bm-tip" role="note">
+    <div className={phone ? 'bm-tip' : 'bm-tip bm-tip-drag'} role="note">
       <div className="bm-tip-h">
         <p>
           <strong>Save pages faster:</strong> {phone ? 'add the Save to Linkr bookmark.' : 'drag ▣ Save to Linkr to your bookmarks bar.'} It fills in the title, description and icon.

@@ -120,7 +120,7 @@
 @media (prefers-reduced-motion: reduce) and (max-width: 640px) {
   dialog .toasts { flex-direction: column; }
 }
-/* the bookmarklet's Save this page form owns the top of a phone screen: toasts go above its Save row */
+/* a phone's Save this page form (bookmarklet) fills the screen: passing confirmations would cover its fields; errors still show */
 @media (max-width: 640px) {
-  body:has(.sheet.attn) .toasts { --dir: -1; top: auto; bottom: 96px; }
+  body:has(.sheet.attn) .toast:not([data-kind='error'], [data-kind='warn']) { display: none; }
 }

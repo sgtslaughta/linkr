@@ -30,3 +30,10 @@ test('the arrival pulse grows inward, so it shows on a sheet flush with the scre
   expect(css).toMatch(/@keyframes attn-ring \{[^}]*outline-offset: -8px/)
   expect(css).not.toMatch(/attn-ring[^}]*outline-color/)
 })
+
+test('on a phone the arrival form hides passing toasts but not errors or warnings', async () => {
+  const fsMod = 'node:fs'
+  const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, e: 'utf8'): string }
+  const toast = fs.readFileSync((globalThis as unknown as { process: { cwd(): string } }).process.cwd() + '/src/ui/theme/toast.css', 'utf8')
+  expect(toast).toMatch(/max-width: 640px\) \{\s*body:has\(\.sheet\.attn\) \.toast:not\(\[data-kind='error'\], \[data-kind='warn'\]\) \{ display: none; \}/)
+})

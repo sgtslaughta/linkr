@@ -7,8 +7,8 @@ const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cw
 const css = (f: string) => fs.readFileSync(`${cwd}/src/ui/theme/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 
 describe('pass 2 shell polish', () => {
-  test('the bookmarklet tip hides on phones and touch, where there is no bookmarks bar (P2-023)', () => {
-    expect(css('capture.css')).toMatch(/@media \(max-width: 639px\), \(pointer: coarse\)\s*\{\s*\.bm-tip\s*\{\s*display:\s*none/)
+  test('the bookmarklet drag tip hides on phones and touch, where there is no bookmarks bar (P2-023)', () => {
+    expect(css('capture.css')).toMatch(/@media \(max-width: 639px\), \(pointer: coarse\)\s*\{\s*\.bm-tip-drag\s*\{\s*display:\s*none/)
   })
   test('"Set up" in the tip is underlined like "Don\'t show again" (P2-062)', () => {
     expect(css('capture.css')).toMatch(/\.bm-tip-r a\[href\^='#'\]\s*\{[^}]*text-decoration:\s*underline/)
