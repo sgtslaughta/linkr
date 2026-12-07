@@ -79,7 +79,7 @@ test('P1-019 (R13): TY current step is framed in ink (--fg), yellow progress ins
 
 test('P1-020: code, kbd, pre and the YAML editor are monospace in CG and TY', () => {
   for (const f of ['construction-grid', 'terminal-yellow'])
-    expect(css(`themes/${f}.css`), f).toMatch(/:is\(code, kbd, samp, pre, \.code, \.yaml-err, \.cm-editor\)\s*\{[^}]*--mono:\s*'JetBrains Mono'/)
+    expect(css(`themes/${f}.css`), f).toMatch(/:is\(code, kbd, samp, pre, \.code, \.yaml-err, \.cm-editor\)\s*\{[^}]*--mono:\s*var\(--mono-code, 'JetBrains Mono'/)
   expect(css('tokens.css')).toMatch(/:where\([^)]*\) > code\s*\{[^}]*background:\s*var\(--chip\)/)
 })
 
