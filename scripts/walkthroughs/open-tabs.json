@@ -1,0 +1,13 @@
+{
+  "title": "Open a whole group in tabs",
+  "viewport": "880x560",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Choose a group in the sidebar, such as Dev.", "click": { "role": "treeitem", "name": "Dev" } },
+    { "say": "Choose Open all, or press o.", "click": { "role": "button", "name": "Open all" } },
+    { "say": "Linkr asks first when there are more than 3. Choose Open 15 tabs (the count of links).", "wait": 1200 },
+    { "click": { "role": "button", "name": "Open 15 tabs", "scope": "dialog" } },
+    { "wait": 600 }
+  ]
+}

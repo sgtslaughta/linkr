@@ -1,0 +1,11 @@
+{
+  "title": "Browser storage",
+  "viewport": "880x560",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 400 },
+    { "click": { "role": "button", "name": "Get started" } },
+    { "click": { "role": "button", "name": "Local", "scope": "dialog" } },
+    { "wait": 400 }
+  ]
+}

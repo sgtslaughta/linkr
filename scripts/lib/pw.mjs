@@ -22,8 +22,9 @@ export const parseSize = (s) => {
   return { width, height }
 }
 
-/** A context for stable frames: no service worker, no animation. */
-export const stableContext = (browser, size) => browser.newContext({ viewport: parseSize(size), reducedMotion: 'reduce', serviceWorkers: 'block' })
+/** A context for stable frames: no service worker, no animation. `extra`: more context options. */
+export const stableContext = (browser, size, extra = {}) =>
+  browser.newContext({ viewport: parseSize(size), reducedMotion: 'reduce', serviceWorkers: 'block', ...extra })
 
 /** Wait for the surface setup (src/dev/run.ts) to finish; returns '' when ok, else the failure text. */
 export async function surfaceState(page, timeout = 25000) {

@@ -1,0 +1,17 @@
+{
+  "title": "Set up go-links and a shortname",
+  "viewport": "880x560",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Open the Library menu and choose Capture and go-links….", "click": { "role": "button", "name": "Library", "exact": true } },
+    { "click": { "role": "menuitem", "name": "Capture and go-links…" } },
+    { "say": "Under Go-links, choose Copy URL.", "click": { "role": "button", "name": "Copy URL" } },
+    { "say": "Choose Back to library, then right-click a link and choose Edit.", "click": { "role": "button", "name": "Back to library" } },
+    { "click": { "role": "link", "name": "Linear", "button": "right" } },
+    { "click": { "role": "menuitem", "name": "Edit" } },
+    { "say": "In Shortname, type a short, unique name, such as lin, and choose Save.", "type": { "label": "Shortname", "text": "lin", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Save", "scope": "dialog", "exact": true } },
+    { "wait": 800 }
+  ]
+}

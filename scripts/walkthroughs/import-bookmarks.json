@@ -1,0 +1,16 @@
+{
+  "title": "Import browser bookmarks",
+  "viewport": "880x560",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Open the Library menu and choose Import bookmarks….", "click": { "role": "button", "name": "Library", "exact": true } },
+    { "click": { "role": "menuitem", "name": "Import bookmarks…" } },
+    { "say": "Choose file… and pick the bookmarks HTML file your browser exported.", "choose": { "click": { "role": "button", "name": "Choose file…", "scope": "dialog" }, "file": "scripts/walkthroughs/fixtures/bookmarks.html" } },
+    { "wait": 2500 },
+    { "say": "Check where the links go and what happens to links you already have.", "hover": { "role": "combobox", "name": "Put into", "scope": "dialog" } },
+    { "wait": 1200 },
+    { "say": "Choose Import. One undo removes the whole import.", "click": { "role": "button", "name": "Import", "scope": "dialog", "exact": true } },
+    { "wait": 1200 }
+  ]
+}

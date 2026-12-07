@@ -1,0 +1,11 @@
+{
+  "title": "The tour",
+  "viewport": "880x560",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 400 },
+    { "key": "?" },
+    { "click": { "role": "button", "name": "Take the tour", "scope": "dialog" } },
+    { "wait": 600 }
+  ]
+}

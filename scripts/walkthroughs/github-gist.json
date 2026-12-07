@@ -1,0 +1,14 @@
+{
+  "title": "Connect a GitHub Gist",
+  "viewport": "880x560",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Choose Start in the top bar, then Remote.", "click": { "role": "button", "name": "Get started" } },
+    { "click": { "role": "button", "name": "Remote", "scope": "dialog" } },
+    { "say": "Choose GitHub Gist, then Continue.", "click": { "role": "radio", "name": "GitHub Gist", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "say": "Keep Create a new secret Gist, and paste your token.", "type": { "label": "Token", "text": "github_pat_EXAMPLE_not_a_real_token", "scope": "dialog" } },
+    { "wait": 1500 }
+  ]
+}

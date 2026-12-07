@@ -46,7 +46,8 @@ if (dist) {
     }
   }
 } else {
-  const files = [...walk(join(root, 'src'), /\.(ts|tsx|js|mjs|css|html|json)$/), ...walk(join(root, 'public'), /./)]
+  // public: every text file (images are binary: help screenshots, icons)
+  const files = [...walk(join(root, 'src'), /\.(ts|tsx|js|mjs|css|html|json)$/), ...walk(join(root, 'public'), /\.(?!(png|gif|jpe?g|webp|ico)$)[^./\\]+$/i)]
   for (const extra of ['index.html', 'vite.config.ts']) if (existsSync(join(root, extra))) files.push(join(root, extra))
   for (const f of files) {
     const rel = relative(root, f)
