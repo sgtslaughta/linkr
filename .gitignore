@@ -3,6 +3,7 @@ dist/
 .superpowers/
 .remember/
 .impeccable/shots/
+.impeccable/walkthroughs/
 .impeccable/hook.cache.json
 *.local
 .env

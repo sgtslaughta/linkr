@@ -1,0 +1,16 @@
+{
+  "viewport": "880x560",
+  "steps": [
+    { "url": "/?demo=1&theme=catalog-number&mode=light" },
+    { "wait": 500 },
+    { "click": { "role": "treeitem", "name": "Dev" } },
+    { "wait": 500 },
+    { "click": { "role": "button", "name": "Add link" } },
+    { "wait": 400 },
+    { "type": { "label": "URL", "text": "https://example.org/handbook", "scope": "dialog" } },
+    { "type": { "label": "Title", "text": "Team handbook", "scope": "dialog" } },
+    { "wait": 400 },
+    { "click": { "role": "button", "name": "Save", "scope": "dialog" } },
+    { "wait": 800 }
+  ]
+}
