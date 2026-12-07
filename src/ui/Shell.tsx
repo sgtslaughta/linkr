@@ -414,7 +414,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
           onClose={() => setAskGroup(null)}
         />
       )}
-      {form?.kind === 'group' && <GroupForm groupId={form.groupId} parentId={form.parentId} onClose={() => setForm(null)} />}
+      {form?.kind === 'group' && <GroupForm key={form.groupId ?? form.parentId ?? 'new'} groupId={form.groupId} parentId={form.parentId} onClose={() => setForm(null)} />}
       <LibraryDialogs groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} onSearch={runQuery} onAddShort={readOnly ? undefined : (short) => setForm({ kind: 'link', groupId: plainGroup?.id, picker: true, initial: { short } })} />
