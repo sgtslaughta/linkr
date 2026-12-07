@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { findGroup, findLink } from '../../model/tree'
@@ -15,9 +15,9 @@ const g = (n: number) => `g_${n.toString(36).padStart(8, '0')}`
 const lib = () => useLibrary.getState()
 const groupOf = (id: string) => findLink(lib().collection, id)?.group.name
 const devIds = () => findGroup(lib().collection, g(2))!.links.map((x) => x.id)
-const link = (name: string) => within(screen.getByRole('region', { name: 'Dev' })).getByRole('link', { name: new RegExp(`^${name}`) })
+const link = (name: string, col = 'Dev') => within(screen.getByRole('region', { name: col })).getByRole('link', { name: new RegExp(`^${name}`) })
 /** the link's row: a click there selects, the name opens */
-const row = (name: string) => link(name).closest('li')!
+const row = (name: string, col?: string) => link(name, col).closest('li')!
 const bar = () => screen.getByRole('toolbar', { name: 'Bulk actions' })
 
 // jsdom has no layout: columns 250px apart, their links stacked 32px apart under a 40px header
@@ -35,12 +35,12 @@ function layout() {
   })
 }
 
-function open(readOnly = false) {
+function open(readOnly = false, groupId: string | null = null) {
   const c = structuredClone(SAMPLE)
   c.settings.view = 'start'
   act(() => {
     lib().load(c, readOnly)
-    lib().select({ groupId: null, linkId: null })
+    lib().select({ groupId, linkId: null })
     useSelection.setState({ ids: new Set(), anchor: null })
   })
   render(<Shell />)
@@ -155,5 +155,97 @@ test('read-only: links are not draggable', async () => {
   expect(a).not.toHaveAttribute('draggable')
   a.focus()
   await user.keyboard(' ')
+  expect(isDragging()).toBe(false)
+})
+
+const ids = (gid: string) => findGroup(lib().collection, gid)!.links.map((x) => x.id)
+const toasts = () => useToasts.getState().items.map((t) => t.message)
+
+test('a link dropped on its own column stays put, even from a subgroup: "Already in"', () => {
+  open()
+  const rev = lib().rev
+  act(() => onDragEnd({ active: { id: l(40) }, over: { id: `group:${g(2)}@start` } }))
+  expect(groupOf(l(40))).toBe('Frontend')
+  act(() => useSelection.setState({ ids: new Set([l(1), l(40)]), anchor: l(1) }))
+  act(() => onDragEnd({ active: { id: l(1) }, over: { id: `group:${g(2)}@start` } }))
+  expect(lib().rev).toBe(rev)
+  expect(toasts()).toContain('Already in Dev')
+})
+
+test("a group's own-links column (In Dev) takes a subgroup's link up to the group", () => {
+  open(false, g(2))
+  act(() => onDragEnd({ active: { id: l(30) }, over: { id: `group:${g(2)}@in` } }))
+  expect(groupOf(l(30))).toBe('Dev')
+})
+
+test('a selection keeps the screen order when dropped as a block, in its own column and from subgroup columns', async () => {
+  open()
+  act(() => useSelection.setState({ ids: new Set([l(3), l(1)]), anchor: l(3) }))
+  act(() => onDragEnd({ active: { id: l(1) }, over: { id: l(5) } }))
+  expect(ids(g(2)).slice(0, 5)).toEqual([l(2), l(4), l(5), l(1), l(3)])
+  document.body.replaceChildren()
+  const user = open(false, g(2))
+  await user.keyboard('{Control>}')
+  await user.click(row('web.dev', 'Frontend'))
+  await user.click(row('React', 'Frontend'))
+  await user.keyboard('{/Control}')
+  act(() => onDragEnd({ active: { id: l(40) }, over: { id: l(30) } }))
+  expect(ids(g(3))).toEqual([l(40), l(41), l(30), l(31)])
+})
+
+test('in a group: Ctrl+A takes the subgroup columns too, and a row there shows in the detail pane', async () => {
+  const user = open(false, g(2))
+  await user.click(row('docs.rs', 'Rust'))
+  expect(lib().selection.linkId).toBe(l(31))
+  screen.getByRole('main').focus()
+  await user.keyboard('{Control>}a{/Control}')
+  expect(useSelection.getState().ids.has(l(30))).toBe(true)
+  expect(useSelection.getState().ids.has(l(1))).toBe(true)
+})
+
+test("a selection dragged from the Pinned column carries all of it", () => {
+  open()
+  act(() => useSelection.setState({ ids: new Set([l(1), l(2)]), anchor: l(1) }))
+  act(() => onDragEnd({ active: { id: `${l(1)}@pin` }, over: { id: `group:${g(6)}` } }))
+  expect([groupOf(l(1)), groupOf(l(2))]).toEqual(['Games', 'Games'])
+})
+
+test('keyboard: Escape cancels a drag (nothing moves), and the click right after it never opens the link', async () => {
+  layout()
+  const win = vi.spyOn(window, 'open').mockReturnValue(null)
+  const user = open()
+  link('GitHub').focus()
+  await user.keyboard(' ')
+  await user.keyboard('{ArrowRight}')
+  await user.keyboard('{Escape}')
+  expect(isDragging()).toBe(false)
+  expect(groupOf(l(1))).toBe('Dev')
+  await user.click(link('GitHub'))
+  expect(win).not.toHaveBeenCalled()
+})
+
+/** A mouse drag of the row at `from` (viewport point) to `to`, through dnd-kit's MouseSensor. */
+function mouseDrag(el: Element, from: [number, number], to: [number, number]) {
+  act(() => void fireEvent.mouseDown(el, { button: 0, clientX: from[0], clientY: from[1] }))
+  act(() => void fireEvent.mouseMove(document, { clientX: from[0] + 10, clientY: from[1] }))
+  act(() => void fireEvent.mouseMove(document, { clientX: to[0], clientY: to[1] }))
+  act(() => void fireEvent.mouseUp(document, { clientX: to[0], clientY: to[1] }))
+}
+
+test("mouse: the blank part of a link's own column is that column (its own drop id, not the nav's): Already in", () => {
+  layout()
+  open()
+  // docs.rs (Dev / Rust) is the 12th row of the Dev column: 40 + 11 × 32
+  mouseDrag(row('docs.rs'), [300, 400], [300, 590])
+  expect(groupOf(l(31))).toBe('Rust')
+  expect(toasts()).toContain('Already in Dev')
+})
+
+test('mouse: a drop off every target cancels', () => {
+  layout()
+  open()
+  const rev = lib().rev
+  mouseDrag(row('GitHub'), [300, 50], [5000, 5000])
+  expect(lib().rev).toBe(rev)
   expect(isDragging()).toBe(false)
 })

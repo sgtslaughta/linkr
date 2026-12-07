@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { findLink } from '../../model/tree'
@@ -22,6 +22,8 @@ function layout() {
     const rows = [...document.querySelectorAll('tbody tr[role=row]')]
     if (groups.includes(this)) return rect(100 + groups.indexOf(this) * 30, 0, 240, 30)
     if (rows.includes(this)) return rect(100 + rows.indexOf(this) * 32, 300, 800, 32)
+    // dnd-kit starts the overlay on the dragged row (the first, in the mouse test)
+    if (this.matches('.drag-chip')) return rect(100, 300, 140, 36)
     return rect(-1000, -1000, 1, 1)
   })
 }
@@ -75,4 +77,17 @@ test('the drag chip sits at the pointer, wherever a wide row was grabbed (else i
   expect(248 + at.y).toBe(355 + 12)
   const key = { activatorEvent: new KeyboardEvent('keydown'), draggingNodeRect, transform: { x: 5, y: 6, scaleX: 1, scaleY: 1 } }
   expect(chipAtCursor(key as unknown as Parameters<typeof chipAtCursor>[0])).toEqual(key.transform)
+})
+
+test('mouse: the chip a wide row drags is drawn at the pointer, not at the row\'s far-left corner', () => {
+  layout()
+  render(<Shell />)
+  const row = screen.getAllByRole('row').find((r) => r.matches('tbody tr'))!
+  act(() => void fireEvent.mouseDown(row, { button: 0, clientX: 1000, clientY: 116 }))
+  act(() => void fireEvent.mouseMove(document, { clientX: 980, clientY: 116 })) // past the 6px start distance
+  act(() => void fireEvent.mouseMove(document, { clientX: 40, clientY: 300 }))
+  const overlay = document.querySelector<HTMLElement>('.drag-chip')!.parentElement!
+  // sensor delta (-960, 184) + grab offset (700, 16) + 12px gap
+  expect(overlay.style.transform).toContain('translate3d(-248px, 212px')
+  act(() => void fireEvent.mouseUp(document, { clientX: 40, clientY: 300 }))
 })

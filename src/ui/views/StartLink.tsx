@@ -20,8 +20,6 @@ interface Props {
   pinned: boolean
   /** the j/k cursor (the detail pane's link) */
   current: boolean
-  /** the links on screen, column by column: what Shift+click ranges over */
-  order: () => Id[]
   onSelect(id: Id): void
   onMenu?: RowMenuAt
 }
@@ -33,7 +31,7 @@ interface Props {
  * starts selecting. Editable libraries drag the row (with the selection, when it is part of one) onto
  * another column, a link, or a nav group; Space on the focused name picks it up.
  */
-export function StartLink({ l, pinned, current, order, onSelect, onMenu }: Props) {
+export function StartLink({ l, pinned, current, onSelect, onMenu }: Props) {
   const ro = useLibrary((s) => s.readOnly)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: pinned ? copyId(l.id, 'pin') : l.id,
@@ -41,7 +39,7 @@ export function StartLink({ l, pinned, current, order, onSelect, onMenu }: Props
   })
   const safe = isSafeUrl(l.url)
   const sel = useSelected(l.id)
-  const rp = useRowPointer(l, () => onSelect(l.id), onMenu, { order })
+  const rp = useRowPointer(l, () => onSelect(l.id), onMenu)
   const name = {
     ref: setActivatorNodeRef,
     className: 'start-t',

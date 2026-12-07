@@ -11,7 +11,6 @@ import { TableView } from './views/TableView'
 import { StartView } from './views/StartView'
 import { MillerView } from './views/MillerView'
 import { pathTo } from './views/miller'
-import { columnsOf, idsOf } from './views/startCols'
 import type { RowMenuAt } from './views/rowPointer'
 import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
@@ -93,9 +92,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
-  // Start lists more than the group's own links (its subgroups' columns): the bar counts what it shows
-  const startIds = useMemo(() => (start ? idsOf(columnsOf(collection!, group?.id ?? null)) : null), [start, collection, group?.id])
-  const inView = useMemo(() => startIds ?? links.map((l) => l.id), [startIds, links])
+  // Start: `order` is its columns' links (Shell), more than `links`
+  const inView = useMemo(() => (view === 'start' ? order : links.map((l) => l.id)), [view, order, links])
   const active = activeOption(links, buckets, selectedId, activeBucket)
   useEffect(() => {
     // the table reveals its own rows (under its sticky header)
@@ -148,7 +146,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         onHome={onHome}
         tools={tools}
       />
-      <BulkBar visible={startIds ?? order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
+      <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       <SelectionStatus />
       {links.length === 0 && !start && !miller ? (
         (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">

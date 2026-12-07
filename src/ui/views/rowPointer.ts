@@ -1,5 +1,5 @@
 import { useRef, type FocusEvent, type MouseEvent, type PointerEvent } from 'react'
-import type { Id, Link } from '../../model/types'
+import type { Link } from '../../model/types'
 import { useLongPress } from '../longPress'
 import { openLink } from '../openLink'
 import { useLibrary } from '../../store/library'
@@ -17,11 +17,6 @@ const selected = () => {
 /** Inside the row's title link or one of its buttons (they handle their own clicks). */
 const onControl = (e: MouseEvent) => !!(e.target as Element).closest('a, button')
 
-export interface RowOptions {
-  /** what a Shift+click ranges over; default: the list's visible order (Start: its columns) */
-  order?: () => Id[]
-}
-
 /**
  * Pointer handlers shared by list rows, tiles and table rows.
  * - `row`: a click selects the row (the detail pane shows it, the multi-selection clears) and never opens;
@@ -33,7 +28,7 @@ export interface RowOptions {
  *   or after dragging out text in this press). Ctrl/Cmd/Shift and middle clicks are left to the browser,
  *   which opens the safe href in a background tab or a window.
  */
-export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt, opts: RowOptions = {}) {
+export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt) {
   const pressed = useRef(false) // a long-press opened the menu: swallow the click that may end it
   const before = useRef('') // the selection when this press began: a leftover (double click) never blocks
   const touch = useRef(false)
@@ -41,7 +36,7 @@ export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt, opt
   /** `seed`: an empty multi-selection first takes the shown link (a Ctrl+click adds to it; a long-press starts fresh). */
   const multi = (mode: 'toggle' | 'range', seed = true) => {
     if (mode === 'toggle') selection.toggle(l.id, seed ? useLibrary.getState().selection.linkId : null)
-    else selection.range(l.id, opts.order?.())
+    else selection.range(l.id)
     select()
   }
   const press = useLongPress((x, y) => {

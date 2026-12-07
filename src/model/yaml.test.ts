@@ -34,6 +34,14 @@ describe('parseCollection', () => {
     expect(r.issues).toHaveLength(1)
   })
 
+  it("renames ids with '@' (drag ids reserve it for a view's copy of an item)", () => {
+    const r = ok('groups:\n- id: "pinned@start"\n  name: G\n  links:\n  - {id: "x@pin", url: "https://a.com", title: a}\n')
+    const g = r.collection.groups[0]
+    expect(g.id).not.toContain('@')
+    expect(g.links[0].id).not.toContain('@')
+    expect(r.issues.map((i) => i.message)).toEqual(['Id "pinned@start" has an @', 'Id "x@pin" has an @'])
+  })
+
   it('drops unsafe urls', () => {
     const r = ok('groups:\n- name: G\n  links:\n  - {id: a, url: "javascript:alert(1)", title: a}\n')
     expect(r.collection.groups[0].links).toHaveLength(0)

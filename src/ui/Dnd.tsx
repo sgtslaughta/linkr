@@ -6,7 +6,7 @@ import {
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { getEventCoordinates } from '@dnd-kit/utilities'
 import { useLibrary } from '../store/library'
-import { findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tree'
+import { collectLinks, findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tree'
 import type { Id } from '../model/types'
 import { toast } from './kit/toast'
 import { bulk } from './selection/bulk'
@@ -24,12 +24,14 @@ export const justDragged = () => Date.now() - endedAt < 250
 
 /**
  * Drag ids: links use their own id, nav groups `group:<id>`. A view showing the same link or group again
- * (Start columns, Columns view) adds `@<view>`, keeping dnd-kit ids unique; drops read the bare id.
+ * (Start columns, Columns view) adds `@<view>`, keeping dnd-kit ids unique; drops read the bare id
+ * (imports rename ids with '@'). A Start column lists its group's subgroups too (`@start`), except a
+ * group's own-links column (`@in`).
  */
 export const GROUP = 'group:'
-export type Copy = 'start' | 'miller' | 'pin'
+export type Copy = 'start' | 'in' | 'miller' | 'pin'
 export const copyId = (id: string, where: Copy) => `${id}@${where}`
-const COPY = /@(start|miller|pin)$/
+const COPY = /@(start|in|miller|pin)$/
 /** Start's Pinned links column: a virtual list with no order of its own, so a drop there changes nothing. */
 export const PINNED = 'pinned@start'
 const isGroup = (id: UniqueIdentifier) => String(id).startsWith(GROUP)
@@ -91,7 +93,9 @@ export function onDragEnd({ active, over }: End) {
   const many = carried(active.id)
   if (isGroup(over.id)) {
     if (!isGroup(active.id)) {
-      const here = (x: Id) => findLink(c, x)?.group.id === target
+      // a Start column shows its subgroups' links: dropped back on it, they are already there
+      const under = String(over.id).endsWith('@start') ? findGroup(c, target) : undefined
+      const here = (x: Id) => (under ? collectLinks(under, true).some((l) => l.id === x) : findLink(c, x)?.group.id === target)
       if (many ? many.every(here) : here(id)) return void toast(`Already in ${findGroup(c, target)?.name ?? 'that group'}`)
       return many ? bulk.move(many, target) : moveItem(id, target)
     }

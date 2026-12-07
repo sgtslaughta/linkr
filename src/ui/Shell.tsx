@@ -38,6 +38,7 @@ import { ThemePanel } from './theme-panel/ThemePanel'
 import { bucketLinks, isBucketLens, type Lens } from '../views/lens'
 import { useViewMode } from './views/useViewMode'
 import { useLensCursor } from './views/useLensCursor'
+import { columnsOf, idsOf } from './views/startCols'
 import { FilterToggle } from './views/TableHead'
 import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
@@ -136,7 +137,12 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const keyRows = table && tableRows ? tableRows : null
   const tableFilters = useTable().filters
   // what the multi-selection ranges over: each visible link once, in the order shown
-  const order = useMemo(() => (keyRows ?? links).map((l) => l.id), [keyRows, links])
+  // Start shows its group's subgroups as columns too: ranges, Ctrl+A and block drops follow the columns
+  const startIds = useMemo(
+    () => (views.shown === 'start' && view === 'library' && !searching ? idsOf(columnsOf(collection, group?.id ?? null)) : null),
+    [views.shown, view, searching, collection, group?.id],
+  )
+  const order = useMemo(() => startIds ?? (keyRows ?? links).map((l) => l.id), [startIds, keyRows, links])
   useEffect(() => void (shownOrder.order = order), [order])
   useSelectionKeys(lc.onSelect)
 
@@ -170,8 +176,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
 
   // Never keep a selection the list doesn't show: Enter must not open an invisible link.
   useEffect(() => {
-    if (linkId && !links.some((l) => l.id === linkId)) select({ linkId: null })
-  }, [links, linkId, select])
+    if (linkId && !(startIds ? startIds.includes(linkId) : links.some((l) => l.id === linkId))) select({ linkId: null })
+  }, [startIds, links, linkId, select])
 
   const closeNav = useCallback(() => {
     // focus inside the closing nav goes back to its toggle

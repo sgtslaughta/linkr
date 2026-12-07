@@ -148,3 +148,24 @@ test('read-only: groups do not drag, a link grip explains', async () => {
   expect(isDragging()).toBe(false)
   expect(toasts()).toMatch(/can't be changed|read-only/i)
 })
+
+test('a selection dropped on a link in its own column lands as a block, in screen order', () => {
+  open()
+  act(() => useSelection.setState({ ids: new Set([l(3), l(1)]), anchor: l(3) }))
+  act(() => onDragEnd({ active: { id: l(1) }, over: { id: l(5) } }))
+  expect(findGroup(lib().collection, DEV)!.links.slice(0, 5).map((x) => x.id)).toEqual([l(2), l(4), l(5), l(1), l(3)])
+})
+
+test('keyboard drag of a group: arrows belong to the drag, not the columns; the nav copy stays still', async () => {
+  layout()
+  const user = open()
+  opt('Dev', 'Rust$').focus()
+  await user.keyboard(' ')
+  // one dnd-kit id per item: only the Columns copy is the one being dragged
+  expect(opt('Dev', 'Rust$')).toHaveClass('dragging')
+  expect(screen.getByRole('treeitem', { name: /^Rust,/ })).not.toHaveClass('dragging')
+  await user.keyboard('{ArrowDown}')
+  await user.keyboard('{Escape}')
+  expect(lib().selection.groupId).toBe(DEV)
+  expect(kids(DEV)).toEqual(['Rust', 'Frontend', 'Infra'])
+})

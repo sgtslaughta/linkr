@@ -62,8 +62,9 @@ interface Ctx {
 
 function fixId(raw: Raw, kind: 'link' | 'group', path: string, ctx: Ctx): string {
   let id = typeof raw.id === 'string' && raw.id ? raw.id : ''
-  if (!id || ctx.ids.has(id)) {
-    ctx.issues.push({ path, message: id ? `Duplicate id "${id}"` : 'Missing id' })
+  // '@' is reserved: drag ids mark a view's copy of an item with `@<view>`
+  if (!id || ctx.ids.has(id) || id.includes('@')) {
+    ctx.issues.push({ path, message: !id ? 'Missing id' : id.includes('@') ? `Id "${id}" has an @` : `Duplicate id "${id}"` })
     do id = newId(kind)
     while (ctx.ids.has(id))
   }

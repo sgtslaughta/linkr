@@ -9,7 +9,7 @@ import { useLibrary } from '../../store/library'
 import { copyId, GROUP, PINNED } from '../Dnd'
 import { useOpenTabs } from '../PopupGuide'
 import type { RowMenuAt } from './rowPointer'
-import { columnsOf, idsOf, SHOWN, type Col } from './startCols'
+import { columnsOf, SHOWN, type Col } from './startCols'
 import { StartLink } from './StartLink'
 
 interface Props {
@@ -46,23 +46,19 @@ export function StartView({ collection, groupId, settings, selectedId = null, on
     if (!n.delete(key)) n.add(key)
     return n
   }
-  const isOpen = (c: Col) => more.has(c.key) || c.links.findIndex((l) => l.id === selectedId) >= SHOWN
-  // Shift+click ranges over what is on screen, column by column
-  const visible = idsOf(cols.map((c) => ({ links: isOpen(c) ? c.links : c.links.slice(0, SHOWN) })))
-  const getOrder = () => visible
   const pick = onSelectGroup ?? ((id: Id) => useLibrary.getState().select({ groupId: id, linkId: null }))
   const template = layout.columns === 'auto' ? 'repeat(auto-fill, minmax(220px, 1fr))' : `repeat(${layout.columns}, minmax(0, 1fr))`
   return (
     <div className="start" style={{ '--start-cols': template } as CSSProperties}>
       {cols.map((c) => {
         // a selected link beyond the first 12 keeps its column open
-        const open = isOpen(c)
+        const open = more.has(c.key) || c.links.findIndex((l) => l.id === selectedId) >= SHOWN
         const hidden = open ? 0 : Math.max(0, c.links.length - SHOWN)
         return (
           <Column key={c.key} col={c} selectedId={selectedId} shut={shut.has(c.key)} hidden={hidden} open={open}
             onPick={c.id ? () => pick(c.id as Id) : undefined}
             onMore={() => setMore(flip(more, c.key))} onShut={() => setShut(flip(shut, c.key))}
-            onOpenAll={() => openList(c.links.map((l) => l.url))} onMenu={onMenu} order={getOrder} onSelect={onSelect} />
+            onOpenAll={() => openList(c.links.map((l) => l.url))} onMenu={onMenu} onSelect={onSelect} />
         )
       })}
       {guide}
@@ -81,20 +77,19 @@ interface ColProps {
   onShut(): void
   onOpenAll(): void
   onMenu?: RowMenuAt
-  order(): Id[]
   onSelect(id: Id): void
 }
 
 /** A column: its whole box is a drop target for its group (Pinned: a no-op drop), its links reorder. */
-function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, onOpenAll, onMenu, order, onSelect }: ColProps) {
+function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, onOpenAll, onMenu, onSelect }: ColProps) {
   const hid = useId()
   const lid = useId()
   const ro = useLibrary((s) => s.readOnly)
   const pinned = !col.id
-  const { setNodeRef, isOver } = useDroppable({ id: col.id ? copyId(GROUP + col.id, 'start') : PINNED, disabled: ro })
+  const { setNodeRef, isOver } = useDroppable({ id: col.id ? copyId(GROUP + col.id, col.key.startsWith('in:') ? 'in' : 'start') : PINNED, disabled: ro })
   const shown = open ? col.links : col.links.slice(0, SHOWN)
   const safe = col.links.filter((l) => isSafeUrl(l.url)).length
-  const items = useMemo(() => shown.map((l) => (pinned ? copyId(l.id, 'pin') : l.id)), [shown, pinned])
+  const items = shown.map((l) => (pinned ? copyId(l.id, 'pin') : l.id))
   return (
     <section ref={setNodeRef} className={`start-col${isOver && !pinned ? ' drop' : ''}`} aria-labelledby={hid} data-shut={shut || undefined}>
       <div className="start-h">
@@ -113,7 +108,7 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
         {shown.length === 0 && <p className="start-empty">No links</p>}
         <ul>
           <SortableContext items={items} strategy={verticalListSortingStrategy}>
-            {shown.map((l) => <StartLink key={l.id} l={l} pinned={pinned} current={l.id === selectedId} order={order} onSelect={onSelect} onMenu={onMenu} />)}
+            {shown.map((l) => <StartLink key={l.id} l={l} pinned={pinned} current={l.id === selectedId} onSelect={onSelect} onMenu={onMenu} />)}
           </SortableContext>
         </ul>
         {(hidden > 0 || (open && col.links.length > SHOWN)) && (
