@@ -3,7 +3,6 @@ import type { Collection, Group, Id, Link, Settings } from '../model/types'
 import { collectLinks } from '../model/tree'
 import { useLayout, useResolvedTheme } from '../theme/useTheme'
 import { EmptyState } from './kit/EmptyState'
-import { LoadingRows } from './LoadingRows'
 import { GroupHeader } from './slots/GroupHeader'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
@@ -25,8 +24,10 @@ const noop = () => {}
 interface Props {
   /** Replaces the plain "No links here." when the list is empty. */
   empty?: ReactNode
-  /** Show the loading skeleton in place of the list. */
-  loading?: boolean
+  /** Shown in place of the list while it is loading or failed to open. */
+  blocked?: ReactNode
+  /** Miller: add a link to the group of an empty column. */
+  onAddTo?: (id: Id) => void
   /** Shows the library's archived links (the footer's Show archived button). */
   onShowArchived?: () => void
   title: string
@@ -84,7 +85,7 @@ interface Props {
   bulk?: ReactNode
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, loading, onShowArchived, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, blocked, onAddTo, onShowArchived, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk }: Props) {
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -153,12 +154,12 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       />
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       <SelectionStatus />
-      {loading ? (
-        <LoadingRows />
+      {blocked ? (
+        blocked
       ) : links.length === 0 && !start && !miller ? (
         (empty ?? <EmptyState title={`${group?.name ?? title} is empty`} helper="Drag links here or add one." actions={onAddLink ? [{ label: 'Add link', onClick: onAddLink }] : undefined} />)
       ) : miller ? (
-        <MillerView collection={collection!} path={millerPath} onPath={onPath!} selectedLinkId={selectedId} onSelectLink={onSelect} onMenu={onMenu} />
+        <MillerView collection={collection!} path={millerPath} onPath={onPath!} onAddTo={onAddTo} selectedLinkId={selectedId} onSelectLink={onSelect} onMenu={onMenu} />
       ) : start ? (
         <StartView collection={collection!} groupId={group?.id ?? null} settings={settings} selectedId={selectedId} onSelectGroup={onSelectGroup} onMenu={onMenu} onSelect={onSelect} />
       ) : table ? (

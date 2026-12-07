@@ -183,6 +183,8 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
   pending = null
   session = null
   lib().setStatus('idle')
+  lib().setLoading(false)
+  lib().setOpenFailed(false)
   let aside = '' // a set-aside draft is reported whatever else happens during this open
   try {
     const token = await getToken(cfg.id, passphrase)
@@ -243,6 +245,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
   } catch (e) {
     if (gen !== opens) return
     lib().setLoading(false)
+    if (!session?.base && !isLock(e)) lib().setOpenFailed(true)
     fail(e)
     if (aside) lib().setStatus(lib().status, `${lib().statusMessage} ${aside}`)
     if (e instanceof StorageError && e.code === 'network' && session?.base && dirty(session)) retryLater()
@@ -339,6 +342,8 @@ export async function closeSession(): Promise<void> {
   closeCache(session?.cfg.id)
   watch(null)
   ++opens
+  lib().setLoading(false)
+  lib().setOpenFailed(false)
   session = null
   pending = null
   needsAccess = false

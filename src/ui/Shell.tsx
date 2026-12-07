@@ -20,7 +20,8 @@ import { useTrashActions } from './useTrashActions'
 import { linkCount, plural } from './trashFormat'
 import { useSearchView } from './useSearchView'
 import { FilterChips } from './FilterChips'
-import { LibraryEmpty, NoMatch, SmartEmpty } from './EmptyViews'
+import { LibraryEmpty, NoMatch, OpenFailed, SmartEmpty } from './EmptyViews'
+import { LoadingRows } from './LoadingRows'
 import { UnsavedToast } from './UnsavedToast'
 import { LibraryDialogs } from './LibraryDialogs'
 import { useUi, type DialogId } from '../store/ui'
@@ -85,7 +86,10 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const collection = useLibrary((s) => s.collection)
   const { groupId, linkId } = useLibrary((s) => s.selection)
   const select = useLibrary((s) => s.select)
-  const readOnly = useLibrary((s) => s.readOnly)
+  const loading = useLibrary((s) => s.loading)
+  const openFailed = useLibrary((s) => s.openFailed)
+  const blocked = loading || openFailed // nothing to show or edit until the source opens
+  const readOnly = useLibrary((s) => s.readOnly) || blocked
   const [form, setForm] = useState<Form>(null)
   const [yamlOpen, setYamlOpen] = useState(false)
   const [moveId, setMoveId] = useState<Id | null>(null)
@@ -119,10 +123,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   }, [everything])
 
   const views = useViewMode()
-  const loading = useLibrary((s) => s.loading)
   // Start with nothing chosen is the library's launchpad: no first-group fallback
-  const startHome = (views.shown === 'start' || views.shown === 'miller') && view === 'library' && !groupId && collection.groups.length > 0
-  const group = startHome ? undefined : (groupId && findGroup(collection, groupId)) || collection.groups[0]
+  const startHome = (views.shown === 'start' || views.shown === 'miller') && view === 'library' && !groupId && collection.groups.length > 0 && !blocked
+  const group = startHome || blocked ? undefined : (groupId && findGroup(collection, groupId)) || collection.groups[0]
   const sv = useSearchView(query)
   const searching = sv.active
   const plainGroup = group && !searching ? group : undefined
@@ -353,7 +356,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
               ) : undefined
             }
             onShowArchived={() => runQuery('is:archived')}
-            loading={loading}
+            blocked={loading ? <LoadingRows /> : openFailed ? <OpenFailed onSources={onSources} /> : undefined}
+            onAddTo={readOnly ? undefined : (id) => setForm({ kind: 'link', groupId: id })}
           />}
         </DndShell>
         </GroupLayoutCtx.Provider>

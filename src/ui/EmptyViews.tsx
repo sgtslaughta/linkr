@@ -1,4 +1,5 @@
 import { SAMPLE } from '../sample'
+import { boot, useSources } from '../storage/connect'
 import { useLibrary } from '../store/library'
 import { EmptyState } from './kit/EmptyState'
 
@@ -34,5 +35,18 @@ export function NoMatch({ query, onClear }: { query: string; onClear(): void }) 
 export function SmartEmpty({ query, onEdit }: { query: string; onEdit(): void }) {
   return (
     <EmptyState title="Nothing matches this collection yet" helper={<>Its query is <code>{query.trim()}</code>.</>} actions={[{ label: 'Edit query', onClick: onEdit }]} help="smart-collections" />
+  )
+}
+
+/** The source could not be opened and nothing is cached: say so, instead of offering an empty library to fill. */
+export function OpenFailed({ onSources }: { onSources(): void }) {
+  const name = useSources((s) => s.sources.find((x) => x.id === s.activeId)?.name)
+  return (
+    <EmptyState
+      title={name ? `Couldn't open ${name}` : "Couldn't open your library"}
+      helper="Linkr couldn't reach your storage. Your library hasn't changed."
+      actions={[{ label: 'Try again', onClick: () => void boot() }, { label: 'Open Sources', onClick: onSources }]}
+      help="troubleshooting"
+    />
   )
 }

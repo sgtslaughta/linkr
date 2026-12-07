@@ -9,6 +9,7 @@ import { emptyCollection } from '../model/types'
 import { useLibrary } from '../store/library'
 import { useSources } from '../storage/connect'
 import { useUi } from '../store/ui'
+import * as connect from '../storage/connect'
 
 const GAMES = 'g_00000006'
 const DEV = 'g_00000002'
@@ -158,4 +159,62 @@ test('the skeleton alone has a status role and hidden decoration', () => {
   const { container } = render(<LoadingRows />)
   expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true')
   expect(container.querySelectorAll('[aria-hidden]')).toHaveLength(8)
+})
+
+test('while loading the header is neutral and no edit or open action is offered', () => {
+  load(structuredClone(SAMPLE), DEV)
+  act(() => useLibrary.getState().setLoading(true))
+  render(<Shell />)
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Library')
+  for (const b of screen.queryAllByRole('button', { name: /Add link|Add group/ })) expect(b).toBeDisabled()
+  expect(screen.queryByRole('button', { name: /Open all/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Auto-group' })).toBeNull()
+  expect(screen.queryByText('Rust std docs')).toBeNull()
+})
+
+describe('a source that could not be opened', () => {
+  const open = (onSources = () => {}) => {
+    act(() => {
+      useSources.setState({ sources: [{ id: 's', name: 'Work gist' } as never], activeId: 's' })
+      useLibrary.getState().load(emptyCollection())
+      useLibrary.getState().setOpenFailed(true)
+    })
+    render(<Shell onSources={onSources} />)
+  }
+  afterEach(() => act(() => useSources.setState({ sources: [], activeId: null })))
+
+  test('explains, never offers an empty library to fill', () => {
+    open()
+    expect(screen.getByRole('heading', { name: "Couldn't open Work gist" })).toBeInTheDocument()
+    expect(screen.getByText("Linkr couldn't reach your storage. Your library hasn't changed.")).toBeInTheDocument()
+    expect(screen.queryByText('No links yet')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Load sample' })).toBeNull()
+    expect(empty().getByRole('button', { name: 'Help: Troubleshooting' })).toBeInTheDocument()
+  })
+
+  test('Try again reopens the source; Open Sources opens the dialog', async () => {
+    const user = userEvent.setup()
+    const boot = vi.spyOn(connect, 'boot').mockResolvedValue()
+    const onSources = vi.fn()
+    open(onSources)
+    await user.click(empty().getByRole('button', { name: 'Try again' }))
+    expect(boot).toHaveBeenCalled()
+    await user.click(empty().getByRole('button', { name: 'Open Sources' }))
+    expect(onSources).toHaveBeenCalled()
+    boot.mockRestore()
+  })
+})
+
+test('Start (miller): an empty column has Add link and is not a status region', async () => {
+  const user = userEvent.setup()
+  const c = structuredClone(SAMPLE)
+  c.settings.view = 'miller'
+  c.groups.find((g) => g.id === GAMES)!.links = []
+  load(c, GAMES)
+  render(<Shell />)
+  const col = main().querySelector<HTMLElement>('.miller-empty')!
+  expect(col).toHaveTextContent('Games is empty')
+  expect(col.closest('[role=status]')).toBeNull()
+  await user.click(within(col).getByRole('button', { name: 'Add link' }))
+  expect(await screen.findByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
 })

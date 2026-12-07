@@ -23,6 +23,8 @@ export interface LibraryState {
   statusMessage: string
   /** A source is opening with no copy on this device yet: the list is a skeleton until it loads. */
   loading: boolean
+  /** Opening the source failed and there is no copy to show: edits wait until it opens. */
+  openFailed: boolean
   canUndo: boolean
   canRedo: boolean
   load(c: Collection, readOnly?: boolean): void
@@ -32,6 +34,7 @@ export interface LibraryState {
   select(sel: Partial<LibraryState['selection']>): void
   setStatus(s: SaveStatus, message?: string): void
   setLoading(on: boolean): void
+  setOpenFailed(on: boolean): void
 }
 
 let past: Entry[] = []
@@ -46,13 +49,14 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   status: 'idle',
   statusMessage: '',
   loading: false,
+  openFailed: false,
   canUndo: false,
   canRedo: false,
   load(c, readOnly = false) {
     past = []
     future = []
     // expired Trash entries go on load; not an undo step, saved with the next save
-    set({ collection: purgeExpired(c, new Date()), readOnly, loading: false, ...flags() })
+    set({ collection: purgeExpired(c, new Date()), readOnly, loading: false, openFailed: false, ...flags() })
   },
   edit(recipe) {
     const { readOnly, collection, rev } = get()
@@ -81,4 +85,5 @@ export const useLibrary = create<LibraryState>((set, get) => ({
   select: (sel) => set((s) => ({ selection: { ...s.selection, ...sel } })),
   setStatus: (status, message = '') => set({ status, statusMessage: message }),
   setLoading: (loading) => set({ loading }),
+  setOpenFailed: (openFailed) => set({ openFailed }),
 }))

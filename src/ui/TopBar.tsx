@@ -38,13 +38,15 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const { undo, redo } = useLibrary.getState()
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
-  const readOnly = useLibrary((s) => s.readOnly)
+  const blocked = useLibrary((s) => s.loading || s.openFailed)
+  const readOnly = useLibrary((s) => s.readOnly) || blocked
+  const why = blocked ? 'Available once your library has opened' : READ_ONLY
   const undoKey = useShortcutHint('undo')
   const redoKey = useShortcutHint('redo')
   const folded = useFolded()
   const undoTip = `Undo (${undoKey})`
   const redoTip = `Redo (${redoKey})`
-  const linkWhy = readOnly ? READ_ONLY : onAddLink ? null : 'Add a group first'
+  const linkWhy = readOnly ? why : onAddLink ? null : 'Add a group first'
   return (
     <header className="top">
       <button className="btn icon menu" aria-label="Show groups" title="Show or hide the groups · Esc closes" aria-expanded={navOpen} aria-controls="nav" onClick={onToggleNav}>
@@ -91,7 +93,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
             <Plus {...I} />
             <span className="lbl">Link</span>
           </button>
-          <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" title={readOnly ? READ_ONLY : 'Add a top-level group'}>
+          <button className="btn" onClick={onAddGroup} disabled={readOnly} aria-label="Add group" title={readOnly ? why : 'Add a top-level group'}>
             <FolderPlus {...I} />
             <span className="lbl">Group</span>
           </button>

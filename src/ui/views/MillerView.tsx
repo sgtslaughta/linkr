@@ -10,7 +10,6 @@ import { toast } from '../kit/toast'
 import { millerColumns, type MillerColumn } from './miller'
 import { MillerGroup, MillerLink, UNSAFE } from './MillerItem'
 import type { RowMenuAt } from './rowPointer'
-import { EmptyState } from '../kit/EmptyState'
 /** Below this width only the last column shows, with a back control. */
 const PHONE = 560
 
@@ -28,6 +27,8 @@ interface Props {
   onSelectLink(id: Id): void
   /** right click on a link: the row menu */
   onMenu?: RowMenuAt
+  /** add a link to an empty column's group; omitted when read-only */
+  onAddTo?: (id: Id) => void
 }
 
 /** Narrow when the element is under PHONE px wide; wide where ResizeObserver is missing. */
@@ -48,7 +49,7 @@ function useNarrow(ref: React.RefObject<HTMLElement | null>) {
  * Links multi-select (Ctrl/Shift+click, Space, Shift+arrows) and drag onto any group here or in the nav;
  * groups drag like nav groups (nest, or reorder among siblings).
  */
-export function MillerView({ collection, path, onPath, selectedLinkId, onSelectLink, onMenu }: Props) {
+export function MillerView({ collection, path, onPath, selectedLinkId, onSelectLink, onMenu, onAddTo }: Props) {
   const cols = useMemo(() => millerColumns(collection, path), [collection, path])
   const root = useRef<HTMLDivElement>(null)
   const focusNext = useRef<Id | null>(null)
@@ -156,7 +157,10 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
           const anchor = items.findIndex((x) => (x.kind === 'group' ? x.g.id === c.selected : x.l.id === selectedLinkId))
           return items.length === 0 ? (
             <section className="miller-col" key={i} aria-label={name}>
-              <EmptyState level={3} title={`${name} is empty`} helper="Drag links here or add one." />
+              <p className="miller-empty">
+                {name} is empty. Drag links here or add one.
+                {c.parentId && onAddTo && <button type="button" className="btn" onClick={() => onAddTo(c.parentId!)}>Add link</button>}
+              </p>
             </section>
           ) : (
             <div className="miller-col" key={i} role="listbox" aria-label={name} aria-orientation="vertical">
