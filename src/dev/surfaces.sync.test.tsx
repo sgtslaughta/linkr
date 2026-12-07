@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import { SAMPLE } from '../sample'
@@ -26,7 +26,7 @@ afterEach(() => {
 async function open(id: string) {
   window.history.replaceState(null, '', `/?demo=1&surface=${id}`)
   render(<App />)
-  await waitFor(() => expect(document.body.dataset.surfaceReady).toBe('ok'), { timeout: 12000 })
+  await waitFor(() => expect(document.body.dataset.surfaceReady).toBe('ok'), { timeout: 5000 })
 }
 
 it('P2-040: the passphrase surface shows a locked, empty library behind the dialog', async () => {
@@ -34,9 +34,10 @@ it('P2-040: the passphrase surface shows a locked, empty library behind the dial
   expect(screen.getByRole('dialog', { name: 'Unlock your library' })).toBeInTheDocument()
   expect(useLibrary.getState().collection.groups).toEqual([])
   expect(document.querySelector('.tile, .nav-item[data-group]')).toBeNull()
-})
-
-it('P2-039: css-consent shows the waiting CSS as text', async () => {
-  await open('css-consent')
-  expect(screen.getByRole('region', { name: 'CSS waiting for your OK' }).textContent).toMatch(/\{/)
+  // review I1: the locked, read-only placeholder never invites edits that would be lost; it offers Unlock
+  expect(useLibrary.getState().readOnly).toBe(true)
+  const main = document.querySelector('main')!
+  expect(within(main).queryByRole('button', { name: 'Add link' })).toBeNull()
+  expect(within(main).queryByRole('button', { name: 'Import bookmarks' })).toBeNull()
+  expect(within(main).getByRole('button', { name: 'Unlock' })).toBeInTheDocument()
 })

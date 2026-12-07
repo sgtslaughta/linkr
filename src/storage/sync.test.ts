@@ -107,6 +107,24 @@ describe('openSource', () => {
     await openSource(cfg)
     expect(useLibrary.getState().status).toBe('locked')
     expect(useLibrary.getState().collection.groups).toEqual([])
+    expect(useLibrary.getState().readOnly).toBe(true) // nothing to edit or save over another source
+  })
+
+  it('P2-040 review C1: open A, then locked B: saving the locked placeholder over A is refused and A keeps its links', async () => {
+    const aCfg: SourceConfig = { id: `sa${n++}`, name: 'A', kind: 'gist', gistId: 'a' }
+    const a = { label: 'A', canWrite: true, load: vi.fn<() => Promise<Loaded>>(), save: vi.fn<StorageAdapter['save']>() }
+    fake.byId[aCfg.id] = a
+    a.load.mockResolvedValue({ text: yaml(coll(link('l_keepme01', 'A link'))), version: 'a1' })
+    await openSource(aCfg)
+    expect(titles()).toEqual(['A link'])
+    cfg = { ...cfg, encrypted: true }
+    await writeCache(cfg.id, await encrypt(yaml(coll()), 'pw'), 'v1')
+    adapter().load.mockReturnValue(new Promise(() => {}))
+    await openSource(cfg)
+    expect(useLibrary.getState().status).toBe('locked')
+    await expect(saveTo(aCfg)).rejects.toThrow(/read-only/i)
+    expect(a.save).not.toHaveBeenCalled()
+    delete fake.byId[aCfg.id]
   })
 })
 

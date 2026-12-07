@@ -38,8 +38,8 @@ export const sync = [
   def('sources', BOTH, async () => (fakeSource(), await sources())),
   def('source-github', BOTH, () => sources(/GitHub repo file/)),
   def('source-gitlab', BOTH, () => sources(/GitLab repo file/)),
-  // a locked library has nothing decoded yet: an empty store behind the dialog, as openSource leaves it (P2-040)
-  def('passphrase', BOTH, async () => (lib().load(emptyCollection()), fakeSource('locked', NEED_PASSPHRASE, { encrypted: true }), void (await dialog()))),
+  // a locked library has nothing decoded yet: an empty, read-only store behind the dialog, as openSource leaves it (P2-040)
+  def('passphrase', BOTH, async () => (lib().load(emptyCollection(), true), fakeSource('locked', NEED_PASSPHRASE, { encrypted: true }), void (await dialog()))),
   def('conflict', BOTH, async () => {
     fakeSource('saved')
     seedConflicts([

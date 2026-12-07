@@ -14,8 +14,11 @@ export function loadSample() {
   })
 }
 
-/** A library with no groups: the three ways to start. Read-only libraries get the text alone. */
-export function LibraryEmpty({ readOnly, onAdd, onImport }: { readOnly: boolean; onAdd(): void; onImport(): void }) {
+/** A library with no groups: the three ways to start. Read-only libraries get the text alone; a locked one, Unlock (P2-040). */
+export function LibraryEmpty({ readOnly, onAdd, onImport, onUnlock }: { readOnly: boolean; onAdd(): void; onImport(): void; onUnlock?(): void }) {
+  const locked = useLibrary((s) => s.status === 'locked')
+  if (locked)
+    return <EmptyState title="Library locked" helper="Enter its passphrase to see your links." actions={onUnlock && [{ label: 'Unlock', onClick: onUnlock }]} help="encryption" />
   return (
     <EmptyState
       title="No links yet"

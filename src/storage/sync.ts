@@ -246,7 +246,7 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     if (gen !== opens) return
     lib().setLoading(false)
     if (!session?.base && !isLock(e)) lib().setOpenFailed(true)
-    if (!session?.base && isLock(e)) lib().load(emptyCollection()) // the previous library never shows behind Unlock (P2-040)
+    if (!session?.base && isLock(e)) lib().load(emptyCollection(), true) // read-only: nothing behind Unlock, nothing to save over (P2-040)
     fail(e)
     if (aside) lib().setStatus(lib().status, `${lib().statusMessage} ${aside}`)
     if (e instanceof StorageError && e.code === 'network' && session?.base && dirty(session)) retryLater()
