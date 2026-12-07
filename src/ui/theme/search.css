@@ -12,6 +12,8 @@
   gap: 8px;
 }
 .chips .btn { height: 28px; padding: 0 12px; }
+/* header icon buttons are 32×32 (Collection options, P3-015), like the top bar's More */
+.chips .btn.icon { width: 32px; height: 32px; padding: 0; }
 .chips .chip {
   display: inline-flex;
   align-items: center;
@@ -20,7 +22,7 @@
   max-width: 100%;
   padding: 0 8px 0 10px;
   border: 1px solid var(--line-3);
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: var(--chip);
   color: var(--fg);
   font: 500 12px var(--mono);

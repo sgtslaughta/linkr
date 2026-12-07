@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { MoreHorizontal, X } from 'lucide-react'
+import { Ellipsis, X } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import { addToken, parseQuery, removeToken, type Chip } from '../search/query'
 import { allTypes } from '../model/detect'
@@ -188,7 +188,7 @@ export function FilterChips({ query, onQuery, errors = [], entry = null }: Props
               <MenuButton
                 label="Collection options"
                 title={`Rename, delete or save a copy of ${base.name}`}
-                icon={<MoreHorizontal size={14} strokeWidth={1.5} aria-hidden />}
+                icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />}
                 items={[
                   { label: 'Rename…', title: 'Give this smart collection a new name', onSelect: () => setRenaming(true) },
                   { label: 'Save as new…', title: 'Keep this search as another smart collection', onSelect: () => setSaving(true) },

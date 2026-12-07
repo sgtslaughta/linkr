@@ -30,7 +30,7 @@
   min-width: 0; /* never pushes the bar past the window (P1-006: Terminal Yellow at 1440 was 3px over) */
   height: 34px;
   border: 1px solid var(--line-3);
-  border-radius: 2px;
+  border-radius: var(--radius);
   display: flex;
   align-items: center;
   gap: 10px;
