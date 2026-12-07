@@ -92,7 +92,8 @@
 }
 .mb-i[aria-disabled='true'] { color: var(--fg-3); cursor: default; }
 .mb-i > .mb-box { flex: none; } /* toggles: an outlined box, ticked when on (Menu.tsx) */
-.mb-i[aria-disabled='true']:focus { background: var(--sel); color: var(--fg-3); }
+/* focused but disabled: the ring only, never the selected ground (--sel is solid in some themes) */
+.mb-i[aria-disabled='true']:focus { background: var(--hover); color: var(--fg-3); }
 .mb-i kbd {
   font: 500 11px var(--mono);
   color: inherit;

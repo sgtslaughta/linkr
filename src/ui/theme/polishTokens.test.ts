@@ -16,6 +16,17 @@ const modes = ['light', 'dark'] as const
 /** color-mix(in srgb, a p, b) as rgb() */
 const mix = (a: string, p: number, b: string) => flatten(`rgba(${[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)).join(',')},${p})`, b)
 
+test('P1-004: prose links (help, dialog footers) are underlined', () => {
+  document.body.innerHTML = `<div class="help-body"><p><a href="#">x</a></p></div>
+    <div class="modal-f"><span class="welcome-f"><a class="welcome-how" href="#">How</a></span><p class="note kh-foot"><a href="#">All help</a></p><a class="btn" href="#">btn</a></div>`
+  const sels = rules('help.css').filter((r) => /text-decoration:\s*underline/.test(r.body)).flatMap((r) => split(r.sel))
+  const hit = (el: Element) => sels.some((s) => el.matches(s))
+  for (const a of document.querySelectorAll('a:not(.btn)')) expect(hit(a), a.outerHTML).toBe(true)
+  expect(hit(document.querySelector('a.btn')!)).toBe(false)
+  // P1-024: footer links reach a 24px target
+  expect(css('keys.css')).toMatch(/\.kh-foot a\s*\{[^}]*padding-block:\s*4px/)
+})
+
 test('P1-005: --warn marks keep 3:1 on every ground; light mode has its own value', () => {
   for (const id of ids)
     for (const m of modes) {
@@ -26,4 +37,25 @@ test('P1-005: --warn marks keep 3:1 on every ground; light mode has its own valu
   // the DEMO / banner tag keeps its yellow sign: #111 on #ffc72c
   expect(css('flows.css')).toMatch(/\.banner-tag\s*\{[^}]*color:\s*#111;\s*background:\s*#ffc72c/)
   expect(contrast('#111111', '#ffc72c')).toBeGreaterThanOrEqual(4.5)
+})
+
+test('P1-014 / P1-015: programmatically focused headings and regions draw no ring or halo', () => {
+  document.documentElement.dataset.mode = 'light'
+  document.body.innerHTML = `<h3 class="wz-h" tabindex="-1">Step</h3><main class="main trash" tabindex="-1"></main><div role="menuitem" tabindex="-1">m</div>`
+  const strip = (s: string) => s.replace(/:focus-visible/g, '')
+  const halo = rules('tokens.css').find((r) => /box-shadow:\s*0 0 0 6px/.test(r.body))!
+  expect(halo.sel).toBe("[data-mode='light'] :focus-visible") // specificity 0,2,0
+  const none = rules('tokens.css').find((r) => /outline:\s*none;\s*box-shadow:\s*none/.test(r.body) && r.sel.includes("[tabindex='-1']:focus-visible"))!
+  expect(none.sel).toMatch(/^:is\([^)]*\)\[tabindex='-1'\]:focus-visible$/) // 0,3,0 at least: beats the halo
+  for (const el of document.querySelectorAll('h3, main')) expect(el.matches(strip(none.sel)), el.tagName).toBe(true)
+  // a roving menu item (tabindex -1, focused by arrow keys) keeps its ring
+  expect(document.querySelector('[role=menuitem]')!.matches(strip(none.sel))).toBe(false)
+  // CG rings are cobalt (spec §13: red only for tiny markers)
+  for (const m of modes) expect(BUILTINS['construction-grid'][m].focus).toBe(BUILTINS['construction-grid'][m].accent)
+})
+
+test('P1-025: a focused disabled menu item is not painted as selected', () => {
+  const tokens = rules('tokens.css')
+  for (const r of tokens) expect(split(r.sel.replace(/^:is\(|\)\s*:focus-visible$|\):focus-visible$/g, ''))).not.toContain(".mb-i[aria-disabled='true']:focus")
+  expect(css('kit.css')).toMatch(/\.mb-i\[aria-disabled='true'\]:focus\s*\{[^}]*background:\s*var\(--hover\);[^}]*color:\s*var\(--fg-3\)/)
 })
