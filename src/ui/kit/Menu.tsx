@@ -61,13 +61,18 @@ export function MenuButton({ label, title, items, icon, lead, text }: MenuButton
   }, [open, active])
 
   // Open towards the side with room: flip left/up when the default (below, right-aligned) would overflow.
+  // Neither side has room (a wide menu on a phone): shift it to stay 8px inside the viewport.
   useLayoutEffect(() => {
     const m = menu.current
     const b = button.current?.getBoundingClientRect()
     if (!open || !m || !b) return
     const { width, height } = m.getBoundingClientRect()
-    m.dataset.x = b.right - width < 8 && b.left + width <= innerWidth - 8 ? 'start' : 'end'
+    const start = b.right - width < 8 && b.left + width <= innerWidth - 8
+    m.dataset.x = start ? 'start' : 'end'
     m.dataset.y = b.bottom + 4 + height > innerHeight - 8 && b.top - 4 - height >= 8 ? 'up' : 'down'
+    const left = start ? b.left : b.right - width
+    const shift = left < 8 ? 8 - left : Math.min(0, innerWidth - 8 - (left + width))
+    m.style.translate = shift ? `${Math.round(shift)}px 0` : ''
   }, [open])
 
   // A click anywhere else closes the menu without stealing focus back.

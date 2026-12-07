@@ -59,3 +59,18 @@ it('Enter and Space activate checkbox and radio items', async () => {
   await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown} ')
   expect(on).toHaveBeenCalledTimes(2)
 })
+
+it('a menu wider than the room either side of its button stays 8px inside a phone viewport', async () => {
+  const rect = (left: number, width: number) => ({ left, right: left + width, width, top: 40, bottom: 72, height: 32, x: left, y: 40, toJSON: () => ({}) }) as DOMRect
+  const w = innerWidth
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+  const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    return this.getAttribute('role') === 'menu' ? rect(0, 300) : rect(150, 32) // button at 150-182: 300px fits neither side
+  })
+  await open(mixed())
+  const menu = screen.getByRole('menu')
+  expect(menu).toHaveAttribute('data-x', 'end') // its left edge would be at 182 - 300 = -118
+  expect(menu.style.translate).toBe('126px 0') // to 8
+  spy.mockRestore()
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: w })
+})
