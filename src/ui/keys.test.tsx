@@ -233,6 +233,16 @@ test('arrow keys are taken; the Library menu opens the shortcut list', async () 
   expect(dlg).toBeInTheDocument()
 })
 
+test('Home / End in the link list select the first / last link', async () => {
+  const user = await openDev()
+  const ids = within(list()).getAllByRole('option').map((o) => o.id.replace('row-', ''))
+  act(() => list().focus())
+  await user.keyboard('{End}')
+  expect(selected()).toBe(ids.at(-1))
+  await user.keyboard('{Home}')
+  expect(selected()).toBe(ids[0])
+})
+
 test('a toast raised before a modal hides while it is open', async () => {
   const user = await openDev()
   act(() => toast('Earlier'))
