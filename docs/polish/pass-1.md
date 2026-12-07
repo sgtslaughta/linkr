@@ -180,3 +180,11 @@ Verified clean in the critiques: every slice dialog's text is ≥ 4.5:1 in all 8
 | **total rows** | **148** |
 
 Raw input was P0 10 · P1 104 · P2 90 across 4 slices. Duplicates were merged into the rows above, keeping the highest severity. Minor P2s on the same surface and file are folded into their P1 row (marked "(P2)" in the text).
+
+## Pass 1 close (2026-12-07)
+
+- All P0 and P1 rows are fixed and reviewed; batches A–E and the tail batch merged (base 7901149 → c2e1305).
+- Gate on c2e1305: `npm run check` 2390 passed · `npm run e2e` 100 passed · `npm run build` ok · `check:offline:dist` no external hosts · `check-reflow` 696/696 at 390 · `check-tokens` 80/80 · `check-table-rows` 36/36.
+- Rulings on carried P2s: P1-027 closed — keep the TY sign arrow (it is the mockup's signature element). P1-021 carried to pass 2 with a ruling — follow spec §13 ("orange: active path only"): selected rows/cards use a tint, the active nav path keeps solid orange.
+- Carried to pass 2 (P2): 013, 021, 034 (partly), 037 (root), 038, 040, 116, 136, 137; TY search with the save-error chip; review minors (in:# name clash, raw id in search box after Pinned, Columns fade AA mode).
+- Re-shoot: pass 2 starts from a full fresh shoot of every surface; its critics also confirm each pass-1 P0/P1 is closed on screen.
