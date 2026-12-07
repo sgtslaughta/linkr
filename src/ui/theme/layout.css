@@ -295,8 +295,8 @@ body { container: app / inline-size; }
 @media (min-width: 1280px) {
   body:has(.modal.theme-panel[open]) { padding-right: 420px; }
   body:has(.modal.help-panel[open]) { padding-right: 440px; }
-  /* supersedes R21's own reserve on .shell (appearance.css), which would count the panel twice */
-  body:has(.modal.theme-panel[open]) .shell { padding-right: 0; }
+  /* the link and group side sheet (forms.css): beside the app, not over the top bar's right end */
+  body:has(.sheet) { padding-right: 440px; }
 }
 /* forms.css folds the tool labels by window width; a docked panel folds them by the room left as well */
 @container app (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }

@@ -117,7 +117,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     setFormState(f)
   }
   // A docked panel's width, which the app gives up from 1280px (layout.css): the top bar folds to the room left.
-  const dock = useUi((s) => s.help.open) ? DOCK.help : themeOpen ? DOCK.appearance : 0
+  const helpPanel = useUi((s) => s.help.open)
+  const dock = form ? DOCK.sheet : helpPanel ? DOCK.help : themeOpen ? DOCK.appearance : 0
   const [lens, setLens] = useState<Lens>('tree') // per session, never saved
   const [tableRows, setTableRows] = useState<Link[] | null>(null) // the table's rows in its column order
   const { trash } = useTrashActions()

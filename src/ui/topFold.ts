@@ -31,9 +31,9 @@ export const FOLD_ORDER: { id: FoldId; at: number }[] = [
 export const THEME_AT: Partial<Record<ThemeId, Partial<Record<FoldId, number>>>> = { 'terminal-yellow': { history: 899 } }
 const atOf = (t: { id: FoldId; at: number }, theme?: ThemeId) => (theme && THEME_AT[theme]?.[t.id]) || t.at
 
-/** Docked panel widths (appearance.css, help.css) and the window width from which the app gives that room up
+/** Docked panel and side sheet widths (appearance.css, help.css, forms.css) and the window width from which the app gives that room up
  *  (layout.css): the folds then key on the app's width, window minus panel. */
-export const DOCK = { appearance: 420, help: 440 }
+export const DOCK = { appearance: 420, help: 440, sheet: 440 }
 export const DOCK_FROM = 1280
 
 const query = (at: number, dock: number) =>
