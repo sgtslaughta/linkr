@@ -40,7 +40,7 @@
     position: fixed;
     z-index: 10;
     inset: 56px 0 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--scrim);
   }
   /* floating: a non-modal panel over the list, translucent surface + blur, no scrim */
   :root[data-sidebar='floating'] .shell > .nav {

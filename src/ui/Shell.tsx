@@ -29,6 +29,7 @@ import { UnsavedToast } from './UnsavedToast'
 import { LibraryDialogs } from './LibraryDialogs'
 import { useUi, type DialogId } from '../store/ui'
 import { DropLayer } from './DropLayer'
+import { useDrawer } from './useDrawer'
 import { useShellKeys } from './useShellKeys'
 import { KeyboardHelp } from './KeyboardHelp'
 import { HelpPanel } from './help/HelpPanel'
@@ -208,6 +209,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     if (document.getElementById('nav')?.contains(document.activeElement)) document.querySelector<HTMLElement>('.top .menu')?.focus()
     setNavOpen(false)
   }, [])
+  useDrawer(navOpen, sidebar === 'hidden', closeNav)
   // Floating nav is a non-modal overlay: a click anywhere else (bar toggle aside) closes it.
   useEffect(() => {
     if (sidebar !== 'floating' || !navOpen) return
