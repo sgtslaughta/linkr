@@ -59,6 +59,8 @@ test('blocked pop-ups: Try again reopens the blocked tabs; touch screens get sho
   await user.click(screen.getByRole('button', { name: 'Open 2 tabs' }))
   const guide = screen.getByRole('dialog', { name: 'Pop-ups blocked' })
   expect(guide).toHaveTextContent(/Phone or tablet/)
+  // P2-081: the browser's own Done, not Linkr's Done below
+  expect(guide).toHaveTextContent('then the browser’s Done')
   open.mockClear()
   await user.click(screen.getByRole('button', { name: 'Try again' }))
   expect(open).toHaveBeenCalledTimes(2)

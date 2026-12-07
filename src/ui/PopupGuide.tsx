@@ -6,7 +6,7 @@ import { Tooltip } from './tooltip/Tooltip'
 import { plural } from '../text/plural'
 
 const BROWSERS: [string, string][] = [
-  ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then Done.'],
+  ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then the browser’s Done.'],
   ['Firefox', 'In the “prevented this site from opening pop-ups” bar, click Options, then Allow pop-ups.'],
   ['Safari', 'Open Settings › Websites › Pop-up Windows and set this site to Allow.'],
   ['Phone or tablet', 'Allow pop-ups for this site in the browser’s site settings, or open the links one at a time.'],
