@@ -18,6 +18,10 @@ interface Props {
   keepHint?: boolean
   /** False when the secret is not stored at all: drops the "Stored only on this device" note. */
   stored?: boolean
+  /** A format hint (`github_pat_…`), never an example secret. */
+  placeholder?: string
+  /** 'current-password' for a secret the user already has (unlock). */
+  autoComplete?: 'new-password' | 'current-password'
 }
 
 export const STORED_HERE = 'Stored only on this device.'
@@ -26,7 +30,7 @@ export const STORED_HERE = 'Stored only on this device.'
  * Password-style field with a show/hide toggle. Uncontrolled: React would otherwise mirror the secret into the
  * DOM `value` attribute. The hint always says the secret stays on this device.
  */
-export function SecretField({ label, initial, onChange, hint, error, check, force, keepHint, stored = true }: Props) {
+export function SecretField({ label, initial, onChange, hint, error, check, force, keepHint, stored = true, placeholder, autoComplete = 'new-password' }: Props) {
   const id = useId()
   const ref = useRef<HTMLInputElement>(null)
   const [shown, setShown] = useState(false)
@@ -46,7 +50,8 @@ export function SecretField({ label, initial, onChange, hint, error, check, forc
           id={id}
           type={shown ? 'text' : 'password'}
           className="mono"
-          autoComplete="new-password"
+          autoComplete={autoComplete}
+          placeholder={placeholder}
           spellCheck={false}
           aria-invalid={!!c?.error}
           aria-describedby={note || c?.error || c?.warning ? `${id}-n` : undefined}

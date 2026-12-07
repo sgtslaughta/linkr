@@ -4,7 +4,8 @@ import { NEED_PASSPHRASE } from '../storage/sources'
 import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
-import { Check, Field } from './Sheet'
+import { Check } from './Sheet'
+import { SecretField } from './kit/SecretField'
 import { Tooltip } from './tooltip/Tooltip'
 
 const REMEMBER_HINT = 'Skip this step next time on this device'
@@ -49,7 +50,16 @@ function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string })
           Not now to search for it instead.
         </p>
       )}
-      <Field label="Passphrase" type="password" value={pass} onChange={setPass} error={error || (wrong ? 'That passphrase did not unlock this source. Check it and try again.' : '')} />
+      <SecretField
+        label="Passphrase"
+        initial=""
+        onChange={setPass}
+        stored={false}
+        autoComplete="current-password"
+        placeholder="Case-sensitive, as you set it"
+        error={error || (wrong ? 'That passphrase did not unlock this source. Check it and try again.' : '')}
+      />
+      <p className="note">If you lose this passphrase, your links can’t be recovered.</p>
       <Check
         label="Remember on this device"
         hint={REMEMBER_HINT}
@@ -57,7 +67,7 @@ function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string })
         onChange={setRemember}
       />
       {rememberIt && <p className="note warn">{REMEMBER_RISK}</p>}
-      <p className="note">If you lose this passphrase, your links can’t be recovered. Not now keeps the library locked; nothing is lost.</p>
+      <p className="note">Not now keeps the library locked; nothing is lost.</p>
       <div className="form-acts">
         <Tooltip label="Unlock with this passphrase (Enter)">
           <button type="submit" className="btn pri" disabled={busy}>
