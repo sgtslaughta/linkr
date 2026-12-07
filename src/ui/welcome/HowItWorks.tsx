@@ -3,7 +3,7 @@ import { Pause, Play } from 'lucide-react'
 import { Footer, Scenes, STEPS } from './HowItWorksScenes'
 import { Tooltip } from '../tooltip/Tooltip'
 
-/** Time on each step; the progress bar fill runs the same 3.5 s in CSS. */
+/** Time on each step; the progress bar fill runs the same 5 s in CSS. */
 export const STEP_MS = 5000
 const TICK = 100
 
@@ -32,7 +32,7 @@ function useHidden(): boolean {
 
 /**
  * The four-step "how Linkr works" figure. The text carries the meaning; the drawings are decorative.
- * Auto-advances every 3.5 s unless hovered, keyboard-focused, paused, hidden or reduced-motion.
+ * Auto-advances every 5 s unless hovered, keyboard-focused, paused, hidden or reduced-motion.
  */
 export function HowItWorks({ large = false }: { large?: boolean }) {
   const [step, setStep] = useState(0)

@@ -39,7 +39,7 @@ test('shows all copy and the privacy line', () => {
   expect(current()).toBe(1)
 })
 
-test('advances every 3.5 s and wraps', () => {
+test('advances every 5 s and wraps', () => {
   render(<HowItWorks />)
   wait(STEP_MS - 100)
   expect(current()).toBe(1)

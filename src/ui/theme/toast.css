@@ -22,7 +22,7 @@
   bottom: 64px;
   width: min(400px, calc(100vw - 48px));
   height: calc(var(--front-h, 0px) + (var(--n, 1) - 1) * var(--peek));
-  transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: height 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .toasts[data-expanded='true'] { height: var(--open-h, auto); }
 
@@ -42,12 +42,13 @@
   background: var(--bg);
   color: var(--fg);
   border: 1px solid var(--fg);
+  border-radius: var(--radius);
   box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.35);
   touch-action: pan-y;
   transform-origin: 50% 0;
   transform: translateY(calc(var(--dir) * var(--i, 0) * var(--peek))) scale(calc(1 - var(--i, 0) * 0.05));
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out, height 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  animation: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out, height 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: toast-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .toast[data-kind='error'] { border-color: var(--bad-fg); }
 /* Tucked behind the front toast: same height, content hidden so only its edge shows. */

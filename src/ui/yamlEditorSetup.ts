@@ -1,4 +1,4 @@
-import { Decoration, EditorView, MatchDecorator, Prec, RangeSetBuilder, StateEffect, StateField, ViewPlugin, keymap, type Command, type DecorationSet, type ViewUpdate } from '@uiw/react-codemirror'
+import { Compartment, Decoration, drawSelection, EditorView, MatchDecorator, Prec, RangeSetBuilder, StateEffect, StateField, ViewPlugin, keymap, type Command, type DecorationSet, type ViewUpdate } from '@uiw/react-codemirror'
 import { yaml } from '@codemirror/lang-yaml'
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
@@ -138,5 +138,25 @@ export const enterAfterKey: Command = (view) => {
   return true
 }
 
+const REDUCE = '(prefers-reduced-motion: reduce)'
+const caret = new Compartment()
+const caretCfg = () => drawSelection({ cursorBlinkRate: window.matchMedia?.(REDUCE).matches ? 0 : 1200 })
+/** The caret stops blinking under prefers-reduced-motion, following changes while the editor is open (P3-085). */
+export const calmCaret = [
+  caret.of(caretCfg()),
+  ViewPlugin.fromClass(
+    class {
+      mq = window.matchMedia?.(REDUCE)
+      on = () => this.view.dispatch({ effects: caret.reconfigure(caretCfg()) })
+      constructor(readonly view: EditorView) {
+        this.mq?.addEventListener('change', this.on)
+      }
+      destroy() {
+        this.mq?.removeEventListener('change', this.on)
+      }
+    },
+  ),
+]
+
 /** Tab/Shift-Tab indent via the wrapper's indentWithTab; Esc then Tab leaves the editor (CodeMirror's tab-focus mode). */
-export const yamlExtensions = [yaml(), indentUnit.of('  '), highlight, scalarPlugin, indentGuides, Prec.high(keymap.of([{ key: 'Enter', run: enterAfterKey }])), EditorView.lineWrapping]
+export const yamlExtensions = [yaml(), indentUnit.of('  '), highlight, scalarPlugin, indentGuides, Prec.high(keymap.of([{ key: 'Enter', run: enterAfterKey }])), EditorView.lineWrapping, calmCaret]

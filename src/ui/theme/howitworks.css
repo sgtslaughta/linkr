@@ -19,7 +19,7 @@
 .hiw .beat h3 { margin: 8px 0 6px; font: 700 17px/1.25 var(--sans); color: var(--fg); }
 .hiw .beat p { margin: 0; color: var(--fg-2); line-height: 1.5; max-width: 44ch; text-wrap: pretty; }
 
-/* Progress bars: one button per step; the fill runs the 3.5 s the stepper waits. */
+/* Progress bars: one button per step; the fill runs the 5 s the stepper waits. */
 .hiw .dots { position: absolute; left: 24px; bottom: 12px; display: flex; gap: 6px; }
 .hiw .dots button { position: relative; width: 48px; height: 20px; padding: 0; border: 0; background: none; cursor: pointer; }
 .hiw .dots button::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: var(--line); }
