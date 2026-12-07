@@ -16,14 +16,15 @@ import { gate } from './kit/gate'
 type Format = 'html' | 'yaml' | 'json'
 
 const FORMATS: { id: Format; label: string; desc: string; mime: string }[] = [
-  { id: 'html', label: 'Browser bookmarks (HTML)', desc: 'Import into Chrome, Edge, Firefox or Safari. Keeps folders, tags and shortnames.', mime: 'text/html' },
   { id: 'yaml', label: 'Linkr YAML', desc: 'A full copy of your library file, including Trash and settings. The best backup.', mime: 'application/yaml' },
+  { id: 'html', label: 'Browser bookmarks (HTML)', desc: 'For Chrome, Edge, Firefox or Safari. Links and groups only; no notes, Trash or settings.', mime: 'text/html' },
   { id: 'json', label: 'JSON', desc: 'The same full copy as JSON, for scripts and other tools.', mime: 'application/json' },
 ]
 
 export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClose(): void; groupId?: Id }) {
   const collection = useLibrary((s) => s.collection)
-  const [format, setFormat] = useState<Format>('html')
+  // R10: YAML first and by default; it is the full backup "Keep a copy" promises
+  const [format, setFormat] = useState<Format>('yaml')
   const [scope, setScope] = useState<'all' | 'group'>('all')
   const group = groupId ? findGroup(collection, groupId) : undefined
   const oneGroup = format === 'html' && scope === 'group' && !!group

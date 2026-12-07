@@ -87,8 +87,20 @@ test('duplicate options recompute the preview', async () => {
   const dup = `<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p><DT><A HREF="${SAMPLE.groups[0].links[0].url}">x</A></DL><p>`
   await user.upload(fileInput(), new File([dup], 'd.html', { type: 'text/html' }))
   expect(await within(dlg).findByRole('status', { name: 'Import preview' })).toHaveTextContent('1 duplicate skipped')
+  // 089: the count expands to the links it means; each choice says what it does
+  const list = within(dlg).getByRole('status', { name: 'Import preview' }).querySelector('details')!
+  expect(list.querySelector('summary')).toHaveTextContent('1 duplicate skipped')
+  expect(within(list).getByRole('listitem')).toHaveTextContent('x')
+  expect(within(dlg).getByRole('radio', { name: 'Skip' })).toHaveAccessibleDescription('Keep the link you have; ignore the one in the file')
   await user.click(within(dlg).getByRole('radio', { name: 'Merge' }))
   expect(within(dlg).getByRole('status', { name: 'Import preview' })).toHaveTextContent('1 duplicate merged')
+})
+
+test('088: the empty import names every accepted file and has Cancel', async () => {
+  const { user, dlg } = await openImport()
+  expect(dlg).toHaveTextContent(/\.yaml or \.json/)
+  await user.click(within(dlg).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog', { name: 'Import bookmarks' })).toBeNull()
 })
 
 test('invalid Linkr file shows an alert and keeps Import disabled', async () => {
@@ -104,9 +116,19 @@ test('HTML without a bookmark list is refused with a specific reason', async () 
   expect(await within(dlg).findByRole('alert')).toHaveTextContent('no <DL> list found')
 })
 
+test('090: export defaults to Linkr YAML, the full backup', async () => {
+  const user = userEvent.setup()
+  render(<ExportDialog open onClose={() => {}} />)
+  expect(screen.getByRole('radio', { name: 'Linkr YAML' })).toBeChecked()
+  expect(screen.getByText(/Links and groups only; no notes, Trash or settings/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Download' }))
+  expect(vi.mocked(downloadText).mock.calls[0][0]).toBe('linkr-2026-12-05.yaml')
+})
+
 test('export downloads HTML and JSON', async () => {
   const user = userEvent.setup()
   render(<ExportDialog open onClose={() => {}} />)
+  await user.click(screen.getByRole('radio', { name: 'Browser bookmarks (HTML)' }))
   await user.click(screen.getByRole('button', { name: 'Download' }))
   const [name, text, mime] = vi.mocked(downloadText).mock.calls[0]
   expect(name).toBe('linkr-2026-12-05.html')
@@ -124,6 +146,7 @@ test('export scope offers the current group for HTML only', async () => {
   const user = userEvent.setup()
   const g = SAMPLE.groups[0]
   render(<ExportDialog open onClose={() => {}} groupId={g.id} />)
+  await user.click(screen.getByRole('radio', { name: 'Browser bookmarks (HTML)' }))
   await user.click(screen.getByRole('radio', { name: `Current group “${g.name}”` }))
   await user.click(screen.getByRole('button', { name: 'Download' }))
   const text = vi.mocked(downloadText).mock.calls[0][1]
@@ -237,6 +260,8 @@ test('export: encrypted source gets a warning; Trash alone still exports as YAML
   const user = userEvent.setup()
   render(<ExportDialog open onClose={() => {}} />)
   expect(screen.getByText('Your library is encrypted; this export is not.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Download' })).not.toBeOff() // YAML by default (R10): Trash alone exports
+  await user.click(screen.getByRole('radio', { name: 'Browser bookmarks (HTML)' }))
   expect(screen.getByRole('button', { name: 'Download' })).toBeOff()
   await user.click(screen.getByRole('radio', { name: 'Linkr YAML' }))
   expect(screen.getByRole('button', { name: 'Download' })).not.toBeOff()

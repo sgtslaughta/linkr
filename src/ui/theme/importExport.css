@@ -50,3 +50,7 @@
 .imp-preview .note { margin-top: 4px; }
 
 .exp-f { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; width: 100%; }
+
+/* Import preview: the duplicates line expands to the links it means (P1-089) */
+.imp-dups summary { cursor: pointer; }
+.imp-dups ul { max-height: 8rem; margin: 4px 0 0; padding-left: 18px; overflow-y: auto; color: var(--fg-2); font-size: 12px; }

@@ -25,9 +25,9 @@ interface Props {
 type Picked = { name: string; text: string }
 
 const STRATEGIES: { id: DupStrategy; label: string; desc: string }[] = [
-  { id: 'skip', label: 'Skip', desc: 'Leave the existing link as it is' },
-  { id: 'merge', label: 'Merge', desc: 'Add tags and missing details to the existing link' },
-  { id: 'keep', label: 'Keep both', desc: 'Add a second copy' },
+  { id: 'skip', label: 'Skip', desc: 'Keep the link you have; ignore the one in the file' },
+  { id: 'merge', label: 'Merge', desc: 'Add the file’s tags and missing details to the link you have' },
+  { id: 'keep', label: 'Keep both', desc: 'Add the file’s link as a second copy' },
 ]
 const BROWSERS = [
   'Chrome, Edge, Brave: Bookmark manager ▸ ⋮ ▸ Export bookmarks',
@@ -105,6 +105,7 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
   const footer = (
     <>
       <HelpLink topic="import-export" />
+      <button type="button" className="btn" onClick={onClose}>Cancel</button>
       <Tooltip label={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : `Add these links. One Undo (${undoKey}) removes the whole import.`)}>
         <button
           type="button"
@@ -141,7 +142,7 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
           />
         </div>
         {!file && !error && (
-          <EmptyState level={3} title="No file chosen" helper="Export bookmarks from your browser as an HTML file, then choose it here.">
+          <EmptyState level={3} title="No file chosen" helper="Choose a bookmarks HTML file exported from your browser, or a Linkr .yaml or .json file.">
             <ul className="imp-how">
               {BROWSERS.map((b) => (
                 <li key={b}>{b}</li>
@@ -170,12 +171,13 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
               </Tooltip>
             </div>
             <fieldset className="choice">
-              <legend>Duplicates</legend>
+              <legend>Links you already have</legend>
               {STRATEGIES.map((s) => (
                 <Tooltip label={s.desc} key={s.id}>
                   <label className="choice-row">
-                    <input type="radio" name="imp-dup" checked={strategy === s.id} onChange={() => setStrategy(s.id)} aria-description={s.desc} />
-                    <span>{s.label}</span>
+                    <input type="radio" name="imp-dup" checked={strategy === s.id} onChange={() => setStrategy(s.id)} aria-labelledby={`imp-${s.id}-l`} aria-describedby={`imp-${s.id}`} />
+                    <span id={`imp-${s.id}-l`}>{s.label}</span>
+                    <small id={`imp-${s.id}`}>{s.desc}</small>
                   </label>
                 </Tooltip>
               ))}
@@ -189,12 +191,22 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
 }
 
 function Preview({ plan, strategy, destName, fromWelcome }: { plan: Plan; strategy: DupStrategy; destName: string; fromWelcome?: boolean }) {
-  const [head, rest] = previewParts(plan, strategy)
+  const [head, rest, dup] = previewParts(plan, strategy)
+  const titles = plan.dupTitles ?? []
   return (
     <div className="imp-preview" role="status" aria-label="Import preview">
       <p>
         <strong>{head}</strong> will go into {destName}.{fromWelcome && ' Your new library lives in this browser.'}
       </p>
+      {dup && (titles.length ? (
+        <details className="imp-dups">
+          <summary>{dup}</summary>
+          <ul>
+            {titles.slice(0, 100).map((t, i) => <li key={i}>{t}</li>)}
+            {titles.length > 100 && <li>and {plural(titles.length - 100, 'more', 'more')}</li>}
+          </ul>
+        </details>
+      ) : <p>{dup}</p>)}
       {rest.length > 0 && <p>{rest.join(' · ')}</p>}
       <p className="note">Nothing changes until you choose Import. One Undo removes the whole import.</p>
     </div>

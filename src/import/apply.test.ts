@@ -61,7 +61,7 @@ describe('applyImport', () => {
     const s = applyImport(c, result(), target, 'skip', now)
     expect(c.groups[0].name).toBe(NAME)
     expect(c.groups[0].groups.map((g) => g.name)).toEqual(['Unsorted', 'Bookmarks bar'])
-    expect(s).toEqual({ added: 2, merged: 0, skipped: 0, groups: 4, unsafe: 2, shortsDropped: 0 })
+    expect(s).toEqual({ added: 2, merged: 0, skipped: 0, groups: 4, unsafe: 2, shortsDropped: 0, dupTitles: [] })
   })
   it('assigns ids and source', () => {
     const c = emptyCollection()

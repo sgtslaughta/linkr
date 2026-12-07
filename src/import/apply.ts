@@ -13,6 +13,8 @@ export interface ImportSummary {
   groups: number
   unsafe: number
   shortsDropped: number
+  /** Titles (or addresses) of the file's links already in the library, in file order: the import preview lists them. */
+  dupTitles?: string[]
 }
 
 const day = (now: Date) => now.toISOString().slice(0, 10)
@@ -50,7 +52,7 @@ export function applyImport(
   const stamp = now.toISOString()
   const tag = importSourceTag(r.format, now)
   const summary: ImportSummary = {
-    added: 0, merged: 0, skipped: 0, groups: 0, unsafe: r.skipped.length, shortsDropped: 0,
+    added: 0, merged: 0, skipped: 0, groups: 0, unsafe: r.skipped.length, shortsDropped: 0, dupTitles: [],
   }
   const ids = new Set<string>()
   const shorts = new Set<string>()
@@ -79,6 +81,7 @@ export function applyImport(
     for (const il of links) {
       const key = normalizeUrl(il.url)
       const existing = byUrl.get(key)
+      if (existing) summary.dupTitles!.push(il.title || il.url)
       if (existing && strategy === 'skip') {
         summary.skipped++
         continue
