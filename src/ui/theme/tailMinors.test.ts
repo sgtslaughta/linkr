@@ -13,6 +13,9 @@ describe('review B minors', () => {
   test('forced colors: the import / export radios are native again (the drawn dot would vanish)', () => {
     expect(css('importExport.css')).toMatch(/@media \(forced-colors: active\)\s*\{\s*\.choice-row input\[type='radio'\]\s*\{\s*appearance: auto;/)
   })
+  test('Catalog Number: an active nav count of 0 stays quiet, not accent red (P1-085)', () => {
+    expect(css('themes/catalog-number.css')).toMatch(/\.nav-item:is\(\[aria-current='true'\], \[aria-pressed='true'\]\) \.count:not\(\[data-zero\]\) \{ color: var\(--cn-ink\)/)
+  })
   test('the dark-mode favicon plate is only for a raster icon that shows (img:not([hidden]))', () => {
     expect(css('list.css')).toMatch(/\[data-mode='dark'\] :is\(\.fav, \.pal-fav\):has\(> img:not\(\[hidden\]\)\)\s*\{/)
   })

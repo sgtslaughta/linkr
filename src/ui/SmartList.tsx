@@ -114,7 +114,7 @@ export function SmartList({ activeId, onRun, onOpenUrls }: Props) {
                   <button className="nav-item" data-smart-id={s.id} aria-pressed={s.id === activeId} aria-label={`${s.name}, smart collection, ${plural(counts.get(s.id) ?? 0, 'link')}`} onClick={() => onRun(s)}>
                     <ListFilter size={16} strokeWidth={1.5} aria-hidden />
                     <span className="name">{s.name}</span>
-                    <span className="count">{counts.get(s.id)?.toLocaleString()}</span>
+                    <span className="count" data-zero={!counts.get(s.id) || undefined}>{counts.get(s.id)?.toLocaleString()}</span>
                   </button>
                 </Tooltip>
                 {!readOnly && (

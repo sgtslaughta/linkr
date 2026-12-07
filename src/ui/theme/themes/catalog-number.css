@@ -33,9 +33,9 @@
 [data-theme='catalog-number'] { --cn-ink: var(--accent-text, var(--accent)); caret-color: var(--accent); }
 /* the catalog number, on every card and in the detail pane */
 [data-theme='catalog-number'] :is(.tile-sh, .detail .cat .short) { color: var(--cn-ink); }
-/* active nav: icon and count take the accent, label goes bold */
+/* active nav: icon and count take the accent (a count of 0 stays quiet: red 0 reads as an error), label goes bold */
 [data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) > svg { color: var(--accent-use); }
-[data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) .count { color: var(--cn-ink); font-weight: 700; }
+[data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) .count:not([data-zero]) { color: var(--cn-ink); font-weight: 700; }
 [data-theme='catalog-number'] .nav-item:is([aria-current='true'], [aria-pressed='true']) .name { font-weight: 700; }
 /* the list header's base rule */
 [data-theme='catalog-number'] .main > .mh { border-bottom: 2px solid var(--accent-use); }

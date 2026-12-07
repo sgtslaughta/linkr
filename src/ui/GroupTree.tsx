@@ -64,7 +64,7 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
             >
               <Trash2 size={16} strokeWidth={1.5} aria-hidden />
               <span className="name">Trash</span>
-              <span className="count">{trashCount.toLocaleString()}</span>
+              <span className="count" data-zero={!trashCount || undefined}>{trashCount.toLocaleString()}</span>
             </button>
           </Tooltip>
         </li>

@@ -92,7 +92,7 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
             <Glyph value={g.icon ?? ''} size={icon} ground={navGround} fallback={<Folder size={icon} strokeWidth={1.5} aria-hidden />} />
             <span className="name"><Name r={r} /></span>
             {hasSel && <i className="nav-sel-dot" aria-hidden />}
-            <span className="count">{formatCount(counts.direct)}</span>
+            <span className="count" data-zero={!counts.direct || undefined}>{formatCount(counts.direct)}</span>
           </button>
         </Tooltip>
         {/* hidden from the tree (it may own only treeitems): m and the row's context menu are the other routes */}
