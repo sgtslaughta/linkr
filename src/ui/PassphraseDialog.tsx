@@ -60,13 +60,11 @@ function UnlockForm({ onClose, goQuery }: { onClose(): void; goQuery?: string })
         error={error || (wrong ? 'That passphrase did not unlock this source. Check it and try again.' : '')}
       />
       <p className="note">If you lose this passphrase, your links can’t be recovered.</p>
-      <Check
-        label="Remember on this device"
-        hint={REMEMBER_HINT}
-        checked={rememberIt}
-        onChange={setRemember}
-      />
-      {rememberIt && <p className="note warn">{REMEMBER_RISK}</p>}
+      {/* its own stack: the risk note indents under the checkbox (.check + .note); the Not now note below does not */}
+      <div className="stack">
+        <Check label="Remember on this device" hint={REMEMBER_HINT} checked={rememberIt} onChange={setRemember} />
+        {rememberIt && <p className="note warn">{REMEMBER_RISK}</p>}
+      </div>
       <p className="note">Not now keeps the library locked; nothing is lost.</p>
       <div className="form-acts">
         <Tooltip label="Unlock with this passphrase (Enter)">
