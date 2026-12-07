@@ -238,6 +238,8 @@
   .nav.open {
     transform: none;
     visibility: visible;
+    /* visible at once on open, so focus can land while it slides in (P3-014); hidden only after it slides out */
+    transition: transform 0.2s ease-out, visibility 0s;
   }
   .scrim.open {
     display: block;

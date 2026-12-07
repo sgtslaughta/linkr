@@ -40,13 +40,31 @@ export function useDrawer(open: boolean, always: boolean, close: () => void) {
     const shell = nav?.parentElement
     if (!nav || !shell) return
     const toggle = () => document.querySelector<HTMLElement>('.top .menu')
-    // everything beside the drawer (and its scrim) goes inert; what was inert already stays as it was
-    const behind = [...shell.children].filter((e) => e !== nav && !e.classList.contains('scrim') && !e.hasAttribute('inert'))
+    // everything beside the drawer, its scrim and its toggle (which closes it, P3-042) goes inert; what was inert
+    // already stays as it was
+    const keep = [nav, toggle()].filter((e): e is HTMLElement => !!e)
+    const behind: Element[] = []
+    const walk = (p: Element) => {
+      for (const e of p.children) {
+        if (keep.includes(e as HTMLElement) || e.classList.contains('scrim') || e.hasAttribute('inert')) continue
+        if (keep.some((k) => e.contains(k))) walk(e)
+        else behind.push(e)
+      }
+    }
+    walk(shell)
     for (const e of behind) e.setAttribute('inert', '')
     nav.setAttribute('role', 'dialog')
     nav.setAttribute('aria-modal', 'true')
     // the tree's roving stop (the current group), else the first control
-    ;(nav.querySelector<HTMLElement>('[role=treeitem][tabindex="0"]') ?? stops(nav)[0])?.focus()
+    const focusIn = () => (nav.querySelector<HTMLElement>('[role=treeitem][tabindex="0"]') ?? stops(nav)[0])?.focus()
+    focusIn()
+    // a transition still hiding the drawer refuses focus: try again once it has run (P3-014, motion on)
+    const again = () => {
+      const a = document.activeElement
+      if (!a || a === document.body) focusIn()
+    }
+    nav.addEventListener('transitionend', again)
+    const late = setTimeout(again, 250)
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || document.querySelector('[role=menu], [aria-modal="true"]:not(#nav)')) return
       if (e.key === 'Escape') {
@@ -67,6 +85,8 @@ export function useDrawer(open: boolean, always: boolean, close: () => void) {
     // capture: ahead of the search field's own Esc and the shell keys
     document.addEventListener('keydown', onKey, true)
     return () => {
+      nav.removeEventListener('transitionend', again)
+      clearTimeout(late)
       document.removeEventListener('keydown', onKey, true)
       for (const e of behind) e.removeAttribute('inert')
       nav.removeAttribute('role')

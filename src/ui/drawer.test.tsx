@@ -42,6 +42,38 @@ test('opening the drawer moves focus to its first item', async () => {
   expect(nav()).toContainElement(document.activeElement as HTMLElement)
 })
 
+test('P3-042: the toggle closes the open drawer', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  const toggle = screen.getByRole('button', { name: 'Show groups' })
+  await user.click(toggle)
+  expect(open()).toBe(true)
+  await user.click(toggle)
+  expect(open()).toBe(false)
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('P3-014: focus still lands in the drawer when its open transition refused it at first (motion on)', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  // a drawer still hidden by its transition: focus() on its items does nothing until the transition ends
+  const real = HTMLElement.prototype.focus
+  let hidden = true
+  HTMLElement.prototype.focus = function (this: HTMLElement, o?: FocusOptions) {
+    if (!(hidden && nav().contains(this))) real.call(this, o)
+  }
+  try {
+    await user.click(screen.getByRole('button', { name: 'Show groups' }))
+    act(() => (document.activeElement as HTMLElement | null)?.blur())
+    expect(nav()).not.toContainElement(document.activeElement as HTMLElement)
+    hidden = false
+    act(() => void fireEvent.transitionEnd(nav()))
+    expect(nav()).toContainElement(document.activeElement as HTMLElement)
+  } finally {
+    HTMLElement.prototype.focus = real
+  }
+})
+
 test('Tab and Shift+Tab stay inside the open drawer', async () => {
   const user = userEvent.setup()
   render(<Shell />)
@@ -103,7 +135,9 @@ test('the open drawer is a modal dialog and the rest of the shell is inert; clos
   expect(nav()).toHaveAttribute('aria-modal', 'true')
   expect(nav()).toHaveAccessibleName('Library')
   const shell = nav().parentElement!
-  expect(document.querySelector('header.top')).toHaveAttribute('inert')
+  // the top bar is inert but for the toggle, which closes the drawer (P3-042)
+  expect(toggle.closest('[inert]')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Add link' }).closest('[inert]')).not.toBeNull()
   expect(shell.querySelector('main')).toHaveAttribute('inert')
   expect(nav()).not.toHaveAttribute('inert')
   await user.keyboard('{Escape}')
