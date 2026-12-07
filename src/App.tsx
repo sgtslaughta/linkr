@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useRoute } from './app/route'
 import { FORMAT_VERSION } from './model/types'
-import { boot, useSources } from './storage/connect'
+import { boot, keepSampleCopy, useSources } from './storage/connect'
 import { scheduleSave } from './storage/sync'
 import { useLibrary, type SaveStatus } from './store/library'
 import { AddFromPage } from './ui/AddFromPage'
@@ -13,6 +13,7 @@ import { SetupPage } from './ui/SetupPage'
 import { Shell } from './ui/Shell'
 import { SourceDialog } from './ui/SourceDialog'
 import { goToPalette, useGoRoute } from './ui/useGoRoute'
+import { toast } from './ui/kit/toast'
 import { Welcome } from './ui/Welcome'
 import { onWelcomeRequest } from './ui/welcomeRequest'
 import { SAMPLE } from './sample'
@@ -27,11 +28,15 @@ function useBanner(onStart: () => void, demo: boolean) {
   const readOnly = useLibrary((s) => s.readOnly)
   const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
   if (!ready) return null
+  const keep = () => keepSampleCopy().catch(() => toast.error('This browser would not let Linkr store data. Private windows can block it. Try a normal window.'))
   if (!hasSource)
     return (
       <div className="banner" role="note">
         <span className="banner-tag">Sample</span>
-        <span>Sample library. Nothing here is saved.</span>
+        <span>Sample library: changes aren't saved</span>
+        <button type="button" className="btn" onClick={keep} title="Save the sample as it is now, as a library in this browser">
+          Keep a copy
+        </button>
         <button type="button" className="btn pri" onClick={onStart} title="Choose where your own library lives">
           Get started
         </button>

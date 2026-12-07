@@ -52,15 +52,15 @@ export const activeSource = () => {
 
 const passFor = async (id: string) => passes.get(id) ?? (await get<string>(`pass:${id}`))
 
-/** No source yet → the labeled sample behind Welcome. Read-only, so nothing is ever saved from it. */
+/** No source yet → the labeled sample: an editable sandbox in memory. No session exists, so nothing is ever saved or cached. */
 function showSample() {
-  lib().load(structuredClone(SAMPLE), true)
+  lib().load(structuredClone(SAMPLE))
   lib().select({ groupId: null, linkId: null })
   lib().setStatus('idle')
   useSources.setState({ sample: true })
-  // Cleared by the next library loaded over it (the sample is read-only, so nothing else changes it).
+  // Cleared by the next library loaded over it (a load swaps the collection without bumping rev; edits and undo do).
   const off = useLibrary.subscribe((s, prev) => {
-    if (s.collection === prev.collection) return
+    if (s.collection === prev.collection || s.rev !== prev.rev) return
     useSources.setState({ sample: false })
     off()
   })
@@ -283,6 +283,14 @@ export async function repoRisk(cfg: SourceConfig, token?: string): Promise<strin
 export async function startFresh(): Promise<void> {
   const cfg: SourceConfig = { id: newId(), name: 'This browser', kind: 'idb' }
   await idbAdapter(cfg.id).save(serializeCollection(emptyCollection()), null)
+  await remember(cfg)
+  await activate(cfg)
+}
+
+/** "Keep a copy": the sample as it is now becomes a library in this browser, and opens. */
+export async function keepSampleCopy(): Promise<void> {
+  const cfg: SourceConfig = { id: newId(), name: 'This browser', kind: 'idb' }
+  await idbAdapter(cfg.id).save(serializeCollection(lib().collection), null)
   await remember(cfg)
   await activate(cfg)
 }

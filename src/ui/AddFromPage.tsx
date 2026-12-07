@@ -66,7 +66,9 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
   const status = useLibrary((s) => s.status)
   const message = useLibrary((s) => s.statusMessage)
   const hasSource = useSources((s) => !!s.activeId)
-  const loading = useSources((s) => s.sample) && hasSource
+  const sample = useSources((s) => s.sample)
+  const loading = sample && hasSource
+  const inSample = sample && !hasSource // an editable sandbox that is never saved
   const paths = useMemo(() => groupPaths(collection.groups), [collection.groups])
   const saved = useMemo(() => findSaved(collection, draft.url), [collection, draft.url])
 
@@ -101,7 +103,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
         <p className="note" role="status">Loading your library…</p>
       </Notice>
     )
-  if (readOnly && !hasSource)
+  if (inSample)
     return (
       <Notice
         action={

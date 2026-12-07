@@ -90,11 +90,15 @@ test('rendering the add route writes nothing until Save', async () => {
   expect(location.hash).toBe('#/')
 })
 
-test('the read-only sample is never written to', () => {
-  act(() => useLibrary.getState().load(structuredClone(SAMPLE), true))
+test('the sample sandbox never takes a saved page', () => {
+  act(() => {
+    useLibrary.getState().load(structuredClone(SAMPLE))
+    useSources.setState({ sample: true })
+  })
   render(<AddFromPage draft={draft()} onStart={() => {}} />)
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
   expect(screen.getByRole('button', { name: 'Get started' })).toBeInTheDocument()
+  useSources.setState({ sample: false })
 })
 
 test('no source: Welcome first, then the Save link form', async () => {
