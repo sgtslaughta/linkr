@@ -5,7 +5,7 @@ const MAX = 2000
 
 type Misses = Record<string, number>
 let seen: string | null | undefined
-let parsed: Misses = {}
+let parsed: Misses = Object.create(null)
 
 /** Entries from storage (expiry is checked per lookup); stored JSON is untrusted, so anything off-shape is dropped. Re-parsed only when the raw text changes. */
 function read(): Misses {
@@ -13,7 +13,7 @@ function read(): Misses {
   try { raw = localStorage.getItem(KEY) } catch { /* storage blocked */ }
   if (raw === seen) return parsed
   seen = raw
-  parsed = {}
+  parsed = Object.create(null)
   try {
     const j: unknown = raw ? JSON.parse(raw) : null
     if (j && typeof j === 'object' && !Array.isArray(j)) {
@@ -31,14 +31,14 @@ function write(m: Misses): void {
       const json = JSON.stringify(Object.fromEntries(keep))
       localStorage.setItem(KEY, json)
       seen = json // our own write: no need to parse it back
-      parsed = Object.fromEntries(keep)
+      parsed = Object.assign(Object.create(null), Object.fromEntries(keep))
     } else localStorage.removeItem(KEY)
   } catch { /* full or blocked: the miss is simply not remembered */ }
 }
 
 export const isMissed = (key: string): boolean => {
   const m = read()
-  return Object.hasOwn(m, key) && Date.now() - m[key] < TTL
+  return key in m && Date.now() - m[key] < TTL
 }
 
 export function recordMiss(key: string): void {
@@ -48,7 +48,7 @@ export function recordMiss(key: string): void {
 /** A load succeeded: forget this key's miss. */
 export function clearMiss(key: string): void {
   const m = read()
-  if (!Object.hasOwn(m, key)) return
+  if (!(key in m)) return
   write(Object.fromEntries(Object.entries(m).filter(([k]) => k !== key)))
 }
 

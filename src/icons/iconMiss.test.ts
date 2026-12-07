@@ -46,16 +46,23 @@ describe('icon miss store', () => {
     recordMiss('d.test')
     expect(stored()).toEqual({ 'd.test': Date.now() })
   })
+  it('stored __proto__ / constructor keys are inert', () => {
+    localStorage.setItem(KEY, `{"__proto__":${Date.now()},"constructor":${Date.now()}}`)
+    expect(isMissed('toString')).toBe(false)
+    expect(isMissed('other.test')).toBe(false)
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+    recordMiss('d.test')
+    expect(isMissed('d.test')).toBe(true)
+  })
   it('keeps the 2000 newest entries', () => {
-    for (let i = 0; i < 2003; i++) {
-      vi.setSystemTime(1_700_000_000_000 + i)
-      recordMiss(`h${i}.test`)
-    }
+    const t0 = Date.now()
+    localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Array.from({ length: 2000 }, (_, i) => [`h${i}.test`, t0 - 10_000 + i]))))
+    for (let i = 0; i < 3; i++) recordMiss(`new${i}.test`)
     expect(Object.keys(stored())).toHaveLength(2000)
-    expect(isMissed('h0.test')).toBe(false)
+    expect(isMissed('h0.test')).toBe(false) // oldest dropped
     expect(isMissed('h2.test')).toBe(false)
     expect(isMissed('h3.test')).toBe(true)
-    expect(isMissed('h2002.test')).toBe(true)
+    expect(isMissed('new2.test')).toBe(true)
   })
   it('does not throw when storage is unavailable', () => {
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })

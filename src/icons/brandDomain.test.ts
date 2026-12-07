@@ -23,9 +23,18 @@ describe('brand and logo by parent domain', () => {
   it('random.example.com has no brand', () => {
     expect(icon('https://random.example.com/').kind).toBe('img')
   })
-  it('generic labels never match', () => {
-    for (const h of ['www', 'app', 'docs', 'play', 'co']) {
-      expect(icon(`https://${h}.zzqq-unknown.test/`).kind).toBe('img')
+  it('generic subdomain labels that are real brand slugs never match', () => {
+    for (const h of ['go', 'git', 'org', 'dev', 'www', 'app', 'play', 'docs']) {
+      expect(icon(`https://${h}.zzqq-unknown.xyz/`).kind).toBe('img')
     }
+  })
+  it('two-part public suffixes are not mistaken for a brand (Go, Org)', () => {
+    for (const h of ['zzqq.go.jp', 'zzqq.go.kr', 'zzqq.go.id', 'zzqq.go.th', 'zzqq.org.uk', 'zzqq.org.au', 'zzqq.org.au', 'zzqq.co.uk']) {
+      expect([h, icon(`https://${h}/`).kind]).toEqual([h, 'img'])
+    }
+  })
+  it('the parent domain wins over a subdomain label', () => {
+    expect(icon('https://rust.github.com/').kind).toBe('glyph')
+    expect(icon('https://rust.github.com/')).toMatchObject({ fallback: { kind: 'brand', title: 'GitHub' } })
   })
 })

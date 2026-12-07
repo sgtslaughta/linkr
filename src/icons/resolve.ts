@@ -3,7 +3,7 @@ import type { Link, Settings } from '../model/types'
 import { hostOf } from '../model/url'
 import { isGlyphId, normGlyphId } from '../model/glyphId'
 import { clearMiss, isMissed, recordMiss } from './iconMiss'
-import { labelVariants, usable } from './hostLabels'
+import { labelVariants, splitHost, usable } from './hostLabels'
 import { bumpIconSets, logoByHost } from './sets'
 
 export type IconSpec =
@@ -40,10 +40,10 @@ export const brandBySlug = (slug: string): Brand | undefined => brands.get(norm(
 export const allBrands = (): ReadonlyMap<string, Brand> => brands
 
 function brandByHost(host: string): Brand | undefined {
-  const labels = host.split('.')
-  // the registrable label first (play.rust-lang.org -> rust-lang -> rust), then the other labels bar generic ones (www, app, co...)
-  const names = labels.length > 1 ? [...labelVariants(labels[labels.length - 2]), ...labels.slice(0, -2).filter(usable)] : labels
-  for (const n of names) {
+  const h = splitHost(host)
+  if (!h) return
+  // the registrable label first (play.rust-lang.org -> rust-lang -> rust), then subdomains nearest-first bar generic ones (www, go, org...)
+  for (const n of [...labelVariants(h.label), ...h.subs.reverse().filter(usable)]) {
     const b = brands.get(norm(n))
     if (b) return b
   }
