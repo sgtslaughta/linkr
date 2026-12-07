@@ -31,8 +31,10 @@
   color: var(--fg);
   box-shadow: var(--shadow);
 }
-.tour-card.wide { width: min(680px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; }
+.tour-card.wide { width: min(760px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; }
 .tour-card .hiw { margin: 4px 0; }
+/* side by side: room for a 4-line beat above the progress bars (the 152px stage fits 2) */
+@container (min-width: 561px) { .tour-card .hiw .stage { height: 196px; } }
 .tour-card.centered { left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .tour-n { margin: 0; font: 500 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
 .tour-card h2 { margin: 0; font: 600 18px/1.25 var(--sans); }
