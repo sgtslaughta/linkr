@@ -26,5 +26,7 @@ const opensearch = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), opensearch(), cspPlugin(), VitePWA(PWA_OPTIONS)],
+  // Screenshot, agent and build output churn would exhaust inotify watchers (ENOSPC) and serve stale modules.
+  server: { watch: { ignored: ['**/.impeccable/**', '**/.claude/**', '**/.superpowers/**', '**/dist/**'] } },
   test: { include: ['src/**/*.test.{ts,tsx}'], globals: true, testTimeout: 15000, environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
 })
