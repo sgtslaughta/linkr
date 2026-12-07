@@ -11,7 +11,9 @@
     { "say": "Later: delete a link, such as Linear, then choose Trash.", "click": { "role": "link", "name": "Linear", "button": "right" } },
     { "click": { "role": "menuitem", "name": "Delete", "exact": true } },
     { "click": { "role": "button", "name": "Trash" } },
+    { "hover": { "role": "heading", "name": "Trash", "exact": true } },
     { "say": "Choose Restore. The link goes back to its group.", "click": { "role": "button", "name": "Restore" } },
+    { "click": { "role": "treeitem", "name": "Daily" } },
     { "wait": 800 }
   ]
 }

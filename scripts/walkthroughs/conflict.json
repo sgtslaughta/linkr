@@ -21,6 +21,7 @@
     { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true }, "quiet": true },
     { "click": { "role": "button", "name": "Save library here", "scope": "dialog" }, "quiet": true },
     { "wait": 3000, "quiet": true },
+    { "hover": { "role": "link", "name": "Linear" }, "quiet": true },
     { "wait": 500 },
     { "say": "Edit and save a link that another device changed too.", "remote": ["title: Linear", "title: Linear (team)"] },
     { "click": { "role": "link", "name": "Linear", "button": "right" } },
@@ -29,7 +30,7 @@
     { "click": { "role": "button", "name": "Save", "scope": "dialog", "exact": true } },
     { "wait": 3500 },
     { "say": "In the dialog, pick the version to keep for each item.", "click": { "role": "radio", "name": "Linear (team)", "scope": "dialog" } },
-    { "say": "Choose Apply. Linkr saves your choices.", "click": { "role": "button", "name": "Apply", "scope": "dialog", "exact": true } },
+    { "say": "Choose Apply choices. Linkr saves them.", "click": { "role": "button", "name": "Apply choices", "scope": "dialog", "exact": true } },
     { "wait": 2500 }
   ]
 }

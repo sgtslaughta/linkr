@@ -6,13 +6,13 @@
 //   A PNG from a walkthrough is its end state, without the pointer. theme "": leave the app its own theme.
 //   crop (png): a CSS selector (shoot that element, e.g. "dialog[open]": the text stays at its own size) or
 //   { x, y, width, height }. width: scale a PNG down to it. A GIF crops in its walkthrough ("crop": record.mjs).
-// A GIF also gets <id>.poster.png, its first frame: shown instead of the animation under prefers-reduced-motion.
+// A GIF also gets <id>.poster.png, its first frame in the GIF's palette: shown instead of the animation under prefers-reduced-motion.
 import { execFileSync, spawn } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { launch, stableContext, surfaceState } from './lib/pw.mjs'
 import { CSS, record } from './lib/record.mjs'
-import { caption, encodeGif, kb, optimizePng, size } from './lib/image.mjs'
+import { caption, encodeGif, kb, optimizePng, posterOf, size } from './lib/image.mjs'
 
 const BUDGET_KB = 6 * 1024
 const PORT = 5587
@@ -62,9 +62,7 @@ try {
         const { frames, bands } = await record(page, spec, { base, dir: tmp, theme: o.theme, mode: o.mode })
         const shown = caption(frames, bands, tmp)
         const r = encodeGif(shown, join(OUT, `${m.id}.gif`))
-        const poster = join(OUT, `${m.id}.poster.png`)
-        copyFileSync(shown[0].file, poster)
-        optimizePng(poster, r.width)
+        posterOf(join(OUT, `${m.id}.gif`), join(OUT, `${m.id}.poster.png`))
         console.log(`${m.id}.gif: ${frames.length} frames, ${r.width}px, ${r.colors} colors`)
       } else {
         if (spec) await record(page, { ...spec, pointer: false }, { base, dir: tmp, theme: o.theme, mode: o.mode })

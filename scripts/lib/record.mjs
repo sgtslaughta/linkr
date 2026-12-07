@@ -108,13 +108,14 @@ export async function record(page, spec, { base, dir, theme, mode }) {
     }
     cam = { ...cam, x: axis(b.x, b.width, cam.x, cam.width, vp.width), y: axis(b.y, b.height, cam.y, cam.height, vp.height) }
   }
-  /** Keep the open dialog or menu in view (as much of it as fits). */
+  /** Keep the open dialog or menu in view (as much of it as fits); with none, the focused control (keyboard walkthroughs). */
   const follow = async () => {
-    const b = await page.evaluate((sel) => {
-      const el = [...document.querySelectorAll(sel)].filter((e) => e.id !== 'wt-overlay' && e.getClientRects().length).at(-1)
+    const b = await page.evaluate(([sel, keys]) => {
+      const a = keys ? document.activeElement : null
+      const el = [...document.querySelectorAll(sel)].filter((e) => e.id !== 'wt-overlay' && e.getClientRects().length).at(-1) ?? (a && a !== document.body ? a : null)
       const r = el?.getBoundingClientRect()
       return r && { x: r.x, y: r.y, width: r.width, height: r.height }
-    }, LAYER)
+    }, [LAYER, spec.pointer === false])
     if (b) show(b)
   }
   let skipped = 0 // ms spent in quiet steps: left out of the timeline

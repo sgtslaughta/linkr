@@ -58,6 +58,9 @@ export function encodeGif(frames, out) {
   throw new Error(`${out} is ${Math.round(kb(out))} KB, over ${MAX_KB} KB: shorten the walkthrough`)
 }
 
+/** A GIF's still poster: its first frame, with the GIF's own palette (the same pixels the animation starts on). */
+export const posterOf = (gif, out) => im([`${gif}[0]`, '-strip', `PNG8:${out}`])
+
 /**
  * Optimize a PNG in place: strip metadata, resize to `width` if given, and keep a 256-colour palette when it is
  * visually lossless (RMSE under 1%), else truecolour.

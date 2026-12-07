@@ -298,11 +298,11 @@ For conflicts, the Resolve sync conflicts dialog opens, and the top bar shows Co
 
 1. Edit and save a link that another device changed too.
 2. In the dialog, pick the version to keep for each item.
-3. Choose Apply. Linkr saves your choices.
+3. Choose Apply choices. Linkr saves them.
 
-![A link is renamed here while another device renamed it too; Resolve sync conflicts shows This device and the source side by side, the other version is picked, and Apply saves it](help/conflict.gif "Resolve a sync conflict")
+![A link is renamed here while another device renamed it too; Resolve sync conflicts shows This device and the source side by side, the other version is picked, and Apply choices saves it](help/conflict.gif "Resolve a sync conflict")
 
-Apply keeps the version picked for each item (This device unless you pick the other) and saves. Keep all from this device and Take all from the source's name decide every item at once. Nothing changes until you choose one of the three.
+Apply choices keeps the version picked for each item (This device unless you pick the other) and saves. Keep all from this device and Take all from the source's name decide every item at once. Nothing changes until you choose one of the three.
 
 A group deleted on one device while a link was added to it on another is kept, so nothing is lost.`,
   },

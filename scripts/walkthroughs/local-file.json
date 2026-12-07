@@ -12,6 +12,7 @@
     { "say": "After a reload, the top bar shows Allow saving. Choose it.", "url": "/" },
     { "wait": 800 },
     { "click": { "role": "button", "name": "Allow saving" } },
-    { "say": "Allow it in the browser prompt. The top bar shows Saved.", "wait": 1500 }
+    { "say": "Allow it in the browser prompt. The top bar shows Saved.", "hover": { "role": "button", "name": "Sync:" } },
+    { "wait": 1500 }
   ]
 }
