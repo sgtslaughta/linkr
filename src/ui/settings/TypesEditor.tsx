@@ -5,6 +5,7 @@ import type { TypeDef } from '../../model/types'
 import { Section, useLockedWhy } from './Section'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
+import { IconField } from '../GlyphPicker'
 
 const ID = /^[a-z0-9-]+$/
 const HEX = /^#[0-9a-f]{6}$/i
@@ -52,19 +53,28 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
       setShown(false)
     }
   }
-  const field = (k: keyof Draft, text: string, opts: { mono?: boolean; disabled?: boolean; hint?: string } = {}) => (
+  const field = (k: keyof Draft, text: string, opts: { mono?: boolean; disabled?: boolean; hint?: string; required?: boolean; swatch?: boolean } = {}) => (
     <div className="field">
-      <label htmlFor={`${uid}-${k}`}>{text}</label>
-      <input
-        id={`${uid}-${k}`}
-        className={opts.mono ? 'mono' : undefined}
-        value={d[k]}
-        disabled={locked || opts.disabled}
-        aria-invalid={!!err(k)}
-        aria-describedby={err(k) ? `${uid}-${k}-e` : undefined}
-        onChange={(e) => setD({ ...d, [k]: e.target.value })}
-      />
-      {opts.hint && <small>{opts.hint}</small>}
+      <label htmlFor={`${uid}-${k}`}>
+        {text}
+        {opts.required && <span className="st-req" aria-hidden> *</span>}
+      </label>
+      <div className="st-row">
+        <input
+          id={`${uid}-${k}`}
+          className={opts.mono ? 'mono' : undefined}
+          value={d[k]}
+          required={opts.required}
+          disabled={locked || opts.disabled}
+          aria-invalid={!!err(k)}
+          aria-describedby={[opts.hint && `${uid}-${k}-h`, err(k) && `${uid}-${k}-e`].filter(Boolean).join(' ') || undefined}
+          onChange={(e) => setD({ ...d, [k]: e.target.value })}
+        />
+        {opts.swatch && (
+          <input type="color" className="st-sw-pick" aria-label="Color picker" value={HEX.test(d[k]) ? d[k].toLowerCase() : '#000000'} disabled={locked} onChange={(e) => setD({ ...d, [k]: e.target.value.toUpperCase() })} />
+        )}
+      </div>
+      {opts.hint && <small id={`${uid}-${k}-h`}>{opts.hint}</small>}
       {err(k) && (
         <small id={`${uid}-${k}-e`} className="st-err" role="alert">
           {err(k)}
@@ -74,10 +84,11 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
   )
   return (
     <form className="st-form" onSubmit={submit} aria-label={label}>
-      {field('id', 'Id', { mono: true, disabled: !!onCancel })}
-      {field('name', 'Name')}
-      {field('icon', 'Icon', { mono: true, hint: 'An icon name such as lucide:gamepad-2. Optional.' })}
-      {field('color', 'Color', { mono: true, hint: 'Hex, such as #E4002B. Optional.' })}
+      {field('id', 'ID', { mono: true, disabled: !!onCancel, required: true, hint: "Lowercase letters, numbers and hyphens, such as games. It can't be changed later." })}
+      {field('name', 'Name', { required: true })}
+      <IconField label="Icon" value={d.icon} onChange={(icon) => setD({ ...d, icon })} hint="Optional" />
+      {err('icon') && <small className="st-err" role="alert">{err('icon')}</small>}
+      {field('color', 'Color', { mono: true, swatch: true, hint: 'Hex, such as #E4002B. Optional.' })}
       {field('domains', 'Domains', { mono: true, hint: 'Sites of this type, separated by commas, such as itch.io, store.steampowered.com.' })}
       <div className="st-row">
         <button type="submit" data-tip="none" className="btn pri" disabled={locked}>
@@ -113,6 +124,7 @@ export function TypesEditor() {
   const used = (except?: string) => [...builtin, ...types.map((t) => t.id)].filter((x) => x !== except)
   return (
     <Section title="Types" id={id} why={why} help="groups-and-links">
+      <p className="st-note">A type labels links from the same kind of site, like Docs or Video. Links from a type's domains get it automatically.</p>
       <h4 className="st-sub">Built-in</h4>
       <ul className="st-list" aria-label="Built-in types">
         {BUILTIN_TYPES.map((t) => (

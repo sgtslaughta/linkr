@@ -8,6 +8,7 @@ import { linkType } from '../../model/linkType'
 import { TagList } from '../TagList'
 import { LibraryMenu } from '../LibraryMenu'
 import { SettingsPanel } from './SettingsPanel'
+import { typeErrors } from './TypesEditor'
 
 const settings = () => useLibrary.getState().collection.settings
 const user = () => userEvent.setup()
@@ -68,8 +69,8 @@ test('adding a type makes its domain detect as that type; a duplicate id is an e
   const u = user()
   const form = () => screen.getByRole('form', { name: 'Add a type' })
   const fill = async (id: string) => {
-    await u.type(within(form()).getByLabelText('Id'), id)
-    await u.type(within(form()).getByLabelText('Name'), 'Games')
+    await u.type(within(form()).getByLabelText(/^ID/), id)
+    await u.type(within(form()).getByLabelText(/^Name/), 'Games')
     await u.type(within(form()).getByLabelText('Domains'), 'itch.io')
     await u.click(within(form()).getByRole('button', { name: 'Add type' }))
   }
@@ -88,8 +89,8 @@ test('a user type can be edited and deleted', async () => {
   const u = user()
   await u.click(screen.getByRole('button', { name: 'Edit type Games' }))
   const f = screen.getByRole('form', { name: 'Edit type Games' })
-  await u.clear(within(f).getByLabelText('Name'))
-  await u.type(within(f).getByLabelText('Name'), 'Play')
+  await u.clear(within(f).getByLabelText(/^Name/))
+  await u.type(within(f).getByLabelText(/^Name/), 'Play')
   await u.click(within(f).getByRole('button', { name: 'Save type' }))
   expect(settings().types[0].name).toBe('Play')
   await u.click(screen.getByRole('button', { name: 'Delete type Play' }))
@@ -134,16 +135,36 @@ test('Keyboard shortcuts hands over to the shortcuts dialog', async () => {
   expect(useUi.getState().dialog?.id).toBe('keyboard')
 })
 
-test('an icon that is a URL is rejected', async () => {
+test('an icon that is a URL is rejected', () => {
+  expect(typeErrors({ id: 'x', name: 'X', icon: 'https://evil.example/i.png', color: '', domains: '' }, []).icon).toBe('Use an icon name or emoji')
+})
+
+test('Types: an intro, ID with its hint, required marks, the glyph picker for Icon, a color swatch', () => {
   open()
-  const u = user()
+  expect(screen.getByText(/A type labels links from the same kind of site/)).toBeInTheDocument()
   const form = screen.getByRole('form', { name: 'Add a type' })
-  await u.type(within(form).getByLabelText('Id'), 'x')
-  await u.type(within(form).getByLabelText('Name'), 'X')
-  await u.type(within(form).getByLabelText('Icon'), 'https://evil.example/i.png')
-  await u.click(within(form).getByRole('button', { name: 'Add type' }))
-  expect(screen.getByRole('alert')).toHaveTextContent('Use an icon name or emoji')
-  expect(settings().types).toEqual([])
+  expect(within(form).getByLabelText(/^ID/)).toBeRequired()
+  expect(within(form).getByLabelText(/^Name/)).toBeRequired()
+  expect(within(form).getByText(/can't be changed later/)).toBeInTheDocument()
+  expect(within(form).getByRole('button', { name: /^Icon/ })).toHaveAttribute('aria-haspopup', 'dialog')
+  expect(within(form).getByLabelText('Color picker')).toHaveAttribute('type', 'color')
+})
+
+test('tab limit: its switch sits beside the number, which is off while the switch is off', async () => {
+  open()
+  const general = screen.getByRole('region', { name: 'General' })
+  const sw = within(general).getByRole('switch', { name: 'Ask before opening many tabs' })
+  const n = within(general).getByLabelText(/Ask before opening more than/)
+  expect(n).toBeEnabled()
+  await user().click(sw)
+  expect(n).toBeDisabled()
+  expect(within(screen.getByRole('region', { name: 'This device' })).queryByRole('switch', { name: /many tabs/ })).toBeNull()
+})
+
+test('the title lookup and tab limit hints read plainly', () => {
+  open()
+  expect(screen.getByText("When you add a link, Linkr asks its site for the page's title and description")).toBeInTheDocument()
+  expect(screen.getByText('Open all asks first when a group has more links than the number below. Saved on this device')).toBeInTheDocument()
 })
 
 test('read-only: collection settings are disabled with a reason, device settings still work', async () => {

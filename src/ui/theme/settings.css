@@ -34,3 +34,5 @@
 .st-sw { width: 16px; height: 16px; }
 .st-sub { margin: 4px 0 0; font: 600 12px/1.4 var(--sans, inherit); color: var(--fg-2); }
 .st-sec > .btn { align-self: flex-start; }
+.st input.st-sw-pick { flex: none; width: 32px; height: 32px; padding: 2px; cursor: pointer; }
+.st-req { color: var(--fg-2); }

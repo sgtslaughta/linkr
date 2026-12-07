@@ -30,8 +30,8 @@ export function SettingsPanel() {
   return (
     <Dialog open={open} title="Settings" onClose={close} wide>
       <div className="st">
-        <General ask={ask} />
-        <Device ask={ask} onAsk={(on) => (setAskBeforeOpen(on), setAsk(on))} />
+        <General ask={ask} onAsk={(on) => (setAskBeforeOpen(on), setAsk(on))} />
+        <Device />
         <TypesEditor />
         <TagsEditor />
         <Shortcuts />
@@ -40,7 +40,7 @@ export function SettingsPanel() {
   )
 }
 
-function General({ ask }: { ask: boolean }) {
+function General({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
   const s = useLibrary((x) => x.collection.settings)
   const edit = useLibrary((x) => x.edit)
   const why = useLockedWhy()
@@ -74,11 +74,12 @@ function General({ ask }: { ask: boolean }) {
         </Tooltip>
         <small id={`${id}-ih`}>Direct asks each site for its own icon. DuckDuckGo or Google fetch icons through that service. None makes no icon requests.</small>
       </div>
+      <Switch label="Ask before opening many tabs" desc="Open all asks first when a group has more links than the number below. Saved on this device" checked={ask} onChange={onAsk} />
       <div className="field">
         <label htmlFor={`${id}-t`}>Ask before opening more than this many tabs</label>
         <input id={`${id}-t`} inputMode="numeric" className="st-num" disabled={!!why || !ask} aria-invalid={tabs.bad} aria-describedby={`${id}-th${why ? ` ${id}-g-why` : ''}`} {...tabs.props} />
         <small id={`${id}-th`} className={tabs.bad ? 'st-err' : undefined} role={tabs.bad ? 'alert' : undefined}>
-          {tabs.bad ? TABS_ERROR : ask ? 'Press Enter or leave the field to save.' : 'Off on this device: turn on Ask before opening many tabs under This device.'}
+          {tabs.bad ? TABS_ERROR : ask ? 'Press Enter or leave the field to save' : 'Off on this device: turn on Ask before opening many tabs above'}
         </small>
       </div>
       <div className="field">
@@ -100,16 +101,15 @@ function General({ ask }: { ask: boolean }) {
   )
 }
 
-function Device({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
+function Device() {
   const off = useTips((s) => s.off)
   const noLookup = useTips((s) => s.noLookup)
   const id = useId()
   return (
     <Section title="This device" id={id} help="privacy-security">
       <p className="st-note">These stay on this device and are never saved to your library.</p>
-      <Switch label="Ask before opening many tabs" desc="Open all asks first when a group has more links than the limit under General" checked={ask} onChange={onAsk} />
       <Switch label="Bookmarklet tips" desc="Reminders about the Save to Linkr bookmarklet" checked={!off} onChange={(on) => setTipsOff(!on)} />
-      <Switch label="Look up page titles automatically" desc="A link you type or paste has its own site asked for its title and description" checked={!noLookup} onChange={setAutoLookup} />
+      <Switch label="Look up page titles automatically" desc="When you add a link, Linkr asks its site for the page's title and description" checked={!noLookup} onChange={setAutoLookup} />
     </Section>
   )
 }
