@@ -27,7 +27,7 @@ The welcome screen asks where your library should live:
 - Local: this browser, or a \`linkr.yaml\` on this computer or a shared drive. See [Device storage](#/help/storage-device) and [Local file](#/help/storage-file).
 - Remote: a GitHub Gist or repo, GitLab, S3, or a web address, so you can open it from any device. See [GitHub](#/help/storage-github) and [URL](#/help/storage-url).
 
-Either one opens setup with the matching storage types; Show all storage types lists every one. Import browser bookmarks starts a library in this browser and brings in the bookmarks HTML file your browser exports. See [Import and export](#/help/import-export).
+Either one opens setup with the matching storage types; Show all storage types lists every one. Import bookmarks starts a library in this browser and brings in the bookmarks HTML file your browser exports. See [Import and export](#/help/import-export).
 
 Until you choose, a demo library shows what Linkr looks like. It is demo data, not yours.
 
@@ -118,27 +118,27 @@ settings:
 ## Add and edit
 
 1. Choose a group in the sidebar, such as Dev.
-2. Choose Add link.
+2. Choose Add link under the group's name.
 3. Paste or type the URL.
 4. Give it a title.
 5. Choose Save. The link is added to the group.
 
 ![Choosing the Dev group, then Add link; the URL and title are typed in and Save adds a Team handbook card to the group](help/add-link.gif "Add a link")
 
-- Use Add link or Add group in the sidebar or list.
+- Or choose + Link or + Group in the top bar.
 - Select a link and press \`e\` to edit it.
 - Changes save automatically unless you turned autosave off.
 - Undo with Ctrl+Z (⌘Z on Mac), redo with Ctrl+Shift+Z (⌘⇧Z on Mac).
 
 ## Move things
 
-1. Choose Add group in the top bar.
+1. Choose + Group in the top bar.
 2. Type a name, such as Projects, and choose Save.
 3. Open the link's group, such as Daily, and choose its Move to… button.
 4. Pick the new group and choose Move.
 5. Open the group: the link is there.
 
-![Add group creates a Projects group; the Linear card's Move to… button opens a group list, Projects and Move move it, and the Projects group shows the link](help/organize.gif "Make a group and move a link into it")
+![+ Group creates a Projects group; the Linear card's Move to… button opens a group list, Projects and Move move it, and the Projects group shows the link](help/organize.gif "Make a group and move a link into it")
 
 ### Drag and drop
 
@@ -149,7 +149,7 @@ settings:
 ![Pointing at the Linear card shows its drag handle; dragging it onto Work in the sidebar moves it, and the Work group lists it](help/drag.gif "Drag a link to another group")
 
 - Drag links and groups up or down to reorder them.
-- Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press a group or a link for its menu, then choose Move group… or Move to….
+- Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press a group or a link for its menu, then choose Move group… or Move to…
 - Drop a URL or a bookmarks HTML, YAML or JSON file from outside onto a group, or onto the link list, to add it there.
 - Without a mouse, copy a URL and press Ctrl+V (⌘V on Mac) outside a text field: it goes into the group you are viewing.
 
@@ -159,14 +159,14 @@ settings:
 - Types (article, video, repo, docs, tool, forum, social, shop, music, plus your own) are detected from the domain. Set one yourself to override.
 - A shortname such as \`rs\` must be unique. It powers [go-links](#/help/go-links).
 
-## Open a group in tabs
+## Open all in tabs
 
 1. Choose a group in the sidebar, such as Dev.
 2. Choose Open all, or press o.
 3. Linkr asks first when there are more than 3 links.
-4. Choose Open N tabs (N is the number of links).
+4. Choose Open 15 tabs. Each link opens in a new tab.
 
-![Choosing the Dev group and Open all 15; a dialog asks to open 15 links in new tabs, and Open 15 tabs opens them](help/open-tabs.gif "Open a whole group in tabs")
+![Choosing the Dev group and Open all 15; a dialog asks to open 15 links in new tabs, and Open 15 tabs opens them](help/open-tabs.gif "Open all in tabs")
 
 Open all (or \`o\`) opens every link in the group and its subgroups, in display order. To change when Linkr asks, set \`settings.openTabsConfirmAbove\`, or tick "Don't ask again" on this device (turn it back on in Settings, under This device). If only one tab opens, your browser blocked pop-ups: Linkr shows how many and how to allow them. See [Troubleshooting](#/help/troubleshooting).`,
   },

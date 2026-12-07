@@ -62,7 +62,7 @@ On smaller screens, Sources… is in the More (⋯) menu.`,
     related: ['storage-overview', 'yaml-editor'],
     body: `Open a \`linkr.yaml\` file from your computer. You can keep it in a folder that another tool syncs, such as a cloud drive.
 
-1. Choose Get started, then Open an existing linkr.yaml….
+1. Choose Get started, then Open an existing linkr.yaml…
 2. Pick the file. Linkr opens it and saves changes back to it.
 3. After a reload, the top bar shows Allow saving. Choose it.
 4. Allow it in the browser prompt. The top bar shows Saved.
@@ -153,7 +153,7 @@ Open [Fine-grained tokens](https://github.com/settings/personal-access-tokens) (
 
 1. In GitLab, open your avatar, then Edit profile, then Access tokens (\`/-/user_settings/personal_access_tokens\`).
 2. Name it Linkr and set an expiry date.
-3. Select the \`api\` scope. It is needed to write snippets and repository files. If you only read, \`read_api\` is enough.
+3. Tick the \`api\` scope. It is needed to write snippets and repository files. If you only read, \`read_api\` is enough.
 4. Create the token and copy it.
 
 For a project file you can use a project access token instead (the project's Settings, then Access tokens) with the \`api\` scope and a role that can push to the branch. Snippets need a personal access token.
@@ -257,7 +257,7 @@ Both keys stay on this device. They are encrypted when encryption is on. The sec
 ## Turn it on
 
 1. Choose Sources in the top bar.
-2. Choose Options on the source in use, then Encrypt….
+2. Choose Options on the source in use, then Encrypt…
 3. Type a passphrase twice. Keep it in a password manager.
 4. Choose Encrypt and save. A lock marks the source.
 
@@ -296,10 +296,9 @@ Before saving, Linkr checks whether the file changed since you loaded it. If it 
 
 For conflicts, the Resolve sync conflicts dialog opens, and the top bar shows Conflict until you choose (choose it to open the dialog again):
 
-1. Another device changed a link that you edit here too.
-2. Linkr merges the rest. For the same field, this dialog opens.
-3. Pick the version to keep for each item.
-4. Choose Apply. Linkr saves your choices.
+1. Edit and save a link that another device changed too.
+2. In the dialog, pick the version to keep for each item.
+3. Choose Apply. Linkr saves your choices.
 
 ![A link is renamed here while another device renamed it too; Resolve sync conflicts shows This device and the source side by side, the other version is picked, and Apply saves it](help/conflict.gif "Resolve a sync conflict")
 

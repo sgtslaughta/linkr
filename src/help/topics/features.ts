@@ -72,12 +72,12 @@ settings:
 
 ## Set up
 
-1. Open the Library menu and choose Capture and go-links….
+1. Open the Library menu and choose Capture and go-links…
 2. Under Go-links, choose Copy URL.
-3. In browser settings, add a site search: this URL, keyword lr.
+3. In browser settings, add a site search: this URL, keyword \`lr\`.
 4. Choose Back to library, then right-click a link and choose Edit.
-5. In Shortname, type a unique name, such as lin, and choose Save.
-6. Now type lr lin in the address bar to open it.
+5. In Shortname, type a unique name, such as \`lin\`, and choose Save.
+6. Now type \`lr lin\` in the address bar to open it.
 
 ![The Capture and go-links page: Copy URL, then the browser steps for Chrome, Edge, Brave and Firefox; back in the library, the Linear link's editor gets the shortname lin](help/go-links.gif "Set up go-links and a shortname")
 
@@ -123,20 +123,20 @@ Linkr imports:
 
 You choose the group to import into. Before anything changes, Linkr looks for duplicates. URLs are compared after removing tracking parameters (\`utm_*\`, \`fbclid\`, \`gclid\`), a trailing slash, \`www.\` and letter case in the host. For each duplicate, choose skip, merge or keep both. The whole import can be undone in one step.
 
-### Import browser bookmarks
+### Import bookmarks
 
-1. Open the Library menu and choose Import bookmarks….
+1. Open the Library menu and choose Import bookmarks…
 2. Choose file… and pick the bookmarks HTML file your browser exported.
 3. Check where the links go and what happens to links you already have.
 4. Choose Import. One undo removes the whole import.
 
-![The Library menu's Import bookmarks…; after choosing a bookmarks file the dialog previews 4 links in 2 folders going into a new group, and Import adds them](help/import-bookmarks.gif "Import browser bookmarks")
+![The Library menu's Import bookmarks…; after choosing a bookmarks file the dialog previews 4 links in 2 folders going into a new group, and Import adds them](help/import-bookmarks.gif "Import bookmarks")
 
 ![The import dialog after choosing a file: Put into a new group, Skip, Merge or Keep both for links you already have, and a preview with the duplicates skipped](help/import-dedup.png "Duplicates found during an import")
 
 ## Export
 
-Open the Library menu and choose Export….
+Open the Library menu and choose Export…
 
 ![The Export dialog: Linkr YAML, browser bookmarks (HTML) or JSON, and Download](help/export.png "Library, then Export…")
 
@@ -216,7 +216,7 @@ On smaller screens, Appearance… is in the More (⋯) menu.
 
 ## Customize
 
-Every part of a theme can be changed: background (color, gradient, image, blur, dim, tint), surfaces, colors, fonts, corner radius, spacing, sidebar position, card style and which card fields show. Each group can have its own background, accent, view and layout.
+Every part of a theme can be changed: background (color, gradient, image, blur, dim, tint), surfaces, colors, fonts, corner radius, spacing, row height, icon size, border width, card width, sidebar position, card style and which card fields show. Each group can have its own background, accent, view and layout.
 
 1. Choose Appearance in the top bar.
 2. Open a section, such as Colors, and change a value. The library updates as you go.
