@@ -318,6 +318,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onMove={readOnly ? undefined : move}
             actions={readOnly ? undefined : { edit: (id) => setForm({ kind: 'link', linkId: id }), pin: togglePin, trash: askTrash }}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
+            onAutoGroup={plainGroup && !readOnly ? () => setDialog('autogroup') : undefined}
             filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} />}
             total={searching ? sv.total : undefined}
             empty={

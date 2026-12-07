@@ -41,3 +41,12 @@
 .dup-hint { margin: 0; padding: 8px 12px; font: 500 11px/1.4 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
 .dup-arch { margin-left: 8px; padding: 0 6px; border: 1px solid var(--line-3); font: 500 11px/1.6 var(--mono); text-transform: uppercase; color: var(--fg-2); }
 .dup-list > * + * { margin-top: 16px; }
+
+/* Auto-group dialog: scope and key pickers over a live preview. */
+.ag { display: grid; gap: 12px; }
+.ag-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); }
+.ag-list li { padding: 6px 12px; font: 13px/1.4 var(--mono); overflow-wrap: anywhere; }
+.ag-list li + li { border-top: 1px solid var(--line-2); }
+.ag-preview p { margin: 0; }
+.ag-preview .ag-stay { margin-top: 8px; color: var(--fg-3); }
+.ag .seg { flex-wrap: wrap; }
