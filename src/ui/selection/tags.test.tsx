@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { findLink } from '../../model/tree'
@@ -118,4 +118,13 @@ test('Copy URLs lives in More…, one URL per line', async () => {
   expect(more).toHaveAttribute('aria-expanded', 'true')
   await user.click(screen.getByRole('menuitem', { name: 'Copy URLs' }))
   expect(write).toHaveBeenCalledWith('https://github.com/\nhttps://doc.rust-lang.org/std/')
+})
+
+test('T11: the summary formats counts of 1,000 and more', async () => {
+  const user = await open()
+  const find = within(dlg()).getByRole('searchbox', { name: 'Find or create tags' })
+  fireEvent.change(find, { target: { value: Array.from({ length: 1200 }, (_, i) => `t${i}`).join(',') } })
+  find.focus()
+  await user.keyboard('{Enter}')
+  expect(dlg()).toHaveTextContent('Add 1,200 across 2 links')
 })

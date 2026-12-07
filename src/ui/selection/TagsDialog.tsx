@@ -5,6 +5,7 @@ import { useLibrary } from '../../store/library'
 import { Dialog } from '../kit/Dialog'
 import { tagColor } from '../slots/TagDisplay'
 import { plural } from '../../text/plural'
+import { formatCount } from '../../text/count'
 import { bulk, linksOf, parseTags, tagsIn } from './bulk'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
@@ -72,7 +73,7 @@ export function TagsDialog({ ids, onClose }: { ids: Id[]; onClose(): void }) {
     else return
     e.preventDefault()
   }
-  const summary = [add.length && `Add ${add.length}`, remove.length && `Remove ${remove.length}`].filter(Boolean).join(' · ')
+  const summary = [add.length && `Add ${formatCount(add.length)}`, remove.length && `Remove ${formatCount(remove.length)}`].filter(Boolean).join(' · ')
 
   return (
     <Dialog
