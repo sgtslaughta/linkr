@@ -160,6 +160,10 @@
 }
 [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts .btn:first-child { border-left-width: 0; }
 [data-theme='construction-grid'] .tile[aria-selected='true'] .tile-acts { border-color: var(--on-sel); background: var(--sel); }
+/* hidden (a mouse, not hovered, selected or focused within): the opaque box goes too, not only its buttons */
+@media (hover: hover) {
+  [data-theme='construction-grid'] .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { visibility: hidden; }
+}
 [data-theme='construction-grid'] .tile .tags { padding-right: calc(var(--space) * 1.25); }
 /* icon tiles: no header strip or footer rule, the glyph and title centred in the cell (P2-002) */
 [data-theme='construction-grid'] .tiles-icon .tile-h { margin: 0; padding: 0; border: 0; }
