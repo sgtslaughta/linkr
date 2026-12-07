@@ -100,6 +100,14 @@ function Card({ step }: { step: number }) {
     }
   }, [at.el, s.target, step])
 
+  // Esc ends the tour wherever focus fell (a press on plain page text leaves it on <body>); the card's own
+  // onKeyDown stops its Esc first, so this runs only when focus is outside it (review p2T I1)
+  useEffect(() => {
+    const esc = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && endTour('skipped')
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [])
+
   const next = () => (last ? endTour('done') : goTo(step + 1))
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -130,6 +138,7 @@ function Card({ step }: { step: number }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
+        tabIndex={-1} // a press on the card's text keeps focus in the card, so its keys still work
         data-tour-card
         onKeyDown={onKey}
       >

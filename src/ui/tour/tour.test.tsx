@@ -342,6 +342,25 @@ test('the card follows its target when the page scrolls', async () => {
   expect(card()!.style.getPropertyValue('--ty')).not.toBe(before)
 })
 
+test('a press on the card text keeps Esc working; the next click acts (review p2T I1)', async () => {
+  const user = await shellTour()
+  const card0 = card()!
+  await user.click(card0.querySelector('.tour-body')!)
+  expect(card0.contains(document.activeElement)).toBe(true) // the card holds focus (tabIndex -1)
+  await user.keyboard('{Escape}')
+  expect(card()).toBeNull()
+  await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add group' }))
+  expect(screen.getByRole('dialog', { name: 'Add group' })).toBeInTheDocument()
+})
+
+test('Esc ends the tour even when focus fell to <body>', async () => {
+  const user = await shellTour()
+  act(() => (document.activeElement as HTMLElement).blur())
+  await user.keyboard('{Escape}')
+  expect(card()).toBeNull()
+  expect(saved()).toBe('skipped')
+})
+
 test('the first click after Esc ends the tour acts (review-bm minor 3: Copy needed two clicks)', async () => {
   const user = await shellTour()
   await user.keyboard('{ArrowRight}{ArrowRight}{Escape}')
