@@ -22,7 +22,8 @@ async function tool(p, name) {
 const STEPS = [
   ['Appearance', (p) => tool(p, 'Appearance'), 'dialog.theme-panel[open]'],
   ['sheet', (p) => p.locator('header.top').getByRole('button', { name: 'Add link' }).click(), '.sheet'],
-  ['Help', (p) => p.locator('header.top .help-link').click(), 'dialog.help-panel[open]'],
+  // a bare known topic opens the Help panel over the library (the bar's "?" hides at 390 with the search folded)
+  ['Help', (p) => p.evaluate(() => (location.hash = '#/help/search-operators')), 'dialog.help-panel[open]'],
 ]
 const over = (p) =>
   p.evaluate(() => {
