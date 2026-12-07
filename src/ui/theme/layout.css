@@ -263,7 +263,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nav {
+  .nav, .nav.open {
     transition: none;
   }
 }
