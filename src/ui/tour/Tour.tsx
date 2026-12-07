@@ -57,7 +57,10 @@ function Card({ step }: { step: number }) {
     const on = laid(el)
     const place = () => {
       const r = on ? el!.getBoundingClientRect() : null
-      const p = r && onScreen(r) ? placeCard(r, c.offsetWidth, c.offsetHeight, window.innerWidth, window.innerHeight) : null
+      // a target inside a link card: park the tour card clear of the whole link card (P3-089), not over its title
+      const host = on ? el!.closest('.tile, [role="row"]') : null
+      const pr = host && onScreen(host.getBoundingClientRect()) ? host.getBoundingClientRect() : r
+      const p = pr && r && onScreen(r) ? placeCard(pr, c.offsetWidth, c.offsetHeight, window.innerWidth, window.innerHeight) : null
       c.classList.toggle('centered', !p)
       c.style.setProperty('--tx', p ? `${p.x}px` : '')
       c.style.setProperty('--ty', p ? `${p.y}px` : '')

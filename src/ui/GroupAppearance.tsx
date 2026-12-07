@@ -59,7 +59,7 @@ export function GroupAppearance({ groupId, theme: raw, onTheme }: { groupId: Id;
             </ul>
           )}
           {/* aria-disabled, not disabled: a disabled button would drop keyboard focus out of the form (Esc stops closing it) */}
-          <Tooltip label="Remove this group's accent, background and card style">
+          <Tooltip label={raw === undefined ? "Already the theme default" : "Remove this group's accent, background and card style"}>
             <button type="button" className="btn ga-reset" aria-disabled={raw === undefined} onClick={() => onTheme(undefined)}>
               <RotateCcw size={14} strokeWidth={1.5} aria-hidden />
               Reset group appearance

@@ -6,6 +6,7 @@ import { useLibrary } from '../store/library'
 import { applyAutoGroup, planAutoGroup, type AutoGroupScope } from '../model/autogroup'
 import { findGroup } from '../model/tree'
 import type { Id } from '../model/types'
+import { HelpLink } from './help/HelpLink'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
 import { plural } from '../text/plural'
@@ -45,7 +46,8 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
   const scopes: { value: ScopeKey; label: string }[] = [{ value: 'global', label: 'Whole library' }]
   if (group) scopes.push({ value: 'group', label: 'This group' }, { value: 'deep', label: 'This group and its subgroups' })
   const footer = (
-    <>
+    <div className="ag-foot">
+      <HelpLink topic="auto-group" />
       <Tooltip label="Keep everything as it is (Esc)">
         <button type="button" className="btn" onClick={onClose}>
           Cancel
@@ -56,7 +58,7 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
           Apply
         </button>
       </Tooltip>
-    </>
+    </div>
   )
 
   return (

@@ -19,3 +19,6 @@
   .ag-f:first-child .seg-o:first-child { border-radius: var(--radius) var(--radius) 0 0; }
   .ag-f:first-child .seg-o:last-child { border-radius: 0 0 var(--radius) var(--radius); }
 }
+/* footer: help "?" at the start, Cancel then the primary at the end, as Export (P3-027, P3-090) */
+.ag-foot { display: flex; align-items: center; gap: 8px; width: 100%; }
+.ag-foot > .help-link:first-child { margin-inline-end: auto; }
