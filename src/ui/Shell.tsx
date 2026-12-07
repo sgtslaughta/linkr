@@ -290,6 +290,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     scope: view === 'library' ? plainGroup : undefined,
     settings: collection.settings,
     onPickLink: (id: Id, gid: Id) => (pickGroup(gid), select({ linkId: id })),
+    onSearch: runQuery,
     onEditLink: () => linkId && setForm({ kind: 'link', linkId }),
     onMoveLink: () => linkId && move(linkId),
     onTogglePin: () => linkId && togglePin(linkId),

@@ -23,13 +23,15 @@ interface Props {
   settings: Settings
   /** Show a link from the stats card (selects it in its group). */
   onPickLink?: (linkId: Id, groupId: Id) => void
+  /** Run a search from the stats card (the Pinned figure). */
+  onSearch?: (query: string) => void
   onEditLink(): void
   onMoveLink(): void
   onTogglePin(): void
   onTrashLink(): void
 }
 
-export function DetailPanel({ link, group, scope, settings, onPickLink, onEditLink, onMoveLink, onTogglePin, onTrashLink }: Props) {
+export function DetailPanel({ link, group, scope, settings, onPickLink, onSearch, onEditLink, onMoveLink, onTogglePin, onTrashLink }: Props) {
   const [copied, setCopied] = useState(false)
   const readOnly = useLibrary((s) => s.readOnly)
   const stats = useSlots().detailPlot === 'stats'
@@ -42,7 +44,7 @@ export function DetailPanel({ link, group, scope, settings, onPickLink, onEditLi
         <p className="hint d-keys">
           <kbd>j</kbd> <kbd>k</kbd> move · <kbd>Enter</kbd> opens · <kbd>/</kbd> search
         </p>
-        {stats && <StatsCard scope={scope} onPick={onPickLink} />}
+        {stats && <StatsCard scope={scope} onPick={onPickLink} onSearch={onSearch} />}
       </aside>
     )
   }

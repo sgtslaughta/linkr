@@ -134,3 +134,12 @@ test('I2: during a tag search the stats are the library\'s, not the last group\'
   await userEvent.setup().click(screen.getByRole('button', { name: /^Tag dev\/rust,/ }))
   expect(await within(detail()).findByRole('region', { name: 'Library stats' })).toHaveTextContent(/^Library/)
 })
+
+test('R2: the Pinned stat runs an is:pinned search (in the group shown); at 0 it is plain text', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  expect(within(card()!).queryByRole('button', { name: /pinned/ })).toBeNull()
+  act(() => useLibrary.getState().edit((d) => void (d.groups[1].links[0].pinned = true)))
+  await user.click(within(card()!).getByRole('button', { name: 'Search the 1 pinned link' }))
+  expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('is:pinned')
+})

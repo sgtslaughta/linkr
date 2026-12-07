@@ -4,6 +4,7 @@ import type { Group, Id } from '../../model/types'
 import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
 import { groupCounts } from '../../text/count'
+import { plural } from '../../text/plural'
 import { tagColor } from '../slots/TagDisplay'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { AreaChart } from './AreaChart'
@@ -81,13 +82,24 @@ function Hero({ s, name, below }: { s: LibraryStats; name: string; below: number
   )
 }
 
-function Cells({ cells, label }: { cells: [string, number, string?][]; label: string }) {
+/** A cell: label, figure, tooltip, and an optional search the figure runs (R2: Pinned) with its button name. */
+type Cell = [string, number, string?, { run(): void; name: string }?]
+
+function Cells({ cells, label }: { cells: Cell[]; label: string }) {
   return (
     <dl className="st-cells" aria-label={label} data-n={cells.length}>
-      {cells.map(([k, v, tip]) => (
-        <div key={k} title={tip}>
+      {cells.map(([k, v, tip, act]) => (
+        <div key={k} title={act && v ? undefined : tip}>
           <dt>{k}</dt>
-          <dd>{fmt(v)}</dd>
+          <dd>
+            {act && v ? (
+              <Tooltip label={tip ?? act.name}>
+                <button type="button" className="st-run" aria-label={act.name} onClick={act.run}>{fmt(v)}</button>
+              </Tooltip>
+            ) : (
+              fmt(v)
+            )}
+          </dd>
         </div>
       ))}
     </dl>
@@ -156,13 +168,15 @@ interface Props {
   scope?: Group
   /** Select a link (Last added). Without it the title is plain text. */
   onPick?(linkId: Id, groupId: Id): void
+  /** Run a search (the Pinned figure: is:pinned). Without it the figures are plain text. */
+  onSearch?(query: string): void
 }
 
 /**
  * Stats for the group shown (R5), or the whole library at the root. Colors are theme tokens (and tag colors) only;
  * compact density hides the .st-low blocks.
  */
-export function StatsCard({ scope, onPick }: Props) {
+export function StatsCard({ scope, onPick, onSearch }: Props) {
   const collection = useLibrary((x) => x.collection)
   const name = scope?.name ?? 'Library'
   const s = cachedStats(collection, scope)
@@ -185,7 +199,10 @@ export function StatsCard({ scope, onPick }: Props) {
       <Cells
         label="Totals"
         cells={[
-          scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], ['Pinned', s.pinned, 'Links marked as pinned'],
+          scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], [
+            'Pinned', s.pinned, scope ? `Search the pinned links in ${scope.name}` : 'Search the pinned links',
+            onSearch && { run: () => onSearch(scope ? `is:pinned in:"${scope.name}"` : 'is:pinned'), name: `Search the ${plural(s.pinned, 'pinned link')}` },
+          ],
           ['Archived', s.archived, 'Not counted in links'], scope ? ['Nested', below, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
         ]}
       />
