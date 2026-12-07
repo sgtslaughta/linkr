@@ -47,12 +47,13 @@ test('the link field is called Shortname and says how to use it', () => {
   expect(f).toHaveAccessibleDescription(/Unique\. Type lr <shortname> in the address bar to open it/)
 })
 
-test('the bookmarklet is a draggable chip below the form actions, not a button', () => {
+test('the bookmarklet is a draggable chip at the end of the fields, above the pinned actions, not a button', () => {
   render(<LinkForm groupId={DEV} onClose={() => {}} />)
   const chip = within(form()).getByRole('link', { name: 'Save to Linkr' })
   expect(chip).not.toHaveClass('btn')
   expect(chip.closest('.bm-tip')).toHaveTextContent('Drag to bookmarks bar:')
   expect(within(form()).getByRole('link', { name: 'Linkr' }).closest('.bm-tip')).toBe(chip.closest('.bm-tip'))
   const save = within(form()).getByRole('button', { name: 'Save' })
-  expect(save.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(save.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
+  expect(chip.closest('.fields')).not.toBeNull()
 })

@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Bookmark, Copy, X } from 'lucide-react'
 import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
-import { setTipsOff, useTips } from './bookmarkletTips'
+import { navigate } from '../app/route'
+import { markTipSeen, setTipsOff, tipSeen, useTips } from './bookmarkletTips'
+import { focusAfterHide } from './tipFocus'
 import { toast } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
 
@@ -72,6 +74,9 @@ export const isTouch = () => !!window.matchMedia?.('(max-width: 767px), (pointer
  */
 export function BookmarkletPrompt() {
   const off = useTips((s) => s.off)
+  const [seen] = useState(tipSeen) // shown in full before: one line with a toggle (P3-062)
+  const [steps, setSteps] = useState(!seen)
+  useEffect(() => markTipSeen(), [])
   if (off) return null
   const phone = isTouch()
   const copyCode = (
@@ -86,25 +91,45 @@ export function BookmarkletPrompt() {
     <div className={phone ? 'bm-tip' : 'bm-tip bm-tip-drag'} role="note">
       <div className="bm-tip-h">
         <p>
-          <strong>Save pages faster:</strong> {phone ? 'add the Save to Linkr bookmark.' : 'drag ▣ Save to Linkr to your bookmarks bar.'} It fills in the title, description and icon.
+          <strong>Save pages faster</strong>
+          {steps ? <>: {phone ? 'add the Save to Linkr bookmarklet.' : 'drag the ▣ Save to Linkr bookmarklet to your bookmarks bar.'} It fills in the title, description and icon.</> : ' with the Save to Linkr bookmarklet.'}
         </p>
-        <Tooltip label="Hide this tip on this device">
-          <button type="button" className="btn icon bm-x" aria-label="Hide this tip" onClick={() => setTipsOff(true)}>
-            <X size={16} strokeWidth={1.5} aria-hidden />
-          </button>
-        </Tooltip>
+        <span className="bm-tip-b">
+          {seen && (
+            <Tooltip label={steps ? 'Hide the steps' : 'Show how to add the bookmarklet'}>
+              <button type="button" className="btn bm-toggle" aria-expanded={steps} aria-controls="bm-tip-body" onClick={() => setSteps(!steps)}>
+                {steps ? 'Hide steps' : 'Show steps'}
+              </button>
+            </Tooltip>
+          )}
+          <Tooltip label="Hide this tip on this device">
+            <button
+              type="button"
+              className="btn icon bm-x"
+              aria-label="Hide this tip"
+              onClick={(e) => {
+                // focus moves first: the tip unmounts, and a removed focused control would drop it to <body>
+                focusAfterHide(e.currentTarget.closest<HTMLElement>('.bm-tip')!)
+                setTipsOff(true)
+                toast('Turn tips back on in Setup', { label: 'Open Setup', run: () => navigate('#/setup') })
+              }}
+            >
+              <X size={16} strokeWidth={1.5} aria-hidden />
+            </button>
+          </Tooltip>
+        </span>
       </div>
-      {phone ? (
-        <>
+      {!steps ? null : phone ? (
+        <div id="bm-tip-body" className="bm-tip-body">
           <ol className="bm-steps">
             <li>Copy the code.</li>
             <li>Bookmark any page, then edit the bookmark.</li>
             <li>Paste the code as its address. Open that bookmark on a page to save it here.</li>
           </ol>
           <div className="bm-tip-r">{copyCode}</div>
-        </>
+        </div>
       ) : (
-        <>
+        <div id="bm-tip-body" className="bm-tip-body">
           <div className="bm-tip-r">
             <span className="bm-drag">
               Drag to bookmarks bar: <BookmarkletLink className="bm-chip" /> <LinkrBookmarkLink className="bm-chip" />
@@ -121,7 +146,7 @@ export function BookmarkletPrompt() {
             </Tooltip>
           </div>
           <p className="bm-note">{DRAG_BOTH}</p>
-        </>
+        </div>
       )}
     </div>
   )

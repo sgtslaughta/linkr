@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Cloud, HardDrive } from 'lucide-react'
 import { startFresh } from '../storage/connect'
+import { useRoute } from '../app/route'
 import { BookmarkletPrompt } from './BookmarkletTip'
 import { Dialog } from './kit/Dialog'
 import { LogoMark } from './LogoMark'
@@ -14,7 +15,7 @@ import { Tooltip } from './tooltip/Tooltip'
 const BIG = { size: 24, strokeWidth: 1.5 } as const
 
 const WHERE: { scope: Scope; title: string; desc: string; icon: typeof HardDrive }[] = [
-  { scope: 'local', title: 'Local', desc: 'This browser, or a linkr.yaml on this computer or a shared drive.', icon: HardDrive },
+  { scope: 'local', title: 'Local', desc: 'This browser, or a file on this computer or a shared drive.', icon: HardDrive },
   { scope: 'remote', title: 'Remote', desc: 'GitHub, GitLab, S3 or a web address. Open it from any device.', icon: Cloud },
 ]
 
@@ -31,6 +32,11 @@ export function Welcome({ onClose, onImport, viaBookmarklet }: { onClose(): void
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const { touched, guard, confirm, reset } = useDiscard()
+  // "Set up" (or any #/setup) leaves Welcome for the Setup page: a modal over it would hide where the link went (T9)
+  const toSetup = useRoute().kind === 'setup'
+  useEffect(() => {
+    if (toSetup) onClose()
+  }, [toSetup, onClose])
 
   /** Import: an empty library in this browser first, then the import dialog. */
   const freshThenImport = async () => {

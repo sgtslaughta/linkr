@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useContext, useState, type ComponentProps, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { addGroup, addLink, findLink, groupPaths, updateLink } from '../model/tree'
 import { hostOf } from '../model/url'
@@ -11,6 +11,7 @@ import { BookmarkletPrompt } from './BookmarkletTip'
 import { useShowNudge } from './bookmarkletTips'
 import { LinkIcon } from '../icons/LinkIcon'
 import { Tooltip } from './tooltip/Tooltip'
+import { TriedContext } from './kit/CheckNote'
 
 interface Props {
   linkId?: Id
@@ -41,6 +42,13 @@ function Site({ url, icon }: { url: string; icon: string }) {
       <span>{host}</span>
     </p>
   )
+}
+
+/** The URL field: its verdict waits for the first edit or a submit, so tabbing past an untouched field never turns it red (P3-061). */
+function UrlField({ onChange, check, ...rest }: ComponentProps<typeof Field>) {
+  const tried = useContext(TriedContext)
+  const [edited, setEdited] = useState(false)
+  return <Field {...rest} onChange={(v) => (setEdited(true), onChange(v))} check={tried || edited ? check : undefined} />
 }
 
 /** Add a link to `groupId`, or edit `linkId`. */
@@ -134,12 +142,11 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       onClose={() => (draft.drop(), onClose())}
       onDismiss={stay ? null : () => (draft.keep(), onClose())}
       onSubmit={save}
-      footer={!linkId && !stay ? <BookmarkletPrompt /> : undefined}
     >
       {arrival && url && <Site url={url} icon={f.icon} />}
       {notice}
       {groupPicker && groupField}
-      <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file." autoFocus={!arrival} />
+      <UrlField label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file." autoFocus={!arrival} />
       {!linkId && (
         <small className="lookup" role="status" aria-live="polite">
           {lookup.loading ? 'Looking up title…' : lookup.blocked && nudge && !stay ? 'Next time, use Save to Linkr on the page to get its title and description' : ''}
@@ -160,6 +167,8 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
         <Check label="Pinned" hint="Show in Pinned" checked={f.pinned} onChange={set('pinned')} />
         <Check label="Archived" hint="Hide from lists, keep in file" checked={f.archived} onChange={set('archived')} />
       </div>
+      {/* the end of the fields, above the pinned Save and Cancel: the tip never pushes the actions up the sheet */}
+      {!linkId && !stay && <BookmarkletPrompt />}
     </Sheet>
   )
 }

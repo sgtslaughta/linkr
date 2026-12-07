@@ -38,7 +38,7 @@ function SavePages() {
       )}
       <div className="form-acts">
         {phone && copyBtn}
-        <BookmarkletLink hint="Drag this to your bookmarks bar, or use Copy code" />
+        <BookmarkletLink className={phone ? 'btn setup-bm' : undefined} hint="Drag this to your bookmarks bar, or use Copy code" />
         {!phone && copyBtn}
       </div>
       <div className="form-acts">

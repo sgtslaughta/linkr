@@ -3,6 +3,8 @@ import { create } from 'zustand'
 /** Device prefs (localStorage, not synced). `done`: Linkr has received a bookmarklet save. `off`: tips are switched off. */
 export const DONE_KEY = 'linkr:bookmarklet-done'
 export const OFF_KEY = 'linkr:bookmarklet-tips-off'
+/** The prompt has been shown in full once on this device: after that it collapses to one line (P3-062). */
+export const SEEN_KEY = 'linkr:bookmarklet-tip-seen'
 /** Device pref: don't look up a typed or pasted URL's page for its title (default: do). */
 export const NO_LOOKUP_KEY = 'linkr:no-auto-lookup'
 
@@ -23,6 +25,10 @@ const write = (k: string, on: boolean) => {
 }
 
 export const useTips = create<{ done: boolean; off: boolean; noLookup: boolean }>(() => ({ done: read(DONE_KEY), off: read(OFF_KEY), noLookup: read(NO_LOOKUP_KEY) }))
+
+/** Whether the full prompt was shown before this one (read once per mount), and mark it shown. */
+export const tipSeen = () => read(SEEN_KEY)
+export const markTipSeen = () => write(SEEN_KEY, true)
 
 /** Re-read both flags from storage (tests, another tab). */
 export const reloadTips = () => useTips.setState({ done: read(DONE_KEY), off: read(OFF_KEY), noLookup: read(NO_LOOKUP_KEY) })
