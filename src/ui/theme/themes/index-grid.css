@@ -1,12 +1,11 @@
 /* Index Grid: dot grid under veiled rows, monumental count (header.css), orange only on the active path.
    Scoped so nothing leaks into other themes. Reference: docs/design/themes/index-grid.html */
 
-/* Cards and table rows veil the dots at 86% of the ground: dots read between them and in the header, faintly through them. */
+/* Cards and table rows veil the dots at 86% of the ground: dots read between them, faintly through them.
+   The title banner stays solid --bg (slots.css): no dots behind the path, title, count or actions. */
 [data-theme='index-grid'] { --row-veil: color-mix(in srgb, var(--bg) 86%, transparent); }
 [data-theme='index-grid'] .dt-row { background-color: var(--row-veil); }
 [data-theme='index-grid'] .ft { background-color: var(--row-veil); }
-[data-theme='index-grid'] .mh { background-color: transparent; }
-[data-theme='index-grid'] .gh-acts { background: var(--bg); }
 /* tag strips on the orange table row turn --on-sel (red on orange is 1.2:1); !important beats the inline tag colour */
 [data-theme='index-grid'] .dt-row[aria-selected='true'] .swatch { background: var(--on-sel) !important; }
 

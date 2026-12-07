@@ -232,6 +232,11 @@ describe('index-grid', () => {
     // orange fails 3:1 on light paper (2.9:1): the light detail number is --fg, accent stays its underline
     expect(css).toMatch(/\[data-mode='light'\]\s*\.short-detail\s*\{[^}]*color:\s*var\(--fg\)/)
   })
+  test('the title banner is solid --bg over the grid: no dots behind the path, title, count or actions', () => {
+    const slots = fs.readFileSync(`${cwd}/src/ui/theme/slots.css`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(slots).toMatch(/:is\(\[data-grid='faint'\], \[data-grid='visible'\]\) \.mh \{ background-color: var\(--bg\); \}/)
+    expect(themeCss('index-grid')).not.toMatch(/\.mh\s*\{[^}]*transparent/)
+  })
   for (const mode of ['light', 'dark'] as const) {
     test(`${mode}: text 4.5:1, accent number / focus / control borders 3:1`, () => {
       const t = BUILTINS['index-grid'][mode]
