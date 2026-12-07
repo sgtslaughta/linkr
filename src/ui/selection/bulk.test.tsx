@@ -39,35 +39,6 @@ beforeEach(() => {
   useToasts.setState({ items: [] })
 })
 
-test('Add tag: one edit, one undo step, one toast', async () => {
-  const user = shell([GH, RS])
-  await user.click(within(bar()).getByRole('button', { name: 'Add tag…' }))
-  const dlg = screen.getByRole('dialog', { name: 'Add a tag to 2 links' })
-  await user.type(within(dlg).getByRole('combobox', { name: 'Tag' }), 'work')
-  await user.click(within(dlg).getByRole('button', { name: 'Add tag' }))
-  expect(link(GH)!.link.tags).toContain('work')
-  expect(link(RS)!.link.tags).toContain('work')
-  expect(status()).toHaveTextContent('Tagged 2 links with work')
-  await user.click(undoToast())
-  expect(link(GH)!.link.tags).not.toContain('work')
-  expect(link(RS)!.link.tags).not.toContain('work')
-})
-
-test('Remove tag offers only tags in the selection, as one undo step', async () => {
-  const user = shell([GH, RS])
-  await user.click(within(bar()).getByRole('button', { name: 'Remove tag…' }))
-  const dlg = screen.getByRole('dialog', { name: 'Remove a tag from 2 links' })
-  const opts = within(dlg).getAllByRole('button', { name: /^Remove / }).map((b) => b.textContent)
-  expect(opts).toEqual(['Remove dev/rust (2)', 'Remove reference (1)'])
-  await user.click(within(dlg).getByRole('button', { name: /^Remove dev\/rust/ }))
-  expect(link(GH)!.link.tags ?? []).toEqual([])
-  expect(link(RS)!.link.tags).toEqual(['reference'])
-  expect(status()).toHaveTextContent('Removed dev/rust from 2 links')
-  act(() => lib().undo())
-  expect(link(GH)!.link.tags).toEqual(['dev/rust'])
-  expect(link(RS)!.link.tags).toEqual(['dev/rust', 'reference'])
-})
-
 test('Move to… moves every selected link in one step', async () => {
   const user = shell([GH, CRATES])
   await user.click(within(bar()).getByRole('button', { name: 'Move to…' }))
@@ -101,7 +72,8 @@ test('Pin follows the majority; Copy URLs and Open N work', async () => {
   await user.click(within(bar()).getByRole('button', { name: 'Pin 2' }))
   expect(link(GH)!.link.pinned && link(RS)!.link.pinned).toBe(true)
   expect(within(bar()).getByRole('button', { name: 'Unpin 2' })).toBeInTheDocument()
-  await user.click(within(bar()).getByRole('button', { name: 'Copy URLs' }))
+  await user.click(within(bar()).getByRole('button', { name: 'More…' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Copy URLs' }))
   expect(write).toHaveBeenCalledWith('https://github.com/\nhttps://doc.rust-lang.org/std/')
   await user.click(within(bar()).getByRole('button', { name: 'Open 2' }))
   expect(open).toHaveBeenCalledTimes(2)
@@ -109,7 +81,7 @@ test('Pin follows the majority; Copy URLs and Open N work', async () => {
 
 test('read-only: Open and Copy work; edits are disabled with a reason, and a click says it', async () => {
   const user = shell([GH, RS], true)
-  const add = within(bar()).getByRole('button', { name: 'Add tag…' })
+  const add = within(bar()).getByRole('button', { name: 'Tags…' })
   expect(add).toHaveAttribute('aria-disabled', 'true')
   expect(add).toHaveAttribute('title', SAMPLE_READ_ONLY)
   expect(within(bar()).getByRole('button', { name: 'Open 2' })).not.toHaveAttribute('aria-disabled')
@@ -125,25 +97,6 @@ test('with two or more selected, the detail pane sums them up', () => {
   expect(pane).toHaveTextContent('dev/rust') // shared by all three
   expect(pane).toHaveTextContent('2 groups')
   expect(within(pane).getByRole('button', { name: 'Move to Trash' })).toBeInTheDocument()
-})
-
-test('narrow bars fold the less-used actions into More', async () => {
-  const user = shell([GH, RS])
-  await user.click(within(bar()).getByRole('button', { name: 'More bulk actions' }))
-  const menu = screen.getByRole('menu', { name: 'More bulk actions' })
-  expect(within(menu).getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Remove tag…', 'Pin 2', 'Copy URLs'])
-})
-
-test('Add tag splits a comma list like the link form: trimmed, no empties, no repeats', async () => {
-  const user = shell([GH, CRATES])
-  await user.click(within(bar()).getByRole('button', { name: 'Add tag…' }))
-  await user.type(screen.getByRole('combobox', { name: 'Tag' }), ' work , dev/rust,,work ')
-  await user.click(screen.getByRole('button', { name: 'Add tag' }))
-  expect(link(GH)!.link.tags).toEqual(['dev/rust', 'work'])
-  expect(link(CRATES)!.link.tags).toEqual(['dev/rust', 'work'])
-  expect(status()).toHaveTextContent('Tagged 2 links with work, dev/rust')
-  act(() => lib().undo())
-  expect(link(GH)!.link.tags).toEqual(['dev/rust'])
 })
 
 test('Delete with a selection trashes every selected link in one step', async () => {
@@ -191,15 +144,15 @@ test('wide with the Selection pane: a slim bar (count + clear); one selected kee
   media(true)
   shell([GH, RS])
   expect(screen.getByRole('complementary', { name: 'Selection' })).toBeInTheDocument()
-  expect(within(bar()).queryByRole('button', { name: 'Add tag…' })).toBeNull()
+  expect(within(bar()).queryByRole('button', { name: 'Tags…' })).toBeNull()
   expect(within(bar()).getByRole('button', { name: 'Clear selection' })).toBeInTheDocument()
   expect(bar()).toHaveTextContent('2 selected')
   act(() => selection.removeAll([RS])) // one selected: the pane shows the link, so the bar keeps the actions
-  expect(within(bar()).getByRole('button', { name: 'Add tag…' })).toBeInTheDocument()
+  expect(within(bar()).getByRole('button', { name: 'Tags…' })).toBeInTheDocument()
 })
 
 test('narrow (no detail pane): the bar has the full action set', () => {
   media(false)
   shell([GH, RS])
-  expect(within(bar()).getByRole('button', { name: 'Add tag…' })).toBeInTheDocument()
+  expect(within(bar()).getByRole('button', { name: 'Tags…' })).toBeInTheDocument()
 })

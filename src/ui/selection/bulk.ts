@@ -29,7 +29,7 @@ export function tagsIn(links: Link[]): [string, number][] {
 export const mostlyPinned = (links: Link[]) => links.filter((l) => l.pinned).length * 2 > links.length
 
 /** Which bulk dialog is open (the bar opens it, Shell renders it). */
-export const useBulkDialog = create<{ open: 'add' | 'remove' | 'move' | null }>(() => ({ open: null }))
+export const useBulkDialog = create<{ open: 'tags' | 'move' | null }>(() => ({ open: null }))
 
 /** A mutating action on a read-only library says why instead of doing nothing. */
 const guard = () => (lib().readOnly ? (toast(readOnlyWhy()), false) : true)
@@ -45,29 +45,17 @@ function each(ids: Iterable<Id>, change: (l: Link, d: Collection) => boolean | v
 
 /** Bulk edits: each is one undo step and one toast. */
 export const bulk = {
-  /** `input`: one tag or a comma list, read like the link form's Tags field. */
-  addTag(ids: Iterable<Id>, input: string) {
-    const add = parseTags(input)
-    if (!add.length || !guard()) return
-    const n = each(ids, (l) => {
-      const fresh = add.filter((t) => !l.tags?.includes(t))
-      if (!fresh.length) return false
-      l.tags = [...(l.tags ?? []), ...fresh]
-      l.updated = now()
-    })
-    const names = add.join(', ')
-    toast(n ? `Tagged ${plural(n, 'link')} with ${names}` : `Every selected link already has ${names}`, n ? undo : undefined)
-  },
-  removeTag(ids: Iterable<Id>, tag: string) {
+  /** The Tags dialog's Apply: add and remove tags across the selected links in one edit. */
+  setTags(ids: Iterable<Id>, add: string[], remove: string[]) {
     if (!guard()) return
     const n = each(ids, (l) => {
-      if (!l.tags?.includes(tag)) return false
-      const rest = l.tags.filter((x) => x !== tag)
-      if (rest.length) l.tags = rest
+      const next = [...new Set([...(l.tags ?? []).filter((t) => !remove.includes(t)), ...add])]
+      if (next.length === (l.tags?.length ?? 0) && next.every((t, i) => l.tags![i] === t)) return false
+      if (next.length) l.tags = next
       else delete l.tags
       l.updated = now()
     })
-    if (n) toast(`Removed ${tag} from ${plural(n, 'link')}`, undo)
+    if (n) toast(`Updated tags on ${plural(n, 'link')}`, undo)
   },
   move(ids: Iterable<Id>, to: Id) {
     if (!guard()) return

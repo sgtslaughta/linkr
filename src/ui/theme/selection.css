@@ -46,15 +46,10 @@
 .bulk-clear { flex: none; }
 .bulk-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
 .bulk-acts .btn { white-space: nowrap; }
-.bulk-more { display: none; }
-/* Narrow: Remove tag, Pin and Copy fold into More */
-@container (max-width: 1000px) {
-  .bulk .bulk-fold { display: none; }
-  .bulk-more { display: inline-flex; }
-}
 /* Narrower still: icons only (each keeps its name and tooltip) */
 @container (max-width: 680px) {
   .bulk .bulk-acts > .btn { gap: 0; padding-inline: 8px; font-size: 0; }
+  .bulk .bulk-acts .mb .lbl { display: none; }
 }
 .bulk-panel { flex-wrap: wrap; margin: 16px 0 0; }
 
@@ -64,7 +59,22 @@
 .sel-facts dd { margin: 0; min-width: 0; color: var(--fg); }
 .sel-facts .tags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 
-/* Remove tag: one button per tag the selection carries */
-.bulk-tags { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.bulk-tags .btn { width: 100%; justify-content: flex-start; }
-.bulk-tags small { color: var(--fg-3); }
+/* Tags dialog: search / create, then one tri-state row per tag (swatch + name), a summary in the footer */
+.tags-body { display: grid; gap: 10px; min-width: min(420px, 80vw); }
+.tags-q { box-sizing: border-box; width: 100%; min-height: var(--btn-h, 36px); padding: 0 10px; border: 1px solid var(--line-3); border-radius: 0; background: none; color: inherit; font: inherit; }
+.tags-q:focus { border-color: var(--fg); }
+.tags-q::placeholder { color: var(--fg-3); }
+.tags-new { justify-self: start; }
+.tags-list:empty { display: none; }
+.tags-list { display: grid; max-height: 50vh; overflow: auto; border: 1px solid var(--line); }
+.tags-row { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 12px; cursor: pointer; color: var(--fg); }
+.tags-row + .tags-row { border-top: 1px solid var(--line-2); }
+.tags-row:hover { background: var(--hover); }
+.tags-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.tags-box { display: grid; place-items: center; width: 16px; height: 16px; flex: none; box-sizing: border-box; border: 1.5px solid currentColor; border-radius: 2px; font: 700 12px/1 var(--sans); }
+.tags-row[aria-checked='true'] .tags-box { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.tags-row[aria-checked='true'] .tags-box::after { content: '✓'; }
+.tags-row[aria-checked='mixed'] .tags-box::after { content: '–'; }
+.tags-sw { width: 12px; height: 12px; flex: none; border-radius: 2px; }
+.tags-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tags-sum { margin-right: auto; color: var(--fg-2); font-size: 13px; }
