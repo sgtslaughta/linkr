@@ -97,3 +97,10 @@ test('P1-025: a focused disabled menu item is not painted as selected', () => {
   for (const r of tokens) expect(split(r.sel.replace(/^:is\(|\)\s*:focus-visible$|\):focus-visible$/g, ''))).not.toContain(".mb-i[aria-disabled='true']:focus")
   expect(css('kit.css')).toMatch(/\.mb-i\[aria-disabled='true'\]:focus\s*\{[^}]*background:\s*var\(--hover\);[^}]*color:\s*var\(--fg-3\)/)
 })
+
+test('P1-026 / P1-028 / P1-082: CG tag dots outlined on cobalt, IG hidden tag row, CG search plane', () => {
+  const cg = css('themes/construction-grid.css')
+  expect(cg).toMatch(/\.tile\[aria-selected='true'\] \.chip::before[^{]*\{[^}]*box-shadow:\s*0 0 0 1px var\(--on-sel\)/)
+  expect(css('themes/index-grid.css')).toMatch(/\.tile \.tags\s*\{[^}]*row-gap:\s*24px/)
+  expect(cg).toMatch(/\[data-kind='search'\][^{]*\.gh-h1[^{]*\{[^}]*white-space:\s*nowrap/)
+})

@@ -147,6 +147,9 @@
   background: var(--marker);
 }
 [data-theme='construction-grid'] .tile[aria-selected='true'] .tile-t::before { background: var(--on-sel); }
+/* tag dots on the cobalt card: an --on-sel ring (red on cobalt is 1.35:1) */
+[data-theme='construction-grid'] .tile[aria-selected='true'] .chip::before,
+[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-dots i { box-shadow: 0 0 0 1px var(--on-sel); }
 [data-theme='construction-grid'] .tile-f {
   min-height: var(--grid-cell, 24px);
   margin: auto -10px 0;
@@ -189,6 +192,23 @@
 [data-theme='construction-grid'] .tile-n { font-size: 40px; line-height: 40px; }
 @container (max-width: 400px) {
   [data-theme='construction-grid'] .tiles { padding: 16px var(--main-x); }
+}
+
+/* Search views: a short plane (one-line title, small numeral) so results start high. data-kind comes from
+   GroupHeader (batch C); either placement is matched. */
+[data-theme='construction-grid'] :is([data-kind='search'] .gh-plane, .gh-plane[data-kind='search']) {
+  --gn-cell: 6px;
+  flex-wrap: nowrap;
+  min-height: 0;
+  padding-block: 12px;
+}
+[data-theme='construction-grid'] :is([data-kind='search'] .gh-plane, .gh-plane[data-kind='search']) .gh-h1 {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: clamp(28px, 6cqi, 48px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Title motion 'stamp' (slots.titleMotion, src/ui/slots/TitleMotion.tsx; timing tokens in titleMotion.css): a red
