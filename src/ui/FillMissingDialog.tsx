@@ -10,6 +10,7 @@ import { toast } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
 import { plural } from '../text/plural'
+import { formatCount as fc } from '../text/count'
 import { READ_ONLY } from './readOnly'
 
 /** Which links the dialog covers: `ids` the selection, or undefined for the whole library. */
@@ -110,7 +111,7 @@ function Run({ ids }: { ids?: Id[] }) {
     close()
   }
 
-  const status = phase === 'running' ? `Checked ${checked} of ${todo}` : phase === 'cancelled' ? `Cancelled after ${checked} of ${todo}` : `Checked ${todo} of ${todo}`
+  const status = phase === 'running' ? `Checked ${fc(checked)} of ${fc(todo)}` : phase === 'cancelled' ? `Cancelled after ${fc(checked)} of ${fc(todo)}` : `Checked ${fc(todo)} of ${fc(todo)}`
   // closes without filling anything (P2-076); while looking, Cancel lookup stops first
   const cancel = phase !== 'running' && (
     <Tooltip label="Close without filling anything">
@@ -139,7 +140,7 @@ function Run({ ids }: { ids?: Id[] }) {
         )}
         <Tooltip label={readOnly ? READ_ONLY : undefined}>
           <button type="button" className="btn pri" {...gate(readOnly || phase === 'running' || !picked.length, apply)} >
-            Apply{picked.length ? ` ${picked.length}` : ''}
+            Apply{picked.length ? ` ${fc(picked.length)}` : ''}
           </button>
         </Tooltip>
       </>
@@ -151,7 +152,7 @@ function Run({ ids }: { ids?: Id[] }) {
           (sites.length ? (
             <>
               <p className="fm-note">
-                Looking up a link visits its site with a plain GET: no cookies, no referrer. Only the ticked sites are contacted, and only after you press the button. A link with a query string may trigger an action on its site, so those start unticked.
+                Looking up a link visits its site once, like opening the page: no cookies, no referrer. Only the ticked sites are contacted, and only after you press the button. A link with a query string may trigger an action on its site, so those start unticked.
               </p>
               <div className="fm-top">
                 <label className="check">
@@ -161,7 +162,7 @@ function Run({ ids }: { ids?: Id[] }) {
                     ref={(el) => void (el && (el.indeterminate = skip.size > 0 && skip.size < sites.length))}
                     onChange={() => setSkip(skip.size === 0 ? new Set(sites.map((t) => t.key)) : new Set())}
                   />
-                  Select all ({sites.length})
+                  Select all ({fc(sites.length)})
                 </label>
                 <Tooltip label="Show or hide the exact addresses that would be visited">
                   <button type="button" className="btn" aria-expanded={shown} onClick={() => setShown((s) => !s)}>

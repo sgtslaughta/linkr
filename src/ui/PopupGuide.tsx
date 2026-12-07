@@ -4,6 +4,7 @@ import { ALWAYS_ASK_ABOVE, mustAsk, openTabs, setAskBeforeOpen, type OpenCount }
 import { Dialog } from './kit/Dialog'
 import { Tooltip } from './tooltip/Tooltip'
 import { plural } from '../text/plural'
+import { formatCount } from '../text/count'
 
 const BROWSERS: [string, string][] = [
   ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then the browser’s Done.'],
@@ -42,7 +43,7 @@ export function PopupGuide({ opened, blocked, onClose, onRetry }: OpenCount & { 
       }
     >
       <p>
-        Opened {opened} of {tabs(opened + blocked)}. Your browser blocked {blocked}. Allow pop-ups for this site, then try again.
+        Opened {formatCount(opened)} of {tabs(opened + blocked)}. Your browser blocked {formatCount(blocked)}. Allow pop-ups for this site, then try again.
       </p>
       <dl className="guide">
         {BROWSERS.map(([name, tip]) => (
@@ -66,7 +67,7 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
   return (
     <Dialog
       open
-      title={n === 1 ? 'Open 1 link in a new tab?' : `Open ${n} links in new tabs?`}
+      title={n === 1 ? 'Open 1 link in a new tab?' : `Open ${formatCount(n)} links in new tabs?`}
       onClose={onClose}
       fallbackFocus={openAllButton}
       footer={

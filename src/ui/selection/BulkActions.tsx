@@ -6,8 +6,10 @@ import { MenuButton } from '../kit/Menu'
 import { toast } from '../kit/toast'
 import { openFillMissing } from '../FillMissingDialog'
 import { readOnlyWhy } from '../useExternalDrop'
+import { LOCKED, useLocked } from '../readOnly'
 import { bulk, linksOf, mostlyPinned, useBulkDialog } from './bulk'
 import { useSelection } from './store'
+import { formatCount } from '../../text/count'
 import { Tooltip } from '../tooltip/Tooltip'
 
 type Act = { label: string; title: string; Icon: ComponentType<{ size: number; strokeWidth: number; 'aria-hidden': boolean }>; run(): void; edit?: boolean; name?: string; cls?: string }
@@ -20,7 +22,8 @@ type Act = { label: string; title: string; Icon: ComponentType<{ size: number; s
 export function BulkActions({ openList, panel = false }: { openList(urls: string[]): void; panel?: boolean }) {
   const ids = useSelection((s) => s.ids)
   const c = useLibrary((s) => s.collection)
-  const why = useLibrary((s) => s.readOnly) ? readOnlyWhy() : null
+  const locked = useLocked()
+  const why = useLibrary((s) => s.readOnly) ? (locked ? LOCKED : readOnlyWhy()) : null
   const links = useMemo(() => linksOf(c, ids), [c, ids])
   const n = links.length
   const unpin = mostlyPinned(links)
@@ -29,8 +32,8 @@ export function BulkActions({ openList, panel = false }: { openList(urls: string
   const acts: Act[] = [
     { label: 'Tags…', Icon: Tag, title: 'Add or remove tags across the selected links', run: dialog('tags'), edit: true },
     { label: 'Move to…', Icon: FolderInput, title: 'Move the selected links to another group', run: dialog('move'), edit: true },
-    { label: `${unpin ? 'Unpin' : 'Pin'} ${n}`, Icon: unpin ? PinOff : Pin, title: unpin ? 'Most are pinned: remove them all from Pinned' : 'Show them all in Pinned', run: () => bulk.pin(ids, !unpin), edit: true },
-    { label: `Open ${safe.length}`, Icon: ExternalLink, title: `Open the ${safe.length} selected links${safe.length < n ? ' with safe URLs' : ''} in new tabs`, run: () => openList(safe) },
+    { label: `${unpin ? 'Unpin' : 'Pin'} ${formatCount(n)}`, Icon: unpin ? PinOff : Pin, title: unpin ? 'Most are pinned: remove them all from Pinned' : 'Show them all in Pinned', run: () => bulk.pin(ids, !unpin), edit: true },
+    { label: `Open ${formatCount(safe.length)}`, Icon: ExternalLink, title: `Open the ${formatCount(safe.length)} selected links${safe.length < n ? ' with safe URLs' : ''} in new tabs`, run: () => openList(safe) },
     { label: 'Trash', name: 'Move to Trash', Icon: Trash2, title: 'Move them to Trash for 30 days (Undo brings them back)', run: () => bulk.trash(ids), edit: true, cls: ' danger-o' },
   ]
   const more: Act[] = [

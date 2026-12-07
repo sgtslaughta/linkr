@@ -2,7 +2,13 @@
 .fm { display: grid; gap: 12px; }
 .fm p { margin: 0; line-height: 1.5; }
 .fm-note { color: var(--fg-2); }
-.fm-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); max-height: 50vh; overflow: auto; }
+.fm-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); max-height: 50vh; overflow: auto;
+  /* scroll cue: an edge shadow shows where more rows hide; the --surface covers fade it out at each end */
+  background:
+    linear-gradient(var(--surface) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--surface) 70%) bottom / 100% 24px no-repeat local,
+    linear-gradient(var(--line), transparent) top / 100% 8px no-repeat scroll,
+    linear-gradient(transparent, var(--line)) bottom / 100% 8px no-repeat scroll; }
 .fm-list li + li { border-top: 1px solid var(--line-2); }
 .fm-list label { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 8px 12px; cursor: pointer; }
 .fm-list input { grid-row: span 3; margin-top: 3px; }
