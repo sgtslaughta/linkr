@@ -55,10 +55,12 @@ export function GroupTree({ groups, settings, tagCounts, groupId, tag, open, hid
       {onLibrary && (
         <ul className="nav-root">
           <li>
-            <button className="nav-item" aria-current={libraryActive || undefined} onClick={onLibrary}>
-              <Library size={16} strokeWidth={1.5} aria-hidden />
-              <span className="name">Library</span>
-            </button>
+            <Tooltip label="Every group at a glance" hoverOnly>
+              <button className="nav-item" aria-current={libraryActive || undefined} onClick={onLibrary}>
+                <Library size={16} strokeWidth={1.5} aria-hidden />
+                <span className="name">Library</span>
+              </button>
+            </Tooltip>
           </li>
         </ul>
       )}
