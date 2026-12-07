@@ -20,6 +20,10 @@ export interface Props {
 }
 
 const PATH_STYLE = 'On: host/bucket/key, for MinIO and Ceph. Off: bucket.host/key, for AWS.'
+/** Format hints for secret fields (Q14): what the value looks like, never an example secret. */
+const TOKEN_FORMAT: Partial<Record<AddKind, string>> = {
+  gist: 'github_pat_… or ghp_…', 'github-file': 'github_pat_…', 'gitlab-file': 'glpat-…', 'gitlab-snippet': 'glpat-…', s3: '40-character secret key',
+}
 const TOKEN_LABEL = (k: AddKind) => (k === 's3' ? 'Secret access key' : k.startsWith('gitlab') ? 'GitLab token' : 'GitHub token')
 
 /** A rough strength hint: length matters most, a sentence works well. */
@@ -51,8 +55,8 @@ export function EncryptFields({ f, set, errors }: Props) {
       {f.kind === 'gist' && <p className="note warn">{GIST_WARNING}</p>}
       {f.encrypt && (
         <>
-          <SecretField key="p1" label="Passphrase" initial={f.pass} onChange={set('pass')} error={errors.pass} check={f.pass.length >= MIN_PASS ? validatePassphrase(f.pass) : undefined} keepHint hint={`${f.pass ? strength(f.pass) : `At least ${MIN_PASS} characters. A short sentence works well.`} ${MEMORY_PASS}`} stored={false} />
-          <SecretField key="p2" label="Repeat passphrase" initial={f.pass2} onChange={set('pass2')} error={errors.pass2} hint="Type it again to rule out typos." stored={false} />
+          <SecretField key="p1" label="Passphrase" initial={f.pass} onChange={set('pass')} error={errors.pass} check={f.pass.length >= MIN_PASS ? validatePassphrase(f.pass) : undefined} keepHint placeholder="A few unrelated words work well" hint={`${f.pass ? strength(f.pass) : `At least ${MIN_PASS} characters. A short sentence works well.`} ${MEMORY_PASS}`} stored={false} />
+          <SecretField key="p2" label="Repeat passphrase" initial={f.pass2} onChange={set('pass2')} error={errors.pass2} hint="Type it again to rule out typos." placeholder="The same passphrase again" stored={false} />
         </>
       )}
     </div>
@@ -136,7 +140,7 @@ export function tokenPage(k: AddKind, host: string): string | null {
 export function KindFields({ f, set, errors }: Props) {
   const k = f.kind
   const token = TOKEN_HINT[k] && (
-    <SecretField key={`t-${k}`} label={TOKEN_LABEL(k)} initial={f.token} onChange={set('token')} check={tokenCheck(k, f.token)} hint={TOKEN_HINT[k]} />
+    <SecretField key={`t-${k}`} label={TOKEN_LABEL(k)} initial={f.token} onChange={set('token')} check={tokenCheck(k, f.token)} hint={TOKEN_HINT[k]} placeholder={TOKEN_FORMAT[k]} />
   )
   const page = tokenPage(k, f.host)
   const howto = TOKEN_HOWTO[k] && (
@@ -147,17 +151,17 @@ export function KindFields({ f, set, errors }: Props) {
   )
   return (
     <>
-      {k.startsWith('gitlab') && <Field label="GitLab address" type="url" value={f.host} onChange={set('host')} check={f.host.trim() ? validateHost(f.host) : { error: errors.host }} hint="https://gitlab.com, or your own GitLab over https." mono />}
+      {k.startsWith('gitlab') && <Field label="GitLab address" type="url" value={f.host} onChange={set('host')} check={f.host.trim() ? validateHost(f.host) : { error: errors.host }} hint="https://gitlab.com, or your own GitLab over https." placeholder="https://gitlab.com" mono />}
       {k === 's3' && (
         <>
-          <Field label="Endpoint" type="url" value={f.endpoint} onChange={set('endpoint')} check={f.endpoint.trim() ? validateHost(f.endpoint) : { error: errors.endpoint }} hint="Your S3 or MinIO address over https, like https://minio.example.com or https://s3.eu-west-1.amazonaws.com." mono />
+          <Field label="Endpoint" type="url" value={f.endpoint} onChange={set('endpoint')} check={f.endpoint.trim() ? validateHost(f.endpoint) : { error: errors.endpoint }} hint="Your S3 or MinIO address over https, like https://minio.example.com or https://s3.eu-west-1.amazonaws.com." placeholder="https://minio.example.com" mono />
           <div className="field-row">
-            <Field label="Bucket" value={f.bucket} onChange={set('bucket')} error={errors.bucket} mono />
-            <Field label="Object key" value={f.s3Key} onChange={set('s3Key')} error={errors.s3Key} hint="Created on finish if missing." mono />
+            <Field label="Bucket" value={f.bucket} onChange={set('bucket')} error={errors.bucket} placeholder="team-links" mono />
+            <Field label="Object key" value={f.s3Key} onChange={set('s3Key')} error={errors.s3Key} hint="Created on finish if missing." placeholder="linkr.yaml" mono />
           </div>
-          <Field label="Region" value={f.region} onChange={set('region')} hint="us-east-1 works for most MinIO and Ceph setups." mono />
+          <Field label="Region" value={f.region} onChange={set('region')} hint="us-east-1 works for most MinIO and Ceph setups." placeholder="us-east-1" mono />
           <Switch label="Path-style URLs" desc={PATH_STYLE} checked={f.pathStyle} onChange={set('pathStyle')} />
-          <Field label="Access key ID" value={f.accessKeyId} onChange={set('accessKeyId')} error={errors.accessKeyId} hint="Use a key limited to this one object. Stored only on this device." mono />
+          <Field label="Access key ID" value={f.accessKeyId} onChange={set('accessKeyId')} error={errors.accessKeyId} hint="Use a key limited to this one object. Stored only on this device." placeholder="AKIA…" mono />
         </>
       )}
       {k === 'gist' && (
@@ -175,20 +179,20 @@ export function KindFields({ f, set, errors }: Props) {
         </div>
       )}
       {k === 'gist' && f.gistMode === 'existing' && (
-        <Field label="Gist ID" value={f.gistId} onChange={set('gistId')} check={validateGistId(f.gistId)} hint="The last part of the Gist’s link. Pasting the whole link works too." mono />
+        <Field label="Gist ID" value={f.gistId} onChange={set('gistId')} check={validateGistId(f.gistId)} hint="The last part of the Gist’s link. Pasting the whole link works too." placeholder="https://gist.github.com/octocat/1f2e…" mono />
       )}
       {k === 'github-file' && (
         <div className="field-row">
-          <Field label="Owner" value={f.owner} onChange={set('owner')} error={errors.owner} hint="User or organization." mono />
-          <Field label="Repository" value={f.repo} onChange={set('repo')} error={errors.repo} hint="It must already exist; it can be private." mono />
+          <Field label="Owner" value={f.owner} onChange={set('owner')} error={errors.owner} hint="User or organization." placeholder="octocat" mono />
+          <Field label="Repository" value={f.repo} onChange={set('repo')} error={errors.repo} hint="It must already exist; it can be private." placeholder="bookmarks" mono />
         </div>
       )}
-      {k === 'gitlab-snippet' && <Field label="Snippet ID" value={f.snippetId} onChange={set('snippetId')} hint="Leave blank to create a new private snippet." mono />}
-      {k === 'gitlab-file' && <Field label="Project ID or path" value={f.projectId} onChange={set('projectId')} error={errors.projectId} hint="The number on the project’s overview page, or its path, like group/project. It must already exist." mono />}
+      {k === 'gitlab-snippet' && <Field label="Snippet ID" value={f.snippetId} onChange={set('snippetId')} hint="Leave blank to create a new private snippet." placeholder="Blank: a new private snippet" mono />}
+      {k === 'gitlab-file' && <Field label="Project ID or path" value={f.projectId} onChange={set('projectId')} error={errors.projectId} hint="The number on the project’s overview page, or its path, like group/project. It must already exist." placeholder="group/project" mono />}
       {(k === 'github-file' || k === 'gitlab-file') && (
         <div className="field-row">
-          <Field label="File path" value={f.path} onChange={set('path')} error={errors.path} hint="Created on finish if missing." mono />
-          <Field label="Branch" value={f.branch} onChange={set('branch')} error={errors.branch} mono />
+          <Field label="File path" value={f.path} onChange={set('path')} error={errors.path} hint="Created on finish if missing." placeholder="linkr.yaml" mono />
+          <Field label="Branch" value={f.branch} onChange={set('branch')} error={errors.branch} placeholder="main" mono />
         </div>
       )}
       {token}

@@ -68,7 +68,7 @@ export function SourceList({ onDone, onPanel }: Props) {
     ...(syncsWith(s.kind, true) ? [{ label: 'Sync settings…', title: 'Autosave and how often to look for outside changes', onSelect: () => onPanel({ mode: 'sync', s }) }] : []),
     ...(active && s.kind !== 'idb' ? [{ label: 'Sync now', title: 'Save pending edits, then load changes from the source', onSelect: () => void run(syncActiveNow, `Synced with ${s.name}.`) }] : []),
     ...(!active && s.kind !== 'url' && !s.readOnly
-      ? [{ label: 'Save library here', title: readOnly ? 'This library is read-only' : `Write the current library to ${s.name}, replacing what it holds`, disabled: readOnly, onSelect: () => void askSaveHere(s) }]
+      ? [{ label: 'Save library here', title: readOnly ? 'Read-only library: Save a copy… to edit' : `Write the current library to ${s.name}, replacing what it holds`, disabled: readOnly, onSelect: () => void askSaveHere(s) }]
       : []),
     ...(active && !s.encrypted && s.kind !== 'url' && !s.readOnly ? [{ label: 'Encrypt…', title: 'Encrypt this source with a passphrase', onSelect: () => setRow({ id: s.id, mode: 'encrypt' }) }] : []),
     { label: 'Rename…', title: 'Change how this source appears in the list', onSelect: () => (setName(s.name), setRow({ id: s.id, mode: 'rename' })) },
@@ -136,7 +136,7 @@ export function SourceList({ onDone, onPanel }: Props) {
                     void run(() => renameSource(s, name), 'Renamed.').then(() => setRow(null))
                   }}
                 >
-                  <Field label="Name" value={name} onChange={setName} hint="How this source appears in the list." />
+                  <Field label="Name" value={name} onChange={setName} hint="How this source appears in the list." placeholder="Work links" />
                   <div className="form-acts">
                     <Tooltip label="Save the new name (Enter)">
                       <button type="submit" className="btn pri">

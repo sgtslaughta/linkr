@@ -29,7 +29,7 @@ const said = (e: unknown) => (e instanceof Error && e.message === 'Wrong passphr
 /** Why Restore can't run now ('' when it can): the edit would be refused, or lost on the next open. */
 const restoreBlocked = (s: Pick<LibraryState, 'readOnly' | 'loading' | 'openFailed' | 'status'>) =>
   s.readOnly
-    ? 'This library is read-only'
+    ? 'This library is read-only. Save a copy to edit it.'
     : s.loading || s.openFailed
       ? BLOCKED
       : s.status === 'locked'
@@ -148,7 +148,7 @@ export function AsideCopies() {
             </div>
             {ask?.key === c.key && (
               <form className="src-enc stack" noValidate onSubmit={(e) => submit(e, c)}>
-                <SecretField key={c.key} label="Passphrase for this copy" initial="" stored={false} onChange={setPass} hint="Used once to open this copy; not kept." />
+                <SecretField key={c.key} label="Passphrase for this copy" initial="" stored={false} onChange={setPass} hint="Used once to open this copy; not kept." placeholder="Case-sensitive, as you set it" autoComplete="current-password" />
                 <div className="form-acts">
                   <Tooltip label="Open the copy with this passphrase (Enter)">
                     <button type="submit" className="btn pri">

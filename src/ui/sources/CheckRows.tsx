@@ -26,7 +26,7 @@ function Unlock({ onPassphrase, note }: { onPassphrase(p: string): void; note: s
   return (
     // Enter unlocks (not the wizard's Continue)
     <div className="chk-pass" onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), go())}>
-      <SecretField label="Passphrase" initial="" onChange={setP} hint={note} stored={false} />
+      <SecretField label="Passphrase" initial="" onChange={setP} hint={note} stored={false} placeholder="Case-sensitive, as you set it" autoComplete="current-password" />
       <Tooltip label="Check that this passphrase opens the file">
         <button type="button" className="btn" onClick={go}>
           Unlock

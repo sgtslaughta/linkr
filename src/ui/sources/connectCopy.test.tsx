@@ -28,3 +28,18 @@ test('the GitLab token page follows the address; non-https gets none', () => {
   expect(tokenPage('gitlab-file', 'http://x')).toBeNull()
   expect(tokenPage('s3', '')).toBeNull()
 })
+
+test.each(['gist', 'github-file', 'gitlab-file', 'gitlab-snippet', 's3', 'url'] as AddKind[])('P2-028: every empty %s field has a placeholder that is not its label', (kind) => {
+  const { container } = render(<KindFields f={{ ...emptyForm, kind, gistMode: 'existing' }} set={() => () => {}} errors={{}} />)
+  for (const el of container.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]):not([type=radio]):not([type=file])')) {
+    const label = el.labels?.[0]?.textContent ?? ''
+    expect(el.placeholder, label).toBeTruthy()
+    expect(el.placeholder, label).not.toBe(label)
+  }
+})
+
+test('P2-028/P2-086: the token field has a format hint and a named reveal button', () => {
+  fields('github-file')
+  expect(screen.getByLabelText('GitHub token')).toHaveAttribute('placeholder', 'github_pat_…')
+  expect(screen.getByRole('button', { name: 'Show GitHub token' })).toBeInTheDocument()
+})
