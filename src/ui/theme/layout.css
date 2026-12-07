@@ -41,6 +41,7 @@
 .search input {
   flex: 1;
   min-width: 0;
+  text-overflow: ellipsis; /* a placeholder cut short says so */
   border: 0;
   outline: 0;
   background: none;
@@ -309,6 +310,10 @@ body { container: app / inline-size; }
   .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
 }
 @container app (min-width: 768px) and (max-width: 1099px) {
+  /* Terminal Yellow keeps the magnifier and the "/" hint beside a docked panel, as the other themes do (P3-054) */
+  [data-theme='terminal-yellow'] .top .search { gap: calc(var(--space) * 0.75); }
+  [data-theme='terminal-yellow'] .top .search svg { display: block; }
+  [data-theme='terminal-yellow'] .top .search kbd { display: inline; }
   .shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr); }
   /* the themes' three-column grids (catalog-number.css, construction-grid.css) start at a 1100px window */
   [data-theme] .shell:not(.with-yaml):not(.no-detail) { grid-template-columns: 240px minmax(0, 1fr); }
