@@ -15,7 +15,7 @@ import { CSS, record } from './lib/record.mjs'
 import { caption, encodeGif, kb, optimizePng, posterOf, size } from './lib/image.mjs'
 
 const BUDGET_KB = 7 * 1024
-const PORT = 5587
+const PORT = Number(process.env.HELP_MEDIA_PORT ?? 5587)
 const OUT = 'public/help'
 const MEDIA_TS = 'src/help/media.ts'
 const args = process.argv.slice(2)
