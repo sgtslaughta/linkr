@@ -61,7 +61,7 @@ test('Welcome → Start fresh opens the tour once; a remount does not repeat it'
   await waitFor(() => expect(card()).not.toBeNull())
   expect(title()).toBe('Welcome to Linkr')
   expect(card()).toHaveTextContent('1 of 10')
-  expect(card()).toHaveAttribute('aria-modal', 'false')
+  expect(card()).toHaveAttribute('aria-modal', 'true')
   await user.keyboard('{Escape}')
   expect(card()).toBeNull()
   expect(saved()).toBe('skipped')
@@ -158,6 +158,32 @@ test('the tour waits while a modal dialog is open', async () => {
   await user.keyboard('{Escape}')
   await waitFor(() => expect(card()).not.toBeNull())
   expect(title()).toBe('Welcome to Linkr')
+})
+
+test('modal card over a scrim (P1-146): Tab and Shift+Tab cycle its controls, the scrim takes clicks', async () => {
+  const user = await shellTour()
+  await user.keyboard('{ArrowRight}')
+  const [skip, back, next] = within(card()!).getAllByRole('button')
+  expect([skip, back, next].map((b) => b.textContent)).toEqual(['Skip tour', 'Back', 'Next'])
+  await user.tab()
+  expect(skip).toHaveFocus()
+  next.focus()
+  await user.tab()
+  expect(skip).toHaveFocus()
+  await user.tab({ shift: true })
+  expect(next).toHaveFocus()
+  // from the heading (where each step puts focus), Shift+Tab wraps to the last control too
+  within(card()!).getByRole('heading').focus()
+  await user.tab({ shift: true })
+  expect(next).toHaveFocus()
+  const scrim = document.querySelector<HTMLElement>('.tour-scrim')!
+  expect(scrim).toHaveAttribute('aria-hidden', 'true')
+  await user.click(scrim)
+  expect(next).toHaveFocus()
+  expect(title()).toBe('Groups')
+  // the first Esc hides Next's focus tooltip (WCAG 1.4.13), the second ends the tour
+  await user.keyboard('{Escape}{Escape}')
+  expect(document.querySelector('.tour-scrim')).toBeNull()
 })
 
 test('Enter on Back and Skip tour does their own action, not Next', async () => {

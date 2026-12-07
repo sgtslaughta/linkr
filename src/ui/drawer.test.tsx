@@ -6,6 +6,7 @@ import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 import { Shell } from './Shell'
 import { TIP_ID } from './tooltip/tipNode'
+import { endTour, startTour } from './tour/tourStore'
 
 // P1-050: on a phone the open nav is a modal drawer: focus goes in, Tab stays in, one Esc closes, focus comes back.
 // a phone by default; `resize(false)` crosses the drawer breakpoint and tells every listener
@@ -131,6 +132,21 @@ test('widening past the breakpoint while open drops the modal state; narrowing a
   expect(nav()).not.toHaveAttribute('aria-modal')
   expect(document.querySelectorAll('[inert]')).toHaveLength(0)
   resize(true)
+  expect(nav()).toHaveAttribute('aria-modal', 'true')
+})
+
+test('a drawer already open when the tour starts stops being modal, and is modal again after it', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.click(screen.getByRole('button', { name: 'Show groups' }))
+  expect(nav()).toHaveAttribute('aria-modal', 'true')
+  act(() => startTour())
+  await screen.findByRole('dialog', { name: 'Welcome to Linkr' })
+  // the tour card is the modal now: nothing inert under it, Tab is the card's
+  expect(nav()).not.toHaveAttribute('aria-modal')
+  expect(document.querySelectorAll('[inert]')).toHaveLength(0)
+  act(() => endTour('skipped'))
+  expect(open()).toBe(true)
   expect(nav()).toHaveAttribute('aria-modal', 'true')
 })
 

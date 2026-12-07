@@ -1,4 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { useModalStack } from './kit/modalStack'
+import { useTourStore } from './tour/tourStore'
 
 /** Below this the nav is a drawer over the list (layout.css); a hidden sidebar is one at every width (slots.css). */
 export const DRAWER = '(max-width: 767px)'
@@ -27,13 +29,16 @@ function onResize(cb: () => void) {
  */
 export function useDrawer(open: boolean, always: boolean, close: () => void) {
   const narrow = useSyncExternalStore(onResize, narrowNow, () => false)
-  const modal = open && (always || narrow)
+  // while the tour card shows (status active, no dialog over it) the card is the modal: the drawer is not, whether
+  // the tour opened it for its nav step or it was open before the tour started; re-checked as the tour starts and ends
+  const tour = useTourStore((s) => s.status === 'active')
+  const dialog = useModalStack((s) => s.stack.length > 0)
+  const modal = open && (always || narrow) && !(tour && !dialog)
   useEffect(() => {
     if (!modal) return
     const nav = document.getElementById('nav')
     const shell = nav?.parentElement
-    // the tour opens the drawer for its nav step and keeps focus on its own card: no modal state then
-    if (!nav || !shell || document.querySelector('[data-tour-card]')) return
+    if (!nav || !shell) return
     const toggle = () => document.querySelector<HTMLElement>('.top .menu')
     // everything beside the drawer (and its scrim) goes inert; what was inert already stays as it was
     const behind = [...shell.children].filter((e) => e !== nav && !e.classList.contains('scrim') && !e.hasAttribute('inert'))

@@ -14,7 +14,10 @@ const onScreen = (r: DOMRect) => r.right > 0 && r.bottom > 0 && r.left < window.
 /** Phones keep the groups in a drawer; the tour opens it for the nav step and closes it after. */
 const drawerToggle = () => document.querySelector<HTMLButtonElement>('.top .menu[aria-expanded="false"]')
 
-/** The onboarding tour: a non-modal card over the library. Waits while a modal dialog is open. */
+/**
+ * The onboarding tour: a modal card over a scrim that dims all but the target and takes pointer clicks (P1-146).
+ * Tab cycles the card's controls, Esc ends it. Waits while a modal dialog is open.
+ */
 export function Tour() {
   const { status, step } = useTour()
   const modal = useModalStack((s) => s.stack.length > 0)
@@ -26,6 +29,7 @@ function Card({ step }: { step: number }) {
   const last = step === TOUR_STEPS.length - 1
   const id = useId()
   const card = useRef<HTMLDivElement>(null)
+  const spot = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const shortcuts = useLibrary((x) => x.collection.settings.shortcuts)
   const search = tipFor('search', shortcuts).shortcut ?? ''
@@ -54,6 +58,9 @@ function Card({ step }: { step: number }) {
       c.classList.toggle('centered', !p)
       c.style.setProperty('--tx', p ? `${p.x}px` : '')
       c.style.setProperty('--ty', p ? `${p.y}px` : '')
+      // the scrim's hole: the target (4px clear of its ring), else none
+      const hole = r && onScreen(r) ? [r.left - 4, r.top - 4, r.width + 8, r.height + 8] : null
+      ;(['--sx', '--sy', '--sw', '--sh'] as const).forEach((k, i) => spot.current?.style.setProperty(k, hole ? `${hole[i]}px` : ''))
     }
     const ro = on && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null
     if (on) {
@@ -96,38 +103,50 @@ function Card({ step }: { step: number }) {
     if (e.key === 'ArrowRight' || (e.key === 'Enter' && fromHeading)) next()
     else if (e.key === 'ArrowLeft') goTo(step - 1)
     else if (e.key === 'Escape') endTour('skipped')
-    else return
+    else if (e.key === 'Tab') {
+      // a modal card: Tab and Shift+Tab wrap around its controls (the heading is focused only to announce a step)
+      const f = [...card.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')]
+      const i = f.indexOf(document.activeElement as HTMLElement)
+      const to = e.shiftKey ? (i <= 0 ? f.at(-1) : null) : i === f.length - 1 ? f[0] : null
+      if (!to) return
+      to.focus()
+    } else return
     e.preventDefault()
     e.stopPropagation()
   }
 
   return (
-    <div
-      ref={card}
-      className="tour-card centered"
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby={id}
-      data-tour-card
-      onKeyDown={onKey}
-    >
-      <p className="tour-n">{step + 1} of {TOUR_STEPS.length}</p>
-      <h2 id={id} ref={heading} tabIndex={-1}>{at.title}</h2>
-      <p className="tour-body">{at.body.replace('{search}', search).replace('{count}', String(TOUR_STEPS.length))}</p>
-      <div className="tour-acts">
-        <Tooltip label="Close the tour; replay it from Help">
-          <button type="button" className="btn" onClick={() => endTour('skipped')}>Skip tour</button>
-        </Tooltip>
-        <span className="grow" />
-        {step > 0 && (
-          <Tooltip label="Go to the previous step">
-            <button type="button" className="btn" onClick={() => goTo(step - 1)}>Back</button>
+    <>
+      {/* mousedown: a click on the scrim keeps focus in the card */}
+      <div className="tour-scrim" aria-hidden="true" onMouseDown={(e) => e.preventDefault()} />
+      <div ref={spot} className="tour-spot" aria-hidden="true" />
+      <div
+        ref={card}
+        className="tour-card centered"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={id}
+        data-tour-card
+        onKeyDown={onKey}
+      >
+        <p className="tour-n">{step + 1} of {TOUR_STEPS.length}</p>
+        <h2 id={id} ref={heading} tabIndex={-1}>{at.title}</h2>
+        <p className="tour-body">{at.body.replace('{search}', search).replace('{count}', String(TOUR_STEPS.length))}</p>
+        <div className="tour-acts">
+          <Tooltip label="Close the tour; replay it from Help">
+            <button type="button" className="btn" onClick={() => endTour('skipped')}>Skip tour</button>
           </Tooltip>
-        )}
-        <Tooltip label={last ? 'Close the tour' : 'Go to the next step'}>
-          <button type="button" className="btn pri" onClick={next}>{last ? 'Finish' : 'Next'}</button>
-        </Tooltip>
+          <span className="grow" />
+          {step > 0 && (
+            <Tooltip label="Go to the previous step">
+              <button type="button" className="btn" onClick={() => goTo(step - 1)}>Back</button>
+            </Tooltip>
+          )}
+          <Tooltip label={last ? 'Close the tour' : 'Go to the next step'}>
+            <button type="button" className="btn pri" onClick={next}>{last ? 'Finish' : 'Next'}</button>
+          </Tooltip>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

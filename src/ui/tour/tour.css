@@ -1,5 +1,18 @@
-/* Onboarding tour: a non-modal card; the target wears the focus ring via [data-tour-active]. */
+/* Onboarding tour: a modal card over a scrim; the target wears the focus ring via [data-tour-active] and shows
+   through the spot, a hole in the dimming (Tour.tsx sets --sx/--sy/--sw/--sh; none: all dimmed). */
 [data-tour-active] { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tour-scrim { position: fixed; inset: 0; z-index: 54; } /* takes every click under the card */
+.tour-spot {
+  position: fixed;
+  z-index: 54;
+  left: var(--sx, 50%);
+  top: var(--sy, 50%);
+  width: var(--sw, 0px);
+  height: var(--sh, 0px);
+  border-radius: var(--radius, 2px);
+  box-shadow: 0 0 0 100vmax var(--scrim);
+  pointer-events: none;
+}
 
 .tour-card {
   position: fixed;
