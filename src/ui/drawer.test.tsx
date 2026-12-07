@@ -229,7 +229,7 @@ test('Esc in the search field closes the drawer in one press and keeps the query
   expect(screen.getByRole('button', { name: 'Show groups' })).toHaveFocus()
 })
 
-test('Esc with a focus tooltip showing hides the tooltip first; the second Esc closes the drawer (WCAG 1.4.13)', async () => {
+test('P3-041: Esc with a keyboard-focus tooltip showing hides it and closes the drawer at once', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(screen.getByRole('button', { name: 'Show groups' }))
@@ -243,7 +243,5 @@ test('Esc with a focus tooltip showing hides the tooltip first; the second Esc c
   expect(tool).toBeDefined()
   await user.keyboard('{Escape}')
   expect(shown()).toBe(false)
-  expect(open()).toBe(true)
-  await user.keyboard('{Escape}')
   expect(open()).toBe(false)
 })
