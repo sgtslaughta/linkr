@@ -46,9 +46,10 @@
 .tp-body { display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; }
 
 /* field row: label | control | reset, hints span the row */
-.tp-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; }
+.tp-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 28px; align-items: center; gap: 4px 8px; }
 .tp-row > label { font-size: 12px; font-weight: 600; color: var(--fg); }
-.tp-row > :is(.tp-hint, .tp-note) { grid-column: 1 / -1; }
+.tp-row > :is(.tp-hint, .tp-note, .tp-inline) { grid-column: 1 / -1; }
+.tp-row > .tp-inline { align-items: center; }
 .tp-ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tp :is(input[type='text'], select, textarea) {
   box-sizing: border-box;
@@ -65,13 +66,13 @@
 .tp input[type='range']:disabled { opacity: 0.45; }
 .tp ::placeholder { color: var(--fg-3); opacity: 1; }
 .tp :is(input[type='radio'], input[type='checkbox']) { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; flex: none; }
-.tp-val { min-width: 7ch; text-align: right; font: 500 12px var(--mono); color: var(--fg-2); }
+.tp-val { min-width: 9ch; text-align: right; font: 500 12px var(--mono); color: var(--fg-2); }
 .tp-swatch { flex: none; width: 32px; height: 32px; padding: 2px; border: 1px solid var(--line-3); border-radius: 2px; background: none; cursor: pointer; }
 .tp-reset { width: 28px; height: 28px; }
 .tp-reset:disabled, .tp-reset[aria-disabled='true'] { opacity: 0.35; }
 .tp-hint, .tp-note { margin: 0; font-size: 12px; line-height: 1.45; }
 .tp-hint { color: var(--fg); opacity: 0.78; } /* from --fg, not --fg-2: the panel edits --fg-2 (P1-121) */
-.tp-hint.tp-warn { opacity: 1; font-weight: 600; }
+.tp-hint.tp-warn { opacity: 1; font-weight: 500; }
 .tp-inline > .tp-hint { flex: 1 1 200px; }
 .tp-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .tp-hint.bad { color: var(--bad-fg); font-weight: 600; opacity: 1; }
@@ -92,6 +93,9 @@
   cursor: pointer;
 }
 .tp-seg label:has(:checked) { background: var(--sel); font-weight: 600; }
+.tp-seg label:has(:focus-visible) { position: relative; z-index: 1; outline: 2px solid var(--focus); outline-offset: 2px; }
+[data-mode='light'] .tp-seg label:has(:focus-visible) { box-shadow: 0 0 0 6px var(--fg); } /* the light-mode halo (tokens.css), on the segment */
+.tp-seg input:focus-visible { outline: none; box-shadow: none; }
 .tp-seg label:has(:disabled) { opacity: 0.5; cursor: default; }
 
 /* theme cards: radio + name, three swatches (bg / fg / accent), check mark and heavier frame when chosen */
@@ -116,8 +120,10 @@
 .tp-mini i { flex: 1; }
 
 .tp-check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
-.tp-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 6px 12px; align-items: center; }
-.tp-checks legend { grid-column: 1 / -1; }
+.tp-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; align-items: center; }
+/* floated: no longer the fieldset's rendered legend, so it is a grid item and shares row 1 with Reset */
+.tp-checks legend { float: left; grid-column: 1; grid-row: 1; margin: 0; }
+.tp-checks > .tp-reset { grid-column: 2; grid-row: 1; justify-self: end; }
 
 .tp textarea { width: 100%; padding: 8px; resize: vertical; }
 .tp textarea.tp-css { font: 400 12px/1.5 var(--mono); }
@@ -149,3 +155,5 @@
 }
 .tp-waiting:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tp-allow { align-self: flex-start; }
+/* group appearance: Reset is a button, sized to its label, not a full-width bar (P2-065) */
+.ga .btn.ga-reset { align-self: flex-start; gap: 6px; }

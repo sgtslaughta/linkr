@@ -5,7 +5,7 @@ import { BUILTINS } from '../../theme/builtins'
 import { setThemeField } from '../../theme/edit'
 import type { Background, CardField } from '../../theme/types'
 import { DENSITIES } from '../views/density'
-import { ChoiceField, CommitText, RangeField, ResetButton, Section, ToggleField, usePanel, useSet } from './fields'
+import { ChoiceField, CommitText, RangeField, ResetButton, Section, shownColor, usePanel, useSet } from './fields'
 import { Tooltip } from '../tooltip/Tooltip'
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
@@ -88,7 +88,7 @@ export function LayoutSection() {
         <ResetButton label="Card shows" path="layout.cardFields" />
       </fieldset>
       <ChoiceField label="Density" path="layout.density" options={opts(...DENSITIES)} />
-      <ToggleField label="Library stats card" path="slots.detailPlot" on="stats" off="none" title="Whole-library stats in the detail pane when no link is selected" />
+      <ChoiceField label="Library stats card" path="slots.detailPlot" options={opts(['stats', 'Show'], ['none', 'Hide'])} desc="Whole-library stats in the detail pane when no link is selected" />
     </Section>
   )
 }
@@ -113,7 +113,7 @@ export function BackgroundSection() {
       {clamp && <p className="tp-hint" role="status">{clamp}</p>}
       {covered && (
         <div className="tp-inline">
-          <p className="tp-hint tp-warn">Panels cover the background · Lower surface opacity</p>
+          <p className="tp-hint tp-warn">Panels cover the background. Lower Surface opacity to let it show through.</p>
           <Tooltip label="Let the background show through panels">
             <button type="button" className="btn" onClick={() => set('tokens.surfaceAlpha', '0.85')}>
               Set to 85%
@@ -169,7 +169,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
       <div className="tp-row">
         <label htmlFor={id}>Background</label>
         <div className="tp-ctl">
-          <Tooltip label="What sits behind the app">
+          <Tooltip label={group ? "What sits behind this group's links" : 'What sits behind the app'}>
             <select id={id} aria-describedby={`${id}-d`} value={kind} onChange={(e) => pickKind(e.target.value as Background['kind'])}>
               {(group ? KINDS.filter((o) => o.value !== 'local') : KINDS).map((o) => (
                 <option key={o.value} value={o.value}>
@@ -180,7 +180,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
           </Tooltip>
         </div>
         <ResetButton label="Background" path="background" />
-        <p className="tp-hint" id={`${id}-d`}>What sits behind the app</p>
+        <p className="tp-hint" id={`${id}-d`}>{group ? "What sits behind this group's links" : 'What sits behind the app'}</p>
       </div>
       {kind in VALUE_HINT && (
         <div className="tp-row">
@@ -190,7 +190,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
             <CommitText
               id={`${id}-v`}
               className="mono"
-              value={bg.kind === kind ? (bg.value ?? '') : ''}
+              value={bg.kind === kind ? shownColor(bg.value ?? '') : ''}
               label={kind === 'image' ? 'Image URL' : 'Background value'}
               title={VALUE_HINT[kind] + APPLY}
               describedBy={`${id}-vd`}

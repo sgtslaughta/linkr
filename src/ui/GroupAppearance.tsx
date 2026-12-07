@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type Dispatch, type SetStateAction } from 'react'
+import { RotateCcw } from 'lucide-react'
 import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
 import { withGroupThemeFields } from '../theme/edit'
@@ -59,7 +60,8 @@ export function GroupAppearance({ groupId, theme: raw, onTheme }: { groupId: Id;
           )}
           {/* aria-disabled, not disabled: a disabled button would drop keyboard focus out of the form (Esc stops closing it) */}
           <Tooltip label="Remove this group's accent, background and card style">
-            <button type="button" className="btn" aria-disabled={raw === undefined} onClick={() => onTheme(undefined)}>
+            <button type="button" className="btn ga-reset" aria-disabled={raw === undefined} onClick={() => onTheme(undefined)}>
+              <RotateCcw size={14} strokeWidth={1.5} aria-hidden />
               Reset group appearance
             </button>
           </Tooltip>

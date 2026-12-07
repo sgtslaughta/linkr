@@ -68,3 +68,13 @@ test('P2-037: Row height reads as a change from the theme rows, never a px numbe
   await waitFor(() => expect(out()).toBe('−24'))
   expect(out()).not.toMatch(/px/)
 })
+
+test('P2-096/P2-097: a solid background reads in uppercase hex; Library stats card is a select like the other rows', async () => {
+  useTheme({ base: 'catalog-number', mode: 'light', background: { kind: 'solid', value: '#dfe8f5' } })
+  const { user, panel } = await openPanel()
+  const bg = await section(user, panel, 'Background')
+  expect(within(bg).getByRole('textbox', { name: 'Background value' })).toHaveValue('#DFE8F5')
+  const layout = await section(user, panel, 'Layout')
+  expect(within(layout).getByRole('combobox', { name: 'Library stats card' })).toHaveValue('stats')
+  expect(within(layout).queryByRole('checkbox', { name: 'Library stats card' })).toBeNull()
+})

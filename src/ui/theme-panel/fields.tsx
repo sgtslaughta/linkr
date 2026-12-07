@@ -182,7 +182,7 @@ const isColor = (v: string) => isSafeTokenValue(v) && (globalThis.CSS?.supports?
 const HEX6 = /^#[0-9a-f]{6}$/i
 const toHex = (v: string) => (HEX6.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000')
 /** Hex reads uppercase; other color syntax as written. */
-const shownColor = (v: string) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v.toUpperCase() : v)
+export const shownColor = (v: string) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v.toUpperCase() : v)
 const AGAINST: Record<string, string> = { bg: 'Background', accent: 'Accent', surface: 'Surface' }
 
 export function ColorField({ label, path, against, min = 4.5, desc }: { label: string; path: string; against?: string; min?: 4.5 | 3; desc?: string }) {
@@ -292,24 +292,6 @@ export function TextField({ label, path, title, list, maxLength, desc }: { label
   return (
     <Row label={label} path={path} id={id} desc={desc}>
       <CommitText id={id} value={String(effective(resolved, path) ?? '')} label={label} title={title} list={list} maxLength={maxLength} describedBy={desc && `${id}-d`} onCommit={(v) => set(path, v)} />
-    </Row>
-  )
-}
-
-/** On/off for an enum setting: `on` when checked, `off` when not. */
-export function ToggleField({ label, path, on, off, title }: { label: string; path: string; on: string; off: string; title: string }) {
-  const { resolved } = usePanel()
-  const set = useSet()
-  const id = useId()
-  const checked = effective(resolved, path) === on
-  return (
-    <Row label={label} path={path} id={id}>
-      <Tooltip label={title}>
-        <span className="tp-check">
-          <input id={id} type="checkbox" checked={checked} onChange={(e) => set(path, e.target.checked ? on : off)} />
-          <span aria-hidden>{checked ? 'On' : 'Off'}</span>
-        </span>
-      </Tooltip>
     </Row>
   )
 }

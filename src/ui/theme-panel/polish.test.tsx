@@ -97,7 +97,7 @@ test('R11: a background behind opaque panels offers Set to 85%', async () => {
   edit((d) => void (d.settings.theme.background = { kind: 'solid', value: '#dfe8f5' }))
   const { user, panel } = await openPanel()
   const sec = await section(user, panel, 'Background')
-  expect(within(sec).getByText('Panels cover the background · Lower surface opacity')).toBeInTheDocument()
+  expect(within(sec).getByText('Panels cover the background. Lower Surface opacity to let it show through.')).toBeInTheDocument()
   await user.click(within(sec).getByRole('button', { name: 'Set to 85%' }))
   expect(theme().tokens?.surfaceAlpha).toBe('0.85')
   await waitFor(() => expect(within(sec).queryByRole('button', { name: 'Set to 85%' })).toBeNull())
