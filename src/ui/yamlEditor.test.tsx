@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { EditorView } from '@uiw/react-codemirror'
 import { getIndentUnit } from '@codemirror/language'
@@ -96,7 +96,8 @@ test('075/076: a parse error leads with a plain summary, says the library is saf
   const details = alert.querySelector('details')!
   expect(details.querySelector('summary')).toHaveTextContent('Details')
   expect(details).toHaveTextContent(/Tabs are not allowed as indentation/)
-  expect(document.querySelectorAll('.cm-y-err')).toHaveLength(1)
+  // the line mark is dispatched from a passive effect after the alert renders: wait for it (flaky under load)
+  await waitFor(() => expect(document.querySelectorAll('.cm-y-err')).toHaveLength(1))
 })
 
 test('075: a non-parse refusal reads as is, with no Details', () => {

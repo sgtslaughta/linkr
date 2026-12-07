@@ -301,17 +301,19 @@ describe('keyboard in a 10k Cards list', () => {
   })
 
   test('j walks to the 500th link; it is mounted, selected and scrolled to', () => {
+    // start at the 381st link: 119 presses still walk well past the mounted window (< 100 cards), at a quarter of the renders
+    act(() => useLibrary.getState().select({ groupId: useLibrary.getState().selection.groupId, linkId: 'l_380' }))
     render(<Shell />)
     const list = screen.getByRole('grid')
     list.focus()
-    for (let k = 0; k < 500; k++) fireEvent.keyDown(list, { key: 'j' })
+    for (let k = 0; k < 119; k++) fireEvent.keyDown(list, { key: 'j' })
     expect(useLibrary.getState().selection.linkId).toBe('l_499')
     const el = document.getElementById('row-l_499')!
     expect(el).toHaveAttribute('aria-selected', 'true')
     expect(el).toHaveAttribute('aria-rowindex', '500')
     expect(options().length).toBeLessThan(100)
     expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toBe(el)
-  }, 60_000) // 500 renders of a 10k list
+  }, 60_000) // 119 renders of a 10k list
 
   test('End and Home reach the last and first links, mounted', () => {
     render(<Shell />)
