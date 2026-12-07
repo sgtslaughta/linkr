@@ -39,7 +39,7 @@ export const MIN_PASS = 8
 export const GIST_WARNING =
   'Secret Gists are unlisted, not private: anyone with the link can read them. Turn on encryption to keep links private.'
 export const TOKEN_HINT: Partial<Record<AddKind, string>> = {
-  gist: 'Needs the gist scope. Stored only on this device and sent only to api.github.com.',
+  gist: 'A fine-grained token with Gists: Read and write (or a classic one with the gist scope). Stored only on this device and sent only to api.github.com.',
   'github-file': 'Needs read and write access to this repo’s contents. Stored only on this device.',
   'gitlab-snippet': 'Needs the api scope. Stored only on this device and sent only to your GitLab host.',
   'gitlab-file': 'Needs the api scope. Stored only on this device and sent only to your GitLab host.',

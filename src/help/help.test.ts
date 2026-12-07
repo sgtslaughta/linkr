@@ -4,6 +4,8 @@ import { SCHEMA_FIELDS, schemaMarkdown } from './schema'
 import { searchHelp } from './search'
 import { parseCollection } from '../model/yaml'
 import { FORMAT_VERSION } from '../model/types'
+import { TOKEN_HOWTO } from '../storage/writeProbe'
+import { TOKEN_HINT } from '../ui/sourceForm'
 
 const IDS = [
   'getting-started', 'tour', 'keyboard-shortcuts', 'groups-and-links', 'views', 'search-operators',
@@ -102,5 +104,18 @@ describe('searchHelp', () => {
   })
   it('no match returns empty', () => {
     expect(searchHelp('zzqxv')).toEqual([])
+  })
+})
+
+describe('Gist token (Q8): help, wizard hint and write check recommend the same token', () => {
+  it('fine-grained with Gists: Read and write first, the classic gist scope as the one-line alternative', () => {
+    const help = HELP_TOPICS.find((t) => t.id === 'storage-github')!.body
+    const gistPart = help.slice(help.indexOf('For a Gist:'), help.indexOf('For a repository file:'))
+    for (const [where, text] of [['help', gistPart], ['wizard hint', TOKEN_HINT.gist!], ['write check', TOKEN_HOWTO.gist!]]) {
+      expect(text, where).toMatch(/[Ff]ine-grained/)
+      expect(text, where).toMatch(/Gists: Read and write/)
+      expect(text, where).toMatch(/classic.*gist`? scope/)
+      expect(text.indexOf('Gists: Read and write'), where).toBeLessThan(text.indexOf('classic'))
+    }
   })
 })

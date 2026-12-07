@@ -13,7 +13,7 @@ export interface Outcome {
 }
 
 export const TOKEN_HOWTO: Partial<Record<SourceConfig['kind'], string>> = {
-  gist: 'On GitHub: Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token, tick the gist scope.',
+  gist: 'On GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token, Account permissions → Gists: Read and write. A classic token with the gist scope also works.',
   'github-file': 'On GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token, pick this repo, Contents: Read and write.',
   'gitlab-snippet': 'On GitLab: Preferences → Access tokens → Add new token, tick the api scope.',
   'gitlab-file': 'On GitLab: Preferences → Access tokens → Add new token with the api scope, on an account with Developer access to the project.',
@@ -57,16 +57,17 @@ export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeI
         const state = handle.queryPermission ? await handle.queryPermission({ mode: 'readwrite' }) : 'granted'
         if (state === 'granted') return pass(`Linkr may save to ${handle.name}.`)
         if (state === 'denied') return fail(`The browser blocked saving to ${handle.name}.`, 'Allow it in the site settings, or choose the file again.')
-        return fail(`Linkr needs your OK to save to ${handle.name}.`, 'Select Allow saving, then allow it in the browser prompt.', 'grant')
+        return fail(`Linkr needs your OK to save to ${handle.name}.`, 'Choose Allow saving, then allow it in the browser prompt.', 'grant')
       }
       case 'gist': {
         const me = await tokenInfo(token)
-        if (me.scopes && !me.scopes.includes('gist')) return fail('This token lacks the gist scope.', TOKEN_HOWTO.gist)
+        if (me.scopes && !me.scopes.includes('gist')) return fail('This classic token lacks the gist scope.', TOKEN_HOWTO.gist)
         if (cfg.gistId) {
           const owner = await gistOwner(cfg.gistId, token)
           if (owner && me.login && owner !== me.login) return fail('This Gist belongs to another account: you can read it, not save to it.', 'Use a Gist of your own, or create a new one.')
         }
-        if (!me.scopes) return na('Couldn’t confirm write access for this kind of token.', 'Linkr finds out on the first save.')
+        // a fine-grained token doesn't list its permissions: the first save tells
+        if (!me.scopes) return na('A fine-grained token can’t be checked ahead: Linkr finds out on the first save.', 'It needs Account permissions → Gists: Read and write.')
         return pass(cfg.gistId ? 'Token has the gist scope and owns this Gist.' : 'Token has the gist scope: Linkr will create a secret Gist on finish.')
       }
       case 'github-file': {
@@ -101,7 +102,7 @@ export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeI
     }
   } catch (e) {
     if (cfg.kind === 's3' && code(e) === 'auth') return fail('These keys can read the object but not write it.', 'Allow s3:PutObject on this key in the policy.')
-    if (cfg.kind === 's3' && code(e) === 'conflict') return na('The object changed elsewhere since Linkr read it: nothing was written.', 'Reload it first: select Check again.')
+    if (cfg.kind === 's3' && code(e) === 'conflict') return na('The object changed elsewhere since Linkr read it: nothing was written.', 'Reload it first: choose Check again.')
     return probeFailed(e, cfg)
   }
 }

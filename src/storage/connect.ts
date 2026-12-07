@@ -168,7 +168,7 @@ export function explain(e: unknown, cfg: SourceConfig): string {
     if (cfg.kind === 's3')
       return 'The S3 endpoint rejected these keys. Check the access key, secret and region, and that the policy allows GetObject and PutObject on this key.'
     const scope =
-      cfg.kind === 'gist' ? 'has the gist scope' : cfg.kind === 'github-file' ? 'can read and write this repo' : 'has the api scope'
+      cfg.kind === 'gist' ? 'has Gists: Read and write (classic: the gist scope)' : cfg.kind === 'github-file' ? 'can read and write this repo' : 'has the api scope'
     return `${where(cfg)} rejected this token. Check that it is correct, not expired, and ${scope}.`
   }
   if (e.code === 'not-found') {
