@@ -21,9 +21,11 @@ beforeEach(async () => {
   })
 })
 
-test('cardSpan: the theme default card width spans 1 track, the slider ends 1 and 3', () => {
+test('cardSpan: the theme default spans 1 track, the slider ends 1 and 3; saved custom widths round down (review M1)', () => {
   expect(cardSpan('168px')).toBe(1)
   expect(cardSpan('120px')).toBe(1)
+  expect(cardSpan('220px')).toBe(1)
+  expect(cardSpan('300px')).toBe(2)
   expect(cardSpan('244px')).toBe(2)
   expect(cardSpan('320px')).toBe(3)
   expect(cardSpan('auto')).toBe(1)

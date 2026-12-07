@@ -13,7 +13,9 @@ const spanLabel = (n: number) => (n === 1 ? '1 column' : `${n} columns`)
 
 export function ShapeSection() {
   const { resolved } = usePanel()
-  const themeRowH = parseFloat(BUILTINS[resolved.id]?.[resolved.mode].rowH ?? '') || 48
+  // as rowDelta (apply.ts): a theme row height that isn't px gives no delta
+  const themeRowH = parseFloat(BUILTINS[resolved.id]?.[resolved.mode].rowH ?? '')
+  const rowD = (x: number) => (Number.isFinite(themeRowH) ? x - themeRowH : 0)
   const root = document.documentElement.style
   // Grid themes (IG, CG): cards snap to grid tracks, so Card width picks a span of 1–3 tracks (written as SPAN_PX, read back by cardSpan).
   const grid = resolved.slots.grid !== 'none'
@@ -28,8 +30,8 @@ export function ShapeSection() {
         max={80}
         step={1}
         unit="px"
-        format={(x) => signed(x - themeRowH)}
-        preview={(x) => root.setProperty('--row-d', `${x - themeRowH}px`)}
+        format={(x) => signed(rowD(x))}
+        preview={(x) => root.setProperty('--row-d', `${rowD(x)}px`)}
         desc="Taller (+) or shorter (−) than the theme's own rows, in Table, Columns, Start and the sidebar"
       />
       <RangeField label="Icon size" path="tokens.iconSize" min={12} max={32} step={1} unit="px" desc="Link and sidebar icons in every view" />

@@ -18,11 +18,10 @@ export const rowDelta = (t: ResolvedTheme): number => delta(t, 'rowH')
 
 /** Card width (px) per grid-theme card span 1–3: the Card width control writes these in Index Grid and Construction Grid. */
 export const SPAN_PX = [168, 244, 320] as const
-/** Grid tracks a card spans in grid themes (1–3): the nearest of SPAN_PX to the Card width token. */
+/** Grid tracks a card spans in grid themes (1–3): the SPAN_PX steps the Card width token reaches, rounded down, so a saved custom width never grows a span. */
 export function cardSpan(cardW: string): number {
   const w = pxOf(cardW)
-  if (!Number.isFinite(w)) return 1
-  return SPAN_PX.reduce((best, px, i) => (Math.abs(px - w) < Math.abs(SPAN_PX[best - 1] - w) ? i + 1 : best), 1)
+  return Math.max(1, SPAN_PX.filter((px) => w >= px).length)
 }
 
 /** ':root{--bg:#000000;…}', one declaration per token. Only safe values (normalize already enforced it). */
