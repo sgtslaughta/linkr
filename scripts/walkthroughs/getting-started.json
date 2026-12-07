@@ -12,6 +12,7 @@
     { "wait": 500 },
     { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
     { "say": "Choose Save library here. Your new, empty library opens.", "click": { "role": "button", "name": "Save library here", "scope": "dialog" } },
+    { "hover": { "role": "button", "name": "Add link", "exact": true, "scope": ".empty-state" } },
     { "wait": 600 }
   ]
 }

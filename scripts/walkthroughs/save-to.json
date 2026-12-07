@@ -21,6 +21,7 @@
     { "wait": 600 },
     { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
     { "say": "Choose Save library here. Your links now live there.", "click": { "role": "button", "name": "Save library here", "scope": "dialog" } },
+    { "hover": { "role": "button", "name": "Sync:" } },
     { "wait": 1500 }
   ]
 }

@@ -20,6 +20,7 @@
     { "wait": 800 },
     { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
     { "say": "Choose Save library here. The top bar shows Saved.", "click": { "role": "button", "name": "Save library here", "scope": "dialog" } },
+    { "hover": { "role": "button", "name": "Sync:" } },
     { "wait": 1500 }
   ]
 }

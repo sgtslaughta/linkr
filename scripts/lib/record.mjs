@@ -8,8 +8,8 @@
 // "crop"?: { width, height, x?, y? }, "steps": [...] } (pointer false: a keyboard-only walkthrough, no pointer drawn;
 // clip: record only that fixed part of the page; crop: record a window of that size that follows the action, so the
 // UI text keeps its size in the GIF: it starts at x, y (default 0, 0), pans just enough to show each control the
-// pointer goes to, and to show the open dialog or menu whole when it fits; "init": a script run in the page before the app, "mock": a module whose `mock(context)` stubs a storage
-// endpoint in the browser, never the network). The title shows for TITLE_MS, each caption for at least SAY_MS.
+// pointer goes to, and the open dialog or menu (as much as fits); "init": a script run in the page before the app,
+// "mock": a module whose `mock(context)` stubs a storage endpoint in the browser, never the network). The title shows for TITLE_MS, each caption for at least SAY_MS.
 // Any step may carry "quiet": true (no frames while it runs) and
 // "say": "Choose Local." (shown from that step on). A step is one of:
 //   { "url": "/?demo=1" }                                    open a page (relative to base; theme/mode are added)
@@ -24,7 +24,6 @@
 //   { "wait": 500 }                                          hold still for ms
 //   { "drag": { "from": { ...same as click }, "to": { ... } } }   drag one control onto another
 //   { "remote": ["from", "to"] }                             another device edits the stored file (a mock's hook)
-// With crop, any step may carry "focus": "<css selector>": once that element shows, the window centres on it.
 // A caption may set `code` in backticks: it is drawn in the mono code font, as the help topic shows it.
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -94,34 +93,29 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   let last = null
   let quiet = false
   const vp = page.viewportSize()
-  // the crop window: null without spec.crop; `focus` waits for its element to show, then centres the window on it
+  // the crop window (null without spec.crop)
   let cam = spec.crop ? { x: spec.crop.x ?? 0, y: spec.crop.y ?? 0, width: spec.crop.width, height: spec.crop.height } : null
-  let focus = null
   const clamp = (v, max) => Math.round(Math.max(0, Math.min(v, max)))
-  /** Pan the window just enough to show box b (plus MARGIN), or centre it on b; a box bigger than the window shows its top left. */
-  const show = (b, centre = false) => {
+  /**
+   * Pan the window just enough to show box b (plus MARGIN). On an axis where b is bigger than the window, pan just
+   * enough to stay inside b: a control near a tall dialog's foot stays in view once the pointer has gone there.
+   */
+  const show = (b) => {
     const axis = (pos, size, at, span, max) => {
-      if (size + 2 * MARGIN > span) return clamp(pos - MARGIN, max - span)
-      if (centre) return clamp(pos + size / 2 - span / 2, max - span)
-      return clamp(Math.min(Math.max(at, pos + size + MARGIN - span), pos - MARGIN), max - span)
+      const lo = pos - MARGIN
+      const hi = pos + size + MARGIN - span
+      return clamp(lo <= hi ? Math.min(Math.max(at, lo), hi) : Math.min(Math.max(at, hi), lo), max - span)
     }
     cam = { ...cam, x: axis(b.x, b.width, cam.x, cam.width, vp.width), y: axis(b.y, b.height, cam.y, cam.height, vp.height) }
   }
+  /** Keep the open dialog or menu in view (as much of it as fits). */
   const follow = async () => {
-    if (focus) {
-      const loc = page.locator(focus).last()
-      if (await loc.isVisible()) {
-        show(await loc.boundingBox(), true)
-        focus = null
-      }
-      return
-    }
     const b = await page.evaluate((sel) => {
       const el = [...document.querySelectorAll(sel)].filter((e) => e.id !== 'wt-overlay' && e.getClientRects().length).at(-1)
       const r = el?.getBoundingClientRect()
       return r && { x: r.x, y: r.y, width: r.width, height: r.height }
     }, LAYER)
-    if (b && b.width + 2 * MARGIN <= cam.width && b.height + 2 * MARGIN <= cam.height) show(b)
+    if (b) show(b)
   }
   let skipped = 0 // ms spent in quiet steps: left out of the timeline
   const t0 = Date.now()
@@ -195,7 +189,6 @@ export async function record(page, spec, { base, dir, theme, mode }) {
         saidAt = now()
       }
       quiet = !!step.quiet
-      if (step.focus) focus = step.focus
       const q0 = Date.now()
       if (step.url || step.surface) {
         await page.goto(params(step.url ?? `/?demo=1&surface=${step.surface}`))
