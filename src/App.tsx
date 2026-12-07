@@ -102,15 +102,17 @@ export default function App() {
     if (route.kind === 'go' && useLibrary.getState().status === 'locked') goToPalette(route.q)
   }
 
+  // `#/help` and unknown topics are the full page; a known topic is the docked panel over the library.
+  const fullHelp = route.kind === 'help' && !HELP_TOPICS.some((t) => t.id === route.topic)
   const banner = useBanner(() => setOpen('welcome'), demo)
   const onStatus = (s: SaveStatus) => setOpen(!hasSource ? 'welcome' : s === 'conflict' ? 'conflict' : s === 'locked' ? 'locked' : 'sources')
 
   return (
     <>
-      {route.kind === 'setup' ? <SetupPage /> : route.kind === 'help' && !HELP_TOPICS.some((t) => t.id === route.topic) ? <HelpPage topic={route.topic} /> : <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />}
+      {route.kind === 'setup' ? <SetupPage /> : fullHelp ? <HelpPage topic={route.topic} /> : <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />}
       {/* The add route waits behind Welcome / passphrase, and shows once the library is loaded. */}
       {route.kind === 'add' && ready && !open && status !== 'locked' && <AddFromPage key={JSON.stringify(route.draft)} draft={route.draft} onStart={() => setOpen('welcome')} onSources={() => setOpen('sources')} />}
-      {open === 'welcome' && route.kind !== 'help' && <Welcome onClose={close} onImport={() => setOpen('import')} />}
+      {open === 'welcome' && !fullHelp && <Welcome onClose={close} onImport={() => setOpen('import')} />}
       <SourceDialog open={open === 'sources'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
       <PassphraseDialog open={open === 'locked'} onClose={closeLocked} goQuery={route.kind === 'go' ? route.q : undefined} />

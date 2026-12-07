@@ -46,10 +46,18 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
   const [active, setActive] = useState(0)
   const listId = useId()
   const top = useRef<HTMLDivElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const seen = useRef(topic?.id) // what the last effect saw; the topic open on mount keeps the search focus
   const results = searchHelp(query)
   const shown = Math.min(active, results.length - 1)
 
-  useEffect(() => void top.current?.closest('.modal-b')?.scrollTo?.(0, 0), [topic?.id])
+  useEffect(() => {
+    top.current?.closest('.modal-b')?.scrollTo?.(0, 0)
+    // a topic opens: move to its title so it is announced; Back: return to the search field
+    if (topic?.id !== seen.current) (topic ? heading : field).current?.focus()
+    seen.current = topic?.id
+  }, [topic?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const show = (id: string) => useUi.getState().openHelp(id)
   const type = (v: string) => (setQuery(v), setActive(0), topic && useUi.getState().openHelp())
@@ -82,7 +90,8 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
           role="combobox"
           aria-label="Search help"
           aria-expanded={!topic}
-          aria-controls={listId}
+          ref={field}
+          aria-controls={topic ? undefined : listId}
           aria-activedescendant={!topic && results.length ? `${listId}-${shown}` : undefined}
           value={query}
           onChange={(e) => type(e.target.value)}
@@ -97,8 +106,8 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
             <ArrowLeft {...I} />
             Back to results
           </button>
-          <h3>{topic.title}</h3>
-          <HelpBody source={topic.body} />
+          <h3 ref={heading} tabIndex={-1}>{topic.title}</h3>
+          <HelpBody source={topic.body} offset={2} />
           {topic.id === 'keyboard-shortcuts' && <HelpShortcuts />}
           {!!topic.related?.length && (
             <>

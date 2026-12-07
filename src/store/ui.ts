@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { syncHelpHash } from '../ui/help/helpHash'
+import { syncHelpHash } from '../app/helpHash'
 
 export type DialogId = 'import' | 'export' | 'duplicates' | 'autogroup' | 'settings' | 'keyboard'
 

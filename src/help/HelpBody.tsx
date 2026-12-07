@@ -73,7 +73,8 @@ function inline(text: string): ReactNode[] {
   return out
 }
 
-export function HelpBody({ source }: { source: string }) {
+/** `offset` pushes the headings down (the panel puts its own title above them). */
+export function HelpBody({ source, offset = 0 }: { source: string; offset?: number }) {
   return (
     <div className="help-body">
       {blocks(source).map((b, i) => {
@@ -93,7 +94,7 @@ export function HelpBody({ source }: { source: string }) {
             </List>
           )
         }
-        const Tag = b.kind
+        const Tag = (b.kind[0] === 'h' ? `h${+b.kind[1] + offset}` : b.kind) as 'p'
         return <Tag key={i}>{inline(b.text)}</Tag>
       })}
     </div>

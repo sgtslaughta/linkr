@@ -22,6 +22,7 @@
   border: 1px solid var(--line-3);
   color: var(--fg-2);
 }
+.help-search input::-webkit-search-cancel-button { appearance: none; display: none; } /* the native clear is browser-blue; Esc and select-all clear it */
 .help-search:focus-within { border-color: var(--fg); }
 .help-search svg { flex: none; }
 .help-search input {
@@ -51,8 +52,9 @@
 
 .help-topic { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 .help-topic > .btn { align-self: flex-start; }
-.help-topic h3 { margin: 4px 0 0; font-size: 20px; line-height: 1.25; }
-.help-topic h4 {
+.help-topic > h3 { margin: 4px 0 0; font-size: 20px; line-height: 1.25; }
+.help-topic > h3:focus { outline: none; box-shadow: none; } /* focused to announce it, not a control */
+.help-topic > h4 {
   margin: 8px 0 0;
   font: 600 11px/1.4 var(--mono);
   letter-spacing: 0.14em;
@@ -91,10 +93,12 @@
 /* The article text, same look in the panel */
 .help-body { display: flex; flex-direction: column; gap: 10px; line-height: 1.55; color: var(--fg-2); }
 .help-body > * { margin: 0; }
-.help-body h2 { margin-top: 8px; font-size: 15px; color: var(--fg); }
-.help-body h3 { margin-top: 4px; font-size: 13px; color: var(--fg); }
+.help-body :is(h2, h4) { margin-top: 8px; font-size: 15px; color: var(--fg); }
+.help-body :is(h3, h5) { margin-top: 4px; font-size: 13px; color: var(--fg); }
 .help-body ul,
-.help-body ol { padding-inline-start: 20px; }
+.help-body ol { padding-inline-start: 22px; }
+.help-body ul { list-style: disc; }
+.help-body ol { list-style: decimal; }
 .help-body li + li { margin-top: 4px; }
 .help-body code { font: 500 12px var(--mono); color: var(--fg); }
 .help-body pre { overflow-x: auto; padding: 10px; border: 1px solid var(--line-2); background: var(--hover); }
