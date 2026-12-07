@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, closestCenter, pointerWithin, useSensor, useSensors,
-  type Announcements, type CollisionDetection, type UniqueIdentifier,
+  type Announcements, type CollisionDetection, type KeyboardCoordinateGetter, type UniqueIdentifier,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useLibrary } from '../store/library'
@@ -9,7 +9,8 @@ import { findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tre
 import type { Id } from '../model/types'
 import { toast } from './kit/toast'
 import { bulk } from './selection/bulk'
-import { useSelection } from './selection/store'
+import { shown, useSelection } from './selection/store'
+import { plural } from './trashFormat'
 import { readOnlyWhy } from './useExternalDrop'
 
 let dragActive = false
@@ -40,6 +41,30 @@ export function carried(id: UniqueIdentifier): Id[] | null {
   return !isGroup(id) && ids.size > 1 && ids.has(String(id)) ? [...ids] : null
 }
 
+/** A selection dropped on a link: it lands as a block at that link's place, in visible order. One undo, one toast. */
+function reorderBlock(ids: Id[], dragged: Id, over: Id, to: Id) {
+  if (ids.includes(over)) return
+  const at = (x: Id) => (shown.order.includes(x) ? shown.order.indexOf(x) : Infinity)
+  const ordered = [...ids].sort((x, y) => at(x) - at(y))
+  let n = 0
+  useLibrary.getState().edit((d) => {
+    const group = findGroup(d, to)
+    if (!group) return
+    const from = group.links.findIndex((l) => l.id === dragged)
+    const was = group.links.findIndex((l) => l.id === over)
+    const picked = ordered.flatMap((x) => findLink(d, x)?.link ?? [])
+    n = picked.length
+    for (const l of picked) {
+      const home = findLink(d, l.id)!.group
+      home.links.splice(home.links.indexOf(l), 1)
+    }
+    // dragged from above: it lands after the link it was dropped on, like a single reorder
+    const index = group.links.findIndex((l) => l.id === over) + (from >= 0 && from < was ? 1 : 0)
+    group.links.splice(index, 0, ...picked)
+  })
+  if (n) toast(`Moved ${plural(n, 'link')}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
+}
+
 type End = { active: { id: UniqueIdentifier }; over: { id: UniqueIdentifier } | null }
 
 /** Link on group: move to its end. Link on link: take its place. Group on sibling: reorder; else nest. */
@@ -51,15 +76,18 @@ export function onDragEnd({ active, over }: End) {
   const target = bare(over.id)
   const many = carried(active.id)
   if (isGroup(over.id)) {
-    if (!isGroup(active.id)) return many ? bulk.move(many, target) : moveItem(id, target)
+    if (!isGroup(active.id)) {
+      const here = (x: Id) => findLink(c, x)?.group.id === target
+      if (many ? many.every(here) : here(id)) return void toast(`Already in ${findGroup(c, target)?.name ?? 'that group'}`)
+      return many ? bulk.move(many, target) : moveItem(id, target)
+    }
     const parent = parentOf(c, target)
     if (parentOf(c, id)?.id !== parent?.id) return moveItem(id, target)
     return moveItem(id, parent?.id ?? null, (parent ? parent.groups : c.groups).findIndex((g) => g.id === target))
   }
   const f = !isGroup(active.id) && findLink(c, target)
   if (!f) return
-  // a selection dropped on a link in another group joins that group; within one group only the dragged link reorders
-  if (many && findLink(c, id)?.group.id !== f.group.id) return bulk.move(many, f.group.id)
+  if (many) return reorderBlock(many, id, target, f.group.id)
   moveItem(id, f.group.id, f.group.links.indexOf(f.link))
 }
 
@@ -78,13 +106,47 @@ const screenReaderInstructions = {
   draggable: 'Press Space to pick up. Arrow keys move, Space drops, Escape cancels. Or press m for Move to.',
 }
 
-// Groups only land on groups; the pointer wins. A missed pointer snaps to the nearest row (never a faraway group); keyboard drags use the nearest target.
-const collide: CollisionDetection = (args) => {
-  const a = isGroup(args.active.id) ? { ...args, droppableContainers: args.droppableContainers.filter((d) => isGroup(d.id)) } : args
+/**
+ * Groups only land on groups; the pointer wins. A pointer between rows or cards snaps to the nearest one;
+ * a pointer outside the list (nav whitespace, off the page) hits nothing, so the drop cancels.
+ * Keyboard drags use the nearest target.
+ */
+export const collide: CollisionDetection = (args) => {
+  const g = isGroup(args.active.id)
+  const a = g ? { ...args, droppableContainers: args.droppableContainers.filter((d) => isGroup(d.id)) } : args
   const hit = pointerWithin(a)
   if (hit.length) return hit
-  if (!args.pointerCoordinates || isGroup(args.active.id)) return closestCenter(a)
-  return closestCenter({ ...a, droppableContainers: a.droppableContainers.filter((d) => !isGroup(d.id)) })
+  const p = args.pointerCoordinates
+  if (!p) {
+    // keyboard: sortable coordinates put the dragged rect's corner on the chosen target's corner
+    const cr = args.collisionRect
+    const at = pointerWithin({ ...a, pointerCoordinates: { x: cr.left + 1, y: cr.top + 1 } })
+    return at.length ? at : closestCenter(a)
+  }
+  const pool = args.droppableContainers.filter((d) => isGroup(d.id) === g)
+  const rects = pool.flatMap((d) => args.droppableRects.get(d.id) ?? [])
+  if (!rects.length) return []
+  const top = Math.min(...rects.map((r) => r.top))
+  const bottom = Math.max(...rects.map((r) => r.bottom))
+  const left = Math.min(...rects.map((r) => r.left))
+  const right = Math.max(...rects.map((r) => r.right))
+  const inside = p.x >= left && p.x <= right && p.y >= top && p.y <= bottom
+  return inside ? closestCenter({ ...args, droppableContainers: pool }) : []
+}
+
+/**
+ * Keyboard moves: arrows walk the sibling rows or cards; groups are only reached with ArrowLeft
+ * (or when no row can take the drop, e.g. a sorted table).
+ */
+export const coordinates: KeyboardCoordinateGetter = (event, args) => {
+  const { active, context } = args
+  if (active && !isGroup(active) && event.code !== 'ArrowLeft' && context.droppableContainers) {
+    const all = context.droppableContainers
+    // only what sortableKeyboardCoordinates reads of the map
+    const rows = { getEnabled: () => all.getEnabled().filter((d) => !isGroup(d.id)), get: (id: UniqueIdentifier) => all.get(id) } as unknown as typeof all
+    if (rows.getEnabled().length) return sortableKeyboardCoordinates(event, { ...args, context: { ...context, droppableContainers: rows } })
+  }
+  return sortableKeyboardCoordinates(event, args)
 }
 
 const keyboardCodes = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] }
@@ -99,7 +161,7 @@ export function DndShell({ children }: { children: ReactNode }) {
   }, [])
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes }),
+    useSensor(KeyboardSensor, { coordinateGetter: coordinates, keyboardCodes }),
   )
   return (
     <DndContext

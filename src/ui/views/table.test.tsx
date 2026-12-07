@@ -52,6 +52,8 @@ test('150 links render every row; grid semantics', () => {
   expect(sel).toHaveAttribute('aria-rowindex', '5')
   // title links are no Tab stops either
   expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]):not(.grip), tbody a:not([tabindex="-1"])')).toHaveLength(0)
+  expect(grid.querySelectorAll('tbody .grip[tabindex="0"]')).toHaveLength(1) // only the selected row's grip
+  expect(grid.querySelector('tbody .grip[tabindex="0"]')!.closest('tr')).toBe(sel)
   expect(within(grid).getByRole('columnheader', { name: /Added/ })).toBeInTheDocument()
   expect(sel.textContent).toContain('2026-01-02')
 })
