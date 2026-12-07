@@ -6,7 +6,7 @@ import { PWA_OPTIONS } from '../pwa-options'
 
 // scripts/help-media.json (the manifest) ↔ public/help (the files) ↔ src/help/media.ts (their sizes) ↔ the topics.
 interface Entry { id: string; kind: 'png' | 'gif'; surface?: string; walkthrough?: string }
-interface Walkthrough { title: string; steps: { say?: string }[] }
+interface Walkthrough { title: string; viewport?: string; crop?: { width: number; height: number }; steps: { say?: string }[] }
 const DIR = 'public/help'
 const { media } = JSON.parse(readFileSync('scripts/help-media.json', 'utf8')) as { media: Entry[] }
 const files = (m: Entry) => (m.kind === 'gif' ? [`${m.id}.gif`, `${m.id}.poster.png`] : [`${m.id}.png`])
@@ -87,6 +87,17 @@ describe('help media', () => {
       const steps: string[] = []
       while (lines.length && /^\d+\.\s/.test(lines.at(-1)!)) steps.unshift(lines.pop()!)
       expect(steps, m.id).toEqual(says.map((s, i) => `${i + 1}. ${s}`))
+    }
+  })
+
+  it('each walkthrough GIF records at 1440 wide (top bar labels show) through a crop window that keeps UI text at ≥ 11px', () => {
+    for (const m of media.filter((x) => x.kind === 'gif')) {
+      const spec = walkthrough(m.walkthrough!)
+      expect(spec.viewport, m.id).toMatch(/^1440x/)
+      // the GIF is at most 720 wide: 13px UI text in a window W wide shows at 13 * 720 / W px
+      expect(spec.crop?.width, m.id).toBeLessThanOrEqual(Math.floor((13 * 720) / 11))
+      // `code` in a caption is drawn in the mono font: the backticks must pair up
+      for (const s of spec.steps.flatMap((x) => x.say ?? [])) expect(s.split('`').length % 2, `${m.id}: ${s}`).toBe(1)
     }
   })
 })

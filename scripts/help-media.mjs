@@ -4,7 +4,8 @@
 // HelpBody). Prints each file's size and the total; fails over the budget. Rebuild afterwards to bundle the media.
 //   { "id", "kind": "png" | "gif", "surface" (png) or "walkthrough", "theme"?, "mode"?, "viewport"?, "crop"?, "width"?, "blur"? }
 //   A PNG from a walkthrough is its end state, without the pointer. theme "": leave the app its own theme.
-//   crop: a CSS selector (shoot that element) or { x, y, width, height }. width: scale a PNG down to it.
+//   crop (png): a CSS selector (shoot that element, e.g. "dialog[open]": the text stays at its own size) or
+//   { x, y, width, height }. width: scale a PNG down to it. A GIF crops in its walkthrough ("crop": record.mjs).
 // A GIF also gets <id>.poster.png, its first frame: shown instead of the animation under prefers-reduced-motion.
 import { execFileSync, spawn } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -46,7 +47,9 @@ const browser = await launch()
 try {
   for (const m of media) {
     if (only && !only.includes(m.id)) continue
-    const o = { ...defaults, ...m }
+    const spec = m.walkthrough && JSON.parse(readFileSync(`scripts/walkthroughs/${m.walkthrough}.json`, 'utf8'))
+    // a walkthrough records at its own viewport (GIFs: 1440 wide, so the top bar shows its labels) unless the entry names one
+    const o = { ...defaults, viewport: spec?.viewport ?? defaults.viewport, ...m }
     const ctx = await stableContext(browser, o.viewport, { bypassCSP: true, permissions: ['clipboard-read', 'clipboard-write'] })
     // every shot runs airgapped: the shown origin is served by the preview, anything else is aborted
     await ctx.route(() => true, (r) => r.abort())
@@ -55,7 +58,6 @@ try {
     try {
       rmSync(tmp, { recursive: true, force: true })
       mkdirSync(tmp, { recursive: true })
-      const spec = m.walkthrough && JSON.parse(readFileSync(`scripts/walkthroughs/${m.walkthrough}.json`, 'utf8'))
       if (m.kind === 'gif') {
         const { frames, bands } = await record(page, spec, { base, dir: tmp, theme: o.theme, mode: o.mode })
         const shown = caption(frames, bands, tmp)

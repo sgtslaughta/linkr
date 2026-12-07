@@ -4,9 +4,11 @@
 // puts each under its frames. The captions are the numbered steps of the help topic: src/help/media.test.ts keeps
 // the two equal.
 //
-// A walkthrough is { "title": "Add a link", "viewport": "1280x720", "pointer"?: false, "clip"?: { x, y, width, height },
-// "steps": [...] } (pointer false: a keyboard-only walkthrough, no pointer drawn; clip: record only that part of the
-// page; "init": a script run in the page before the app, "mock": a module whose `mock(context)` stubs a storage
+// A walkthrough is { "title": "Add a link", "viewport": "1440x900", "pointer"?: false, "clip"?: { x, y, width, height },
+// "crop"?: { width, height, x?, y? }, "steps": [...] } (pointer false: a keyboard-only walkthrough, no pointer drawn;
+// clip: record only that fixed part of the page; crop: record a window of that size that follows the action, so the
+// UI text keeps its size in the GIF: it starts at x, y (default 0, 0), pans just enough to show each control the
+// pointer goes to, and to show the open dialog or menu whole when it fits; "init": a script run in the page before the app, "mock": a module whose `mock(context)` stubs a storage
 // endpoint in the browser, never the network). The title shows for TITLE_MS, each caption for at least SAY_MS.
 // Any step may carry "quiet": true (no frames while it runs) and
 // "say": "Choose Local." (shown from that step on). A step is one of:
@@ -22,6 +24,8 @@
 //   { "wait": 500 }                                          hold still for ms
 //   { "drag": { "from": { ...same as click }, "to": { ... } } }   drag one control onto another
 //   { "remote": ["from", "to"] }                             another device edits the stored file (a mock's hook)
+// With crop, any step may carry "focus": "<css selector>": once that element shows, the window centres on it.
+// A caption may set `code` in backticks: it is drawn in the mono code font, as the help topic shows it.
 import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -33,6 +37,9 @@ const TITLE_MS = 1500 // the title card shows at least this long
 const SAY_MS = 2500 // each caption shows at least this long
 const BAND_H = 44 // caption band height at the GIF's width (image.mjs MAX_W)
 const OUT_W = 720
+const MARGIN = 24 // px kept around what the crop window pans to
+/** The open dialog or menu the crop window keeps in view (the last one opened is on top). */
+const LAYER = 'dialog[open], [role="menu"]'
 /** Requests that would reach a real storage API: a walkthrough must stop before any of them. */
 const STORAGE_API = /api\.github\.com|\/api\/v4\/|amazonaws\.com/
 
@@ -86,12 +93,43 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   if (spec.mock) await (await import(pathToFileURL(resolve(spec.mock)).href)).mock(page.context())
   let last = null
   let quiet = false
+  const vp = page.viewportSize()
+  // the crop window: null without spec.crop; `focus` waits for its element to show, then centres the window on it
+  let cam = spec.crop ? { x: spec.crop.x ?? 0, y: spec.crop.y ?? 0, width: spec.crop.width, height: spec.crop.height } : null
+  let focus = null
+  const clamp = (v, max) => Math.round(Math.max(0, Math.min(v, max)))
+  /** Pan the window just enough to show box b (plus MARGIN), or centre it on b; a box bigger than the window shows its top left. */
+  const show = (b, centre = false) => {
+    const axis = (pos, size, at, span, max) => {
+      if (size + 2 * MARGIN > span) return clamp(pos - MARGIN, max - span)
+      if (centre) return clamp(pos + size / 2 - span / 2, max - span)
+      return clamp(Math.min(Math.max(at, pos + size + MARGIN - span), pos - MARGIN), max - span)
+    }
+    cam = { ...cam, x: axis(b.x, b.width, cam.x, cam.width, vp.width), y: axis(b.y, b.height, cam.y, cam.height, vp.height) }
+  }
+  const follow = async () => {
+    if (focus) {
+      const loc = page.locator(focus).last()
+      if (await loc.isVisible()) {
+        show(await loc.boundingBox(), true)
+        focus = null
+      }
+      return
+    }
+    const b = await page.evaluate((sel) => {
+      const el = [...document.querySelectorAll(sel)].filter((e) => e.id !== 'wt-overlay' && e.getClientRects().length).at(-1)
+      const r = el?.getBoundingClientRect()
+      return r && { x: r.x, y: r.y, width: r.width, height: r.height }
+    }, LAYER)
+    if (b && b.width + 2 * MARGIN <= cam.width && b.height + 2 * MARGIN <= cam.height) show(b)
+  }
   let skipped = 0 // ms spent in quiet steps: left out of the timeline
   const t0 = Date.now()
   const now = () => Date.now() - t0 - skipped
   const frame = async () => {
     if (quiet) return
-    const buf = await page.screenshot({ clip: spec.clip })
+    if (cam) await follow()
+    const buf = await page.screenshot({ clip: cam ?? spec.clip })
     if (last && buf.equals(last) && frames.at(-1).say === said) return
     last = buf
     const file = join(dir, `f${String(frames.length).padStart(4, '0')}.png`)
@@ -106,7 +144,8 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   }
   const top = () => page.evaluate(overlay)
   const set = (id, props) => page.evaluate(([i, p]) => Object.assign(document.getElementById(i).style, p), [id, props])
-  let at = { x: page.viewportSize().width * 0.72, y: page.viewportSize().height * 0.9 } // a quiet spot to start from
+  const view = cam ?? { x: 0, y: 0, ...vp }
+  let at = { x: view.x + view.width * 0.72, y: view.y + view.height * 0.9 } // a quiet spot to start from
   // `held`: the mouse button is down (a drag), so the real mouse moves along
   const glide = async (to, held = false, n = GLIDE) => {
     const from = at
@@ -129,6 +168,7 @@ export async function record(page, spec, { base, dir, theme, mode }) {
     await loc.scrollIntoViewIfNeeded({ timeout: 5000 })
     await top()
     const b = await loc.boundingBox()
+    if (cam) show(b)
     await glide({ x: b.x + Math.min(b.width / 2, 40), y: b.y + b.height / 2 })
   }
   const press = async (loc, act) => {
@@ -155,6 +195,7 @@ export async function record(page, spec, { base, dir, theme, mode }) {
         saidAt = now()
       }
       quiet = !!step.quiet
+      if (step.focus) focus = step.focus
       const q0 = Date.now()
       if (step.url || step.surface) {
         await page.goto(params(step.url ?? `/?demo=1&surface=${step.surface}`))
@@ -233,7 +274,7 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   await hold(Math.max(1500, SAY_MS - (now() - saidAt))) // rest on the end state
   const hit = external.find((u) => STORAGE_API.test(u))
   if (hit) throw new Error(`the walkthrough reached a storage API (${hit}): stop before the request`)
-  const w = spec.clip?.width ?? page.viewportSize().width
+  const w = cam?.width ?? spec.clip?.width ?? vp.width
   return { frames, bands: await bands(page, [spec.title ?? '', ...spec.steps.flatMap((s) => s.say ?? [])], dir, w) }
 }
 
@@ -250,7 +291,11 @@ async function bands(page, captions, dir, width) {
         const band = Object.assign(document.createElement('div'), { id: 'wt-band' })
         Object.assign(band.style, { position: 'absolute', left: '0', top: '0', width: `${w}px`, height: `${h}px`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: `${12 * k}px`, padding: `0 ${16 * k}px`, background: '#141414', color: '#fff', font: `600 ${16 * k}px/1 system-ui, sans-serif`, whiteSpace: 'nowrap', overflow: 'hidden' })
         if (step) band.append(Object.assign(document.createElement('b'), { textContent: step, style: 'color:#ffd84d' }))
-        band.append(t)
+        // `code` in the mono code font (Q1: "lr" never reads "Ir"), the rest as plain text
+        const line = document.createElement('span') // one flex item: the band's gap must not split the text
+        for (const [i, part] of t.split('`').entries())
+          line.append(i % 2 ? Object.assign(document.createElement('code'), { textContent: part, style: 'font: 500 0.95em var(--mono-code, var(--mono, monospace)); color: #fff' }) : part)
+        band.append(line)
         document.getElementById('wt-overlay').append(band)
         return band.scrollWidth > band.clientWidth
       },

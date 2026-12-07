@@ -1,6 +1,7 @@
 {
   "title": "Start your own library",
-  "viewport": "1280x720",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 560 },
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 600 },

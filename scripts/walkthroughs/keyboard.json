@@ -1,6 +1,7 @@
 {
   "title": "Get around with the keyboard",
-  "viewport": "1280x720",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 560 },
   "pointer": false,
   "steps": [
     { "url": "/?demo=1" },

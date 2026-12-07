@@ -1,11 +1,12 @@
 {
   "title": "Add a link",
-  "viewport": "1280x720",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 560 },
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
     { "say": "Choose a group in the sidebar, such as Dev.", "click": { "role": "treeitem", "name": "Dev" } },
-    { "say": "Choose Add link.", "click": { "role": "button", "name": "Add link to Dev" } },
+    { "say": "Choose Add link under the group's name.", "click": { "role": "button", "name": "Add link to Dev" } },
     { "say": "Paste or type the URL.", "type": { "label": "URL", "text": "https://example.org/handbook", "scope": "dialog" } },
     { "say": "Give it a title.", "type": { "label": "Title", "text": "Team handbook", "scope": "dialog" } },
     { "say": "Choose Save. The link is added to the group.", "click": { "role": "button", "name": "Save", "scope": "dialog", "exact": true } },

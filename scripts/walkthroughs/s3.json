@@ -1,6 +1,7 @@
 {
   "title": "Connect S3 storage",
-  "viewport": "1280x720",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 560 },
   "mock": "scripts/walkthroughs/fixtures/s3-mock.mjs",
   "steps": [
     { "url": "/?demo=1" },
