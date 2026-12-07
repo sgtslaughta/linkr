@@ -63,7 +63,7 @@ import { BulkActions } from './selection/BulkActions'
 import { BulkDialogs } from './selection/BulkDialogs'
 import { SelectionDetail } from './selection/SelectionSummary'
 
-type Form = { kind: 'link'; linkId?: Id; groupId?: Id; picker?: boolean } | { kind: 'group'; groupId?: Id; parentId?: Id } | null
+type Form = { kind: 'link'; linkId?: Id; groupId?: Id; picker?: boolean; initial?: Partial<Link> } | { kind: 'group'; groupId?: Id; parentId?: Id } | null
 
 /** Archived links in a group and its subgroups. */
 const archivedIn = (g: Group): number => g.links.filter((l) => l.archived).length + g.groups.reduce((n, s) => n + archivedIn(s), 0)
@@ -397,7 +397,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         )}
       </div>
       {!yamlOpen && view !== 'trash' && !blocked && <DetailSheet {...detail} />}
-      {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} groupPicker={form.picker} onClose={() => setForm(null)} />}
+      {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} groupPicker={form.picker} initial={form.initial} onClose={() => setForm(null)} />}
       {guide}
       <BulkDialogs />
       {moveId && <MoveToMenu itemId={moveId} onClose={() => setMoveId(null)} onTrash={() => (setMoveId(null), askTrash(moveId))} />}
@@ -414,7 +414,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       {form?.kind === 'group' && <GroupForm groupId={form.groupId} parentId={form.parentId} onClose={() => setForm(null)} />}
       <LibraryDialogs groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
-      <Palette {...palette} onGroup={pickGroup} />
+      <Palette {...palette} onGroup={pickGroup} onSearch={runQuery} onAddShort={readOnly ? undefined : (short) => setForm({ kind: 'link', groupId: plainGroup?.id, picker: true, initial: { short } })} />
       <HelpPanel onTour={() => startTour('[data-tour=help]')} />
       <Tour />
       <KeyboardHelp open={helpOpen} onClose={() => useUi.getState().closeDialog()} />

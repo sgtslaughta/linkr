@@ -14,6 +14,7 @@ import { plural } from '../text/plural'
 import type { Command } from './commands'
 import { paletteResults, type Option } from './paletteResults'
 import { Tooltip } from './tooltip/Tooltip'
+import { SHORT_RE } from '../model/validate'
 
 interface PaletteProps {
   open: boolean
@@ -21,6 +22,10 @@ interface PaletteProps {
   commands: Command[]
   onClose(): void
   onGroup(id: Id): void
+  /** Nothing matched: search the links for the text instead */
+  onSearch?(q: string): void
+  /** Nothing matched a would-be shortname: add a link with it; undefined when read-only */
+  onAddShort?(short: string): void
 }
 
 /** ⌘K / Ctrl+K: one box over links, groups and commands (WAI-ARIA combobox + listbox). */
@@ -35,7 +40,14 @@ export function Palette({ open, ...rest }: PaletteProps) {
 const optionTitle = (o: Option) =>
   o.kind === 'link' ? o.link.url : o.kind === 'group' ? `Show the ${o.path} group` : o.command.title
 
-function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<PaletteProps, 'open'>) {
+/** The query's first plain match in `text`, bolded (operators like tag: are left alone). */
+function Hl({ text, q }: { text: string; q: string }) {
+  const i = q && !/:/.test(q) ? text.toLowerCase().indexOf(q.toLowerCase()) : -1
+  if (i < 0) return <>{text}</>
+  return <>{text.slice(0, i)}<mark>{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>
+}
+
+function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, onAddShort }: Omit<PaletteProps, 'open'>) {
   const collection = useLibrary((s) => s.collection)
   const { iconService, shortcuts } = collection.settings
   const slots = useSlots()
@@ -135,15 +147,16 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
                         <span className="pal-fav">
                           <LinkIcon key={o.link.id + o.link.url} link={o.link} size={16} iconService={iconService} />
                         </span>
-                        <span className="pal-t">{o.link.title}</span>
+                        <span className="pal-t"><Hl text={o.link.title} q={q} /></span>
                         <small className="pal-m">{hostOf(o.link.url)}</small>
                         <span className="pal-no">{shortLabel(o.link, slots)}</span>
                       </>
                     ) : o.kind === 'group' ? (
-                      <span className="pal-t">{o.path}</span>
+                      <span className="pal-t"><Hl text={o.path} q={q} /></span>
                     ) : (
                       <>
-                        <span className="pal-t">{o.command.label}</span>
+                        <span className="pal-t"><Hl text={o.command.label} q={q} /></span>
+                        <small className="pal-m pal-d">{o.command.title}</small>
                         {o.command.shortcut && <kbd>{o.command.shortcut}</kbd>}
                       </>
                     )}
@@ -158,14 +171,18 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup }: Omit<Pal
           <EmptyState
             level={3}
             title={`Nothing matches “${q}”`}
-            helper="Search covers titles, addresses, tags, notes and shortnames. Press Esc to close."
+            helper="Search covers titles, addresses, tags, notes and shortnames."
+            actions={[
+              ...(onAddShort && SHORT_RE.test(q) ? [{ label: `Add a link with shortname “${q}”`, onClick: () => (onClose(), onAddShort(q)) }] : []),
+              ...(onSearch ? [{ label: `Search links for “${q}”`, onClick: () => (onClose(), onSearch(q)) }] : []),
+            ]}
           />
         </div>
       )}
       <p className="pal-hint">
         {!q && <span>Type to search links, groups and commands. ↵ runs the top match: shortname, then group, then command.</span>}
-        <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
-        <span><kbd>↵</kbd> open</span>
+        {expanded && <span><kbd>↑</kbd><kbd>↓</kbd> move</span>}
+        {expanded && <span><kbd>↵</kbd> open</span>}
         <span><kbd>Esc</kbd> close</span>
       </p>
     </>

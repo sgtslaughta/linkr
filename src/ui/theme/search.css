@@ -46,6 +46,10 @@
 }
 .filter-errs:empty { display: none; }
 
+/* Palette: the typed text bolded in each result (no highlighter ground); command descriptions after the label */
+.pal-o mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.pal-o .pal-d { flex: 0 1 auto; max-width: 55%; }
+
 /* the inline "?" sits in the text line without raising it (P1-046) */
 .empty-state p .help-link { margin-block: -8px; vertical-align: middle; }
 

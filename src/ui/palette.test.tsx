@@ -77,6 +77,26 @@ test('no match explains what search covers', async () => {
   expect(screen.getByRole('combobox', { name: PALETTE })).toHaveAttribute('aria-expanded', 'false')
 })
 
+test('113: a go-link miss offers to add a link with that shortname, or to search the links', async () => {
+  const user = await openPalette('zzzz')
+  await user.click(within(dialog()).getByRole('button', { name: 'Add a link with shortname “zzzz”' }))
+  const form = await screen.findByRole('dialog', { name: 'Save link' })
+  expect(within(form).getByRole('textbox', { name: /Short ?name/i })).toHaveValue('zzzz')
+})
+
+test('113: Search links for the text runs it as a search', async () => {
+  const user = await openPalette('zzzz')
+  await user.click(within(dialog()).getByRole('button', { name: 'Search links for “zzzz”' }))
+  expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('zzzz')
+})
+
+test('077: commands show what they do; the typed text is marked in results', async () => {
+  await openPalette('trash')
+  const opt = options().find((o) => o.textContent?.startsWith('Open Trash'))!
+  expect(opt.querySelector('.pal-d')).toHaveTextContent(/\w/)
+  expect(opt.querySelector('mark')).toHaveTextContent(/^trash$/i)
+})
+
 test('Escape closes and returns focus to the opener', async () => {
   const user = userEvent.setup()
   render(<Shell />)
