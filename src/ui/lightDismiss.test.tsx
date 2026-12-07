@@ -118,6 +118,16 @@ test('Appearance stays open while the view switcher changes the view underneath;
   expect(cards).toHaveFocus() // focus stays where the user put it, not back on the opener
 })
 
+test('a form opened from the keyboard closes Appearance first: + Link with Enter lands in front, focused', async () => {
+  const user = await openDev()
+  await user.click(screen.getByRole('button', { name: 'Appearance' }))
+  screen.getAllByRole('button', { name: 'Add link' })[0].focus()
+  await user.keyboard('{Enter}')
+  expect(screen.queryByRole('dialog', { name: 'Appearance' })).not.toBeInTheDocument()
+  const form = screen.getByRole('dialog', { name: 'Add link' })
+  await vi.waitFor(() => expect(form).toContainElement(document.activeElement as HTMLElement))
+})
+
 test('Appearance closes for a top-bar action that opens a form: + Link opens in front, focused (P2-019)', async () => {
   const user = await openDev()
   await user.click(screen.getByRole('button', { name: 'Appearance' }))

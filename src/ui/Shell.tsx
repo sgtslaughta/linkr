@@ -98,7 +98,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const opening = useOpening()
   const blocked = useBlocked() || opening // nothing to show or edit until the source opens
   const readOnly = useLibrary((s) => s.readOnly) || blocked
-  const [form, setForm] = useState<Form>(null)
+  const [form, setFormState] = useState<Form>(null)
   const [yamlOpen, setYamlOpen] = useState(false)
   const [moveId, setMoveId] = useState<Id | null>(null)
   const [query, setQuery] = useState('')
@@ -110,6 +110,12 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // a dialog open when the Shell goes away must not reopen with the next one
   useEffect(() => () => useUi.getState().closeDialog(), [])
   const [themeOpen, setThemeOpen] = useState(false)
+  // Every form opens in front: a docked Appearance panel closes first, however the form was opened (click, keys,
+  // palette), so it never lands under the panel.
+  const setForm = (f: Form) => {
+    if (f) setThemeOpen(false)
+    setFormState(f)
+  }
   // A docked panel's width, which the app gives up from 1280px (layout.css): the top bar folds to the room left.
   const dock = useUi((s) => s.help.open) ? DOCK.help : themeOpen ? DOCK.appearance : 0
   const [lens, setLens] = useState<Lens>('tree') // per session, never saved
