@@ -125,3 +125,5 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
+/* The letter tile that stands in while a favicon loads (LinkIcon.tsx): the letter is drawn here, not in the DOM text */
+.ico-letter[data-l]::before { content: attr(data-l); }

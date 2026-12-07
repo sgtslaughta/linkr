@@ -37,7 +37,7 @@
 }
 .fav > img { max-width: 100%; max-height: 100%; }
 /* Raster favicons have unknown colours: in dark mode a faint plate keeps dark-on-dark ones visible (never inverted). */
-[data-mode='dark'] :is(.fav, .pal-fav):has(> img) {
+[data-mode='dark'] :is(.fav, .pal-fav):has(> img:not([hidden])) {
   box-sizing: border-box;
   padding: 2px;
   border-radius: var(--radius);

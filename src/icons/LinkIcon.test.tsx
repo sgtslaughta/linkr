@@ -44,3 +44,14 @@ test('under a glyph wrapper the favicon failure peels to the letter and keeps th
   expect(container.querySelector('img')).toBeNull()
   expect(container.textContent).toBe('Z')
 })
+
+test('P1-010: until the favicon loads, the letter tile stands in (the image stays hidden)', () => {
+  const { container } = render(<LinkIcon link={mk()} />)
+  const img = container.querySelector('img')!
+  expect(img).toHaveAttribute('hidden')
+  expect(container.querySelector('.ico-letter')).toHaveAttribute('data-l', 'Z') // drawn by CSS: no stray text in the row
+  expect(container.textContent).toBe('')
+  fireEvent.load(img)
+  expect(img).not.toHaveAttribute('hidden')
+  expect(container.querySelector('.ico-letter')).toBeNull()
+})

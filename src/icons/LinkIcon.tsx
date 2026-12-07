@@ -32,23 +32,46 @@ function Spec({ spec, size, ground, onImgError }: { spec: IconSpec; size: number
         </svg>
       )
     case 'img':
-      return <img src={spec.src} width={size} height={size} alt="" draggable={false} onError={() => onImgError(spec, false)} onLoad={() => onImgError(spec, true)} />
+      return <Img key={spec.src} spec={spec} size={size} ground={ground} onImgError={onImgError} />
     case 'letter':
       return <Letter letter={spec.letter} color={spec.color} size={size} ground={ground} />
   }
 }
 
-function Letter({ letter, color, size, ground }: { letter: string; color: string; size: number; ground: string }) {
+type ImgSpec = Extract<IconSpec, { kind: 'img' }>
+
+/** The letter at the end of an image's fallback chain. */
+function lastLetter(spec: IconSpec): IconSpec {
+  return spec.kind === 'img' ? lastLetter(spec.fallback) : spec
+}
+
+/** A favicon that may never answer (offline, airgapped): the letter tile shows until it has loaded. */
+function Img({ spec, size, ground, onImgError }: { spec: ImgSpec; size: number; ground: string; onImgError: (s: IconSpec, ok: boolean) => void }) {
+  const [ok, setOk] = useState(false)
+  const end = lastLetter(spec.fallback)
+  return (
+    <>
+      <img src={spec.src} width={size} height={size} alt="" draggable={false} hidden={!ok}
+        onError={() => onImgError(spec, false)} onLoad={() => (setOk(true), onImgError(spec, true))} />
+      {/* a stand-in: drawn by CSS (glyphs.css), so the row's text stays the link's own */}
+      {!ok && end.kind === 'letter' && <Letter letter={end.letter} color={end.color} size={size} ground={ground} standIn />}
+    </>
+  )
+}
+
+function Letter({ letter, color, size, ground, standIn }: { letter: string; color: string; size: number; ground: string; standIn?: boolean }) {
   const ink = letterInk(color, ground)
   return (
     <span
       aria-hidden
+      className="ico-letter"
+      data-l={standIn ? letter : undefined}
       style={{
         width: size, height: size, background: ink.bg, color: ink.fg, fontWeight: 700,
         fontSize: size * 0.6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
       }}
     >
-      {letter}
+      {standIn ? null : letter}
     </span>
   )
 }
