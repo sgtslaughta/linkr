@@ -72,7 +72,7 @@ function Run({ ids }: { ids?: Id[] }) {
   const [checked, setChecked] = useState(0)
   const [found, setFound] = useState<Proposal[]>([])
   const [off, setOff] = useState<Set<string>>(new Set())
-  const [shown, setShown] = useState<Set<string>>(new Set()) // host rows expanded to their URLs
+  const [shown, setShown] = useState(false) // every site's exact addresses, one toggle for all
   const [ac] = useState(() => new AbortController())
   useEffect(() => () => ac.abort(), [ac])
 
@@ -142,6 +142,23 @@ function Run({ ids }: { ids?: Id[] }) {
               <p className="fm-note">
                 Looking up a link visits its site with a plain GET: no cookies, no referrer. Only the ticked sites are contacted, and only after you press the button. A link with a query string may trigger an action on its site, so those start unticked.
               </p>
+              <div className="fm-top">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={skip.size === 0}
+                    ref={(el) => void (el && (el.indeterminate = skip.size > 0 && skip.size < sites.length))}
+                    onChange={() => setSkip(skip.size === 0 ? new Set(sites.map((t) => t.key)) : new Set())}
+                  />
+                  Select all ({sites.length})
+                </label>
+                <Tooltip label="Show or hide the exact addresses that would be visited">
+                  <button type="button" className="btn" aria-expanded={shown} onClick={() => setShown((s) => !s)}>
+                    {shown ? <ChevronDown {...CH} /> : <ChevronRight {...CH} />}
+                    {shown ? 'Hide addresses' : 'Show addresses'}
+                  </button>
+                </Tooltip>
+              </div>
               <ul className="fm-list" aria-label="Sites to visit">
                 {sites.map((t) => (
                   <li key={t.key}>
@@ -150,13 +167,7 @@ function Run({ ids }: { ids?: Id[] }) {
                       <span className="fm-host">{t.host} · {plural(t.links.length, 'link')}</span>
                       {t.query && <span className="fm-chg">With a query string: may trigger an action</span>}
                     </label>
-                    <Tooltip label="Show or hide the exact addresses that would be visited">
-                      <button type="button" className="fm-more" aria-expanded={shown.has(t.key)} onClick={() => setShown((s) => flip(s, t.key))}>
-                        {shown.has(t.key) ? <ChevronDown {...CH} /> : <ChevronRight {...CH} />}
-                        <span className="sr-only">Show URLs for {t.host}{t.query ? ' with a query string' : ''}</span>
-                      </button>
-                    </Tooltip>
-                    {shown.has(t.key) && (
+                    {shown && (
                       <ul className="fm-urls" aria-label={`URLs on ${t.host}`}>
                         {t.links.map((l) => (
                           <li key={l.id} title={l.url}>

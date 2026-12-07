@@ -47,10 +47,10 @@
 .bulk-clear { flex: none; }
 .bulk-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
 .bulk-acts .btn { white-space: nowrap; }
-/* Narrower still: icons only (each keeps its name and tooltip) */
+/* Narrower still: the label goes under its icon in small type (touch has no tooltips, so it never goes away) */
 @container (max-width: 680px) {
-  .bulk .bulk-acts > .btn { gap: 0; padding-inline: 8px; font-size: 0; }
-  .bulk .bulk-acts .mb .lbl { display: none; }
+  .bulk .bulk-acts { gap: 2px; }
+  .bulk .bulk-acts > .btn, .bulk .bulk-acts .mb > .btn { flex-direction: column; gap: 2px; height: auto; min-height: 44px; padding: 4px 6px; font-size: 11px; line-height: 1.1; }
 }
 .bulk-panel { flex-wrap: wrap; margin: 16px 0 0; }
 

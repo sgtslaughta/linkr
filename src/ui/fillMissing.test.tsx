@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { findLink } from '../model/tree'
@@ -104,7 +104,7 @@ test('opening makes no request; only ticked hosts are fetched; query-string link
   const sites = await screen.findByRole('list', { name: 'Sites to visit' })
   await new Promise((r) => setTimeout(r, 50))
   expect(f).not.toHaveBeenCalled()
-  const boxes = screen.getAllByRole('checkbox')
+  const boxes = within(sites).getAllByRole('checkbox')
   expect(boxes.map((x) => (x as HTMLInputElement).checked)).toEqual([true, false, true]) // one.corp, one.corp?, two.corp
   expect(sites).toHaveTextContent('may trigger an action')
   expect(sites).toHaveTextContent('one.corp · 1 link')
@@ -112,6 +112,26 @@ test('opening makes no request; only ticked hosts are fetched; query-string link
   await userEvent.click(screen.getByRole('button', { name: 'Look up 1 link' }))
   await screen.findByRole('list', { name: 'Proposed changes' })
   expect(f.mock.calls.map((x) => (x as unknown as string[])[0])).toEqual(['https://one.corp/a'])
+})
+
+test('one Show addresses toggle for every site (one tab stop per row), and Select all', async () => {
+  const c = structuredClone(SAMPLE)
+  const [a, b] = c.groups[0].links
+  a.title = ''
+  a.url = 'https://one.corp/a'
+  b.title = ''
+  b.url = 'https://two.corp/z'
+  act(() => useLibrary.getState().load(c))
+  render(<FillMissingDialog />)
+  act(() => openFillMissing([a.id, b.id]))
+  const list = await screen.findByRole('list', { name: 'Sites to visit' })
+  expect(within(list).queryAllByRole('button')).toHaveLength(0)
+  const all = screen.getByRole('checkbox', { name: /Select all/ })
+  expect(all).toBeChecked()
+  await userEvent.click(all)
+  expect(within(list).getAllByRole('checkbox').every((x) => !(x as HTMLInputElement).checked)).toBe(true)
+  await userEvent.click(all)
+  expect(within(list).getAllByRole('checkbox').every((x) => (x as HTMLInputElement).checked)).toBe(true)
 })
 
 test('a host row expands to the exact URLs; reopening for other links recomputes', async () => {
@@ -124,7 +144,7 @@ test('a host row expands to the exact URLs; reopening for other links recomputes
   act(() => useLibrary.getState().load(c))
   render(<FillMissingDialog />)
   act(() => openFillMissing([a.id]))
-  const more = await screen.findByRole('button', { name: /Show URLs for one\.corp/ })
+  const more = await screen.findByRole('button', { name: 'Show addresses' })
   expect(more).toHaveAttribute('aria-expanded', 'false')
   await userEvent.click(more)
   expect(more).toHaveAttribute('aria-expanded', 'true')
