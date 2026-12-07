@@ -200,6 +200,37 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('P3-041: Esc on a keyboard-focus tooltip in a dialog closes the tooltip and the dialog', async () => {
+    const user = setup()
+    function Harness() {
+      const [open, setOpen] = useState(true)
+      return (
+        <Dialog open={open} title="Welcome" onClose={() => setOpen(false)}>
+          <Tooltip label="Generate a shortname">
+            <button>Generate</button>
+          </Tooltip>
+        </Dialog>
+      )
+    }
+    render(<Harness />)
+    await user.tab({ shift: true }) // to Close: its "Close (Esc)" tooltip shows
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus()
+    expect(tipOf()).toBeVisible()
+    expect(tipOf()).toHaveTextContent('Close (Esc)')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull() // one Esc: tooltip and dialog
+  })
+
+  it('P3-052: Close is the first stop in a dialog', () => {
+    render(
+      <Dialog open title="Group links" onClose={() => {}} footer={<button>Apply</button>}>
+        <button>Domain</button>
+      </Dialog>,
+    )
+    const stops = screen.getByRole('dialog').querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+    expect(stops[0]).toBe(screen.getByRole('button', { name: 'Close' }))
+  })
+
   it('shows inside a dialog once focus is moved with Tab or an arrow', async () => {
     const user = setup()
     render(

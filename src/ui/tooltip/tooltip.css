@@ -19,6 +19,7 @@
   text-transform: none;
   white-space: normal;
   overflow-wrap: anywhere;
+  text-wrap: balance; /* no orphan last word (P3-053) */
   pointer-events: auto; /* hoverable (WCAG 1.4.13) */
 }
 .tooltip[hidden] { display: none; }

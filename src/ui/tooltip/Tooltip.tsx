@@ -31,7 +31,7 @@ interface TooltipProps {
  * Shared tooltip (WCAG 1.4.13): opens at once on keyboard focus, after 500 ms of mouse hover, never on
  * touch; hoverable (100 ms grace to cross the gap); persistent until blur, pointer leave, Esc, scroll,
  * a click or any other key on the anchor (so Space/arrows/Esc belong to e.g. a keyboard drag).
- * Esc closes only the tooltip and keeps focus.
+ * Esc closes a hover tooltip only, keeping focus; a keyboard-focus tooltip closes and the Esc goes on (P3-041).
  *
  * Scale: anchors hold only listeners; ONE shared node (./tipNode) is filled and moved on show, and the
  * anchor's aria-describedby points at it only while shown (deviates from "always rendered": 10k rows).
@@ -110,11 +110,15 @@ export function Tooltip({ label, shortcut, side = 'top', hoverOnly, children }: 
       clear()
       if (!s.hover && !s.focus) s.timer = window.setTimeout(hide, GRACE_MS)
     }
-    // Capture on window: runs before a dialog's Esc, so only the topmost layer (this tooltip) closes.
+    // Capture on window: runs before a dialog's Esc. A hover tooltip is the topmost layer: only it closes
+    // (WCAG 1.4.13). One shown by keyboard focus closes and lets Esc go on, so "Close (Esc)" closes at once (P3-041).
     function onEsc(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
-      e.preventDefault()
-      e.stopPropagation()
+      const passOn = s.via === 'focus' && s.focus && !s.hover
+      if (!passOn) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
       hide()
     }
     // A hover tooltip would be left behind by scrolling; a focus one follows its anchor (focus scrolls it into view).
