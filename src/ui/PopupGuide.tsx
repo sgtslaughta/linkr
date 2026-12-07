@@ -88,12 +88,17 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
       {always ? (
         <p className="note">Linkr always asks before opening more than {ALWAYS_ASK_ABOVE} tabs.</p>
       ) : (
-        <Tooltip label="Open without asking on this device">
-          <label className="check">
-            <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} aria-description="Turn it back on in Settings → This device" />
-            Don't ask again
-          </label>
-        </Tooltip>
+        <div>
+          <Tooltip label="Open without asking on this device">
+            <label className="check">
+              <input type="checkbox" checked={dontAsk} onChange={(e) => setDontAsk(e.target.checked)} aria-describedby="ask-back" />
+              Don't ask again
+            </label>
+          </Tooltip>
+          <p className="note" id="ask-back">
+            Turn it back on in Settings → This device
+          </p>
+        </div>
       )}
     </Dialog>
   )

@@ -126,6 +126,7 @@
 .checks { display: flex; gap: 24px; }
 .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .check input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
+.check + .note { padding-left: 24px; } /* a checkbox hint, under its label text */
 .sheet-f {
   display: flex;
   gap: 8px;

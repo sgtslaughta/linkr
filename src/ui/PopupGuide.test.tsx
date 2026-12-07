@@ -41,6 +41,7 @@ test("Don't ask again says where to undo it; above 50 tabs it asks anyway and of
   const { unmount } = render(<Many n={3} />)
   await user.click(screen.getByRole('button', { name: 'go' }))
   expect(screen.getByRole('checkbox', { name: /Don't ask again/ })).toHaveAccessibleDescription(/Settings → This device/)
+  expect(screen.getByText('Turn it back on in Settings → This device')).toBeVisible() // seen, not only announced
   await user.click(screen.getByRole('checkbox', { name: /Don't ask again/ }))
   await user.click(screen.getByRole('button', { name: 'Open 3 tabs' }))
   unmount()
