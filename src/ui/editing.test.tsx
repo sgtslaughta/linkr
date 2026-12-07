@@ -70,6 +70,7 @@ test('duplicate shortname is rejected', async () => {
   await user.click(screen.getByRole('button', { name: 'Add link' }))
   const form = screen.getByRole('dialog', { name: 'Add link' })
   await user.type(within(form).getByLabelText('Short name'), 'gh')
+  await user.tab() // the verdict shows once the field loses focus
   expect(form).toHaveTextContent('Shortname "gh" is already used by GitHub')
 })
 

@@ -128,7 +128,11 @@ export function useWizard({ kind, only, fresh: noLibrary }: WizardOpts) {
   }
   const i = steps.indexOf(at)
   const next = () => {
-    if (at === 'connect' && !connectOk) return setTried(true)
+    if (at === 'connect' && !connectOk) {
+      setTried(true)
+      // once the verdicts render: the first wrong field gets focus
+      return void setTimeout(() => document.querySelector<HTMLElement>('[role="dialog"] [aria-invalid="true"]')?.focus())
+    }
     if (at === 'check' && !checkOk) return
     if (at === 'sync' && how === 'replace' && choice && !replaceOk) return setError('Confirm the replace first, or choose another option.')
     go(steps[i + 1])
@@ -172,7 +176,7 @@ export function useWizard({ kind, only, fresh: noLibrary }: WizardOpts) {
   }
 
   return {
-    f, set, at, steps, go, next, back, touched, errors, picked, pickKind, pickFile, rows, result, checking, runCheck, grant, unlock, tiles, scope, showAll: () => setScope(undefined),
+    f, set, at, steps, go, next, back, touched, errors, tried, picked, pickKind, pickFile, rows, result, checking, runCheck, grant, unlock, tiles, scope, showAll: () => setScope(undefined),
     writeFailed, readOnly, continueReadOnly, checkOk, how, setFirst, choice, replaceOk, setReplaceOk, sync, setSync, syncs, warn,
     encryptFirst, busy, error, finish, fresh,
   }

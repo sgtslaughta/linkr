@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import type { Check } from '../model/validate'
+import { CheckNote, TriedContext, useCheckView } from './kit/CheckNote'
 import { useLightDismiss, wrapTab } from './kit/lightDismiss'
 
 interface SheetProps {
@@ -45,9 +47,13 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }:
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)
   }, [])
+  const [tried, setTried] = useState(false)
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    setTried(true)
     onSubmit()
+    // after the verdicts render: the first field that is wrong gets focus
+    setTimeout(() => ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
   }
   return (
     <>
@@ -70,7 +76,9 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children }:
           </button>
         </div>
         <p className="sheet-help">{helper}</p>
-        <div className="fields">{children}</div>
+        <TriedContext.Provider value={tried}>
+          <div className="fields">{children}</div>
+        </TriedContext.Provider>
         <div className="sheet-f">
           <button type="submit" className="btn pri" title="Save (Enter)">Save</button>
           <button type="button" className="btn" onClick={onClose} title="Discard changes (Esc)">Cancel</button>
@@ -101,7 +109,14 @@ interface FieldProps {
   value: string
   onChange(v: string): void
   hint?: string
+  /** Always shown. */
   error?: string
+  /** A live verdict: shown after the field loses focus, then as you type once it showed an error, and after a submit. */
+  check?: Check
+  /** Applies the check's suggested fix; defaults to setting the value. */
+  onFix?(v: string): void
+  /** Show the verdict now (a form with its own submit attempt); inside a Sheet this follows its submit. */
+  force?: boolean
   multiline?: boolean
   placeholder?: string
   list?: string
@@ -109,9 +124,11 @@ interface FieldProps {
   type?: 'text' | 'password' | 'url'
 }
 
-export function Field({ label, value, onChange, hint, error, multiline, placeholder, list, mono, type = 'text' }: FieldProps) {
+export function Field({ label, value, onChange, hint, error, check, onFix, force, multiline, placeholder, list, mono, type = 'text' }: FieldProps) {
   const id = useId()
-  const note = error || hint
+  const view = useCheckView(check, force)
+  const c: Check | undefined = error ? { error } : view.show
+  const note = c?.error || c?.warning || c?.fix || hint
   const props = {
     id,
     // Secrets stay uncontrolled: React mirrors a controlled value into the DOM `value` attribute.
@@ -119,19 +136,24 @@ export function Field({ label, value, onChange, hint, error, multiline, placehol
     placeholder,
     title: hint ?? label,
     className: mono ? 'mono' : undefined,
-    'aria-invalid': !!error,
+    'aria-invalid': !!c?.error,
     'aria-describedby': note ? `${id}-n` : undefined,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
+    onBlur: view.onBlur,
   }
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       {multiline ? <textarea rows={3} {...props} /> : <input type={type} autoComplete={type === 'password' ? 'new-password' : 'off'} spellCheck={type === 'text' && !mono ? undefined : false} list={list} {...props} />}
-      {note && (
-        <small id={`${id}-n`} className={error ? 'err' : undefined} role={error ? 'alert' : undefined}>
-          {note}
-        </small>
-      )}
+      <CheckNote
+        id={`${id}-n`}
+        hint={hint}
+        check={c}
+        onFix={(v) => {
+          view.fixed()
+          ;(onFix ?? onChange)(v)
+        }}
+      />
     </div>
   )
 }

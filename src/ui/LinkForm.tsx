@@ -1,18 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { addGroup, addLink, findLink, groupPaths, updateLink } from '../model/tree'
-import { hostOf, isSafeUrl } from '../model/url'
-import type { Collection, Group, Id, Link } from '../model/types'
+import { hostOf } from '../model/url'
+import { validateShort, validateTags, validateUrl } from '../model/validate'
+import type { Id, Link } from '../model/types'
 import { Check, Field, RESTORED, Sheet, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { useSiteLookup } from './useSiteLookup'
 import { BookmarkletReminder } from './BookmarkletTip'
 import { useShowNudge, useShowReminder } from './bookmarkletTips'
-
-export const UNSAFE_URL = 'Only http, https, ftp, mailto and file links are allowed'
-
-const every = (gs: Group[]): Link[] => gs.flatMap((g) => [...g.links, ...every(g.groups)])
-const owner = (c: Collection, short: string, self?: Id) => every(c.groups).find((l) => l.id !== self && l.short === short)
 
 interface Props {
   linkId?: Id
@@ -54,7 +50,6 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
     archived: !!link?.archived,
   }))
   const [f, setF] = [draft.value, draft.set]
-  const [tried, setTried] = useState(false)
   const url = f.url.trim()
   const reminder = useShowReminder()
   const nudge = useShowNudge()
@@ -64,15 +59,10 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
     setF((p) => ({ ...p, [k]: v }))
   }
   const short = f.short.trim()
-  const dup = short ? owner(collection, short, linkId) : undefined
-  const errors = {
-    url: !url ? 'URL is required' : !isSafeUrl(url) ? UNSAFE_URL : '',
-    short: dup ? `Shortname "${short}" is already used by ${dup.title}` : '',
-  }
+  const checks = { url: validateUrl(url), short: validateShort(short, collection, linkId ?? null), tags: validateTags(f.tags) }
 
   const save = () => {
-    setTried(true)
-    if (errors.url || errors.short) return
+    if (checks.url.error || checks.short.error || checks.tags.error) return
     const opt = (s: string) => s.trim() || undefined
     const tags = f.tags.split(',').map((t) => t.trim()).filter(Boolean)
     const data = {
@@ -123,15 +113,15 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
           </select>
         </div>
       )}
-      <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono error={tried ? errors.url : ''} hint="http, https, ftp, mailto or file" />
+      <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file" />
       {!linkId && (
         <small className="lookup" role="status" aria-live="polite">
           {lookup.loading ? 'Looking up title…' : lookup.blocked && nudge && !stay ? 'Next time, use Save to Linkr on the page to get its title and description' : ''}
         </small>
       )}
       <Field label="Title" value={f.title} onChange={set('title')} hint="Leave empty to use the domain" />
-      <Field label="Short name" value={f.short} onChange={set('short')} mono error={errors.short} hint="Unique; becomes the catalog number" />
-      <Field label="Tags" value={f.tags} onChange={set('tags')} placeholder="dev/rust, docs" hint="Comma separated" />
+      <Field label="Short name" value={f.short} onChange={set('short')} mono check={checks.short} hint="Unique; becomes the catalog number" />
+      <Field label="Tags" value={f.tags} onChange={set('tags')} placeholder="dev/rust, docs" check={checks.tags} hint="Comma separated" />
       <Field label="Type" value={f.type} onChange={set('type')} list="link-types" placeholder="repo, docs, video…" />
       <datalist id="link-types">
         {collection.settings.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

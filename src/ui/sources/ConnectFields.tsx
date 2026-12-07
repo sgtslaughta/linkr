@@ -6,9 +6,10 @@ import { SecretField } from '../kit/SecretField'
 import { Switch } from '../kit/Switch'
 import { MAX_IMPORT_BYTES, TOO_BIG } from '../importPreview'
 import { Field } from '../Sheet'
-import { canEncrypt, GIST_WARNING, MIN_PASS, TOKEN_HINT, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
+import { canEncrypt, GIST_WARNING, MIN_PASS, TOKEN_HINT, tokenCheck, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
 import { MEMORY_PASS } from './CheckRows'
 import { showYamlPicker } from './pickFile'
+import { validateGistId, validateHost } from '../../model/validate'
 
 export interface Props {
   f: SourceForm
@@ -116,15 +117,15 @@ export function FilePick({ picked, onPick, error }: { picked: Picked | null; onP
 export function KindFields({ f, set, errors }: Props) {
   const k = f.kind
   const token = TOKEN_HINT[k] && (
-    <SecretField key={`t-${k}`} label={TOKEN_LABEL(k)} initial={f.token} onChange={set('token')} error={errors.token} hint={TOKEN_HINT[k]} />
+    <SecretField key={`t-${k}`} label={TOKEN_LABEL(k)} initial={f.token} onChange={set('token')} check={tokenCheck(k, f.token)} hint={TOKEN_HINT[k]} />
   )
   const howto = TOKEN_HOWTO[k] && <p className="note">How to make one: {TOKEN_HOWTO[k]}</p>
   return (
     <>
-      {k.startsWith('gitlab') && <Field label="GitLab address" type="url" value={f.host} onChange={set('host')} error={errors.host} hint="https://gitlab.com, or your own GitLab over https." mono />}
+      {k.startsWith('gitlab') && <Field label="GitLab address" type="url" value={f.host} onChange={set('host')} check={f.host.trim() ? validateHost(f.host) : { error: errors.host }} hint="https://gitlab.com, or your own GitLab over https." mono />}
       {k === 's3' && (
         <>
-          <Field label="Endpoint" type="url" value={f.endpoint} onChange={set('endpoint')} error={errors.endpoint} hint="Your S3 or MinIO address over https, like https://minio.example.com or https://s3.eu-west-1.amazonaws.com." mono />
+          <Field label="Endpoint" type="url" value={f.endpoint} onChange={set('endpoint')} check={f.endpoint.trim() ? validateHost(f.endpoint) : { error: errors.endpoint }} hint="Your S3 or MinIO address over https, like https://minio.example.com or https://s3.eu-west-1.amazonaws.com." mono />
           <div className="field-row">
             <Field label="Bucket" value={f.bucket} onChange={set('bucket')} error={errors.bucket} mono />
             <Field label="Object key" value={f.s3Key} onChange={set('s3Key')} error={errors.s3Key} hint="Created on finish if missing." mono />
@@ -149,7 +150,7 @@ export function KindFields({ f, set, errors }: Props) {
         </div>
       )}
       {k === 'gist' && f.gistMode === 'existing' && (
-        <Field label="Gist ID" value={f.gistId} onChange={set('gistId')} error={errors.gistId} hint="The last part of the Gist’s link. Pasting the whole link works too." mono />
+        <Field label="Gist ID" value={f.gistId} onChange={set('gistId')} check={validateGistId(f.gistId)} hint="The last part of the Gist’s link. Pasting the whole link works too." mono />
       )}
       {k === 'github-file' && (
         <div className="field-row">
@@ -172,7 +173,7 @@ export function KindFields({ f, set, errors }: Props) {
           The bucket must allow this site in its CORS rules (GET, PUT, HEAD) and expose the ETag header. See <a href="#/help/storage-s3">S3 storage help</a>.
         </p>
       )}
-      {k === 'url' && <Field label="URL" type="url" value={f.url} onChange={set('url')} error={errors.url} hint="A linkr.yaml anyone can read. Opens read-only." placeholder="https://example.com/linkr.yaml" mono />}
+      {k === 'url' && <Field label="URL" type="url" value={f.url} onChange={set('url')} check={f.url.trim() ? validateHost(f.url) : { error: errors.url }} hint="A linkr.yaml anyone can read. Opens read-only." placeholder="https://example.com/linkr.yaml" mono />}
     </>
   )
 }

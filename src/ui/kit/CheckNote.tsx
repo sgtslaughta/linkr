@@ -1,0 +1,46 @@
+import { createContext, useContext, useState } from 'react'
+import { TriangleAlert } from 'lucide-react'
+import type { Check } from '../../model/validate'
+
+/** True once the surrounding form was submitted: every field then shows its verdict. */
+export const TriedContext = createContext(false)
+
+/**
+ * When a field shows its verdict: after it loses focus, then live once that showed an error (or after a submit
+ * attempt or an applied fix). `show` is what to display now.
+ */
+export function useCheckView(check: Check | undefined, force?: boolean) {
+  const tried = useContext(TriedContext)
+  const [snap, setSnap] = useState<Check | undefined>()
+  const [live, setLive] = useState(false)
+  return {
+    show: (force ?? tried) || live ? check : snap,
+    onBlur: () => {
+      setSnap(check)
+      setLive((l) => l || !!check?.error)
+    },
+    /** Applying a fix keeps the field live. */
+    fixed: () => setLive(true),
+  }
+}
+
+/** The note under a field: hint, or the verdict in its place (a warning leads with an icon), plus the fix button. */
+export function CheckNote({ id, hint, check, onFix }: { id: string; hint?: string; check?: Check; onFix?(v: string): void }) {
+  const c = check ?? {}
+  const msg = c.error || c.warning || hint
+  if (!msg && !c.fix) return null
+  const warn = !c.error && !!c.warning
+  return (
+    <>
+      <small id={id} className={c.error ? 'err' : warn ? 'warn' : undefined} role={c.error ? 'alert' : warn ? 'status' : undefined}>
+        {warn && <TriangleAlert size={12} strokeWidth={2} aria-hidden />}
+        {msg}
+      </small>
+      {c.fix && onFix && (
+        <button type="button" className="btn fix" onClick={() => onFix(c.fix!)}>
+          Use {c.fix}
+        </button>
+      )}
+    </>
+  )
+}

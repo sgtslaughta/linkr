@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import { addGroup, addLink } from './tree'
+import { emptyCollection } from './types'
+import {
+  validateColor, validateGistId, validateGithubToken, validateGitlabToken, validateHost, validatePassphrase, validateShort, validateTag, validateTags, validateUrl,
+} from './validate'
+
+const col = emptyCollection()
+const own = addLink(col, addGroup(col, null, 'G'), { url: 'https://doc.rust-lang.org/std', title: 'Rust std docs', short: 'rs' })
+
+describe('validate', () => {
+  it('url', () => {
+    expect(validateUrl('')).toEqual({ error: 'Enter a URL' })
+    expect(validateUrl('javascript:alert(1)')).toEqual({ error: 'Only http, https, ftp, mailto and file links are allowed' })
+    expect(validateUrl('example.com')).toEqual({ error: 'Add https:// to the start', fix: 'https://example.com' })
+    expect(validateUrl('https://ex ample.com')).toEqual({ error: 'This URL contains a space' })
+    expect(validateUrl('https://example.com')).toEqual({})
+    expect(validateUrl('mailto:a@b.co')).toEqual({})
+  })
+  it('short', () => {
+    expect(validateShort('', col, null)).toEqual({})
+    expect(validateShort('Rust Docs', col, null)).toEqual({ error: 'Use lowercase letters, numbers, - or _ only', fix: 'rust-docs' })
+    expect(validateShort('a'.repeat(33), col, null)).toEqual({ error: 'Use 32 characters or fewer' })
+    expect(validateShort('rs', col, null)).toEqual({ error: 'Shortname "rs" is already used by Rust std docs' })
+    expect(validateShort('rs', col, own)).toEqual({})
+  })
+  it('tag', () => {
+    expect(validateTag('dev//rust')).toEqual({ error: 'Remove the empty part between the slashes' })
+    expect(validateTag('my tag')).toEqual({ error: 'Use - instead of spaces', fix: 'my-tag' })
+    expect(validateTag('/dev')).toEqual({ fix: 'dev' })
+    expect(validateTag('dev/rust')).toEqual({})
+    expect(validateTags('a, my tag, b')).toEqual({ error: 'Use - instead of spaces', fix: 'a, my-tag, b' })
+  })
+  it('color', () => {
+    expect(validateColor('#12345')).toEqual({ error: 'Use a hex colour like #1F3FFF' })
+    for (const ok of ['', '#abc', '#AABBCC', '#AABBCC80']) expect(validateColor(ok)).toEqual({})
+  })
+  it('tokens', () => {
+    expect(validateGithubToken('')).toEqual({ error: 'Paste a token' })
+    expect(validateGithubToken(' ghp_x ')).toEqual({ fix: 'ghp_x' })
+    expect(validateGithubToken('abc')).toEqual({ warning: 'GitHub tokens usually start with github_pat_ or ghp_' })
+    expect(validateGithubToken('github_pat_1')).toEqual({})
+    expect(validateGitlabToken('abc')).toEqual({ warning: 'GitLab tokens usually start with glpat-' })
+  })
+  it('gist id', () => {
+    expect(validateGistId('https://gist.github.com/u/0123456789abcdef0123')).toEqual({ fix: '0123456789abcdef0123' })
+    expect(validateGistId('xyz')).toEqual({ error: 'Paste a Gist id or Gist URL' })
+    expect(validateGistId('0123456789abcdef0123')).toEqual({})
+  })
+  it('host', () => {
+    expect(validateHost('gitlab.example.com')).toEqual({ error: 'Add https:// to the start', fix: 'https://gitlab.example.com' })
+    expect(validateHost('http://x')).toEqual({ error: 'Use an https:// address' })
+    expect(validateHost('http://localhost:9000')).toEqual({})
+    expect(validateHost('https://x.io')).toEqual({})
+  })
+  it('passphrase', () => {
+    expect(validatePassphrase('short')).toEqual({ warning: 'Use at least 12 characters' })
+    expect(validatePassphrase('a long enough one', 'different')).toEqual({ error: 'Passphrases don’t match' })
+    expect(validatePassphrase('a long enough one', 'a long enough one')).toEqual({})
+  })
+})

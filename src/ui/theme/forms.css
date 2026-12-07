@@ -116,6 +116,9 @@
 .field [aria-invalid='true'] { border-color: var(--bad-fg); }
 .field small { font-size: 12px; color: var(--fg-3); }
 .field small.err { color: var(--bad-fg); font-weight: 600; }
+.field small.warn { color: var(--fg-2); display: flex; align-items: center; gap: 6px; }
+.field small.warn svg { flex-shrink: 0; }
+.field .btn.fix { align-self: flex-start; min-height: 24px; padding: 2px 8px; font: 400 12px var(--mono); overflow-wrap: anywhere; text-align: left; }
 .checks { display: flex; gap: 24px; }
 .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .check input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }

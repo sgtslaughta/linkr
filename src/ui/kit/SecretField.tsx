@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
+import type { Check } from '../../model/validate'
+import { CheckNote, useCheckView } from './CheckNote'
 
 interface Props {
   label: string
@@ -8,6 +10,9 @@ interface Props {
   onChange(v: string): void
   hint?: string
   error?: string
+  /** A live verdict, shown like a Field's: after blur, then as you type; the fix button rewrites the value. */
+  check?: Check
+  force?: boolean
   /** False when the secret is not stored at all: drops the "Stored only on this device" note. */
   stored?: boolean
 }
@@ -18,7 +23,7 @@ export const STORED_HERE = 'Stored only on this device.'
  * Password-style field with a show/hide toggle. Uncontrolled: React would otherwise mirror the secret into the
  * DOM `value` attribute. The hint always says the secret stays on this device.
  */
-export function SecretField({ label, initial, onChange, hint, error, stored = true }: Props) {
+export function SecretField({ label, initial, onChange, hint, error, check, force, stored = true }: Props) {
   const id = useId()
   const ref = useRef<HTMLInputElement>(null)
   const [shown, setShown] = useState(false)
@@ -26,7 +31,9 @@ export function SecretField({ label, initial, onChange, hint, error, stored = tr
   useEffect(() => {
     if (ref.current && first) ref.current.value = first
   }, [first])
-  const note = [error, hint, !stored || /stored only on this device/i.test(hint ?? '') ? '' : STORED_HERE].filter(Boolean).join(' ')
+  const view = useCheckView(check, force)
+  const c: Check | undefined = error ? { error } : view.show
+  const note = [hint, !stored || /stored only on this device/i.test(hint ?? '') ? '' : STORED_HERE].filter(Boolean).join(' ')
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -38,9 +45,10 @@ export function SecretField({ label, initial, onChange, hint, error, stored = tr
           className="mono"
           autoComplete="new-password"
           spellCheck={false}
-          aria-invalid={!!error}
+          aria-invalid={!!c?.error}
           aria-describedby={`${id}-n`}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={view.onBlur}
         />
         <button
           type="button"
@@ -54,9 +62,16 @@ export function SecretField({ label, initial, onChange, hint, error, stored = tr
           {shown ? <EyeOff size={16} strokeWidth={1.5} aria-hidden /> : <Eye size={16} strokeWidth={1.5} aria-hidden />}
         </button>
       </div>
-      <small id={`${id}-n`} className={error ? 'err' : undefined} role={error ? 'alert' : undefined}>
-        {note}
-      </small>
+      <CheckNote
+        id={`${id}-n`}
+        hint={note}
+        check={c}
+        onFix={(v) => {
+          view.fixed()
+          if (ref.current) ref.current.value = v
+          onChange(v)
+        }}
+      />
     </div>
   )
 }

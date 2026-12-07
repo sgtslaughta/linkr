@@ -1,12 +1,10 @@
-import { useState } from 'react'
 import { useLibrary } from '../store/library'
 import { addGroup, findGroup, updateGroup } from '../model/tree'
 import type { Id } from '../model/types'
 import { Field, RESTORED, Sheet, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { GroupAppearance } from './GroupAppearance'
-
-const HEX = /^#[0-9a-f]{6}$/i
+import { validateColor } from '../model/validate'
 
 /** Add a group (top level, or inside `parentId`), or edit `groupId`. */
 export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parentId?: Id; onClose(): void }) {
@@ -15,18 +13,13 @@ export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parent
   const parent = parentId ? findGroup(collection, parentId) : undefined
   const draft = useDraft(`group:${groupId ?? ''}${parent ? `>${parent.id}` : ''}`, () => ({ name: g?.name ?? '', icon: g?.icon ?? '', color: g?.color ?? '', desc: g?.desc ?? '' }))
   const [f, setF] = [draft.value, draft.set]
-  const [tried, setTried] = useState(false)
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }))
 
   const color = f.color.trim()
-  const errors = {
-    name: f.name.trim() ? '' : 'Name is required',
-    color: color && !HEX.test(color) ? 'Use a hex color like #00A3E0' : '',
-  }
+  const checks = { name: f.name.trim() ? {} : { error: 'Name is required' }, color: validateColor(color) }
 
   const save = () => {
-    setTried(true)
-    if (errors.name || errors.color) return
+    if (checks.name.error || checks.color.error) return
     const opt = (s: string) => s.trim() || undefined
     const data = { name: f.name.trim(), icon: opt(f.icon), color: opt(color), desc: opt(f.desc) }
     let id = groupId
@@ -47,9 +40,9 @@ export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parent
       onDismiss={() => (draft.keep(), onClose())}
       onSubmit={save}
     >
-      <Field label="Name" value={f.name} onChange={set('name')} error={tried ? errors.name : ''} />
+      <Field label="Name" value={f.name} onChange={set('name')} check={checks.name} />
       <IconField label="Icon" value={f.icon} onChange={set('icon')} />
-      <Field label="Color" value={f.color} onChange={set('color')} mono placeholder="#00A3E0" error={errors.color} hint="Optional hex color" />
+      <Field label="Color" value={f.color} onChange={set('color')} mono placeholder="#00A3E0" check={checks.color} hint="Optional hex color" />
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
       {groupId && <GroupAppearance groupId={groupId} />}
     </Sheet>

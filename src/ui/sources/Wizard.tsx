@@ -9,6 +9,7 @@ import { useSwitchGuard } from '../SwitchGuard'
 import { Field } from '../Sheet'
 import { toDraft, type AddKind } from '../sourceForm'
 import { CheckRows } from './CheckRows'
+import { TriedContext } from '../kit/CheckNote'
 import { EncryptFields, FilePick, KindFields } from './ConnectFields'
 import { STEP_LABEL } from './kinds'
 import { useWizard, type WizardOpts, type Wiz } from './useWizard'
@@ -130,6 +131,7 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
       return (
         <>
           <Heading>{`Connect: ${KIND_LABEL[w.f.kind]}`}</Heading>
+          <TriedContext.Provider value={w.tried}>
           <div className="stack">
             {w.f.kind === 'file' && <FilePick picked={w.picked} onPick={w.pickFile} error={w.errors.file || undefined} />}
             <KindFields f={w.f} set={w.set} errors={w.errors} />
@@ -141,6 +143,7 @@ function Body({ w, onPlain }: { w: Wiz; onPlain(): void }) {
               </button>
             )}
           </div>
+          </TriedContext.Provider>
         </>
       )
     case 'check':

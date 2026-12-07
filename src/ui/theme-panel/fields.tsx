@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { contrast, isOpaqueColor } from '../../theme/contrast'
+import { validateColor } from '../../model/validate'
 import { setThemeField, setThemeFields } from '../../theme/edit'
 import { isSafeTokenValue, tokenVar, type TokenKey } from '../../theme/tokens'
 import { BUILTINS, DEFAULT_THEME_ID } from '../../theme/builtins'
@@ -102,18 +103,25 @@ export function Row({ label, path, id, children, hint }: { label: string; path: 
 }
 
 /** A text input that commits on blur or Enter (one undo step), reverting on Escape-free invalid input. */
-export function CommitText(p: { id?: string; value: string; label: string; title: string; onCommit(v: string): void; valid?(v: string): boolean; list?: string; maxLength?: number; className?: string }) {
+export function CommitText(p: { id?: string; value: string; label: string; title: string; onCommit(v: string): void; valid?(v: string): boolean; /** Why `valid` fails: the bad draft stays and `onError` gets the message (as you type once shown). */ explain?(v: string): string; onError?(msg: string): void; list?: string; maxLength?: number; className?: string }) {
   const [draft, setDraft] = useState(p.value)
   const [seen, setSeen] = useState(p.value)
+  const [shown, setShown] = useState(false)
   if (seen !== p.value) {
     setSeen(p.value)
     setDraft(p.value)
+    setShown(false)
   }
   const commit = () => {
     const v = draft.trim()
     if (v === p.value) return
-    if (v && (p.valid ?? isSafeTokenValue)(v)) p.onCommit(v)
-    else setDraft(p.value)
+    if (v && (p.valid ?? isSafeTokenValue)(v)) {
+      p.onError?.('')
+      p.onCommit(v)
+    } else if (p.explain && v) {
+      setShown(true)
+      p.onError?.(p.explain(v))
+    } else setDraft(p.value)
   }
   return (
     <input
@@ -126,7 +134,12 @@ export function CommitText(p: { id?: string; value: string; label: string; title
       list={p.list}
       maxLength={p.maxLength}
       spellCheck={false}
-      onChange={(e) => setDraft(e.target.value)}
+      aria-describedby={shown && p.id ? `${p.id}-n` : undefined}
+      aria-invalid={shown && !!p.explain?.(draft.trim()) ? true : undefined}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        if (shown) p.onError?.(p.explain?.(e.target.value.trim()) ?? '')
+      }}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key !== 'Enter') return
@@ -170,15 +183,19 @@ export function ColorField({ label, path, against, min = 4.5 }: { label: string;
   const pick = useNativeChange<HTMLInputElement>((v) => v.toLowerCase() !== value.toLowerCase() && set(target, v), toHex(value))
   const ratio = against ? contrast(value, resolved.tokens[against as TokenKey] ?? '') : 0
   const failing = ratio > 0 && ratio < min
-  const hint = against && (
-    <p className="tp-hint bad" aria-live="polite">
-      {failing && `Contrast ${ratio.toFixed(1)}:1 — below AA (${min}:1)`}
+  const [badAt, setBadAt] = useState({ at: value, msg: '' })
+  const bad = badAt.at === value ? badAt.msg : '' // a change from outside clears it
+  const ok = panel.write ? (v: string) => isColor(v) && isOpaqueColor(v) : isColor
+  const explain = (v: string) => (ok(v) ? '' : validateColor(v).error || 'Use an opaque colour: hex, rgb() or a name')
+  const hint = (against || bad) && (
+    <p className="tp-hint bad" id={`${id}-n`} role={bad ? 'alert' : undefined} aria-live={bad ? undefined : 'polite'}>
+      {bad || (failing && `Contrast ${ratio.toFixed(1)}:1 — below AA (${min}:1)`)}
     </p>
   )
   return (
     <Row label={label} path={target} id={id} hint={hint}>
       <input ref={pick} type="color" className="tp-swatch" defaultValue={toHex(value)} aria-label={`${label} picker`} title={`Pick ${label.toLowerCase()}`} />
-      <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} valid={panel.write ? (v) => isColor(v) && isOpaqueColor(v) : isColor} onCommit={(v) => set(target, v)} />
+      <CommitText id={id} className="mono" value={value} label={label} title={`${label}: a hex or rgb() colour · Enter applies`} valid={ok} explain={explain} onError={(msg) => setBadAt({ at: value, msg })} onCommit={(v) => set(target, v)} />
     </Row>
   )
 }
