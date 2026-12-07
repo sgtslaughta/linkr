@@ -87,6 +87,8 @@ test('a group whose links are all in subgroups is not empty: counts them and lis
   expect(screen.queryByRole('heading', { name: /is empty/ })).toBeNull()
   expect(within(main()).getByRole('group', { name: 'Subgroups' })).toBeInTheDocument()
   expect(within(main()).getAllByRole('status')[0]).toHaveTextContent(`0 links here · ${below} in subgroups`)
+  // the footer says it the same way as the header
+  expect(main().querySelector('.ft')).toHaveTextContent(`0 links here · ${below} in subgroups`)
 })
 
 test('no search results: query in the title, Clear search empties the box', async () => {

@@ -197,7 +197,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       )}
       {!blocked && <div className="ft">
         <span>
-          {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} · ${below.toLocaleString()} in subgroups` : count}
+          {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
           {hidden > 0 && ` · ${plural(hidden, 'archived link')} hidden`}
         </span>
         {hidden > 0 && onShowArchived && <Tooltip label="Show the links archived in this group"><button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button></Tooltip>}
