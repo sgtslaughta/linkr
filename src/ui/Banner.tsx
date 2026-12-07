@@ -82,7 +82,7 @@ export function Banner({ demo, onUnlock, onSources, onSaveCopy }: Props) {
     return (
       <div className="banner" role="alert">
         {/* a failed save is red, as the chip's error glyph (P2-079); offline stays the yellow sign */}
-        <span className={status === 'error' ? 'banner-tag bad' : 'banner-tag'}>{status === 'offline' ? 'Offline' : unsaved ? 'Not saved' : 'Error'}</span>
+        <span className={status === 'error' ? 'banner-tag bad' : 'banner-tag'}>{status === 'offline' ? 'Offline' : 'Not saved'}</span>
         <span>{trouble(status, message, unsaved)}</span>
         {btn('Try again', 'Save now', () => void grantFileAccess())}
         {btn('Open Sources', 'Check the connection', onSources)}

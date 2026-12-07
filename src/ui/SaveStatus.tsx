@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { CircleAlert, Eye, GitMerge, Lock, WifiOff, type LucideIcon } from 'lucide-react'
+import { CircleAlert, Eye, GitMerge, Lock, Save, WifiOff, type LucideIcon } from 'lucide-react'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
 import { AT_RISK, SAVE_TO_DOWNLOAD, updatedFrom } from '../storage/messages'
@@ -28,7 +28,7 @@ const SHORT: Partial<Record<Status, string>> = {
   saving: 'Saving',
   unsaved: 'Unsaved',
   offline: 'Offline',
-  error: 'Error',
+  error: 'Not saved',
   conflict: 'Conflict',
   locked: 'Locked',
 }
@@ -41,7 +41,7 @@ const MID: Record<Status, string> = {
   unsaved: 'Unsaved',
   offline: 'Offline',
   conflict: 'Conflict',
-  error: 'Error',
+  error: 'Not saved',
   locked: 'Locked',
 }
 
@@ -55,7 +55,7 @@ function labelFor(status: Status, message: string, name: string, allow: boolean,
   if (allow) {
     // a later error must stay visible next to the pending permission request
     const other = status === 'error' && message && !message.startsWith(ASK_OK)
-    return other ? `Error — ${message} · Allow saving` : 'Allow saving'
+    return other ? `Not saved — ${message} · Allow saving` : 'Allow saving'
   }
   return {
     idle: loading ? 'Opening…' : `Checking ${name} for changes…`,
@@ -65,7 +65,7 @@ function labelFor(status: Status, message: string, name: string, allow: boolean,
     unsaved: message === SAVE_TO_DOWNLOAD ? 'Unsaved · Save to download' : 'Unsaved changes',
     offline: message.includes(AT_RISK) ? "Offline — don't close this tab" : 'Offline — will retry',
     conflict: 'Conflict — review',
-    error: `Error — ${message || 'could not save'}`,
+    error: `Not saved — ${message || 'could not save'}`,
     locked: 'Locked',
   }[status]
 }
@@ -88,12 +88,13 @@ export function SaveStatus({ onClick, demoFolded = false }: { onClick(s: Status)
     : status === 'unsaved'
       ? 'Save now'
       : (TIP[status] ?? 'Open Sources')
-  const tip = `${label}. ${action}`
+  const tip = `${label}${/[….]$/.test(label) ? ' ' : '. '}${action}`
   const mid = viewOnly ? 'Read-only' : allow ? 'Allow saving' : status === 'saved' && message.startsWith(updatedFrom('')) ? 'Updated' : MID[status]
   // Saving here, not from a dialog: the permission prompt and the download need this click's user activation
-  const color = viewOnly ? 'var(--fg-2)' : COLOR[status]
-  const Glyph = viewOnly ? Eye : GLYPH[status]
-  const short = viewOnly ? 'Read-only' : SHORT[status]
+  const color = viewOnly || allow ? 'var(--fg-2)' : COLOR[status]
+  // a pending permission is a step, not a failure (P3-073): neutral glyph and colour, as the banner
+  const Glyph = viewOnly ? Eye : allow ? Save : GLYPH[status]
+  const short = viewOnly ? 'Read-only' : allow ? 'Allow saving' : SHORT[status]
   const click = () => (allow || status === 'unsaved' ? void grantFileAccess() : onClick(status))
   return (
     <>

@@ -24,7 +24,7 @@ const show = (s: Status, msg = '') => {
 }
 
 test.each<[Status, string]>([
-  ['error', 'Error'],
+  ['error', 'Not saved'],
   ['conflict', 'Conflict'],
 ])('%s never relies on colour alone: it has a glyph and a short visible label for compact mode', (s, short) => {
   const b = show(s, 'x')
@@ -55,7 +55,7 @@ test.each<[Status, string, string]>([
   ['saving', '', 'Saving…'],
   ['unsaved', '', 'Unsaved'],
   ['offline', '', 'Offline'],
-  ['error', 'x', 'Error'],
+  ['error', 'x', 'Not saved'],
   ['locked', '', 'Locked'],
 ])('in a full top bar, %s %j shows one word and keeps the whole label in its tooltip', (s, msg, word) => {
   const b = show(s, msg)
