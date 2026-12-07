@@ -151,3 +151,7 @@ test('step 2 names GitHub, not only Gist', () => {
   expect(screen.getByText(/this browser, a drive, GitHub, GitLab or an S3 bucket/)).toBeInTheDocument()
   expect(screen.queryByText(/Gist/)).toBeNull()
 })
+
+test('each step holds for 5000 ms', () => {
+  expect(STEP_MS).toBe(5000)
+})

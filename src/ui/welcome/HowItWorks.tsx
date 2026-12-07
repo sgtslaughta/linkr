@@ -3,7 +3,7 @@ import { Pause, Play } from 'lucide-react'
 import { Footer, Scenes, STEPS } from './HowItWorksScenes'
 
 /** Time on each step; the progress bar fill runs the same 3.5 s in CSS. */
-export const STEP_MS = 3500
+export const STEP_MS = 5000
 const TICK = 100
 
 function useMedia(query: string): boolean {

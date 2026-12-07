@@ -25,7 +25,7 @@
 .hiw .dots button::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: var(--line); }
 .hiw .dots button:hover::before { background: var(--line-3); }
 .hiw .dots button.done::before { background: var(--fg-3); }
-.hiw .dots button[aria-current] i { position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: var(--accent); transform-origin: left; animation: hiw-prog 3.5s linear forwards; }
+.hiw .dots button[aria-current] i { position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: var(--accent); transform-origin: left; animation: hiw-prog 5s linear forwards; }
 @keyframes hiw-prog { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* Pause / play */
