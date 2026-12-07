@@ -103,6 +103,7 @@ test('rebinding next to n moves the selection with n, not j; Reset all clears', 
   expect(selected()).toBe(firstId())
   dlg = await openHelp(user)
   await user.click(within(dlg).getByRole('button', { name: 'Reset all' }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Reset all shortcuts?' })).getByRole('button', { name: 'Reset all' }))
   expect(shortcuts()).toEqual({})
 })
 

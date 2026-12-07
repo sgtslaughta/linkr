@@ -21,7 +21,11 @@ interface DialogProps {
   fallbackFocus?: () => HTMLElement | null
   /** A non-blocking side panel (dialog.show()): the app stays usable, a press outside closes it and is swallowed. */
   lightDismiss?: boolean
+  /** Where focus goes on open, when the first task control is wrong (e.g. Close on a reference list). */
+  initialFocus?: (dlg: HTMLDialogElement) => HTMLElement | null
 }
+/** Not a first stop: help links and ⋯ menus would pop their tooltip or menu before the user has done anything. */
+const SIDE = '.help-link, [aria-haspopup="menu"]'
 const defaultFallback = () => document.querySelector<HTMLElement>('.tiles[role=grid], .tiles-lens, .miller-col') ?? document.querySelector<HTMLElement>('main')
 
 /**
@@ -32,13 +36,13 @@ export function Dialog({ open, ...rest }: DialogProps) {
   return open ? <ModalDialog {...rest} /> : null
 }
 
-function ModalDialog({ title, icon, onClose, children, footer, wide, className, hideTitle, fallbackFocus = defaultFallback, lightDismiss }: Omit<DialogProps, 'open'>) {
+function ModalDialog({ title, icon, onClose, children, footer, wide, className, hideTitle, fallbackFocus = defaultFallback, lightDismiss, initialFocus }: Omit<DialogProps, 'open'>) {
   const ref = useRef<HTMLDialogElement>(null)
   const unmounting = useRef(false)
   const id = useId()
   // Latest props without re-running the mount effect.
-  const latest = useRef({ onClose, fallbackFocus, lightDismiss })
-  useEffect(() => void (latest.current = { onClose, fallbackFocus, lightDismiss }))
+  const latest = useRef({ onClose, fallbackFocus, lightDismiss, initialFocus })
+  useEffect(() => void (latest.current = { onClose, fallbackFocus, lightDismiss, initialFocus }))
 
   useEffect(() => {
     const dlg = ref.current
@@ -51,9 +55,12 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
       else dlg.show()
     }
     const pop = modal ? pushModal(dlg) : () => {}
+    const tasks = [...dlg.querySelectorAll<HTMLElement>(`:is(.modal-b, .modal-f) :is(${FOCUSABLE}):not([data-no-autofocus] *)`)]
     const first =
+      latest.current.initialFocus?.(dlg) ??
       dlg.querySelector<HTMLElement>('[autofocus]') ??
-      dlg.querySelector<HTMLElement>(`:is(.modal-b, .modal-f) :is(${FOCUSABLE}):not([data-no-autofocus] *)`) ??
+      tasks.find((el) => !el.matches(SIDE) && el.tabIndex >= 0) ??
+      tasks[0] ??
       dlg.querySelector<HTMLElement>(FOCUSABLE)
     first?.focus()
     return () => {

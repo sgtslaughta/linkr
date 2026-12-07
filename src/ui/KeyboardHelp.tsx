@@ -5,6 +5,7 @@ import {
   type Action,
 } from '../keys/keymap'
 import { Dialog } from './kit/Dialog'
+import { Confirm } from './kit/Confirm'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
 
@@ -15,6 +16,15 @@ const GROUPS: [string, Action[]][] = [
 ]
 /** Keys the app uses outside the keymap. */
 const FIXED: Record<string, string> = { m: 'Move to', i: 'Link details', escape: 'Close', arrowup: 'Previous link', arrowdown: 'Next link' }
+/** Keys that can't be changed, shown in their own table (combos as the platform writes them). */
+const FIXED_ROWS: [label: string, pc: string, mac: string][] = [
+  ['Move to', 'M', 'M'],
+  ['Link details', 'I', 'I'],
+  ['Select link', 'Space', 'Space'],
+  ['Extend selection', 'Shift+Down or Shift+Up', '⇧↓ or ⇧↑'],
+  ['Select all in the list', 'Ctrl+A', '⌘A'],
+  ['Close or clear selection', 'Esc', 'Esc'],
+]
 export const NEED_COMMAND = 'Use a shortcut with Ctrl, ⌘ or Alt for this action.'
 
 type Note = { action: Action; text: string; alert: boolean }
@@ -28,6 +38,7 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
   const readOnly = useLibrary((s) => s.readOnly)
   const [recording, setRecording] = useState<Action | null>(null)
   const [note, setNote] = useState<Note | null>(null)
+  const [askReset, setAskReset] = useState(false)
   const mac = isMac()
   const map = resolveShortcuts(overrides ?? {})
   const changed = Object.keys(overrides ?? {}).length > 0
@@ -76,23 +87,24 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
   const close = () => (setRecording(null), setNote(null), onClose())
   const footer = (
     <>
-      <p className="note kh-foot">
-        Shortcuts sync with your library file. <a href="#/help/how-it-works">How Linkr works</a> · <a href="#/help">All help</a>
-      </p>
-      <Tooltip label={changed ? 'Put every shortcut back to its default' : 'Every shortcut is already the default'}>
-        <button
-          type="button"
-          className="btn"
-          {...gate(!changed || readOnly, () => (useLibrary.getState().edit((d) => void (d.settings.shortcuts = {})), setNote(null)))}
-        >
-          Reset all
-        </button>
-      </Tooltip>
+        <p className="note kh-foot">
+          Shortcuts sync with your library file. <a href="#/help/how-it-works">How Linkr works</a> · <a href="#/help">All help</a>
+        </p>
+        <Tooltip label={changed ? 'Put every shortcut back to its default' : 'Every shortcut is already the default'}>
+          <button
+            type="button"
+            className="btn"
+            {...gate(!changed || readOnly, () => setAskReset(true))}
+          >
+            Reset all
+          </button>
+        </Tooltip>
     </>
   )
 
   return (
-    <Dialog open={open} title="Keyboard shortcuts" onClose={close} footer={footer} className="kh">
+    <>
+    <Dialog open={open} title="Keyboard shortcuts" onClose={close} footer={footer} className="kh" initialFocus={(d) => d.querySelector('.modal-h button')}>
       <div className="sr-only" role="alert">{note?.alert ? note.text : ''}</div>
       <div className="sr-only" role="status" aria-label="Shortcut notes">{note && !note.alert ? note.text : ''}</div>
       {GROUPS.map(([name, actions]) => (
@@ -156,6 +168,29 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
           </tbody>
         </table>
       ))}
+      <table className="kh-t">
+        <caption>Fixed keys</caption>
+        <tbody>
+          {FIXED_ROWS.map(([label, pc, m]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td className="kh-keys"><kbd>{mac ? m : pc}</kbd></td>
+              <td className="kh-act" />
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Dialog>
+    {askReset && (
+      <Confirm
+        title="Reset all shortcuts?"
+        message="Every shortcut goes back to its default. Ctrl+Z undoes it."
+        confirm="Reset all"
+        confirmTitle="Put every shortcut back to its default"
+        onConfirm={() => (useLibrary.getState().edit((d) => void (d.settings.shortcuts = {})), setNote(null))}
+        onClose={() => setAskReset(false)}
+      />
+    )}
+    </>
   )
 }

@@ -27,7 +27,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   prev: 'Previous link',
   open: 'Open link',
   openGroup: 'Open group in tabs',
-  edit: 'Edit',
+  edit: 'Edit link or group',
   trash: 'Move to Trash',
   help: 'Keyboard shortcuts',
   undo: 'Undo',
