@@ -12,6 +12,14 @@
   margin-inline: calc(-1 * var(--main-x));
   padding: 20px var(--main-x) 8px;
 }
+/* more below (P1-034): the bottom edge fades while there is more to scroll, as the nav lists do (nav.css) */
+@supports (animation-timeline: scroll()) {
+  .start {
+    mask-image: linear-gradient(var(--fg) calc(100% - var(--nav-fade-b)), transparent);
+    animation: nav-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}
 .start-col { min-width: 0; border-top: calc(var(--border-w) * 2) solid var(--fg); }
 .start-h { display: flex; align-items: center; gap: calc(var(--space) * 0.75); min-height: 40px; border-bottom: var(--border-w) solid var(--line); }
 .start-h h2 { margin: 0; font-size: 14px; font-weight: 700; flex: 1; min-width: 0; }

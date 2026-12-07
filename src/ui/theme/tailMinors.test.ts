@@ -16,6 +16,9 @@ describe('review B minors', () => {
   test('Catalog Number: an active nav count of 0 stays quiet, not accent red (P1-085)', () => {
     expect(css('themes/catalog-number.css')).toMatch(/\.nav-item:is\(\[aria-current='true'\], \[aria-pressed='true'\]\) \.count:not\(\[data-zero\]\) \{ color: var\(--cn-ink\)/)
   })
+  test('Start sections: the bottom edge fades while more is below (P1-034)', () => {
+    expect(css('start.css')).toMatch(/@supports \(animation-timeline: scroll\(\)\)\s*\{\s*\.start\s*\{\s*mask-image:[^}]*--nav-fade-b[^}]*animation-timeline: scroll\(self\)/)
+  })
   test('the dark-mode favicon plate is only for a raster icon that shows (img:not([hidden]))', () => {
     expect(css('list.css')).toMatch(/\[data-mode='dark'\] :is\(\.fav, \.pal-fav\):has\(> img:not\(\[hidden\]\)\)\s*\{/)
   })
