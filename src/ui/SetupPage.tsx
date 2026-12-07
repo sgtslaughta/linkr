@@ -1,5 +1,5 @@
 import { ArrowLeft, Copy } from 'lucide-react'
-import { appUrl, bookmarkletSource, homeUrl } from '../capture/bookmarklet'
+import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
 import { navigate } from '../app/route'
 import { HelpBody } from '../help/HelpBody'
 import { HELP_TOPICS } from '../help/topics'
@@ -17,7 +17,7 @@ const PHONE = '(max-width: 767px), (pointer: coarse)'
 function SavePages() {
   const off = useTips((s) => s.off)
   const copy = () => copyText(bookmarkletSource(appUrl()), 'Couldn’t copy. Drag the button to your bookmarks bar instead.')
-  const copyLink = () => copyText(homeUrl(), 'Couldn’t copy. Drag the button to your bookmarks bar instead.')
+  const copyLink = () => copyText(appUrl(), 'Couldn’t copy. Drag the button to your bookmarks bar instead.')
   // phones can't drag to a bookmarks bar: lead with Copy code there (P1-112)
   const phone = !!window.matchMedia?.(PHONE).matches
   const copyBtn = (

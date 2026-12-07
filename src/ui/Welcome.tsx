@@ -26,7 +26,7 @@ const headingFirst = (d: HTMLDialogElement) => {
 }
 
 /** First run: local or remote (each opens the setup wizard at Where, narrowed), import, or explore the demo behind. */
-export function Welcome({ onClose, onImport }: { onClose(): void; /** After the fresh library exists. */ onImport?: () => void }) {
+export function Welcome({ onClose, onImport, viaBookmarklet }: { onClose(): void; /** After the fresh library exists. */ onImport?: () => void; /** A bookmarklet page is waiting: the how-to is done, say what happens next. */ viaBookmarklet?: boolean }) {
   const [scope, setScope] = useState<Scope | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -110,7 +110,13 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
                 </Tooltip>
               ))}
             </div>
-            <BookmarkletPrompt />
+            {viaBookmarklet ? (
+              <p className="note" role="note">
+                Page sent by the bookmarklet. Pick where your library lives first, then you can save it.
+              </p>
+            ) : (
+              <BookmarkletPrompt />
+            )}
             <OpenExisting busy={busy} onBusy={setBusy} onError={setError} onOpened={onClose} />
             {error && (
               <p className="form-err" role="alert">

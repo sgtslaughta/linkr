@@ -18,8 +18,8 @@ interface SheetProps {
   children: ReactNode
   /** Below Save and Cancel (e.g. the bookmarklet tip): never between the fields and the actions. */
   footer?: ReactNode
-  /** Draw the eye on open: `pulse` rings once then rests in an accent outline; `still` is the outline alone (reduced motion). */
-  attention?: 'pulse' | 'still'
+  /** Draw the eye on open: rings once, then rests in an accent outline (CSS drops the ring under reduced motion). */
+  attention?: boolean
 }
 
 /**
@@ -70,7 +70,7 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children, f
       {/* a <form> may not be a dialog (ARIA): the dialog holds the form, which lays out as if it weren't there */}
       <div
         ref={ref}
-        className={attention ? `sheet attn ${attention}` : 'sheet'}
+        className={attention ? 'sheet attn pulse' : 'sheet'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}

@@ -129,7 +129,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   return (
     <Sheet
       title={linkId ? 'Edit link' : arrival ? 'Save this page' : groupPicker ? 'Save link' : 'Add link'}
-      attention={arrival ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'still' : 'pulse') : undefined}
+      attention={arrival}
       helper={'Only the URL is required.' + undoNote() + (draft.restored ? RESTORED : '')}
       onClose={() => (draft.drop(), onClose())}
       onDismiss={stay ? null : () => (draft.keep(), onClose())}

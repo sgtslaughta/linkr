@@ -1,4 +1,4 @@
-import { homeUrl } from '../capture/bookmarklet'
+import { appUrl } from '../capture/bookmarklet'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
@@ -52,7 +52,7 @@ test('Welcome shows the bookmarklet prompt open by default, after the storage ch
   render(<Welcome onClose={() => {}} />)
   expect(document.querySelector('details.welcome-bm')).toBeNull()
   expect(screen.getByRole('link', { name: 'Save to Linkr' }).getAttribute('href')).toMatch(/^javascript:/)
-  expect(screen.getByRole('link', { name: 'Linkr' }).getAttribute('href')).toBe(homeUrl())
+  expect(screen.getByRole('link', { name: 'Linkr' }).getAttribute('href')).toBe(appUrl())
   expect(screen.getByText(/Drag both to your bookmarks bar/)).toBeInTheDocument()
   const where = document.querySelector('.welcome-where')!
   expect(where.compareDocumentPosition(screen.getByRole('note')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -101,13 +101,19 @@ test('arrival: heading, site, attention, focus, tab title; a manual add has none
   expect(screen.getByLabelText('Group')).toHaveFocus()
 })
 
-test('arrival with reduced motion: static outline, no pulse', () => {
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }))
-  render(<AddFromPage draft={draft({ bookmarklet: true })} />)
-  const sheet = screen.getByRole('dialog', { name: 'Save this page' })
-  expect(sheet).toHaveClass('attn', 'still')
-  expect(sheet).not.toHaveClass('pulse')
-  vi.unstubAllGlobals()
+test('Welcome on a bookmarklet arrival says so instead of repeating the how-to', () => {
+  render(<Welcome onClose={() => {}} viaBookmarklet />)
+  expect(screen.getByText(/Page sent by the bookmarklet/)).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Save to Linkr' })).toBeNull()
+})
+
+test('the prompt offers Copy link for the plain bookmark, outside the empty state status region', async () => {
+  const writeText = vi.fn<(s: string) => Promise<void>>(async () => {})
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+  render(<LibraryEmpty readOnly={false} onAdd={() => {}} onImport={() => {}} />)
+  expect(screen.getByRole('note').closest('[role="status"]')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+  expect(writeText).toHaveBeenCalledWith(appUrl())
 })
 
 test('a manual + Link form has no attention class and shows the prompt', () => {

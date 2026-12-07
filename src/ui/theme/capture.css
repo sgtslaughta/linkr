@@ -45,9 +45,9 @@
 .bm-tip { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 2px solid var(--line-3); }
 .bm-tip p { margin: 0; line-height: 1.5; color: var(--fg-2); }
 .bm-tip-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.bm-drag { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
+.bm-drag { flex-wrap: wrap; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
 /* the draggable bookmarklet: a chip, never a button beside the form's own Save */
-.bm-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px dashed var(--line-3); border-radius: var(--radius); background: var(--chip); color: var(--fg); font-weight: 600; text-decoration: none; cursor: grab; }
+.bm-chip { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px dashed var(--line-3); border-radius: var(--radius); background: var(--chip); color: var(--fg); font-weight: 600; text-decoration: none; cursor: grab; }
 .bm-chip:hover { border-color: var(--fg); }
 .sheet-f + .bm-tip { margin: 0 24px 16px; }
 /* "Set up" reads as a link (P2-062) */
@@ -74,4 +74,5 @@
 .go-t td.mono { width: 30%; color: var(--fg); }
 
 .welcome-where ~ .bm-tip { margin-top: 12px; }
-.empty-state .bm-tip { text-align: left; max-width: 62ch; margin-top: 16px; }
+.empty-state:has(+ .bm-tip) { padding-bottom: 16px; }
+.empty-state + .bm-tip { max-width: 62ch; }

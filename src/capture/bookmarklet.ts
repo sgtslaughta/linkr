@@ -18,12 +18,5 @@ export function bookmarkletSource(appUrl: string): string {
   return 'javascript:' + encodeURIComponent(CODE.replace('APP', () => JSON.stringify(appUrl)))
 }
 
-/** This Linkr's own address, without search or hash. */
+/** This Linkr's own address, without search or hash: also the plain "Linkr" bookmark, so the browser shows Linkr's favicon for it. */
 export const appUrl = () => location.origin + location.pathname
-
-/** The plain "Linkr" bookmark: the app's own address (base path, no search or hash). Browsers show Linkr's favicon for it. */
-export function homeUrl(): string {
-  const u = new URL(import.meta.env.BASE_URL, location.href)
-  u.search = u.hash = ''
-  return u.href
-}

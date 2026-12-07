@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Bookmark, Copy, X } from 'lucide-react'
-import { appUrl, bookmarkletSource, homeUrl } from '../capture/bookmarklet'
+import { appUrl, bookmarkletSource } from '../capture/bookmarklet'
 import { setTipsOff, useTips } from './bookmarkletTips'
 import { toast } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
@@ -37,7 +37,7 @@ export function LinkrBookmarkLink({ className = 'btn setup-bm' }: { className?: 
     <Tooltip label="Drag to your bookmarks bar">
       <a
         className={className}
-        href={homeUrl()}
+        href={appUrl()}
         aria-description="A bookmark to Linkr: drag it to the bookmarks bar"
         onClick={(e) => {
           e.preventDefault()
@@ -110,6 +110,12 @@ export function BookmarkletPrompt() {
               Drag to bookmarks bar: <BookmarkletLink className="bm-chip" /> <LinkrBookmarkLink className="bm-chip" />
             </span>
             {copyCode}
+            <Tooltip label="Copy Linkr’s address, to paste as a bookmark’s address">
+              <button type="button" className="btn" onClick={() => void copyText(appUrl(), 'Couldn’t copy. Try again, or open Capture and go-links.')}>
+                <Copy size={16} strokeWidth={1.5} aria-hidden />
+                Copy link
+              </button>
+            </Tooltip>
             <Tooltip label="More about the Save to Linkr bookmarklet">
               <a href="#/setup">Set up</a>
             </Tooltip>

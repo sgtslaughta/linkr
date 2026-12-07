@@ -1,4 +1,4 @@
-import { homeUrl } from '../capture/bookmarklet'
+import { appUrl } from '../capture/bookmarklet'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear } from 'idb-keyval'
@@ -112,7 +112,7 @@ test('the first-run tour does not start over the bookmarklet form', async () => 
   await startAt(user, w, 'Local', 'Browser storage')
   await runWizard(user, w)
   await screen.findByRole('dialog', { name: 'Save this page' })
-  await new Promise((r) => setTimeout(r, 1500))
+  await new Promise((r) => setTimeout(r, 600)) // past the tour's 400ms start delay
   expect(screen.queryByText(/quick steps show the essentials/)).toBeNull()
 })
 
@@ -156,12 +156,12 @@ test('setup page: plain Linkr bookmark (own URL, no hash) beside the bookmarklet
   render(<SetupPage />)
   Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
   const plain = screen.getByRole('link', { name: 'Linkr' })
-  expect(plain.getAttribute('href')).toBe(homeUrl())
-  expect(homeUrl()).not.toContain('#')
+  expect(plain.getAttribute('href')).toBe(appUrl())
+  expect(appUrl()).not.toContain('#')
   expect(screen.getByText(/Drag both to your bookmarks bar\. Linkr opens your library and shows the Linkr icon; Save to Linkr saves the page you’re on\./)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Save to Linkr' }).textContent).toBe('▣ Save to Linkr')
   await userEvent.click(screen.getByRole('button', { name: 'Copy link' }))
-  expect(writeText).toHaveBeenCalledWith(homeUrl())
+  expect(writeText).toHaveBeenCalledWith(appUrl())
   expect(location.hash).toBe('#/setup')
 })
 

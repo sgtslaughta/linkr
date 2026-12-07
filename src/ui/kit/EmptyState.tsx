@@ -26,6 +26,7 @@ export function EmptyState({ title, helper, icon: Icon, actions, help, children,
   const H = `h${level}` as const
   const acts = !!(children || actions?.length)
   return (
+    <>
     <div className="empty-state" role="status">
       {Icon && <Icon size={24} strokeWidth={1.5} aria-hidden className="empty-state-i" />}
       <H className="empty-state-t">{title}</H>
@@ -41,7 +42,8 @@ export function EmptyState({ title, helper, icon: Icon, actions, help, children,
           ))}
         </div>
       )}
-      {foot}
     </div>
+    {foot}
+    </>
   )
 }

@@ -87,7 +87,7 @@ export default function App() {
       {route.kind === 'setup' ? <SetupPage /> : fullHelp ? <HelpPage topic={route.topic} /> : <Shell onSources={() => setOpen('sources')} onStatus={onStatus} banner={banner} />}
       {/* The add route waits behind Welcome / passphrase, and shows once the library is loaded. */}
       {route.kind === 'add' && ready && !open && status !== 'locked' && <AddFromPage key={JSON.stringify(route.draft)} draft={route.draft} onStart={() => setOpen('welcome')} onSources={() => setOpen('sources')} />}
-      {open === 'welcome' && !fullHelp && <Welcome onClose={close} onImport={() => setOpen('import')} />}
+      {open === 'welcome' && !fullHelp && <Welcome onClose={close} onImport={() => setOpen('import')} viaBookmarklet={route.kind === 'add' && !!route.draft.bookmarklet} />}
       <SourceDialog key={open === 'save-copy' ? 'add' : 'list'} open={open === 'sources' || open === 'save-copy'} start={open === 'save-copy' ? 'add' : 'list'} onClose={close} />
       <ConflictDialog open={open === 'conflict' && status === 'conflict'} onClose={close} />
       <PassphraseDialog open={open === 'locked'} onClose={closeLocked} goQuery={route.kind === 'go' ? route.q : undefined} />

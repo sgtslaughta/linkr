@@ -208,6 +208,9 @@
 /* Arrived from the bookmarklet: the form says whose page it is and rings once on open, then rests in an accent outline */
 .arrive-site { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .sheet.attn { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* --accent is under 3:1 on these two light grounds: the ring takes the text colour */
+:is([data-theme='index-grid'], [data-theme='terminal-yellow'])[data-mode='light'] .sheet.attn { outline-color: var(--fg); }
+/* grows inward: the sheet is flush with the screen edge, so an outward ring would be off-screen */
 .sheet.attn.pulse { animation: attn-ring 600ms ease-out 1; }
-@keyframes attn-ring { from { outline-width: 8px; outline-color: var(--accent); } to { outline-width: 2px; } }
+@keyframes attn-ring { from { outline-width: 8px; outline-offset: -8px; } }
 @media (prefers-reduced-motion: reduce) { .sheet.attn.pulse { animation: none; } }
