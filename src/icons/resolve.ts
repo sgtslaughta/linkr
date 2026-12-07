@@ -2,6 +2,8 @@ import { isSafeIcon, originOf } from '../model/iconUrl'
 import type { Link, Settings } from '../model/types'
 import { hostOf } from '../model/url'
 import { isGlyphId, normGlyphId } from '../model/glyphId'
+import { clearMiss, isMissed, recordMiss } from './iconMiss'
+import { labelVariants, usable } from './hostLabels'
 import { bumpIconSets, logoByHost } from './sets'
 
 export type IconSpec =
@@ -10,7 +12,8 @@ export type IconSpec =
   /** A bundled set id drawn by <Glyph>: `logos:`, `fun:`, `mono:`; `fallback` shows while its chunk loads or if it fails. */
   | { kind: 'glyph'; value: string; fallback: IconSpec }
   | { kind: 'brand'; path: string; hex: string; title: string }
-  | { kind: 'img'; src: string; fallback: IconSpec }
+  /** `miss`: key for the failed-request cache (iconMiss.ts); absent for stored icons. */
+  | { kind: 'img'; src: string; fallback: IconSpec; miss?: string }
   | { kind: 'letter'; letter: string; color: string }
 
 type Brand = Extract<IconSpec, { kind: 'brand' }>
@@ -38,7 +41,8 @@ export const allBrands = (): ReadonlyMap<string, Brand> => brands
 
 function brandByHost(host: string): Brand | undefined {
   const labels = host.split('.')
-  const names = labels.length > 1 ? [labels[labels.length - 2], ...labels.slice(0, -1)] : labels
+  // the registrable label first (play.rust-lang.org -> rust-lang -> rust), then the other labels bar generic ones (www, app, co...)
+  const names = labels.length > 1 ? [...labelVariants(labels[labels.length - 2]), ...labels.slice(0, -2).filter(usable)] : labels
   for (const n of names) {
     const b = brands.get(norm(n))
     if (b) return b
@@ -63,6 +67,11 @@ function serviceUrl(service: Settings['iconService'], host: string): string | un
   if (service === 'google') return `https://www.google.com/s2/favicons?domain=${host}&sz=64` // offline-ok: opt-in iconService
 }
 
+/** Failed / loaded <img> reports (LinkIcon): remember or forget the request behind `spec`. */
+export const noteImg = (spec: IconSpec, ok: boolean): void => {
+  if (spec.kind === 'img' && spec.miss) (ok ? clearMiss : recordMiss)(spec.miss)
+}
+
 export function resolveIcon(link: Link, iconService: Settings['iconService'], online: boolean): IconSpec {
   const host = hostOf(link.url)
   const auto = (): IconSpec => {
@@ -78,8 +87,9 @@ export function resolveIcon(link: Link, iconService: Settings['iconService'], on
     const origin = originOf(link.url)
     if (!online || !origin || iconService === 'none') return letter
     const svc = serviceUrl(iconService, host)
-    const fallback: IconSpec = svc ? { kind: 'img', src: svc, fallback: letter } : letter
-    return { kind: 'img', src: `${origin}/favicon.ico`, fallback }
+    const svcKey = `${iconService}:${host}`
+    const fallback: IconSpec = svc && !isMissed(svcKey) ? { kind: 'img', src: svc, fallback: letter, miss: svcKey } : letter
+    return isMissed(host) ? fallback : { kind: 'img', src: `${origin}/favicon.ico`, fallback, miss: host }
   }
   const icon = normGlyphId(link.icon?.trim() ?? '')
   if (!icon) return auto()

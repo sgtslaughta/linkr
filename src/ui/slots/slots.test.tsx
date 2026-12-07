@@ -105,8 +105,8 @@ test('LinkGlyph: pictogram slot shows the resolved icon, the type pictogram only
   rerender(<LinkGlyph link={link({ type: 'tool', icon: '🦀' })} />)
   expect(container.querySelector('[data-pictogram]')).toHaveTextContent('🦀')
   // no chosen icon, but a host: the site's favicon (letter if it fails), never the wrench
-  rerender(<LinkGlyph link={link({ type: 'tool', url: 'https://play.rust-lang.org/' })} />)
-  expect(container.querySelector('[data-pictogram] img')).toHaveAttribute('src', 'https://play.rust-lang.org/favicon.ico')
+  rerender(<LinkGlyph link={link({ type: 'tool', url: 'https://zzqq-unknown.test/' })} />)
+  expect(container.querySelector('[data-pictogram] img')).toHaveAttribute('src', 'https://zzqq-unknown.test/favicon.ico')
   expect(container.querySelector('[data-pictogram] svg.lucide-wrench')).toBeNull()
   // no host, no icon: the pictogram
   rerender(<LinkGlyph link={link({ type: 'tool', url: '' })} />)

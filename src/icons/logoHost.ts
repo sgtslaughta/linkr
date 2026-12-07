@@ -1,3 +1,4 @@
+import { labelVariants } from './hostLabels'
 import logoIndex from './logoIndex.json'
 
 /** Lazy chunk (about 7 KB gzip): which public sites have a square full-colour logo. Not the logos themselves. */
@@ -29,7 +30,7 @@ const INDEX: Record<string, string> = logoIndex
 export function logoFor(host: string): string | undefined {
   const label = registrableLabel(host)
   if (!label) return
-  for (const n of [label, label.replace(/-/g, '')]) {
+  for (const n of labelVariants(label)) {
     if (!Object.hasOwn(INDEX, n)) continue
     const v = INDEX[n]
     return v === '' ? `${n}-icon` : v === '=' ? n : v
