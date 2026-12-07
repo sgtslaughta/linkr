@@ -12,12 +12,16 @@ if (!base || base.startsWith('--')) {
   process.exit(2)
 }
 const only = opt('--only')?.split(',')
-const size = `${opt('--width') ?? 390}x${opt('--height') ?? 844}`
+const width = Number(opt('--width') ?? 390)
+const size = `${width}x${opt('--height') ?? 844}`
+// surfaces.txt marks each surface desktop and/or mobile: check only those defined for this width (phones < 768px)
+const kind = width < 768 ? 'mobile' : 'desktop'
 const ids = readFileSync(new URL('./surfaces.txt', import.meta.url), 'utf8')
   .split('\n')
   .filter((l) => l.trim() && !l.startsWith('#'))
-  .map((l) => l.split(/\s+/)[0])
-  .filter((id) => !only || only.includes(id))
+  .map((l) => l.split(/\s+/))
+  .filter(([id, vp]) => vp.split(',').includes(kind) && (!only || only.includes(id)))
+  .map(([id]) => id)
 const themes = ['catalog-number', 'index-grid', 'construction-grid', 'terminal-yellow']
 
 const browser = await launch()
