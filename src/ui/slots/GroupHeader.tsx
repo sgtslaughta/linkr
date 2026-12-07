@@ -66,8 +66,9 @@ function Actions({ title, onHome, openCount, openTitle, onOpenAll, onAdd, onAuto
           </button>
         </Tooltip>
       )}
+      {/* the tip opens below: above, it covers the heading (CN) */}
       {openCount > 0 && (
-        <Tip id="openAll" label={openTitle}>
+        <Tip id="openAll" label={openTitle} side="bottom">
           <button className="btn pri" onClick={onOpenAll}>
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
             Open all {formatCount(openCount)}
