@@ -7,5 +7,6 @@
     "allowImportingTsExtensions": true,
     "checkJs": true
   },
-  "include": ["vite.config.ts", "scripts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts", "src/**/testkit.ts", "src/**/testkit.tsx", "src/**/fixtures.ts"]
+  "include": ["vite.config.ts", "scripts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts", "src/**/testkit.ts", "src/**/testkit.tsx", "src/**/fixtures.ts"],
+  "exclude": ["scripts/shots.mjs", "scripts/lib", "scripts/contact-sheet.mjs", "scripts/walkthrough.mjs"]
 }

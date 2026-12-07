@@ -1,4 +1,3 @@
-// @ts-nocheck (a dev script, run by hand; page code runs in the browser)
 // One screenshot job: node scripts/shots.mjs <url> --viewport 1440x900,390x844 --out <dir> [--full]
 // Waits for body[data-surface-ready] (src/dev/run.ts). Writes <dir>/<WxH>.png, or <dir>/FAILED.txt and exit 1.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'

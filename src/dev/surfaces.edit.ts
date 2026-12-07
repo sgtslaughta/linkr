@@ -3,7 +3,7 @@ import { useUi } from '../store/ui'
 import { openFillMissing } from '../ui/FillMissingDialog'
 import { openPalette } from '../ui/usePalette'
 import { BOTH, G, L, def, edit, show } from './state'
-import { dialog, key, openPanelSection, press, tick, type as typeInto, until } from './dom'
+import { dialog, keyUntil, openPanelSection, press, tick, type as typeInto, until } from './dom'
 
 const openDlg = (id: 'import' | 'export' | 'autogroup' | 'keyboard') => () => void useUi.getState().openDialog(id)
 const search = (q: string) => async () => (show(G.dev), await typeInto('Search', q))
@@ -41,8 +41,7 @@ async function yamlError() {
 /** The Move to menu for a selected link (the m key). */
 export async function moveTo() {
   show(G.dev, L.rustStd)
-  await key('m')
-  await until('the Move to menu', () => document.querySelector('[role=tree]'))
+  await keyUntil('m', 'the Move to menu', () => document.querySelector('[role=tree]'))
 }
 
 export const edits = [
@@ -55,11 +54,10 @@ export const edits = [
     await typeInto('Tags', 'ok, bad tag!')
     await tick(100)
   }),
-  def('group-edit', BOTH, async () => (show(G.dev), await key('e'), void (await dialog()))),
+  def('group-edit', BOTH, async () => (show(G.dev), void (await keyUntil('e', 'the group form', () => document.querySelector('form[role=dialog], dialog[open]'))))),
   def('group-appearance', BOTH, async () => {
     show(G.dev)
-    await key('e')
-    await dialog()
+    await keyUntil('e', 'the group form', () => document.querySelector('form[role=dialog], dialog[open]'))
     await openPanelSection('Group appearance')
   }),
   def('yaml-editor', BOTH, async () => (await press(/^YAML/), void (await until('the YAML editor', () => document.querySelector('.yaml'))))),
@@ -67,8 +65,7 @@ export const edits = [
   def('move-to', BOTH, moveTo),
   def('undo-toast', BOTH, async () => {
     show(G.dev, L.rustStd)
-    await key('Delete')
-    await until('the Trash toast', () => document.body.textContent?.includes('to Trash'))
+    await keyUntil('Delete', 'the Trash toast', () => document.body.textContent?.includes('to Trash'))
   }),
   def('palette', BOTH, () => openPalette('')),
   def('palette-commands', BOTH, () => openPalette('new')),

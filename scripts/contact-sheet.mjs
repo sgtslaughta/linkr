@@ -1,4 +1,3 @@
-// @ts-nocheck (a dev script, run by hand; page code runs in the browser)
 // node scripts/contact-sheet.mjs <pass>: writes .impeccable/shots/pass-<pass>/index.html,
 // one row per surface (scripts/surfaces.txt), columns theme x mode x viewport. A missing shot or FAILED.txt shows as FAILED.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'

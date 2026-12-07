@@ -79,12 +79,24 @@ export async function type(label: string, v: string, root: ParentNode = document
   await tick()
 }
 
-/** A keyboard shortcut, as if pressed with nothing focused (after React has settled: the key handlers follow the selection). */
+/** A keyboard shortcut, as if pressed with nothing focused. */
 export async function key(k: string, init: KeyboardEventInit = {}): Promise<void> {
-  await tick(120)
   ;(document.activeElement as HTMLElement | null)?.blur?.()
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init }))
-  await tick(60)
+  await tick(10)
+}
+
+/** Press a key until its effect shows: the key handlers follow the selection, which may not have rendered yet. */
+export async function keyUntil<T>(k: string, what: string, done: () => T | null | undefined | false): Promise<T> {
+  for (let i = 0; i < 6; i++) {
+    await key(k)
+    try {
+      return await until(what, done, 400)
+    } catch {
+      /* the handler was not ready: press again */
+    }
+  }
+  throw new Error(`not found: ${what}`)
 }
 
 /** Bring an element into view (its scroll parent moves, not the page). */

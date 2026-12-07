@@ -1,6 +1,6 @@
-// @ts-nocheck (a dev script, run by hand; page code runs in the browser)
 // Shared by the screenshot and walkthrough scripts: playwright-core and a headless Chromium found on this machine.
 // Neither is a repo dependency. Override with PLAYWRIGHT_CORE (the package dir) and CHROMIUM_PATH (the binary).
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -9,6 +9,8 @@ const CORE = process.env.PLAYWRIGHT_CORE ?? '/home/user/code/selkies/tests/node_
 const CHROME = process.env.CHROMIUM_PATH ?? join(homedir(), '.cache/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-linux64/chrome-headless-shell')
 
 export async function launch() {
+  if (!existsSync(join(CORE, 'index.mjs'))) throw new Error(`playwright-core not found at ${CORE}: set PLAYWRIGHT_CORE to its package directory`)
+  if (!existsSync(CHROME)) throw new Error(`Chromium not found at ${CHROME}: set CHROMIUM_PATH to a headless chrome binary`)
   const { chromium } = await import(pathToFileURL(join(CORE, 'index.mjs')).href)
   return chromium.launch({ executablePath: CHROME })
 }

@@ -1,4 +1,3 @@
-// @ts-nocheck (a dev script, run by hand; page code runs in the browser)
 // Record a scripted walkthrough of the demo app as a small animated GIF (for the help docs).
 // Usage: node scripts/walkthrough.mjs <name> [--base http://localhost:4173]
 //   reads scripts/walkthroughs/<name>.json, writes .impeccable/walkthroughs/<name>.gif (gitignored).
@@ -47,6 +46,7 @@ const out = '.impeccable/walkthroughs'
 const tmp = join(out, `.frames-${name}`)
 rmSync(tmp, { recursive: true, force: true })
 mkdirSync(tmp, { recursive: true })
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true })) // also after a failed step or an oversize GIF
 
 const browser = await launch()
 const ctx = await stableContext(browser, size)
@@ -131,7 +131,6 @@ for (const [w, c] of [[MAX_W, 96], [MAX_W, 64], [640, 48], [560, 32], [480, 32]]
     break
   }
 }
-rmSync(tmp, { recursive: true, force: true })
 if (kb > MAX_KB) {
   console.error(`${gif} is ${Math.round(kb)} KB, over the ${MAX_KB} KB target: shorten the walkthrough or use a quieter page`)
   process.exit(1)
