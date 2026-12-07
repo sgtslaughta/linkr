@@ -13,7 +13,9 @@ export function summary(rows: CheckRow[]): string {
   return failed.length ? `Checks done. Failed: ${failed.join(', ')}.` : 'Checks done. Everything that applies passed.'
 }
 
-const WIZARD_PASS = 'Used to check this file. Kept only in memory until you reload; Linkr saves it only if you choose Remember when you unlock it.'
+/** Where a passphrase typed in the wizard lives: the session's memory only (connect.ts `passes`); Remember at unlock saves it. */
+export const MEMORY_PASS = 'Kept only in memory until you reload; Linkr saves it only if you choose Remember when you unlock it.'
+const WIZARD_PASS = `Used to check this file. ${MEMORY_PASS}`
 export const CHECK_ONLY_PASS = 'Used for this check only; not kept.'
 
 /** The passphrase of an encrypted file, inside its row: checked right away, never stored here. */

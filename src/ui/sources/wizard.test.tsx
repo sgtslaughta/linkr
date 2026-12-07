@@ -128,6 +128,17 @@ describe('setup wizard', () => {
   })
 })
 
+describe('Connect: encryption passphrase note', () => {
+  it('says the passphrase stays in memory, not "stored on this device"', async () => {
+    const user = userEvent.setup()
+    render(<Wizard kind="gist" fresh onDone={() => {}} />)
+    await user.click(screen.getByRole('switch', { name: /Encrypt this source/ }))
+    const enc = document.querySelector<HTMLElement>('.enc')!
+    expect(within(enc).getAllByText(/Kept only in memory until you reload/)).toHaveLength(1)
+    expect(enc.textContent).not.toMatch(/Stored only on this device/) // the token is; the passphrase isn't
+  })
+})
+
 describe('encrypted files and URLs', () => {
   const PASS = 'right horse battery'
   const ids = () => useLibrary.getState().collection.groups.flatMap((g) => g.links.map((l) => l.id))

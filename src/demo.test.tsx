@@ -16,7 +16,7 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 
 const edit = () => act(() => useLibrary.getState().edit((d) => void (d.settings.openTabsConfirmAbove = d.settings.openTabsConfirmAbove + 1)))
 
-test('?demo=1: editable sample, Sample banner, no Welcome, never saved; saves once a real source connects', async () => {
+test('?demo=1: editable demo, Demo banner, no Welcome, never saved; saves once a real source connects', async () => {
   render(<App />)
   const nav = screen.getByRole('navigation', { name: 'Library' })
   expect(await within(nav).findByRole('treeitem', { name: /^Dev\b/ })).toBeInTheDocument()
