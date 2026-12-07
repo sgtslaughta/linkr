@@ -120,6 +120,9 @@
 .field small.warn { color: var(--fg-2); display: flex; align-items: center; gap: 6px; }
 .field small.warn svg { flex-shrink: 0; }
 .field .btn.fix { align-self: flex-start; min-height: 24px; padding: 2px 8px; font: 400 12px var(--mono); overflow-wrap: anywhere; text-align: left; }
+/* Group label color: the field with a swatch of the value beside its input */
+.gf-color { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.gf-swatch { width: 34px; height: 34px; margin-top: 22px; border: 1px solid var(--line-3); border-radius: var(--radius); }
 .checks { display: flex; gap: 24px; }
 .check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .check input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }

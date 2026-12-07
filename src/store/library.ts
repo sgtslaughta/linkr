@@ -32,6 +32,12 @@ export interface LibraryState {
   edit(recipe: (draft: Collection) => void): void
   undo(): void
   redo(): void
+  /** The undo history's length now: a mark for squash and rollback (staged edits, e.g. a group's appearance). */
+  mark(): number
+  /** Every edit since `mark` becomes one undo step. */
+  squash(mark: number): void
+  /** Reverts every edit since `mark`, leaving no redo for them. */
+  rollback(mark: number): void
   select(sel: Partial<LibraryState['selection']>): void
   setStatus(s: SaveStatus, message?: string): void
   setLoading(on: boolean): void
@@ -92,6 +98,22 @@ export const useLibrary = create<LibraryState>((set, get) => ({
     past.push(e)
     const { collection, rev } = get()
     set({ collection: applyPatches(collection, e.patches), rev: rev + 1, ...flags() })
+  },
+  mark: () => past.length,
+  squash(mark) {
+    if (past.length - mark < 2) return
+    const run = past.splice(mark)
+    const patches = run.flatMap((e) => e.patches)
+    const inverse = run.reverse().flatMap((e) => e.inverse)
+    past.push({ patches, inverse })
+    set(flags())
+  },
+  rollback(mark) {
+    if (past.length <= mark) return
+    const run = past.splice(mark)
+    const { collection, rev } = get()
+    const back = run.reverse().flatMap((e) => e.inverse)
+    set({ collection: applyPatches(collection, back), rev: rev + 1, ...flags() })
   },
   select: (sel) => set((s) => ({ selection: { ...s.selection, ...sel } })),
   setStatus: (status, message = '') => set({ status, statusMessage: message }),

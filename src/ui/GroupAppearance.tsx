@@ -18,7 +18,8 @@ const CARD_STYLES = [
 
 /**
  * A group's appearance override (group.theme, synced with the library): accent, background, card style.
- * Reuses the Appearance panel's fields; every change is one store.edit (one undo step). Subgroups inherit it.
+ * Reuses the Appearance panel's fields. Changes preview live as store edits; GroupForm keeps them on Save
+ * (one undo step) and rolls them back otherwise. Subgroups inherit it.
  */
 export function GroupAppearance({ groupId }: { groupId: Id }) {
   const global = useResolvedTheme()
@@ -42,8 +43,8 @@ export function GroupAppearance({ groupId }: { groupId: Id }) {
     <PanelCtx.Provider value={state}>
       <div className="tp ga">
         <Section title="Group appearance">
-          <p className="tp-note" title="Synced with the library on every device; subgroups use it unless they set their own">Saved with the collection.</p>
-          <p className="tp-note">Changes apply now, without Save; Ctrl+Z undoes each one.</p>
+          <p className="tp-note">Saved in your library file, on every device. Subgroups use it unless they set their own.</p>
+          <p className="tp-note">Previewed now. Save keeps it; Cancel reverts.</p>
           <ColorField label="Accent" path="accent" against="bg" min={3} />
           <BackgroundFields group />
           <ChoiceField label="Card style" path="layout.cardStyle" options={[...CARD_STYLES]} />

@@ -87,7 +87,7 @@ test('editing a link updates its title', async () => {
 test('group form renames a group', async () => {
   const user = await openDev()
   await groupMenu(user, 'Dev', /Edit group/)
-  const name = within(screen.getByRole('dialog', { name: 'Edit group' })).getByLabelText('Name')
+  const name = within(screen.getByRole('dialog', { name: /^Edit group/ })).getByLabelText('Name')
   await user.clear(name)
   await user.type(name, 'Code{Enter}')
   expect(within(nav()).getByRole('treeitem', { name: /^Code\b/ })).toBeInTheDocument()

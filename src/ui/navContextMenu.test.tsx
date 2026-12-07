@@ -135,7 +135,7 @@ test('expand / collapse, new subgroup, edit, add link here', async () => {
 
   await rightClick(user, item('Dev'))
   await user.click(within(menu()).getByRole('menuitem', { name: /Edit group/ }))
-  expect(screen.getByRole('dialog', { name: 'Edit group' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: /^Edit group/ })).toBeInTheDocument()
   await user.keyboard('{Escape}')
   await rightClick(user, item('Dev'))
   await user.click(within(menu()).getByRole('menuitem', { name: 'Add link here' }))
@@ -146,9 +146,9 @@ test('a right click on a row while a sheet is open closes the sheet and opens th
   const user = shell()
   await rightClick(user, item('Dev'))
   await user.click(within(menu()).getByRole('menuitem', { name: /Edit group/ }))
-  expect(screen.getByRole('dialog', { name: 'Edit group' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: /^Edit group/ })).toBeInTheDocument()
   await rightClick(user, item('Reading'))
-  expect(screen.queryByRole('dialog', { name: 'Edit group' })).toBeNull()
+  expect(screen.queryByRole('dialog', { name: /^Edit group/ })).toBeNull()
   expect(menu()).toHaveAccessibleName('Reading')
 })
 

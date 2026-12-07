@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import { useLibrary } from '../store/library'
 import { addGroup, findGroup, updateGroup } from '../model/tree'
 import type { Id } from '../model/types'
@@ -5,6 +6,16 @@ import { Field, RESTORED, Sheet, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { GroupAppearance } from './GroupAppearance'
 import { validateColor } from '../model/validate'
+
+/** The label color field with a swatch of the value beside it (nothing while it is empty or invalid). */
+function ColorDot({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <div className="gf-color">
+      {children}
+      <span className="gf-swatch" style={color ? { background: color } : undefined} aria-hidden />
+    </div>
+  )
+}
 
 /** Add a group (top level, or inside `parentId`), or edit `groupId`. */
 export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parentId?: Id; onClose(): void }) {
@@ -14,6 +25,9 @@ export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parent
   const draft = useDraft(`group:${groupId ?? ''}${parent ? `>${parent.id}` : ''}`, () => ({ name: g?.name ?? '', icon: g?.icon ?? '', color: g?.color ?? '', desc: g?.desc ?? '' }))
   const [f, setF] = [draft.value, draft.set]
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }))
+  // Group appearance previews live in the store; only Save keeps it (one undo step with the fields), anything else reverts it
+  const [mark] = useState(() => useLibrary.getState().mark())
+  const revert = () => useLibrary.getState().rollback(mark)
 
   const color = f.color.trim()
   const checks = { name: f.name.trim() ? {} : { error: 'Name is required' }, color: validateColor(color) }
@@ -27,6 +41,7 @@ export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parent
       id ??= addGroup(d, parent?.id ?? null, data.name)
       updateGroup(d, id, data)
     })
+    useLibrary.getState().squash(mark)
     select({ groupId: id, linkId: null })
     draft.drop()
     onClose()
@@ -34,15 +49,17 @@ export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parent
 
   return (
     <Sheet
-      title={groupId ? 'Edit group' : parent ? 'Add subgroup' : 'Add group'}
+      title={g ? `Edit group: ${g.name}` : parent ? 'Add subgroup' : 'Add group'}
       helper={(groupId ? 'Rename or restyle this group. Ctrl+Z undoes.' : parent ? `Added inside “${parent.name}”.` : 'New groups are added at the top level.') + (draft.restored ? RESTORED : '')}
-      onClose={() => (draft.drop(), onClose())}
-      onDismiss={() => (draft.keep(), onClose())}
+      onClose={() => (draft.drop(), revert(), onClose())}
+      onDismiss={() => (draft.keep(), revert(), onClose())}
       onSubmit={save}
     >
       <Field label="Name" value={f.name} onChange={set('name')} check={checks.name} />
       <IconField label="Icon" value={f.icon} onChange={set('icon')} />
-      <Field label="Color" value={f.color} onChange={set('color')} mono placeholder="#00A3E0" check={checks.color} hint="Optional hex color" />
+      <ColorDot color={checks.color.error ? '' : color}>
+        <Field label="Label color" value={f.color} onChange={set('color')} mono placeholder="#RRGGBB" check={checks.color} hint="Dot beside the group in the sidebar" />
+      </ColorDot>
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
       {groupId && <GroupAppearance groupId={groupId} />}
     </Sheet>
