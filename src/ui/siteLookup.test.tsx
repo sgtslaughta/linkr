@@ -87,6 +87,18 @@ test('an auto-filled title shows selected on focus; a paste replaces it; a moved
   expect(all()).toEqual([6, 6]) // the user's now: a click leaves the caret where it lands
 })
 
+test('focused by keyboard, the auto-filled title shows selected; a click then places the caret', async () => {
+  mockFetch(async () => new Response('', { status: 404 }))
+  open()
+  await paste('https://a.example/x')
+  const t = title() as HTMLInputElement
+  act(() => t.focus()) // as Tab does
+  const n = t.value.length
+  expect([t.selectionStart, t.selectionEnd]).toEqual([0, n])
+  await userEvent.click(t)
+  expect([t.selectionStart, t.selectionEnd]).toEqual([n, n])
+})
+
 test('typing after moving the caret makes the auto-filled title the user\'s', async () => {
   let done!: (r: Response) => void
   mockFetch(() => new Promise((r) => (done = r)))

@@ -137,8 +137,8 @@ interface FieldProps {
 type Box = HTMLInputElement | HTMLTextAreaElement
 
 /**
- * A filled-in value shows selected while the field has focus: on focus (Tab or click: the click's own caret is
- * undone once, after it lands), and when it arrives in a focused field. Moving the caret or typing is the user's.
+ * A filled-in value shows selected while the field has focus: on focus (Tab or click: the caret of the click that
+ * focused it is undone once, after it lands), and when it arrives in a focused field. Moving the caret or typing is the user's.
  */
 function useSelectFilled(on: boolean, value: string) {
   const box = useRef<Box | null>(null)
@@ -148,9 +148,10 @@ function useSelectFilled(on: boolean, value: string) {
   }, [on, value])
   return {
     ref: (el: Box | null) => void (box.current = el),
-    onFocus: (e: { currentTarget: Box }) => void (on && ((clicked.current = true), e.currentTarget.select())),
-    onClick: (e: { currentTarget: Box }) => void (clicked.current && ((clicked.current = false), on && e.currentTarget.select())),
-    onBlur: () => void (clicked.current = false),
+    onFocus: (e: { currentTarget: Box }) => void (on && e.currentTarget.select()),
+    // only a press that focuses the field: once it has focus (Tab in, then click), a click places the caret
+    onMouseDown: (e: { currentTarget: Box }) => void (clicked.current = on && document.activeElement !== e.currentTarget),
+    onClick: (e: { currentTarget: Box }) => void (clicked.current && ((clicked.current = false), e.currentTarget.select())),
   }
 }
 
@@ -170,9 +171,10 @@ export function Field({ label, value, onChange, hint, error, check, onFix, force
     'aria-invalid': !!c?.error,
     'aria-describedby': note ? `${id}-n` : undefined,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
-    onBlur: () => (sel.onBlur(), view.onBlur()),
+    onBlur: view.onBlur,
     ref: sel.ref,
     onFocus: sel.onFocus,
+    onMouseDown: sel.onMouseDown,
     onClick: sel.onClick,
   }
   return (
