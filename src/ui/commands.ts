@@ -9,6 +9,8 @@ export interface Command {
   shortcut?: string
   run(): void
   disabled?: boolean
+  /** Other words that find it: "new" finds Add link and Add group. */
+  also?: string
 }
 
 /**
@@ -47,11 +49,11 @@ interface Options {
 
 const NO_GROUP_TITLE = 'Add a link; with no groups yet, it goes in a new Inbox group'
 
-type Spec = [id: keyof CommandActions, label: string, title: string, edits?: boolean, key?: Action]
+type Spec = [id: keyof CommandActions, label: string, title: string, edits?: boolean, key?: Action, also?: string]
 
 const SPECS: Spec[] = [
-  ['newLink', 'Add link', 'Add a link to the open group', true],
-  ['newGroup', 'Add group', 'Add a top-level group', true],
+  ['newLink', 'Add link', 'Add a link to the open group', true, undefined, 'new'],
+  ['newGroup', 'Add group', 'Add a top-level group', true, undefined, 'new'],
   ['importFile', 'Import bookmarks…', 'Bring in links from a browser export, YAML or JSON file', true],
   ['exportFile', 'Export…', 'Save a copy of the library as YAML, JSON or browser bookmarks'],
   ['duplicates', 'Find duplicates…', 'List links that point to the same address'],
@@ -71,12 +73,12 @@ const SPECS: Spec[] = [
 export function buildCommands(a: CommandActions, o: Options = {}): Command[] {
   const keys = resolveShortcuts(o.shortcuts ?? {})
   const mac = isMac()
-  return SPECS.flatMap(([id, label, title, edits, key]) => {
+  return SPECS.flatMap(([id, label, title, edits, key, also]) => {
     const run = a[id]
     if (!run) return []
     // Add link stays on with no groups, as the top-bar + Link: its form picks a group, or saves to Inbox (P2-055)
     const why = (id === 'importFile' ? o.importBlocked : edits && o.readOnly) || ''
     const tip = id === 'newLink' && o.noGroups ? NO_GROUP_TITLE : title
-    return [{ id, label, title: why || tip, shortcut: key && formatCombo(keys[key], mac), run, disabled: !!why }]
+    return [{ id, label, title: why || tip, shortcut: key && formatCombo(keys[key], mac), run, disabled: !!why, also }]
   })
 }

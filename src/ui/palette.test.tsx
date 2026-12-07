@@ -49,7 +49,7 @@ test('empty query lists the commands with their shortcuts', async () => {
 test('the exact-shortname link comes first and Enter opens it', async () => {
   const user = await openPalette('rs')
   expect(options()[0]).toHaveTextContent('Rust std docs')
-  expect(options()[0]).toHaveTextContent('RS')
+  expect(options()[0]).toHaveTextContent(/rs$/) // as typed, not upper-cased by the theme
   await user.keyboard('{Enter}')
   expect(openSpy).toHaveBeenCalledWith('https://doc.rust-lang.org/std/', '_blank', 'noopener,noreferrer')
   expect(screen.queryByRole('combobox', { name: PALETTE })).toBeNull()
@@ -73,7 +73,7 @@ test('a group runs on Enter', async () => {
 test('no match explains what search covers', async () => {
   await openPalette('zzzzqq')
   expect(within(dialog()).getByRole('heading', { name: 'Nothing matches “zzzzqq”' })).toBeInTheDocument()
-  expect(within(dialog()).getByText(/Search covers titles, addresses, tags, notes and shortnames/)).toBeInTheDocument()
+  expect(within(dialog()).getByText(/Search covers titles, descriptions, notes, shortnames, tags and URLs/)).toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: PALETTE })).toHaveAttribute('aria-expanded', 'false')
 })
 

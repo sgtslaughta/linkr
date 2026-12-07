@@ -8,8 +8,6 @@ import type { Id } from '../model/types'
 import { Dialog } from './kit/Dialog'
 import { EmptyState, Typed } from './kit/EmptyState'
 import { openLink } from './LinkList'
-import { ShortText } from './slots/ShortName'
-import { useSlots } from '../theme/useTheme'
 import { plural } from '../text/plural'
 import type { Command } from './commands'
 import { paletteResults, type Option } from './paletteResults'
@@ -53,7 +51,6 @@ function Hl({ text, q }: { text: string; q: string }) {
 function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, onAddShort }: Omit<PaletteProps, 'open'>) {
   const collection = useLibrary((s) => s.collection)
   const { iconService, shortcuts } = collection.settings
-  const slots = useSlots()
   const [query, setQuery] = useState(initialQuery)
   const { sections, best } = useMemo(() => paletteResults(collection, query, commands), [collection, query, commands])
   const flat = useMemo(() => sections.flatMap((s) => s.options), [sections])
@@ -151,15 +148,16 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, 
                           <LinkIcon key={o.link.id + o.link.url} link={o.link} size={16} iconService={iconService} />
                         </span>
                         <span className="pal-t"><Hl text={o.link.title} q={q} /></span>
-                        <small className="pal-m">{hostOf(o.link.url)}</small>
-                        <span className="pal-no"><ShortText link={o.link} slots={slots} /></span>
+                        <small className="pal-m"><Hl text={hostOf(o.link.url)} q={q} /></small>
+                        {/* the shortname as typed: the theme's upper-casing is for lists, here it is what you type */}
+                        <span className="pal-no">{o.link.short}</span>
                       </>
                     ) : o.kind === 'group' ? (
                       <span className="pal-t"><Hl text={o.path} q={q} /></span>
                     ) : (
                       <>
                         <span className="pal-t"><Hl text={o.command.label} q={q} /></span>
-                        <small className="pal-m pal-d">{o.command.title}</small>
+                        <small className="pal-m pal-d"><Hl text={o.command.title} q={q} /></small>
                         {o.command.shortcut && <kbd>{o.command.shortcut}</kbd>}
                       </>
                     )}
@@ -174,7 +172,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, 
           <EmptyState
             level={3}
             title={<>Nothing matches <Typed text={q} /></>}
-            helper="Search covers titles, addresses, tags, notes and shortnames."
+            helper="Search covers titles, descriptions, notes, shortnames, tags and URLs."
             actions={[
               ...(onAddShort && SHORT_RE.test(q) ? [{ label: `Add a link with shortname “${echo(q)}”`, onClick: () => (onClose(), onAddShort(q)) }] : []),
               ...(onSearch ? [{ label: `Search links for “${echo(q)}”`, onClick: () => (onClose(), onSearch(q)) }] : []),
@@ -183,10 +181,10 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, 
         </div>
       )}
       <p className="pal-hint">
-        {!q && <span>Type to search links, groups and commands. ↵ runs the top match: shortname, then group, then command.</span>}
-        {expanded && <span><kbd>↑</kbd><kbd>↓</kbd> move</span>}
-        {expanded && <span><kbd>↵</kbd> open</span>}
-        <span><kbd>Esc</kbd> close</span>
+        {!q && <span>Type to search links, groups and commands.<span className="pal-keys"> ↵ runs the top match: shortname, then group, then command.</span></span>}
+        {expanded && <span className="pal-keys"><kbd>↑</kbd><kbd>↓</kbd> move</span>}
+        {expanded && <span className="pal-keys"><kbd>↵</kbd> open</span>}
+        <span className="pal-keys"><kbd>Esc</kbd> close</span>
       </p>
     </>
   )

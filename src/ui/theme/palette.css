@@ -61,6 +61,7 @@
 .pal-fav { flex: none; display: inline-flex; width: 16px; height: 16px; }
 .pal-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pal-m { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3); font-size: 12px; }
+.pal-d { white-space: normal; max-width: 55%; text-align: right; } /* the whole description, never cut mid-word */
 .pal-no { flex: none; color: var(--fg-2); font: 700 12px var(--mono); letter-spacing: 0.02em; }
 .pal-o kbd,
 .pal-hint kbd {
@@ -103,4 +104,9 @@
   .pal-hint { padding-inline: 16px; }
   .pal-hint span:has(kbd),
   .pal-hint:not(:has(> span:not(:has(kbd)))) { display: none; }
+}
+
+/* No keyboard on a phone or touch screen: shortcut keys and the key hints stay out (P3-065) */
+@media (max-width: 767px), (pointer: coarse) {
+  .pal-o kbd, .pal-hint .pal-keys { display: none; }
 }
