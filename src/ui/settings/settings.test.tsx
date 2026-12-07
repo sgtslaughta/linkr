@@ -146,6 +146,7 @@ test('Types: an intro, ID with its hint, required marks, the glyph picker for Ic
   expect(within(form).getByLabelText(/^ID/)).toBeRequired()
   expect(within(form).getByLabelText(/^Name/)).toBeRequired()
   expect(within(form).getByText(/can't be changed later/)).toBeInTheDocument()
+  for (const small of form.querySelectorAll('small')) expect(small.textContent, 'short hints end without a period').not.toMatch(/\.$/)
   expect(within(form).getByRole('button', { name: /^Icon/ })).toHaveAttribute('aria-haspopup', 'dialog')
   expect(within(form).getByLabelText('Color picker')).toHaveAttribute('type', 'color')
 })

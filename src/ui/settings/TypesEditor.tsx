@@ -84,12 +84,12 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
   )
   return (
     <form className="st-form" onSubmit={submit} aria-label={label}>
-      {field('id', 'ID', { mono: true, disabled: !!onCancel, required: true, hint: "Lowercase letters, numbers and hyphens, such as games. It can't be changed later." })}
+      {field('id', 'ID', { mono: true, disabled: !!onCancel, required: true, hint: "Lowercase letters, numbers and hyphens, such as games; can't be changed later" })}
       {field('name', 'Name', { required: true })}
       <IconField label="Icon" value={d.icon} onChange={(icon) => setD({ ...d, icon })} hint="Optional" />
       {err('icon') && <small className="st-err" role="alert">{err('icon')}</small>}
-      {field('color', 'Color', { mono: true, swatch: true, hint: 'Hex, such as #E4002B. Optional.' })}
-      {field('domains', 'Domains', { mono: true, hint: 'Sites of this type, separated by commas, such as itch.io, store.steampowered.com.' })}
+      {field('color', 'Color', { mono: true, swatch: true, hint: 'Hex, such as #E4002B; optional' })}
+      {field('domains', 'Domains', { mono: true, hint: 'Sites of this type, separated by commas, such as itch.io, store.steampowered.com' })}
       <div className="st-row">
         <button type="submit" data-tip="none" className="btn pri" disabled={locked}>
           {onCancel ? 'Save type' : 'Add type'}

@@ -117,6 +117,21 @@ test('R22: font fields are selects of bundled fonts, System and Other font…', 
   expect(theme().tokens?.sans).toBe('Comic Sans MS')
 })
 
+test('a font stack with its own fallbacks shows as Other font…, in full', async () => {
+  edit((d) => void (d.settings.theme.tokens = { sans: "'Manrope', Arial, sans-serif" }))
+  const { user, panel } = await openPanel()
+  const sec = await section(user, panel, 'Type')
+  expect(within(sec).getByRole('combobox', { name: 'Text font' })).toHaveValue('other')
+  expect(within(sec).getByRole('textbox', { name: 'Text font name' })).toHaveValue("'Manrope', Arial, sans-serif")
+})
+
+test('Shape: only wired controls, and Card width states the real minimum', async () => {
+  const { user, panel } = await openPanel()
+  const sec = await section(user, panel, 'Shape')
+  expect(within(sec).queryByRole('slider', { name: /Border width|Spacing|Row height|Icon size/ })).toBeNull()
+  expect(within(sec).getByText(/about 1\.5× this/)).toBeInTheDocument()
+})
+
 test('R12: presets list only your own, with an intro and an Active mark', async () => {
   edit((d) => void (d.settings.theme = { base: 'p_demo', presets: [{ id: 'p_demo', name: 'Quiet blue', theme: { base: 'index-grid' } }] }))
   const { user, panel } = await openPanel()

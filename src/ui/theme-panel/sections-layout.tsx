@@ -9,10 +9,9 @@ import { Tooltip } from '../tooltip/Tooltip'
 export function ShapeSection() {
   return (
     <Section title="Shape">
-      {/* ponytail: tokens.space, rowH and iconSize are not wired to any view yet, so they get no slider (P1-127) */}
+      {/* ponytail: tokens.space, rowH, iconSize and borderW are not wired to the views yet, so no slider (P1-127); wired after layout batch A */}
       <RangeField label="Corner radius" path="tokens.radius" min={0} max={16} step={1} unit="px" desc="Rounding of cards, buttons and fields" />
-      <RangeField label="Card width" path="tokens.cardW" min={120} max={320} step={4} unit="px" desc="The narrowest a card gets in Cards view; cards stretch to fill each row" />
-      <RangeField label="Border width" path="tokens.borderW" min={0} max={3} step={0.5} unit="px" desc="Lines around cards and the group header" />
+      <RangeField label="Card width" path="tokens.cardW" min={120} max={320} step={4} unit="px" desc="Cards in Cards view are at least about 1.5× this wide (Comfortable density), then stretch to fill each row" />
     </Section>
   )
 }

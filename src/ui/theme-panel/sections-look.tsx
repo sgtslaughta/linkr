@@ -150,12 +150,9 @@ const FONTS: [name: string, stack: string][] = [
   ['System mono', 'ui-monospace, monospace'],
 ]
 const OTHER = 'other'
-const SYSTEM: Record<string, string> = { 'system-ui': 'System', 'ui-monospace': 'System mono' }
-/** The bundled font a stack starts with, if any. */
-const fontOf = (stack: string) => {
-  const first = stack.split(',')[0].trim().replace(/^['"]|['"]$/g, '')
-  return FONTS.find(([n]) => n === (SYSTEM[first] ?? first))
-}
+/** The bundled font whose whole stack this is (quotes and spaces aside); a stack with other fallbacks is Other font…. */
+const flat = (stack: string) => stack.replace(/["'\s]/g, '').toLowerCase()
+const fontOf = (stack: string) => FONTS.find(([, s]) => flat(s) === flat(stack))
 
 /** R22: a select of bundled fonts plus System; Other font… takes any installed font's name. */
 function FontField({ label, path, desc }: { label: string; path: string; desc: string }) {
