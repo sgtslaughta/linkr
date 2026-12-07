@@ -1,9 +1,10 @@
 import { navigate } from '../app/route'
 import { NEED_PASSPHRASE } from '../storage/sources'
+import { setProbe } from '../storage/unsaved'
 import { seedConflicts } from '../storage/sync'
-import { toast } from '../ui/kit/toast'
 import { goTo, startTour } from '../ui/tour/tourStore'
 import { openPalette } from '../ui/usePalette'
+import { showUpdate } from '../ui/updateNotice'
 import { BOTH, G, L, def, edit, fakeSource, fresh, lib, show } from './state'
 import { dialog, press, until } from './dom'
 
@@ -49,11 +50,15 @@ export const sync = [
   }),
   def('status-saving', BOTH, status('saving')),
   def('status-offline', BOTH, status('offline', 'Network unreachable')),
-  def('status-error', BOTH, status('error', 'The source refused the write')),
+  def('status-error', BOTH, () => {
+    // a failed save: edits the source doesn't hold yet (the banner says "Couldn't save" only then)
+    setProbe(() => ({ ready: true, canWrite: true, dirty: true, download: false, draftLost: false, keepCache: false, locked: false }))
+    fakeSource('error', 'The source refused the write')
+  }),
   def('read-only', BOTH, () => (fakeSource('saved'), lib().load(fresh(), true))),
   def('popup-guide', BOTH, async () => (await openAll(200, true), void (await dialog()))),
   def('open-tabs-confirm', BOTH, async () => (await openAll(1, false), void (await dialog()))),
-  def('update-available', BOTH, () => void toast.persist('Update available', { label: 'Reload', run: () => {} })),
+  def('update-available', BOTH, () => void showUpdate(() => {})),
   def('setup-page', BOTH, page('#/setup', '#setup-save')),
   def('go-miss', BOTH, () => openPalette('zzzz')),
   def('add-page', BOTH, async () => {
