@@ -81,7 +81,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
 
   if (draft.rejected) return <Notice><p role="alert" className="form-err">{REJECTED}</p></Notice>
   // The chosen source failed to open (not a lock): say why instead of loading forever.
-  if (readOnly && loading && (status === 'error' || status === 'offline'))
+  if (loading && (status === 'error' || status === 'offline'))
     return (
       <Notice
         action={
@@ -97,7 +97,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
         </p>
       </Notice>
     )
-  if (readOnly && loading)
+  if (loading)
     return (
       <Notice>
         <p className="note" role="status">Loading your library…</p>

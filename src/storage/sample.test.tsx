@@ -4,16 +4,30 @@ import userEvent from '@testing-library/user-event'
 import { clear, keys } from 'idb-keyval'
 import App from '../App'
 import { SAMPLE } from '../sample'
+import { emptyCollection } from '../model/types'
 import { useLibrary } from '../store/library'
-import { boot, useSources } from './connect'
+import { serializeCollection } from '../model/yaml'
+import { activate, boot, useSources } from './connect'
+import { saveSource } from './sources'
+import type { SourceConfig } from './types'
 import { hasUnsaved } from './unsaved'
+import { closeSession } from './sync'
+
+const slow = vi.hoisted(() => ({ load: null as null | (() => Promise<{ text: string; version: string | null }>) }))
+vi.mock('./registry', async (orig) => {
+  const m = await orig<typeof import('./registry')>()
+  return { ...m, createAdapter: (c: SourceConfig, t: string | null) => (slow.load && c.kind === 'url' ? { label: 'slow', canWrite: false, load: () => slow.load!(), save: vi.fn() } : m.createAdapter(c, t)) }
+})
+const cfg: SourceConfig = { id: 's_slow', name: 'Slow', kind: 'url', url: 'https://x.test/a.yaml' }
 
 const lib = () => useLibrary.getState()
 const title = () => lib().collection.groups[0].links[0].title
 const rename = () => act(() => lib().edit((d) => void (d.groups[0].links[0].title = 'Edited')))
 
 beforeEach(async () => {
+  await closeSession()
   await clear()
+  useLibrary.getState().load(emptyCollection()) // ends stale sample watchers
   useSources.setState({ ready: false, sources: [], activeId: null, sample: false })
 })
 
@@ -44,4 +58,31 @@ test('Keep a copy makes a browser library holding the edits', async () => {
   await vi.waitFor(() => expect(screen.queryByText("Sample library: changes aren't saved")).toBeNull())
   expect(useSources.getState().sources[0].kind).toBe('idb')
   expect(title()).toBe('Edited')
+})
+
+test('while a chosen source loads, the sample is read-only; once it loads, the library is editable', async () => {
+  let done!: (v: { text: string; version: string | null }) => void
+  slow.load = () => new Promise((r) => (done = r))
+  await boot()
+  await saveSource(cfg)
+  const opening = activate(cfg)
+  await vi.waitFor(() => expect(lib().readOnly).toBe(true))
+  expect(useSources.getState().sample).toBe(true)
+  act(() => lib().edit((d) => void (d.groups[0].links[0].title = 'Lost')))
+  expect(title()).not.toBe('Lost')
+  done({ text: serializeCollection(SAMPLE), version: null })
+  await opening
+  slow.load = null
+})
+
+test('a source that fails to open leaves the sample read-only with a reason', async () => {
+  slow.load = () => Promise.reject(new Error('offline'))
+  await boot()
+  await saveSource(cfg)
+  await activate(cfg).catch(() => {})
+  expect(useSources.getState().sample).toBe(true)
+  expect(lib().readOnly).toBe(true)
+  act(() => lib().edit((d) => void (d.groups[0].links[0].title = 'Lost')))
+  expect(title()).not.toBe('Lost')
+  slow.load = null
 })

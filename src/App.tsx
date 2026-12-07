@@ -26,6 +26,9 @@ function useBanner(onStart: () => void, demo: boolean) {
   const ready = useSources((s) => s.ready) || demo
   const hasSource = useSources((s) => !!s.activeId)
   const readOnly = useLibrary((s) => s.readOnly)
+  const sample = useSources((s) => s.sample)
+  const status = useLibrary((s) => s.status)
+  const message = useLibrary((s) => s.statusMessage)
   const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
   if (!ready) return null
   const keep = () => keepSampleCopy().catch(() => toast.error('This browser would not let Linkr store data. Private windows can block it. Try a normal window.'))
@@ -43,6 +46,14 @@ function useBanner(onStart: () => void, demo: boolean) {
       </div>
     )
   if (!readOnly) return null
+  // a chosen source has not loaded: the sample behind is read-only so nothing typed into it is lost
+  if (sample)
+    return (
+      <div className="banner" role="note">
+        <span className="banner-tag">Sample</span>
+        <span>{status === 'error' || status === 'offline' ? `Your library couldn't be opened. ${message}` : 'Loading your library…'}</span>
+      </div>
+    )
   return (
     <div className="banner" role="note">
       <span className="banner-tag">Read-only</span>

@@ -99,6 +99,8 @@ export async function activate(cfg: SourceConfig, leaveUnsaved = false): Promise
   await setActive(cfg.id)
   await refresh()
   lib().select({ groupId: null, linkId: null })
+  // The sample stays on screen until the source loads (or if it never does): edits there would be overwritten or lost.
+  if (useSources.getState().sample) useLibrary.setState({ readOnly: true })
   await open(cfg, await passFor(cfg.id))
 }
 
