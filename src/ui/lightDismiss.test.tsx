@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Shell } from './Shell'
@@ -135,4 +135,24 @@ test('Appearance closes for a top-bar action that opens a form: + Link opens in 
   expect(screen.queryByRole('dialog', { name: 'Appearance' })).not.toBeInTheDocument()
   const form = screen.getByRole('dialog', { name: 'Add link' })
   await vi.waitFor(() => expect(form).toContainElement(document.activeElement as HTMLElement))
+})
+
+test('a top-bar press closes Appearance only when its click lands on the pressed control', async () => {
+  const user = await openDev()
+  await user.click(screen.getByRole('button', { name: 'Appearance' }))
+  const panel = () => screen.queryByRole('dialog', { name: 'Appearance' })
+  const undo = screen.getByRole('button', { name: 'Undo' })
+  // a cancelled press (a scroll or gesture took it): a later click elsewhere does nothing
+  fireEvent.pointerDown(undo)
+  fireEvent.pointerCancel(undo)
+  fireEvent.click(document.body)
+  expect(panel()).toBeInTheDocument()
+  // pressed here, released on another control: not this press's click
+  fireEvent.pointerDown(undo)
+  fireEvent.click(screen.getByRole('button', { name: 'Redo' }))
+  expect(panel()).toBeInTheDocument()
+  // a whole press on it: the action runs, then the panel closes
+  fireEvent.pointerDown(undo)
+  fireEvent.click(undo)
+  expect(panel()).not.toBeInTheDocument()
 })

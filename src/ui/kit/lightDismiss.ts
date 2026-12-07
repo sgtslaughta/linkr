@@ -30,21 +30,31 @@ export function useLightDismiss(ref: RefObject<HTMLElement | null>, onOutside: (
       const t = e.target as Element | null
       if (!el || !t || el.contains(t) || t.closest?.('.toasts') || (keep && t.closest?.(keep))) return
       if (useModalStack.getState().stack.some((d) => !el.contains(d))) return
-      if (through && t.closest?.(through)) {
+      const zone = through ? t.closest?.(through) : null
+      if (zone) {
         // Close only once the click has done its own job (document bubble runs after React's root handlers):
-        // closing now would reflow the app under the pointer and the click would miss its button.
-        document.removeEventListener('click', after)
-        document.addEventListener('click', after, { once: true })
+        // closing now would reflow the app under the pointer and the click would miss its button. Only a click
+        // on the pressed control counts; a cancelled or dragged-off press leaves the panel open.
+        pressed = t.closest?.('button, a, input, select, label, [role=button]') ?? zone
         return
       }
       swallowNextClick()
       latest.current()
     }
-    const after = () => latest.current()
+    let pressed: Element | null = null
+    const after = (e: MouseEvent) => {
+      const p = pressed
+      pressed = null
+      if (p && e.target instanceof Node && p.contains(e.target)) latest.current()
+    }
+    const cancel = () => void (pressed = null)
     document.addEventListener('pointerdown', down, true)
+    document.addEventListener('click', after)
+    document.addEventListener('pointercancel', cancel, true)
     return () => {
       document.removeEventListener('pointerdown', down, true)
       document.removeEventListener('click', after)
+      document.removeEventListener('pointercancel', cancel, true)
     }
   }, [ref, enabled, keep, through])
 }
