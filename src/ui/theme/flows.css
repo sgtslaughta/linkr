@@ -101,13 +101,13 @@ button.sync:hover { border-color: var(--line-3); }
 button.sync[data-demo] { flex: none; gap: 8px; max-width: none; border-color: var(--line-3); }
 button.sync[data-demo] .sync-act { display: inline; font-weight: 700; }
 button.sync[data-demo]:hover { border-color: var(--fg); }
-@media (min-width: 1020px) and (max-width: 1599px) {
+@container app (min-width: 1020px) and (max-width: 1599px) {
   /* a source's chip: one status word (never "Sampl…"); the whole label is in its tooltip and aria-label */
   button.sync:not([data-demo]) .sync-long { display: none; }
   button.sync:not([data-demo]) .sync-mid { display: inline; }
 }
-/* Last fold (topFold.ts): below 1020px the chip is its dot or glyph plus one short word for states that are not "Saved"; the full text stays in its title and aria-label */
-@media (max-width: 1019px) {
+/* Last fold (topFold.ts): below 1020px of app width (a docked panel takes its share, layout.css) the chip is its dot or glyph plus one short word for states that are not "Saved"; the full text stays in its title and aria-label */
+@container app (max-width: 1019px) {
   button.sync { flex: none; width: 32px; padding: 0; justify-content: center; }
   button.sync .sync-long { display: none; }
   /* not plain "Saved": keep a short visible word beside the glyph (shape alone is not enough) */

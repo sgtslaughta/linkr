@@ -13,6 +13,8 @@ export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history' |
  *     Appearance, YAML, Sources, and on phones Undo / Redo. Library stays: it is a menu already. Last, on the
  *     narrowest phones, the demo's "Get started" chip (never a shorter label: Q2, P2-017).
  *  3. The save status shortens to one word below 1600px, then to its dot (tooltip + aria-label) below 1020px: flows.css.
+ * Every width is the app's, not the window's: from 1280px a docked Appearance or Help panel takes its share (DOCK,
+ * layout.css), and the CSS steps are container queries on the same "app" width.
  * Keep the widths in step with the "top bar" notes in forms.css and flows.css; scripts/check-topbar.mjs sweeps them.
  */
 export const FOLD_ORDER: { id: FoldId; at: number }[] = [
@@ -29,25 +31,35 @@ export const FOLD_ORDER: { id: FoldId; at: number }[] = [
 export const THEME_AT: Partial<Record<ThemeId, Partial<Record<FoldId, number>>>> = { 'terminal-yellow': { history: 899 } }
 const atOf = (t: { id: FoldId; at: number }, theme?: ThemeId) => (theme && THEME_AT[theme]?.[t.id]) || t.at
 
-const query = (at: number) => `(max-width: ${at}px)`
+/** Docked panel widths (appearance.css, help.css) and the window width from which the app gives that room up
+ *  (layout.css): the folds then key on the app's width, window minus panel. */
+export const DOCK = { appearance: 420, help: 440 }
+export const DOCK_FROM = 1280
 
-/** The tools folded into More at this window width (in this theme). */
-export const foldedAt = (width: number, theme?: ThemeId): FoldId[] => FOLD_ORDER.filter((t) => width <= atOf(t, theme)).map((t) => t.id)
+const query = (at: number, dock: number) =>
+  dock ? `(max-width: ${at}px), (min-width: ${DOCK_FROM}px) and (max-width: ${at + dock}px)` : `(max-width: ${at}px)`
 
-const mqls = (theme: ThemeId) => FOLD_ORDER.map((t) => window.matchMedia?.(query(atOf(t, theme))))
+/** The width the app has: the window, less a docked panel from DOCK_FROM. */
+export const appWidth = (width: number, dock = 0) => (width >= DOCK_FROM ? width - dock : width)
 
-/** Live set of folded tools in the current theme (empty where matchMedia is missing). */
-export function useFolded(): Set<FoldId> {
+/** The tools folded into More at this window width (in this theme), with `dock` px given to a docked panel. */
+export const foldedAt = (width: number, theme?: ThemeId, dock = 0): FoldId[] =>
+  FOLD_ORDER.filter((t) => appWidth(width, dock) <= atOf(t, theme)).map((t) => t.id)
+
+const mqls = (theme: ThemeId, dock: number) => FOLD_ORDER.map((t) => window.matchMedia?.(query(atOf(t, theme), dock)))
+
+/** Live set of folded tools in the current theme (empty where matchMedia is missing); `dock`: a docked panel's width. */
+export function useFolded(dock = 0): Set<FoldId> {
   const theme = useResolvedTheme().id
   const subscribe = useCallback((cb: () => void) => {
-    const list = mqls(theme)
+    const list = mqls(theme, dock)
     for (const m of list) m?.addEventListener('change', cb)
     return () => list.forEach((m) => m?.removeEventListener('change', cb))
-  }, [theme])
+  }, [theme, dock])
   const snapshot = useCallback(() => {
-    const list = mqls(theme)
+    const list = mqls(theme, dock)
     return FOLD_ORDER.filter((_, i) => list[i]?.matches).map((t) => t.id).join()
-  }, [theme])
+  }, [theme, dock])
   const key = useSyncExternalStore(subscribe, snapshot, () => '')
   return new Set(key ? (key.split(',') as FoldId[]) : [])
 }

@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { FOLD_ORDER, foldedAt } from './topFold'
+import { DOCK, FOLD_ORDER, foldedAt } from './topFold'
 import { TopBar } from './TopBar'
 import { tipText } from './tooltip/testkit'
 
@@ -23,6 +23,14 @@ test('Terminal Yellow folds Undo / Redo from 899px, so its search keeps room bes
   expect(foldedAt(900, 'terminal-yellow')).not.toContain('history')
   expect(foldedAt(899)).not.toContain('history')
   expect(foldedAt(899, 'catalog-number')).not.toContain('history')
+})
+
+test('a docked panel folds the tools to the room it leaves, from 1280px (P2-018)', () => {
+  expect(foldedAt(1680)).toEqual([])
+  expect(foldedAt(1680, undefined, DOCK.appearance)).toEqual(foldedAt(1260)) // 1680 - 420
+  expect(foldedAt(1440, undefined, DOCK.help)).toEqual(foldedAt(1000))
+  expect(foldedAt(1280, 'terminal-yellow', DOCK.appearance)).toContain('history') // 860: as a 860px window
+  expect(foldedAt(1100, undefined, DOCK.appearance)).toEqual(foldedAt(1100)) // below 1280 the panel covers the app
 })
 
 const props = {

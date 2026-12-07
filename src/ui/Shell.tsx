@@ -55,6 +55,7 @@ import { FilterToggle } from './views/TableHead'
 import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
 import { ViewSwitcher } from './views/ViewSwitcher'
+import { DOCK } from './topFold'
 import { LensSelect } from './views/LensSelect'
 import { SortSelect } from './views/SortSelect'
 import type { GroupActions } from './navMenu'
@@ -109,6 +110,8 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // a dialog open when the Shell goes away must not reopen with the next one
   useEffect(() => () => useUi.getState().closeDialog(), [])
   const [themeOpen, setThemeOpen] = useState(false)
+  // A docked panel's width, which the app gives up from 1280px (layout.css): the top bar folds to the room left.
+  const dock = useUi((s) => s.help.open) ? DOCK.help : themeOpen ? DOCK.appearance : 0
   const [lens, setLens] = useState<Lens>('tree') // per session, never saved
   const [tableRows, setTableRows] = useState<Link[] | null>(null) // the table's rows in its column order
   const { trash } = useTrashActions()
@@ -309,13 +312,15 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onQuery={onQuery}
             navOpen={navOpen}
             onToggleNav={() => setNavOpen((o) => !o)}
-            onAddLink={group ? () => setForm({ kind: 'link', groupId: group.id }) : undefined}
+            // no group shown (an empty library, Trash, a search): the form picks one, or makes Inbox (P2-055)
+            onAddLink={() => setForm(group ? { kind: 'link', groupId: group.id } : { kind: 'link' })}
             onAddGroup={() => setForm({ kind: 'group' })}
             yamlOpen={yamlOpen}
             onToggleYaml={() => setYamlOpen((o) => !o)}
             onSources={onSources}
             onAppearance={() => setThemeOpen(true)}
             onStatus={onStatus}
+            dock={dock}
             menu={{ onImport: () => setDialog('import'), onExport: () => setDialog('export'), onDuplicates: () => setDialog('duplicates'), onTrash: showTrash, onHelp: openKeys }}
           />
           {banner}

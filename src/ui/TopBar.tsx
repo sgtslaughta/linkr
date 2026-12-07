@@ -26,6 +26,8 @@ interface Props {
   /** The sync chip was clicked in this state. */
   onStatus(s: Status): void
   menu: LibraryMenuProps
+  /** Width of a docked panel beside the app (Shell), so the tools fold to the room left (P2-018). */
+  dock?: number
 }
 
 export { READ_ONLY } from './readOnly'
@@ -34,14 +36,14 @@ const NARROW = '(max-width: 520px)'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 
-export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml, onSources, onAppearance, onStatus, menu }: Props) {
+export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddGroup, yamlOpen, onToggleYaml, onSources, onAppearance, onStatus, menu, dock = 0 }: Props) {
   const { undo, redo } = useLibrary.getState()
   const canUndo = useLibrary((s) => s.canUndo)
   const canRedo = useLibrary((s) => s.canRedo)
   const blocked = useBlocked()
   const readOnly = useLibrary((s) => s.readOnly) || blocked
   const why = blocked ? BLOCKED : READ_ONLY
-  const folded = useFolded()
+  const folded = useFolded(dock)
   const demo = useSources((s) => !s.sources.some((x) => x.id === s.activeId)) // as SaveStatus: no source, the demo chip
   const linkWhy = readOnly ? why : onAddLink ? null : NEED_GROUP
   return (

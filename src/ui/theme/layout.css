@@ -193,7 +193,7 @@
 }
 .modal.detail-sheet .detail { display: block; border: 0; padding: 0; overflow: visible; }
 
-@media (max-width: 1099px) {
+@container app (max-width: 1099px) {
   .shell {
     grid-template-columns: 240px minmax(0, 1fr);
   }
@@ -201,7 +201,7 @@
     display: none;
   }
 }
-@media (max-width: 767px) {
+@container app (max-width: 767px) {
   .modal.detail-sheet { width: 100vw; max-width: 100vw; border: 0; }
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -266,7 +266,7 @@
 /* Phones: the tools leave no room for a usable field, so search collapses to its icon and,
    once focused (tap, Tab or /), spreads over the tools. */
 .search svg { flex-shrink: 0; }
-@media (max-width: 520px) {
+@container app (max-width: 520px) {
   .shell .top { --top-x: 16px; --top-gap: 8px; --menu-w: 32px; position: relative; padding-inline: var(--top-x); gap: var(--top-gap); }
   .top .menu { width: var(--menu-w); height: var(--menu-w); }
   .search { flex: 0 0 32px; width: 32px; height: 32px; padding: 0; justify-content: center; gap: 0; cursor: text; }
@@ -285,4 +285,27 @@
     background: var(--bg);
   }
   .search:focus-within input { flex: 1; width: auto; }
+}
+
+/* Docked panels (P2-018, Q3). From 1280px the Appearance and Help panels narrow the app instead of covering its
+   right end: <body> is the "app" container and gives up the panel's width, so the shell grid, the top bar's
+   label and status folds (here and in flows.css) and its More menu (topFold.ts, the same widths) all size to
+   the space left, never to the window. Below 1280px the panels cover the app as before. */
+body { container: app / inline-size; }
+@media (min-width: 1280px) {
+  body:has(.modal.theme-panel[open]) { padding-right: 420px; }
+  body:has(.modal.help-panel[open]) { padding-right: 440px; }
+  /* supersedes R21's own reserve on .shell (appearance.css), which would count the panel twice */
+  body:has(.modal.theme-panel[open]) .shell { padding-right: 0; }
+}
+/* forms.css folds the tool labels by window width; a docked panel folds them by the room left as well */
+@container app (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
+@container app (max-width: 1439px) {
+  .tools .lbl { display: none; }
+  .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
+}
+@container app (min-width: 768px) and (max-width: 1099px) {
+  .shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr); }
+  /* the themes' three-column grids (catalog-number.css, construction-grid.css) start at a 1100px window */
+  [data-theme] .shell:not(.with-yaml):not(.no-detail) { grid-template-columns: 240px minmax(0, 1fr); }
 }
