@@ -1,7 +1,9 @@
-import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, Search } from 'lucide-react'
+import { searchHelp } from '../help/search'
 import { navigate } from '../app/route'
 import { HelpBody } from '../help/HelpBody'
-import { HELP_TOPICS } from '../help/topics'
+import { HELP_SECTIONS, HELP_TOPICS } from '../help/topics'
 import { HowItWorks } from './welcome/HowItWorks'
 import { Tooltip } from './tooltip/Tooltip'
 
@@ -19,7 +21,7 @@ function HowPage() {
     <>
       <h1>How Linkr works</h1>
       <p className="lede">
-        Linkr is a page that runs in your browser. Your bookmarks are one YAML file, kept wherever you choose. No Linkr server ever
+        Linkr is a page that runs in your browser. Your links are one YAML file, kept wherever you choose. No Linkr server ever
         sees it.
       </p>
       <HowItWorks large />
@@ -34,6 +36,55 @@ function HowPage() {
           </li>
         ))}
       </ol>
+    </>
+  )
+}
+
+const title = (id: string) => HELP_TOPICS.find((t) => t.id === id)?.title ?? id
+
+/** The index: a search over every topic, else four sections (R19), How Linkr works first. */
+function HelpIndex() {
+  const [q, setQ] = useState('')
+  const found = q.trim() ? searchHelp(q) : null
+  return (
+    <>
+      <h1>Help</h1>
+      <label className="help-search">
+        <Search {...I} />
+        <input type="search" aria-label="Search help" placeholder="Search help…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+      </label>
+      {found ? (
+        <>
+          <p role="status" className="help-count">
+            {found.length ? `${found.length} ${found.length === 1 ? 'topic' : 'topics'}` : `No topic matches “${q.trim()}”. Try fewer or different words.`}
+          </p>
+          <ul className="help-topics">
+            {found.map((x) => (
+              <li key={x.id}>
+                <a href={`#/help/${x.id}`}>{x.title}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        HELP_SECTIONS.map((s, i) => (
+          <section key={s.title} className="help-sec" aria-labelledby={`help-sec-${i}`}>
+            <h2 id={`help-sec-${i}`}>{s.title}</h2>
+            <ul className="help-topics">
+              {i === 0 && (
+                <li>
+                  <a href={`#/help/${HOW_ID}`}>How Linkr works</a>
+                </li>
+              )}
+              {s.ids.map((id) => (
+                <li key={id}>
+                  <a href={`#/help/${id}`}>{title(id)}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
     </>
   )
 }
@@ -61,19 +112,7 @@ export function HelpPage({ topic }: { topic: string }) {
           <HelpBody source={t.body} />
         </>
       ) : (
-        <>
-          <h1>Help</h1>
-          <ul className="help-topics">
-            <li>
-              <a href={`#/help/${HOW_ID}`}>How Linkr works</a>
-            </li>
-            {HELP_TOPICS.map((x) => (
-              <li key={x.id}>
-                <a href={`#/help/${x.id}`}>{x.title}</a>
-              </li>
-            ))}
-          </ul>
-        </>
+        <HelpIndex />
       )}
     </main>
   )

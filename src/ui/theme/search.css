@@ -50,6 +50,9 @@
 .pal-o mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .pal-o .pal-d { flex: 0 1 auto; max-width: 55%; }
 
+/* Help index (#/help): sections of topics (R19) */
+.help-sec h2 { margin: 0 0 8px; color: var(--fg-2); font-size: 13px; font-weight: 600; }
+
 /* the inline "?" sits in the text line without raising it (P1-046) */
 .empty-state p .help-link { margin-block: -8px; vertical-align: middle; }
 

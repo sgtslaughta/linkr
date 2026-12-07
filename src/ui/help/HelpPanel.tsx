@@ -109,10 +109,10 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
       </label>
       {topic ? (
         <article className="help-topic">
-          <Tooltip label="Back to the list of help topics">
+          <Tooltip label={query.trim() ? 'Back to the topics that match your search' : 'Back to the list of help topics'}>
             <button type="button" className="btn" onClick={() => useUi.getState().openHelp()}>
               <ArrowLeft {...I} />
-              Back to results
+              {query.trim() ? 'Back to results' : 'All topics'}
             </button>
           </Tooltip>
           <h3 ref={heading} tabIndex={-1}>{topic.title}</h3>

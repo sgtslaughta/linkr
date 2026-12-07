@@ -52,6 +52,14 @@ test('Back returns to the results and keeps the query; related topics end the ar
   expect(location.hash).toBe('')
 })
 
+test('116: a topic opened without a search goes back to "All topics"', () => {
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp('views'))
+  expect(within(panel()).getByRole('button', { name: 'All topics' })).toBeInTheDocument()
+  expect(within(panel()).queryByRole('button', { name: 'Back to results' })).toBeNull()
+  act(() => useUi.getState().closeHelp())
+})
+
 test('? typed in a text field or the YAML editor stays text', async () => {
   const user = userEvent.setup()
   render(<Shell />)
