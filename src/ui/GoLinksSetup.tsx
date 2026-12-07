@@ -6,6 +6,7 @@ import { HELP_TOPICS } from '../help/topics'
 import { collectLinks } from '../model/tree'
 import type { Collection } from '../model/types'
 import { isSafeUrl } from '../model/url'
+import { useShortcutHint } from '../keys/useShortcutHint'
 import { useLibrary } from '../store/library'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
@@ -25,9 +26,20 @@ function shortnames(c: Collection): { short: string; title: string; url: string 
   return [...seen.values()].sort((a, b) => a.short.localeCompare(b.short))
 }
 
+/** A menu path: "Settings → Search", the arrow for the eye only (a screen reader hears a comma). */
+function Path({ steps }: { steps: string[] }) {
+  return steps.map((t, i) => (
+    <span key={t}>
+      {i > 0 && <><span aria-hidden> → </span><span className="sr-only">, </span></>}
+      {t}
+    </span>
+  ))
+}
+
 /** "Go-links": the search URL to add to the browser, per-browser steps and the user's shortnames. */
 export function GoLinksSetup() {
   const collection = useLibrary((s) => s.collection)
+  const palette = useShortcutHint('palette') // Ctrl+K, or ⌘K on a Mac (follows rebinding)
   const rows = useMemo(() => shortnames(collection), [collection])
   const url = `${appUrl()}?go=%s`
   const copy = async () => {
@@ -68,15 +80,15 @@ export function GoLinksSetup() {
       </div>
       <ul className="go-steps">
         <li>
-          <strong>Chrome, Edge, Brave:</strong> Settings ▸ Search engine ▸ Manage search engines ▸ Site search ▸ Add. Name
+          <strong>Chrome, Edge, Brave:</strong> <Path steps={['Settings', 'Search engine', 'Manage search engines', 'Site search', 'Add']} />. Name
           Linkr, shortcut <kbd>lr</kbd>, URL as above.
         </li>
         <li>
-          <strong>Firefox:</strong> Right-click the address bar ▸ Add “Linkr”, then Settings ▸ Search ▸ Search Shortcuts ▸
-          set the keyword to <kbd>lr</kbd>.
+          <strong>Firefox:</strong> <Path steps={['Right-click the address bar', 'Add “Linkr”']} />, then{' '}
+          <Path steps={['Settings', 'Search', 'Search Shortcuts', 'set the keyword to']} /> <kbd>lr</kbd>.
         </li>
         <li>
-          <strong>Safari:</strong> Safari doesn't support custom search engines. Use the ⌘K palette instead.
+          <strong>Safari:</strong> Safari doesn't support custom search engines. Use the <kbd>{palette}</kbd> palette instead.
         </li>
       </ul>
       <h3 className="go-h">Your shortnames</h3>
