@@ -18,6 +18,7 @@
   --warn: #ffc72c;
   --bad: #e4002b;
   --on-bad: #ffffff; /* text on --bad, 4.8:1 */
+  --bad-hover: color-mix(in srgb, var(--bad) 85%, #000000); /* darker: --on-bad keeps its contrast */
   --scrim: rgba(0, 0, 0, 0.55); /* behind modals, both modes */
   --sans: 'Manrope', system-ui, sans-serif;
   --weight: 500;

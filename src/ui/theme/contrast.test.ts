@@ -1,4 +1,4 @@
-// Mirrors tokens.css (--bad, --on-bad, grounds) and trash.css (.btn.danger:hover mixes 85% toward #000).
+// Mirrors tokens.css (--bad, --on-bad, grounds, --bad-hover: 85% toward #000, the .btn.danger hover in trash.css).
 // Vitest does not load CSS sources, so keep these in step by hand.
 const BAD = '#e4002b'
 const ON_BAD = '#ffffff'

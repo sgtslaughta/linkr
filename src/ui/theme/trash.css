@@ -5,7 +5,7 @@
   color: var(--on-bad);
   font-weight: 700;
 }
-.btn.danger:hover { background: color-mix(in srgb, var(--bad) 85%, #000); }
+.btn.danger:not(:disabled, [aria-disabled='true']):hover { background: var(--bad-hover); }
 /* Outline variant: --bad text fails 4.5:1 on the dark ground, so only the border is red */
 .btn.danger-o { border-color: var(--bad); }
 .btn.danger-o:not(:disabled):not([aria-disabled='true']):hover { background: var(--bad); color: var(--on-bad); }

@@ -54,9 +54,7 @@ test('P3-004: a disabled .btn, .btn.pri, .btn.danger and .mb-i match no hover or
     <div class="mb-list"><div class="mb-i" aria-disabled="true">e</div></div>`
   const els = [...document.querySelectorAll('.btn, .mb-i')]
   const restyle = /(^|;)\s*(background|color|border-color|box-shadow|filter|opacity)\s*:/
-  // trash.css (unowned) paints `.btn.danger:hover` without a disabled guard; forms.css's disabled-danger rule outranks it
-  // (0,4,0 over 0,3,0), and that rule is the one checked here
-  const pressed = rules.filter((r) => r.f !== 'trash.css' && restyle.test(r.body)).flatMap((r) => split(r.sel).filter((s) => /:(hover|active)/.test(s)).map((s) => ({ ...r, s })))
+  const pressed = rules.filter((r) => restyle.test(r.body)).flatMap((r) => split(r.sel).filter((s) => /:(hover|active)/.test(s)).map((s) => ({ ...r, s })))
   expect(pressed.length).toBeGreaterThan(5)
   for (const { f, s } of pressed) {
     // jsdom has no pointer: match as if hovered and pressed
