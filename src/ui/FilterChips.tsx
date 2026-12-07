@@ -3,7 +3,7 @@ import { MoreHorizontal, X } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import { addToken, parseQuery, removeToken, type Chip } from '../search/query'
 import { allTypes } from '../model/detect'
-import { flattenLinks } from '../search/filter'
+import { flattenLinks, groupExists } from '../search/filter'
 import { newId } from '../model/ids'
 import type { Collection } from '../model/types'
 import { MenuButton, type MenuItem } from './kit/Menu'
@@ -40,8 +40,9 @@ function chipLabel(c: Chip, coll: Collection): string {
   return `${cap(c.key)}: ${value}`
 }
 
-/** The chip's own error, if its value doesn't parse. */
-const chipError = (c: Chip) => parseQuery(c.raw, new Date()).errors[0]
+/** The chip's own error: its value doesn't parse, or `in:` names no group (P3-050). */
+const chipError = (c: Chip, coll: Collection) =>
+  parseQuery(c.raw, new Date()).errors[0] ?? (c.key === 'in' && !groupExists(coll, c.value) ? `No group named “${c.value}”` : undefined)
 
 /** Removable chips for the operators in `query`, an Add filter menu, Save search, and parse errors. */
 interface Props {
@@ -156,7 +157,7 @@ export function FilterChips({ query, onQuery, errors = [], entry = null }: Props
     <div className="filters" ref={row}>
       <div className="chips" role="group" aria-label="Search filters">
         {parsed.chips.map((c, i) => {
-          const err = chipError(c)
+          const err = chipError(c, collection)
           return (
             <span key={`${c.raw}-${i}`} className={`chip${err ? ' bad' : ''}`}>
               <span title={c.raw}>{chipLabel(c, collection)}</span>

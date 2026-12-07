@@ -68,6 +68,18 @@ test('a bad date shows a specific inline error and marks the chip', async () => 
   expect(tipText(screen.getByRole('button', { name: 'Remove filter added:soon' }))).toEqual(expect.stringContaining('Unrecognized date'))
 })
 
+test('P3-050: in: with no such group marks the chip; a known group does not', async () => {
+  const user = setup()
+  await user.type(box(), 'in:#Nope ')
+  const bad = await screen.findByRole('button', { name: 'Remove filter in:#Nope' })
+  expect(bad.closest('.chip')).toHaveClass('bad')
+  expect(tipText(bad)).toBe('No group named “#Nope”')
+  await user.clear(box())
+  await user.type(box(), `in:${SAMPLE.groups[0].name.split(' ')[0]} `)
+  const ok = await screen.findByRole('button', { name: /^Remove filter in:/ })
+  expect(ok.closest('.chip')).not.toHaveClass('bad')
+})
+
 test('no match shows the empty state with a next step', async () => {
   const user = setup()
   await user.type(box(), 'zzzzqq')

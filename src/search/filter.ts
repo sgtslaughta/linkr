@@ -67,13 +67,19 @@ export function matchesFilters(x: LinkCtx, q: Query, s: Settings): boolean {
     if (!q.domains.every((d) => h === d || h.endsWith('.' + d))) return false
   }
   for (const v of q.inGroups) {
-    // in:#<id>: exactly that group (its own links), as the stats card's Pinned figure counts them
-    if (v.startsWith('#')) {
-      if (x.groupId !== v.slice(1)) return false
-      continue
-    }
     const lv = v.toLowerCase()
-    if (!x.path.some((g) => g.id === v || g.name.toLowerCase() === lv)) return false
+    const named = x.path.some((g) => g.id === v || g.name.toLowerCase() === lv)
+    // in:#<id>: exactly that group (its own links), as the stats card's Pinned figure counts them; else a group
+    // whose name starts with "#" (P3-050)
+    if (v.startsWith('#') ? x.groupId !== v.slice(1) && !named : !named) return false
   }
   return q.dates.every((f) => dateOk(link, f))
+}
+
+/** Whether `in:<v>` names a group: by id (`#<id>` or bare) or by name, case-insensitive. */
+export function groupExists(c: Collection, v: string): boolean {
+  const lv = v.toLowerCase()
+  const id = v.startsWith('#') ? v.slice(1) : v
+  const walk = (gs: Group[]): boolean => gs.some((g) => g.id === id || g.name.toLowerCase() === lv || walk(g.groups))
+  return walk(c.groups)
 }

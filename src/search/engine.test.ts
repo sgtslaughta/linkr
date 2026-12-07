@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { emptyCollection } from '../model/types'
 import type { Collection, Group, Link } from '../model/types'
 import { search } from './engine'
+import { groupExists } from './filter'
 
 const now = new Date('2026-12-05T00:00:00Z')
 const mk = (id: string, title: string, url: string, added: string, extra: Partial<Link> = {}): Link => ({
@@ -58,6 +59,17 @@ describe('search', () => {
     expect(titles('in:#dev')).toEqual(['Rust std docs', 'MDN'])
     expect(titles('in:#rg')).toEqual(['Crates'])
     expect(titles('in:#Dev')).toEqual([]) // an id, not a name
+  })
+  it('in:#Name reaches a group whose name starts with "#" when no id matches (P3-050)', () => {
+    const c = fixture()
+    c.groups.push(grp('h1', '#Inbox', [mk('ib', 'Inbox item', 'https://inbox.example.com', '2026-01-01T00:00:00Z')]))
+    expect(titles('in:#Inbox', c)).toEqual(['Inbox item'])
+    expect(titles('in:#inbox', c)).toEqual(['Inbox item'])
+    expect(titles('in:#dev', c)).toEqual(['Rust std docs', 'MDN']) // an id still wins
+    expect(groupExists(c, '#Inbox')).toBe(true)
+    expect(groupExists(c, '#dev')).toBe(true)
+    expect(groupExists(c, 'rust')).toBe(true)
+    expect(groupExists(c, '#Nope')).toBe(false)
   })
   it('filters by pinned and dates', () => {
     expect(titles('is:pinned')).toEqual(['MDN'])
