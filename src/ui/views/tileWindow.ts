@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent } from 'react'
 import { useDndContext } from '@dnd-kit/core'
 import type { Id, Link } from '../../model/types'
 
@@ -60,36 +60,43 @@ export function slotsOf(segs: [number, number][], cols: number, count: number, t
 }
 
 /**
- * Windowing for the Cards grid. The grid keeps every row's height (a locked `grid-auto-rows`, measured
- * from the first rendered rows) and stands in for unrendered rows with spacers that span them, so the
- * scroll height never changes. The selected link, the focused card and the dragged card stay mounted.
- * `lockKey` changes whatever alters card height or column count without resizing the grid: it re-measures.
+ * Windowing for the Cards grid. Every row has the height of a hidden probe card holding the most each
+ * field can take (see LinkTiles), so no card is ever cut; it is locked as `grid-auto-rows`. Unrendered rows
+ * are spacers that span them, so the scroll height never changes. The selected link, the focused card and the
+ * dragged card stay mounted, also while the grid is measured again. `lockKey` changes whatever alters card
+ * height or column count (layout, fields, fonts); a resize measures again too.
  */
 export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: string) {
   const ref = useRef<HTMLUListElement | null>(null)
+  const probe = useRef<HTMLUListElement | null>(null)
   const on = links.length > WINDOW_ABOVE
-  const [measured, setGeo] = useState<(Geo & { key: string }) | null>(null)
+  const [geo, setGeo] = useState<Geo | null>(null)
   const [win, setWin] = useState<[number, number]>([0, 0])
   const [focusId, setFocusId] = useState<Id | null>(null)
+  const [fonts, setFonts] = useState(false)
   const dragId = useDndContext().active?.id
-  // a measurement is only good for the layout inputs it was taken under
-  const geo = on && measured?.key === lockKey ? measured : null
   const count = links.length
 
-  // an unlocked render shows the natural rows: measure them, then lock their height
-  useLayoutEffect(() => {
+  // web fonts change line heights: measure once they are in
+  useEffect(() => void document.fonts?.ready.then(() => setFonts(true)), [])
+
+  const measure = useCallback(() => {
     const ul = ref.current
+    const pr = probe.current
     const sc = ul?.closest<HTMLElement>('.cards')
-    if (!on || geo || !ul || !sc) return
-    const measure = () => {
-      const cs = getComputedStyle(ul)
-      const cols = cs.gridTemplateColumns.split(' ').filter((t) => t && t !== 'none').length || 1
-      const rowH = Math.max(0, ...cs.gridTemplateRows.split(' ').map(px)) || GUESS_ROW
-      const off = ul.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop + px(cs.paddingTop)
-      setGeo({ key: lockKey, cols, rowH, stride: rowH + px(cs.rowGap), off })
-    }
-    measure()
-  }, [on, geo, lockKey])
+    if (!ul || !pr || !sc) return
+    pr.style.width = `${ul.getBoundingClientRect().width}px` // the probe lays out as wide as the grid
+    const cs = getComputedStyle(ul)
+    const cols = cs.gridTemplateColumns.split(' ').filter((t) => t && t !== 'none').length || 1
+    const rowH = Math.ceil(Math.max(0, ...getComputedStyle(pr).gridTemplateRows.split(' ').map(px))) || GUESS_ROW
+    const off = ul.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop + px(cs.paddingTop)
+    const next = { cols, rowH, stride: rowH + px(cs.rowGap), off }
+    setGeo((g) => (g && g.cols === next.cols && g.rowH === next.rowH && g.stride === next.stride && g.off === next.off ? g : next))
+  }, [])
+
+  useLayoutEffect(() => {
+    if (on) measure()
+  }, [on, measure, lockKey, fonts])
 
   // follow the scroller: only a change of the rendered rows re-renders
   useLayoutEffect(() => {
@@ -101,30 +108,31 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
     }
     update()
     sc.addEventListener('scroll', update, { passive: true })
-    // a resize can change the columns and wrapped heights: measure again
+    // a resize can change the columns and wrapped heights: measure again (the old rows stay up meanwhile)
     let width = sc.clientWidth
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => (sc.clientWidth !== width ? ((width = sc.clientWidth), setGeo(null)) : update()))
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => (sc.clientWidth !== width ? ((width = sc.clientWidth), measure()) : update()))
     ro?.observe(sc)
     return () => {
       sc.removeEventListener('scroll', update)
       ro?.disconnect()
     }
-  }, [on, geo, count])
+  }, [on, geo, count, measure])
 
   const total = geo ? Math.ceil(links.length / geo.cols) : 0
   const slots = useMemo((): Slot[] | null => {
     if (!on) return null
+    const at = (id: Id | null | undefined) => (id == null ? -1 : links.findIndex((l) => l.id === id))
+    const kept = [at(selectedId), at(focusId), at(dragId as Id | undefined)].filter((i) => i >= 0)
     if (!geo) {
       // unmeasured: a guess at the first screen, no spacers
       const n = Math.min(links.length, Math.ceil(GUESS_VIEW / GUESS_ROW) * 3)
-      return Array.from({ length: n }, (_, i) => ({ i }))
+      return [...new Set([...Array.from({ length: n }, (_, i) => i), ...kept])].sort((x, y) => x - y).map((i) => ({ i }))
     }
-    const at = (id: Id | null | undefined) => (id == null ? -1 : links.findIndex((l) => l.id === id))
-    const keep = [at(selectedId), at(focusId), at(dragId as Id | undefined)].filter((i) => i >= 0).map((i) => Math.floor(i / geo.cols))
-    return slotsOf(segments(win, keep, total), geo.cols, links.length, total)
+    return slotsOf(segments(win, kept.map((i) => Math.floor(i / geo.cols)), total), geo.cols, links.length, total)
   }, [on, geo, win, links, selectedId, focusId, dragId, total])
 
   const setRef = useCallback((ul: HTMLUListElement | null) => void (ref.current = ul), [])
+  const setProbe = useCallback((ul: HTMLUListElement | null) => void (probe.current = ul), [])
   const ulProps = on
     ? {
         'data-count': links.length,
@@ -133,5 +141,5 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
         onBlur: () => setFocusId(null),
       }
     : {}
-  return { ref, setRef, slots, ulProps }
+  return { on, setRef, setProbe, slots, ulProps }
 }

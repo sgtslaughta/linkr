@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useBlocked, useLibrary } from '../store/library'
 import { collectLinks, findGroup, findLink } from '../model/tree'
-import { sortedLinks } from '../model/sort'
+import { sortedDeep, sortedLinks } from '../model/sort'
 import type { Collection, Group, Id, Link } from '../model/types'
 import { TopBar } from './TopBar'
 import { GroupTree } from './GroupTree'
@@ -168,7 +168,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // A plain group view opens the group and its subgroups; a search opens what it lists.
   // A search opens every match, even past the rendered rows: gathered at click time.
   const { everyLink } = sv
-  const groupUrls = useMemo(() => (group ? collectLinks(group, true) : links).map((l) => l.url).filter(isSafeUrl), [group, links])
+  const groupUrls = useMemo(() => (group ? (flat ? sortedLinks(group, true) : sortedDeep(group)) : links).map((l) => l.url).filter(isSafeUrl), [group, links, flat])
   // Column filters narrow the table: the count and Open all follow the rows it shows.
   const tableFiltered = table && !!tableRows && activeFilters(tableFilters) > 0 ? tableRows : null
   const shownUrls = useMemo(() => tableFiltered?.map((l) => l.url).filter(isSafeUrl) ?? null, [tableFiltered])

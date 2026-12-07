@@ -7,7 +7,13 @@ export const SORT_LABELS: Record<SortKey, string> = { manual: 'Manual', title: '
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
 const byTitle = (a: Link, b: Link) => collator.compare(a.title, b.title)
-const newest = (k: 'added' | 'updated') => (a: Link, b: Link) => (a[k] < b[k] ? 1 : a[k] > b[k] ? -1 : 0)
+/** Newest first by time; a value that isn't a date falls back to comparing the text. */
+const newest = (k: 'added' | 'updated') => (a: Link, b: Link) => {
+  const x = Date.parse(a[k])
+  const y = Date.parse(b[k])
+  if (Number.isNaN(x) || Number.isNaN(y)) return a[k] < b[k] ? 1 : a[k] > b[k] ? -1 : 0
+  return y - x
+}
 
 /**
  * A group's links in its `sort` order. manual (or unset) is the file order, returned as is; the rest
@@ -25,3 +31,6 @@ export function sortLinks(links: Link[], sort: SortKey | undefined): Link[] {
 
 /** collectLinks in the group's own sort order (`recursive`: subgroups' links too, sorted together). */
 export const sortedLinks = (g: Group, recursive: boolean): Link[] => sortLinks(collectLinks(g, recursive), g.sort)
+
+/** Every live link under `g` as the tree shows it: each group's own links in its sort, then its subgroups'. */
+export const sortedDeep = (g: Group): Link[] => [...sortedLinks(g, false), ...g.groups.flatMap(sortedDeep)]

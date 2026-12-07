@@ -62,6 +62,10 @@ export function BucketGroup({ b, children, as: El = 'li' }: { b: Bucket; childre
   )
 }
 
+const LONG = 'Probe '.repeat(60)
+/** The fullest card the fields can make: the windowed grid sizes every row to it, so nothing is cut. */
+const PROBE: Link = { id: 'probe', url: 'https://probe.invalid/', title: LONG, desc: LONG, notes: LONG, short: 'probe', type: 'article', pinned: true, tags: ['probe-one', 'probe-two', 'probe-three'], icon: 'lucide:link', added: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' }
+
 /** Links as cards in one listbox (aria-activedescendant, row-<id> options); density sets size and detail. */
 export function LinkTiles({ links, settings, selectedId, onSelect, style, fields, canDrag = false, label = 'Links', onMenu, onMove, buckets, activeBucket = -1 }: Props) {
   const { slots } = useResolvedTheme()
@@ -75,13 +79,13 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   const allowed = DENSITY_FIELDS[density] ?? DENSITY_FIELDS.comfortable
   const has = (f: CardField) => allowed.includes(f) && fields.includes(f)
   // above ~200 links the plain list renders its visible rows only (lens buckets are small and render whole)
-  const win = useTileWindow(buckets ? [] : links, selectedId, `${style}|${JSON.stringify(layout)}|${slots.grid}`)
-  const { setRef } = win
+  const { on, setRef, setProbe, slots: tileSlots, ulProps } = useTileWindow(buckets ? [] : links, selectedId, `${style}|${JSON.stringify(layout)}|${slots.grid}|${fields.join()}`)
   const ref = useCallback((ul: HTMLUListElement | null) => (setRef(ul), forgetOnUnmount(ul)), [setRef])
-  const card = (l: Link, bucket?: number, pos?: { i: number; n: number }) => (
-    <Card key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} pos={pos} />
+  const card = (l: Link, bucket?: number, pos?: { i: number; n: number }, inert?: boolean) => (
+    <Card key={l.id} l={l} settings={settings} selected={!inert && l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined && !inert} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} pos={pos} />
   )
   const cls = `tiles tiles-${style}`
+  const probe = on && <ul ref={setProbe} className={`${cls} tiles-probe`} data-density={density} style={cols} aria-hidden inert>{card(PROBE, undefined, undefined, true)}</ul>
   if (buckets) {
     return (
       <div className="tiles-lens" role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
@@ -94,13 +98,16 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
     )
   }
   return (
-    <ul ref={ref} className={cls} data-density={density} role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active} {...win.ulProps} style={{ ...cols, ...win.ulProps.style }}>
+    <>
+    <ul ref={ref} className={cls} data-density={density} role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active} {...ulProps} style={{ ...cols, ...ulProps.style }}>
       <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
-        {win.slots
-          ? win.slots.map((s, k) => ('spacer' in s ? <li key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={{ gridRow: `span ${s.spacer}` }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))
+        {tileSlots
+          ? tileSlots.map((s, k) => ('spacer' in s ? <li key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={{ gridRow: `span ${s.spacer}` }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))
           : links.map((l) => card(l))}
       </SortableContext>
     </ul>
+    {probe}
+    </>
   )
 }
 

@@ -1,5 +1,5 @@
 import type { Action } from '../keys/keymap'
-import { collectLinks } from '../model/tree'
+import { sortedDeep } from '../model/sort'
 import type { Collection, Group, Id } from '../model/types'
 import { search } from '../search/engine'
 import { isSafeUrl } from '../model/url'
@@ -32,7 +32,7 @@ const openAll = (urls: string[], openUrls: Open): MenuItem => ({
 
 /** A group row: open all (the whole branch), expand / collapse, then the edits. */
 export function groupMenu(g: Group, o: { open?: boolean; setOpen?(open: boolean): void; key: KeyHint }, a: GroupActions): MenuItem[] {
-  const urls = collectLinks(g, true).map((l) => l.url).filter(isSafeUrl)
+  const urls = sortedDeep(g).map((l) => l.url).filter(isSafeUrl)
   const items = [openAll(urls, a.openUrls)]
   const { open, setOpen } = o
   if (open !== undefined && setOpen)

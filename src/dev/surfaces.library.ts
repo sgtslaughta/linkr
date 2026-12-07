@@ -33,6 +33,12 @@ function bigLibrary(v: 'table' | 'cards' = 'table'): Collection {
   }))
   const id = addGroup(c, null, 'Everything')
   c.groups[0].links = links
+  if (v === 'cards') {
+    // spacious cards show every field: a few links carry the longest of each, to see nothing is cut
+    c.settings.theme = { layout: { density: 'spacious' } }
+    const long = 'A long line that wraps over several lines of a card '.repeat(6)
+    for (const i of [3, 3000, 9999]) Object.assign(links[i], { title: long, desc: long, notes: long, short: 'sh', pinned: true, tags: ['alpha', 'beta', 'gamma', 'delta'] })
+  }
   rememberView(c, v)
   show(id)
   return c

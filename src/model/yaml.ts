@@ -100,7 +100,8 @@ function normGroup(raw: Raw, path: string, ctx: Ctx): Group {
   const id = fixId(raw, 'group', path, ctx)
   const g = { ...raw }
   if ('sort' in g && !SORT_KEYS.includes(g.sort as never)) {
-    ctx.issues.push({ path: `${path}.sort`, message: `Unknown sort "${str(g.sort)}" removed` })
+    // an empty `sort:` is just unset
+    if (g.sort != null && g.sort !== '') ctx.issues.push({ path: `${path}.sort`, message: `Unknown sort "${str(g.sort)}" removed` })
     delete g.sort
   }
   const links = arr(raw.links).flatMap((l, i) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { sortLinks, SORT_KEYS } from './sort'
-import type { Link } from './types'
+import { sortLinks, sortedDeep, SORT_KEYS } from './sort'
+import type { Group, Link } from './types'
 
 const l = (id: string, title: string, url: string, added = '2026-01-01', updated = '2026-01-01'): Link => ({ id, title, url, added, updated })
 const A = [l('a', 'item 10', 'https://b.com/x', '2026-01-02', '2026-03-01'), l('b', 'Item 2', 'https://a.com/z', '2026-01-03', '2026-01-01'), l('c', 'apple', 'https://a.com/y', '2026-01-01', '2026-02-01')]
@@ -23,5 +23,17 @@ describe('sortLinks', () => {
     expect(ids(sortLinks(same, 'title'))).toBe('xy')
     sortLinks(A, 'title')
     expect(ids(A)).toBe('abc')
+  })
+})
+
+describe('sortedDeep and dates', () => {
+  const g = (id: string, sort: Group['sort'], links: Link[], groups: Group[] = []): Group => ({ id, name: id, sort, added: '', updated: '', links, groups })
+  it('walks each group in its own sort, own links first then subgroups', () => {
+    const top = g('t', 'title', [l('z', 'Z', 'https://a.com'), l('a', 'A', 'https://a.com')], [g('s', undefined, [l('y', 'Y', 'https://a.com'), l('x', 'X', 'https://a.com')])])
+    expect(ids(sortedDeep(top))).toBe('azyx')
+  })
+  it('compares mixed date formats as times', () => {
+    const m = [l('a', 'a', 'https://a.com', '2026-03-02'), l('b', 'b', 'https://a.com', '2026-03-02T10:00:00Z')]
+    expect(ids(sortLinks(m, 'added'))).toBe('ba')
   })
 })

@@ -1,16 +1,18 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test } from 'vitest'
-import type { Collection, Link } from '../../model/types'
+import { DEFAULT_SETTINGS, type Collection, type Link } from '../../model/types'
 import { findGroup } from '../../model/tree'
+import { useViewPrefs } from '../../views/viewPrefs'
 import { useLibrary } from '../../store/library'
+import { shown, useSelection } from '../selection/store'
 import { Shell } from '../Shell'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (id: string, title: string, url: string, added = T): Link => ({ id, title, url, added, updated: T })
 const links = [mk('l1', 'Charlie', 'https://z.com', '2026-01-03T00:00:00.000Z'), mk('l2', 'alpha', 'https://m.com', '2026-01-01T00:00:00.000Z'), mk('l3', 'Bravo', 'https://a.com', '2026-01-02T00:00:00.000Z')]
 const col = (sort?: string, readOnly = false): [Collection, boolean] => [
-  { version: 2, settings: { ...useLibrary.getState().collection.settings }, trash: [], groups: [{ id: 'g1', name: 'G', added: T, updated: T, links: structuredClone(links), groups: [], ...(sort && { sort }) }] } as unknown as Collection,
+  { version: 2, settings: structuredClone(DEFAULT_SETTINGS), trash: [], groups: [{ id: 'g1', name: 'G', added: T, updated: T, links: structuredClone(links), groups: [], ...(sort && { sort }) }] } as unknown as Collection,
   readOnly,
 ]
 const load = (sort?: string, ro = false, view?: string) => {
@@ -24,10 +26,12 @@ const load = (sort?: string, ro = false, view?: string) => {
   render(<Shell />)
   return userEvent.setup()
 }
+const selected = () => document.querySelector('[aria-selected=true]')?.id.slice(4)
 const titles = () => [...document.querySelectorAll('li.tile[role="option"] .tile-t')].map((e) => e.textContent)
 
 beforeEach(() => {
   localStorage.clear()
+  useViewPrefs.setState({ cache: {} })
   useLibrary.setState({ readOnly: false })
 })
 
@@ -86,6 +90,7 @@ describe('per-group sort', () => {
     const s = screen.getByLabelText('Sort')
     expect(s).toBeDisabled()
     expect(s.closest('label')?.getAttribute('title')).toMatch(/can.t be changed|read-only/i)
+    expect(s).toHaveAccessibleDescription(/can.t be changed|read-only/i)
     expect(titles()).toEqual(['alpha', 'Bravo', 'Charlie'])
   })
 
@@ -104,5 +109,26 @@ describe('per-group sort', () => {
     cleanup()
     load('domain', false, 'table')
     expect(screen.getByRole('grid').textContent!.indexOf('Bravo')).toBeLessThan(screen.getByRole('grid').textContent!.indexOf('alpha'))
+  })
+
+  test('Home/End, Shift range and Ctrl+A follow the sorted order', async () => {
+    const user = load('title')
+    await user.click(screen.getByRole('listbox'))
+    await user.keyboard('{End}')
+    expect(selected()).toBe('l1')
+    await user.keyboard('{Home}')
+    expect(selected()).toBe('l2')
+    await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}')
+    expect([...useSelection.getState().ids]).toEqual(['l2', 'l3', 'l1'])
+    useSelection.setState({ ids: new Set(), anchor: null })
+    await user.keyboard('{Control>}a{/Control}')
+    expect(shown.order).toEqual(['l2', 'l3', 'l1'])
+    expect(useSelection.getState().ids.size).toBe(3)
+  })
+
+  test.each(['table'])('%s: no reorder grip or drop in a sorted group', (view) => {
+    load('title', false, view)
+    if (view === 'table') expect(screen.getAllByRole('button', { name: /^Drag / })[0]).toHaveAttribute('title', expect.not.stringContaining('reorder'))
+    else expect(document.querySelectorAll('[aria-roledescription=sortable]').length).toBeGreaterThanOrEqual(0)
   })
 })

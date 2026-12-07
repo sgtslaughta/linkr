@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { emptyCollection, type Link } from '../../model/types'
@@ -11,8 +11,7 @@ import { rowRange, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (n: number): Link[] => Array.from({ length: n }, (_, i) => ({ id: `l_${i}`, url: `https://s${i % 9}.example/${i}`, title: `Link ${i}`, added: T, updated: T }))
-const options = () => document.querySelectorAll('li.tile')
-const ids = () => [...options()].map((o) => o.id.slice(4))
+const options = () => document.querySelectorAll('ul:not(.tiles-probe) > li.tile')
 
 describe('window math', () => {
   test('rowRange: viewport rows plus overscan, clamped', () => {
@@ -76,15 +75,47 @@ describe('LinkTiles windowing', () => {
     expect(screen.getAllByRole('option').length).toBe(options().length)
   })
 
-  test('the focused card stays mounted when the window moves away', () => {
+  /** jsdom lays nothing out: 1 column, rows of 120px, an 800px viewport; scroll the .cards box there. */
+  const scrollTo = (top: number) => {
+    const sc = document.querySelector<HTMLElement>('.cards')!
+    Object.defineProperty(sc, 'scrollTop', { value: top, configurable: true })
+    Object.defineProperty(sc, 'clientHeight', { value: 800, configurable: true })
+    fireEvent.scroll(sc)
+  }
+  const spans = () => [...document.querySelectorAll<HTMLElement>('.tiles-gap')].map((g) => Number(g.style.gridRow.replace('span ', '')))
+
+  test('spacers plus mounted rows always add up to every row, and the last spacer is exact', () => {
     render(tiles(mk(1000)))
-    const first = options()[0] as HTMLElement
-    const grip = first.querySelector<HTMLElement>('.grip')!
-    act(() => grip.focus())
-    expect(ids()).toContain('l_0')
+    for (const top of [0, 120 * 500, 120 * 990]) {
+      act(() => scrollTo(top))
+      const mounted = options().length
+      expect(mounted + spans().reduce((a, b) => a + b, 0)).toBe(1000)
+    }
+    act(() => scrollTo(120 * 500))
+    const last = Number(document.querySelector<HTMLElement>('.tiles-gap:last-child')!.style.gridRow.replace('span ', ''))
+    expect(last).toBe(1000 - 1 - Number(options()[options().length - 1].getAttribute('aria-posinset')) + 1)
   })
 
-  test('the dragged card stays mounted and drags still reorder visible cards', async () => {
+  test('the focused card stays mounted when the window moves far away', () => {
+    render(tiles(mk(10000)))
+    act(() => scrollTo(120 * 5000))
+    const mid = document.getElementById('row-l_5000')!
+    expect(mid).toBeInTheDocument()
+    act(() => mid.querySelector<HTMLElement>('.grip')!.focus())
+    act(() => scrollTo(0))
+    expect(document.getElementById('row-l_5000')).toBeInTheDocument()
+    expect(document.getElementById('row-l_0')).toBeInTheDocument()
+    expect(options().length).toBeLessThan(100)
+  })
+
+  test('a card that is not focused or selected leaves when the window moves on', () => {
+    render(tiles(mk(10000)))
+    act(() => scrollTo(120 * 5000))
+    act(() => scrollTo(0))
+    expect(document.getElementById('row-l_5000')).toBeNull()
+  })
+
+  test('the dragged card stays mounted when the window moves far away, and drags still reorder visible cards', async () => {
     const c = emptyCollection()
     const gid = addGroup(c, null, 'Big')
     c.groups[0].links = mk(1000)
@@ -94,12 +125,20 @@ describe('LinkTiles windowing', () => {
     })
     const user = userEvent.setup()
     render(tiles(findGroup(useLibrary.getState().collection, gid)!.links))
-    screen.getAllByRole('button', { name: /^Drag Link 0$/ })[0].focus()
+    act(() => scrollTo(120 * 500))
+    const grip = within(document.getElementById('row-l_500')!).getByRole('button', { name: /^Drag Link 500$/ })
+    grip.focus()
     await user.keyboard(' ')
     expect(isDragging()).toBe(true)
-    expect(ids()).toContain('l_0')
+    act(() => {
+      grip.blur()
+      scrollTo(0)
+    })
+    expect(document.getElementById('row-l_500')).toBeInTheDocument()
     await user.keyboard('{Escape}')
     expect(isDragging()).toBe(false)
+    act(() => scrollTo(0))
+    expect(document.getElementById('row-l_500')).toBeNull()
     act(() => onDragEnd({ active: { id: 'l_0' }, over: { id: 'l_2' } }))
     expect(findGroup(useLibrary.getState().collection, gid)!.links.slice(0, 3).map((l) => l.id)).toEqual(['l_1', 'l_2', 'l_0'])
   })

@@ -18,12 +18,13 @@ export function SortSelect({ group }: { group: Group }) {
     <>
       <label className="lens" title={ro ? readOnlyWhy() : 'How this group orders its links. Manual keeps your drag order.'}>
         <span className="lens-l">Sort</span>
-        <select value={sort} disabled={ro} aria-describedby={sort !== 'manual' && !ro ? 'sort-hint' : undefined} onChange={(e) => set(e.target.value as SortKey)}>
+        <select value={sort} disabled={ro} aria-describedby={ro ? 'sort-why' : sort !== 'manual' ? 'sort-hint' : undefined} onChange={(e) => set(e.target.value as SortKey)}>
           {SORT_KEYS.map((k) => (
             <option key={k} value={k}>{SORT_LABELS[k]}</option>
           ))}
         </select>
       </label>
+      {ro && <span id="sort-why" className="sr-only">{readOnlyWhy()}</span>}
       {sort !== 'manual' && !ro && <span id="sort-hint" className="sort-hint">Sorted by {SORT_LABELS[sort]}: switch to Manual to drag</span>}
     </>
   )
