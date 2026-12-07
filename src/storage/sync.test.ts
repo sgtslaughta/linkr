@@ -205,6 +205,22 @@ describe('sync hardening', () => {
     expect(isEncrypted(a.save.mock.calls[0][0])).toBe(true)
   })
 
+  it('saves of an opened encrypted source reuse its derived key: no PBKDF2 per save', async () => {
+    const a = adapter()
+    a.load.mockResolvedValueOnce({ text: await encrypt(yaml(base), 'pw'), version: 'v1' })
+    a.save.mockResolvedValueOnce({ version: 'v2' }).mockResolvedValueOnce({ version: 'v3' })
+    await openSource(cfg, 'pw')
+    const derive = vi.spyOn(crypto.subtle, 'deriveKey')
+    editTitle(0, 'x')
+    await saveNow()
+    editTitle(0, 'y')
+    await saveNow()
+    expect(a.save).toHaveBeenCalledTimes(2)
+    expect(isEncrypted(a.save.mock.calls[1][0])).toBe(true)
+    expect(derive).not.toHaveBeenCalled()
+    derive.mockRestore()
+  })
+
   it('a slower earlier open does not take over the later one', async () => {
     const slow: SourceConfig = { ...cfg, id: `${cfg.id}-slow` }
     await setToken(slow.id, 'tok', 'pw') // decrypting it on open is slow (PBKDF2)

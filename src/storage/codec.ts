@@ -16,12 +16,12 @@ export interface Decoded {
 /** A passphrase is missing or wrong: the source is locked, not broken. */
 export const isLock = (e: unknown) => e instanceof Error && (e.message === WRONG || e.message === NEED_PASSPHRASE)
 
-/** Stored text (maybe an encrypted envelope) → collection. Throws on a lock or invalid YAML. */
-export async function decode(text: string, passphrase?: string): Promise<Decoded> {
+/** Stored text (maybe an encrypted envelope) → collection. Throws on a lock or invalid YAML. `scope`: the source id (key cache). */
+export async function decode(text: string, passphrase?: string, scope?: string): Promise<Decoded> {
   const encrypted = isEncrypted(text)
   if (encrypted) {
     if (!passphrase) throw new Error(NEED_PASSPHRASE)
-    text = await decrypt(text, passphrase)
+    text = await decrypt(text, passphrase, scope)
   }
   const r = parseCollection(text)
   if (!r.ok) throw new Error(`Invalid linkr.yaml: ${r.error}`)
@@ -29,9 +29,9 @@ export async function decode(text: string, passphrase?: string): Promise<Decoded
 }
 
 /** An unreadable cache gives null (the caller sets it aside); lock errors still propagate. */
-export async function decodeCache(text: string, passphrase?: string): Promise<Decoded | null> {
+export async function decodeCache(text: string, passphrase?: string, scope?: string): Promise<Decoded | null> {
   try {
-    return await decode(text, passphrase)
+    return await decode(text, passphrase, scope)
   } catch (e) {
     if (isLock(e)) throw e
     return null

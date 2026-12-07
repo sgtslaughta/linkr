@@ -43,7 +43,7 @@ export function writeDeviceCopy(t: CacheTarget, edits: Collection | null): Promi
   const at = epochOf(id)
   const seal = async (plain: string) => {
     if (!encrypted || isEncrypted(plain)) return plain
-    return passphrase ? encrypt(plain, passphrase) : null
+    return passphrase ? encrypt(plain, passphrase, id) : null
   }
   const write = async (text: string, baseText?: string) => {
     if (at !== epochOf(id)) return false

@@ -1,4 +1,4 @@
-import { encrypt } from '../crypto/crypto'
+import { encrypt, forgetKeys } from '../crypto/crypto'
 import { applyChoices, merge3, type Conflict } from '../model/merge'
 import { emptyCollection } from '../model/types'
 import { serializeCollection } from '../model/yaml'
@@ -106,7 +106,7 @@ function leave() {
 
 /** Bring a remote copy in: load it if we have no local edits, else 3-way merge into the store. */
 async function integrate(me: Session, remote: Loaded): Promise<'clean' | 'stop'> {
-  const theirs = await decode(remote.text, me.passphrase)
+  const theirs = await decode(remote.text, me.passphrase, me.cfg.id)
   if (me !== session) return 'stop'
   if (!me.base || !dirty(me)) {
     show(me, theirs, remote.version, remote.text)
@@ -198,9 +198,9 @@ export async function openSource(cfg: SourceConfig, passphrase?: string): Promis
     await cacheSettled() // a draft of the previous session may still be landing
     const cached = await readCache(cfg.id)
     const cachedRaw = cached?.base ?? cached?.text
-    const parsed = cached && (await decodeCache(cachedRaw!, passphrase))
+    const parsed = cached && (await decodeCache(cachedRaw!, passphrase, cfg.id))
     // unsaved edits from a closed tab: shown on top of their base and kept dirty so the next sync merges them
-    const draft = cached?.dirty && parsed ? await decodeCache(cached.text, passphrase) : null
+    const draft = cached?.dirty && parsed ? await decodeCache(cached.text, passphrase, cfg.id) : null
     // unreadable → kept under cache-corrupt:<id>, never overwritten; only a lost draft needs the user's attention
     const corrupt = !!cached && (!parsed || (!!cached.dirty && !draft))
     if (corrupt && !(await cacheTask(() => setAsideCache(cfg.id)))) me.keepCache = true
@@ -271,7 +271,7 @@ async function save(me: Session | null) {
     lib().setStatus('saving')
     try {
       const plain = serializeCollection(collection)
-      const text = me.encrypted ? await encrypt(plain, me.passphrase!) : plain
+      const text = me.encrypted ? await encrypt(plain, me.passphrase!, me.cfg.id) : plain
       const { version } = await me.adapter.save(text, me.version)
       if (me.encrypted) me.sealed = true // recorded even if the session switched meanwhile
       if (me !== session) return
@@ -340,6 +340,7 @@ export async function closeSession(): Promise<void> {
   clearTimeout(timer)
   stopRetry()
   closeCache(session?.cfg.id)
+  forgetKeys()
   watch(null)
   ++opens
   lib().setLoading(false)
@@ -413,6 +414,7 @@ export async function encryptSession(passphrase: string): Promise<void> {
   if (!me || !me.base) throw new Error('Open the source before encrypting it.')
   await queue
   const id = me.cfg.id
+  forgetKeys(id) // a new passphrase: new salt, new key
   // No plaintext of a source about to be encrypted may stay on this device: kept and set-aside entries first…
   if (!(await sealDeviceCopies(id, passphrase, !!me.keepCache))) throw new Error(PLAIN_LEFT)
   me.keepCache = false

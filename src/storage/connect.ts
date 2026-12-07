@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { del, get, set } from 'idb-keyval'
-import { encrypt, isEncrypted } from '../crypto/crypto'
+import { encrypt, forgetKeys, isEncrypted } from '../crypto/crypto'
 import { emptyCollection, type Collection } from '../model/types'
 import { parseCollection, serializeCollection } from '../model/yaml'
 import { SAMPLE } from '../sample'
@@ -134,6 +134,7 @@ export async function forget(id: string, force = false): Promise<void> {
     await closeSession() // timers stopped and cache writes landed: nothing can recreate cache:<id>
   }
   await removeSource(id)
+  forgetKeys(id)
   passes.delete(id)
   await del(`pass:${id}`)
   try {

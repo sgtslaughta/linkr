@@ -33,6 +33,41 @@ async function deriveKey(pass: string, salt: Uint8Array<ArrayBuffer>, iterations
   )
 }
 
+/**
+ * Session cache of derived keys, one per source (`scope`): PBKDF2 runs once per passphrase and salt, not
+ * on every save. A source keeps encrypting under the salt it last used until its passphrase changes (each
+ * envelope still gets a fresh IV). Memory only, non-extractable keys; forgetKeys on lock, sign-out,
+ * removal and passphrase change. Calls without a scope (tokens, checks) never touch it.
+ */
+interface CachedKey {
+  pass: string
+  salt: string
+  iterations: number
+  key: Promise<CryptoKey>
+}
+const keys = new Map<string, CachedKey>()
+
+/** Drop the cached key of one source, or of all. */
+export function forgetKeys(scope?: string): void {
+  if (scope === undefined) keys.clear()
+  else keys.delete(scope)
+}
+
+function keyFor(pass: string, salt: string, iterations: number, scope?: string): Promise<CryptoKey> {
+  const c = scope === undefined ? undefined : keys.get(scope)
+  if (c && c.pass === pass && c.salt === salt && c.iterations === iterations) return c.key
+  const key = deriveKey(pass, unb64(salt), iterations)
+  if (scope !== undefined) {
+    keys.set(scope, { pass, salt, iterations, key })
+    key.catch(() => drop(scope, key))
+  }
+  return key
+}
+
+const drop = (scope: string | undefined, key: Promise<CryptoKey>) => {
+  if (scope !== undefined && keys.get(scope)?.key === key) keys.delete(scope)
+}
+
 function parseEnvelope(text: string): Envelope | null {
   try {
     const o = parse(text)
@@ -46,10 +81,12 @@ export function isEncrypted(text: string): boolean {
   return parseEnvelope(text) !== null
 }
 
-export async function encrypt(plain: string, passphrase: string): Promise<string> {
-  const salt = crypto.getRandomValues(new Uint8Array(16))
+/** `scope` (a source id): reuse that source's cached key and salt for this passphrase. */
+export async function encrypt(plain: string, passphrase: string, scope?: string): Promise<string> {
+  const c = scope === undefined ? undefined : keys.get(scope)
+  const salt = c?.pass === passphrase && c.iterations === ITERATIONS ? c.salt : b64(crypto.getRandomValues(new Uint8Array(16)))
   const iv = crypto.getRandomValues(new Uint8Array(12))
-  const key = await deriveKey(passphrase, salt, ITERATIONS)
+  const key = await keyFor(passphrase, salt, ITERATIONS, scope)
   const ct = new Uint8Array(
     await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(plain)),
   )
@@ -57,7 +94,7 @@ export async function encrypt(plain: string, passphrase: string): Promise<string
     'linkr-encrypted': 1,
     kdf: 'PBKDF2-SHA256',
     iterations: ITERATIONS,
-    salt: b64(salt),
+    salt,
     iv: b64(iv),
     ciphertext: b64(ct),
   }
@@ -82,21 +119,24 @@ function validEnvelope(text: string): Envelope {
   return e
 }
 
-export async function decrypt(text: string, passphrase: string): Promise<string> {
+/** `scope` (a source id): reuse, or cache, the key for this envelope's salt. */
+export async function decrypt(text: string, passphrase: string, scope?: string): Promise<string> {
   if (!globalThis.crypto?.subtle) throw new Error('Encryption needs a secure (https) page')
   const env = validEnvelope(text)
-  let salt, iv, ct
+  let iv, ct
   try {
-    salt = unb64(env.salt)
+    unb64(env.salt)
     iv = unb64(env.iv)
     ct = unb64(env.ciphertext)
   } catch {
     throw new Error(INVALID)
   }
-  const key = await deriveKey(passphrase, salt, env.iterations)
+  const pending = keyFor(passphrase, env.salt, env.iterations, scope)
+  const key = await pending
   try {
     return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct))
   } catch {
+    drop(scope, pending)
     throw new Error('Wrong passphrase')
   }
 }

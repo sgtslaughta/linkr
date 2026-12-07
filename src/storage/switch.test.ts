@@ -199,6 +199,18 @@ describe('encryption', () => {
     expect(isEncrypted((await get<string>('token:a'))!)).toBe(true)
   })
 
+  it('removing a source forgets its cached key', async () => {
+    await saveSource(src('a'))
+    await encrypt('x', 'pw', 'a')
+    const derive = vi.spyOn(crypto.subtle, 'deriveKey')
+    await encrypt('x', 'pw', 'a')
+    expect(derive).not.toHaveBeenCalled()
+    await forget('a')
+    await encrypt('x', 'pw', 'a')
+    expect(derive).toHaveBeenCalledTimes(1)
+    derive.mockRestore()
+  })
+
   it('encryptActive records nothing when the write fails', async () => {
     const a = adapter('a')
     await saveSource(src('a'))
