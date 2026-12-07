@@ -9,7 +9,7 @@ import { groupPaths } from '../model/tree'
 import type { Collection, Group, Id, Link } from '../model/types'
 
 const MERGE_TITLE = 'Merge tags and details into the kept link; trash the rest'
-import { READ_ONLY_NEWER as READ_ONLY } from './readOnly'
+import { useReadOnlyWhy } from './readOnly'
 import { Tooltip } from './tooltip/Tooltip'
 /** Rendering every cluster of a huge library would freeze the page; actions still cover all of them. */
 const SHOW_MAX = 100
@@ -55,7 +55,8 @@ function mergeClusters(c: Collection, clusters: DupCluster[], keep: Record<strin
 
 export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): void }) {
   const collection = useLibrary((s) => s.collection)
-  const readOnly = useLibrary((s) => s.readOnly)
+  const why = useReadOnlyWhy()
+  const readOnly = !!why
   const [keep, setKeep] = useState<Record<string, Id>>({})
   const focusKey = useRef<string | null | undefined>(undefined) // undefined: none, null: status line
   const statusRef = useRef<HTMLParagraphElement>(null)
@@ -89,7 +90,7 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
   const sets = `${clusters.length.toLocaleString()} ${clusters.length === 1 ? 'set' : 'sets'}`
 
   const footer = (
-    <Tooltip label={readOnly ? READ_ONLY : MERGE_TITLE}>
+    <Tooltip label={why ?? MERGE_TITLE}>
       <button
         type="button"
         className="btn pri"
@@ -139,7 +140,7 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
                     </label>
                   </Tooltip>
                 ))}
-                <Tooltip label={readOnly ? READ_ONLY : MERGE_TITLE}>
+                <Tooltip label={why ?? MERGE_TITLE}>
                   <button
                     type="button"
                     className="btn"

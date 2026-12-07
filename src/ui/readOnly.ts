@@ -9,10 +9,16 @@ export const READ_ONLY_REASON = 'This library is read-only. Save a copy to edit 
 export const NEED_GROUP = 'Add a group first: links live in groups'
 export const READ_ONLY_NEWER = 'This file was made by a newer Linkr: read-only'
 export const READ_ONLY_IMPORT = READ_ONLY
+/** A locked (encrypted, not yet unlocked) library: read-only until the passphrase opens it. */
+export const LOCKED = 'Unlock the library first'
+export const useLocked = () => useLibrary((s) => s.status === 'locked')
 
-/** Why importing is off, or null when the library can be edited. */
-export function useImportBlocked(): string | null {
+/** Why editing is off (locked, a newer file, or read-only), as a tooltip; null when the library can be edited. */
+export function useReadOnlyWhy(): string | null {
   const readOnly = useLibrary((s) => s.readOnly)
   const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
-  return readOnly ? (newer ? READ_ONLY_NEWER : READ_ONLY_IMPORT) : null
+  const locked = useLocked()
+  return readOnly ? (locked ? LOCKED : newer ? READ_ONLY_NEWER : READ_ONLY_IMPORT) : null
 }
+/** Why importing is off, or null when the library can be edited. */
+export const useImportBlocked = useReadOnlyWhy

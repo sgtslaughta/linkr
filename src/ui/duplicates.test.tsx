@@ -5,6 +5,7 @@ import { Toaster } from './kit/toast'
 import { useLibrary } from '../store/library'
 import { emptyCollection, type Collection, type Link } from '../model/types'
 import { findLink } from '../model/tree'
+import { tipText } from './tooltip/testkit'
 
 const link = (id: string, url: string, tags: string[], added: string): Link => ({ id, url, title: `T-${id}`, tags, added, updated: added })
 const grp = (id: string, links: Link[]) => ({ id, name: id, added: '', updated: '', links, groups: [] })
@@ -109,6 +110,8 @@ test('read-only disables merging', () => {
   render(<DuplicatesDialog open onClose={() => {}} />)
   expect(screen.getByRole('button', { name: 'Merge into kept link' })).toBeOff()
   expect(screen.getByRole('button', { name: 'Merge all' })).toBeOff()
+  // a plain read-only library says so; "made by a newer Linkr" only for a newer file
+  expect(tipText(screen.getByRole('button', { name: 'Merge all' }))).toBe('Read-only library: Save a copy… to edit')
 })
 
 test('caps rendered sets at 100 but says so', () => {

@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { create } from 'zustand'
 import { navigate } from '../app/route'
-import { FORMAT_VERSION } from '../model/types'
 import { BLOCKED, useBlocked, useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
 import { saveFromGesture } from './useShellKeys'
 import { buildCommands, type Command } from './commands'
-import { useImportBlocked, READ_ONLY, READ_ONLY_NEWER } from './readOnly'
+import { useImportBlocked, useReadOnlyWhy } from './readOnly'
 import type { DialogId } from '../store/ui'
 
 interface Actions {
@@ -37,8 +36,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
     setState({ open: true, query: request.query })
   }
   const blocked = useBlocked()
-  const readOnly = useLibrary((s) => s.readOnly)
-  const newer = useLibrary((s) => s.collection.version > FORMAT_VERSION)
+  const readOnlyWhy = useReadOnlyWhy()
   const shortcuts = useLibrary((s) => s.collection.settings.shortcuts)
   const importBlocked = useImportBlocked()
   useShortcuts({ palette: () => setState({ open: true, query: '' }) })
@@ -62,7 +60,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       save: saveFromGesture,
     },
     {
-      readOnly: blocked ? `${BLOCKED}.` : readOnly ? (newer ? READ_ONLY_NEWER : READ_ONLY) : null,
+      readOnly: blocked ? `${BLOCKED}.` : readOnlyWhy,
       importBlocked,
       shortcuts,
     },
