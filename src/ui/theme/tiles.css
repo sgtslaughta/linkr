@@ -133,8 +133,17 @@
 /* grid themes: the first tag, then "+N" (Card.tsx TagNames); the tag gives way, the count never wraps away */
 .tile .tags:has(> .tile-more) { flex-wrap: nowrap; }
 .tile .tags:has(> .tile-more) > :first-child { flex-shrink: 1; min-width: 0; }
-.tile .tags > .tile-more { padding: 0 4px; border: 1px solid var(--line-3); border-radius: var(--radius); color: var(--fg-2); font: 400 11px/18px var(--mono); }
+.tile .tags > .tile-more { white-space: nowrap; padding: 0 4px; border: 1px solid var(--line-3); border-radius: var(--radius); color: var(--fg-2); font: 400 11px/18px var(--mono); }
 .tile[aria-selected='true'] .tags > .tile-more { border-color: currentColor; color: inherit; }
+/* a narrow card (CG's 168px) with its actions shown has no room for the tag's text: "N tags" stands in for the tag
+   and "+N" (the tag stays readable to assistive tech, clipped) */
+.tile-more > .tile-total { display: none; }
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile-f { container-type: inline-size; }
+@container (max-width: 199px) {
+  .tile:is(:hover, [aria-selected='true'], :focus-within) .tags:has(> .tile-more) > :first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tile:is(:hover, [aria-selected='true'], :focus-within) .tile-more > [aria-hidden]:not(.tile-total) { display: none; }
+  .tile:is(:hover, [aria-selected='true'], :focus-within) .tile-more > .tile-total { display: inline; }
+}
 .tile-dots { display: inline-flex; flex: 1; gap: 4px; }
 .tile-dots i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }
 .tile-acts { display: inline-flex; gap: 4px; margin-left: auto; }

@@ -79,6 +79,7 @@ function TagNames({ tags, settings }: { tags: string[]; settings: Settings }) {
       {rest.length > 0 && (
         <span className="tile-more" title={tags.join(', ')}>
           <span aria-hidden>+{rest.length}</span>
+          <span className="tile-total" aria-hidden>{plural(tags.length, 'tag')}</span>
           <span className="sr-only">{`${plural(rest.length, 'more tag')}: ${rest.join(', ')}`}</span>
         </span>
       )}
