@@ -130,6 +130,7 @@ export function HelpPage({ topic }: { topic: string }) {
   }, [topic, inTopic])
   // Links between topics stay on this page instead of opening the panel over the library.
   const onLink = (e: MouseEvent) => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return // a new tab or window: the browser's own
     const href = (e.target as Element).closest?.('a')?.getAttribute('href') ?? ''
     if (!/^#\/help\/[a-z0-9-]+$/.test(href)) return
     e.preventDefault()

@@ -13,8 +13,8 @@ export interface Outcome {
 }
 
 export const TOKEN_HOWTO: Partial<Record<SourceConfig['kind'], string>> = {
-  gist: 'On GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token, Account permissions → Gists: Read and write. A classic token with the gist scope also works.',
-  'github-file': 'On GitHub: Settings → Developer settings → Fine-grained tokens → Generate new token, pick this repo, Contents: Read and write.',
+  gist: 'On GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token, Account permissions → Gists: Read and write. A classic token with the gist scope also works.',
+  'github-file': 'On GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token, pick this repo, Contents: Read and write.',
   'gitlab-snippet': 'On GitLab: Preferences → Access tokens → Add new token, tick the api scope.',
   'gitlab-file': 'On GitLab: Preferences → Access tokens → Add new token with the api scope, on an account with Developer access to the project.',
 }

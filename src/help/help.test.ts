@@ -120,9 +120,9 @@ describe('Gist token (Q8): help, wizard hint and write check recommend the same 
     const gistPart = help.slice(help.indexOf('For a Gist:'), help.indexOf('For a repository file:'))
     for (const [where, text] of [['help', gistPart], ['wizard hint', TOKEN_HINT.gist!], ['write check', TOKEN_HOWTO.gist!]]) {
       expect(text, where).toMatch(/[Ff]ine-grained/)
-      expect(text, where).toMatch(/Gists: Read and write/)
+      expect(text, where).toMatch(/Gists(:| to) Read and write/)
       expect(text, where).toMatch(/classic.*gist`? scope/)
-      expect(text.indexOf('Gists: Read and write'), where).toBeLessThan(text.indexOf('classic'))
+      expect(text.search(/Gists(:| to) Read and write/), where).toBeLessThan(text.indexOf('classic'))
     }
   })
 })

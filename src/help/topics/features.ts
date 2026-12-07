@@ -10,7 +10,7 @@ export const FEATURES: HelpTopic[] = [
 
 ## Search, then jump
 
-1. Press / to search.
+1. Press \`/\` to search.
 2. Type an operator, such as tag:dev/rust, and a space: it becomes a chip.
 3. Add words, such as book, to narrow the results.
 4. Press Esc, then Ctrl+K (⌘K on Mac) for the command palette.
@@ -168,7 +168,7 @@ Deleting a link or group moves it to Trash. Items stay there for 30 days, then a
 
 Archive a link you want to keep but not see. Archived links are hidden from views, the palette, smart collections and open-in-tabs. Search with \`is:archived\` to find them.
 
-1. Select the link and press e, or right-click it and choose Edit.
+1. Select the link and press \`e\`, or right-click it and choose Edit.
 2. Tick Archived and choose Save.
 3. To see archived links again, choose Show archived at the bottom of the list.
 

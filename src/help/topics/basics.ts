@@ -79,10 +79,10 @@ ${shortcutList()}
 
 ## Get around with the keyboard
 
-1. Press j to select the next link and k for the previous one.
-2. Press e to edit the selected link. Esc closes without changes.
-3. Press ? to open help. Esc closes it.
-4. Press / to search, and type. Esc clears the search.
+1. Press \`j\` to select the next link and \`k\` for the previous one.
+2. Press \`e\` to edit the selected link. Esc closes without changes.
+3. Press \`?\` to open help. Esc closes it.
+4. Press \`/\` to search, and type. Esc clears the search.
 
 ![Pressing j and k moves the selection between link cards, e opens the link editor, ? opens help, and / types a search](help/keyboard.gif "Get around with the keyboard")
 
@@ -162,7 +162,7 @@ settings:
 ## Open all in tabs
 
 1. Choose a group in the sidebar, such as Dev.
-2. Choose Open all, or press o.
+2. Choose Open all, or press \`o\`.
 3. Linkr asks first when there are more than 3 links.
 4. Choose Open 15 tabs. Each link opens in a new tab.
 

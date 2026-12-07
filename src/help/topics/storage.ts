@@ -101,7 +101,7 @@ For a Gist:
 
 1. On GitHub, open [Fine-grained tokens](https://github.com/settings/personal-access-tokens/new).
 2. Name it Linkr and choose an expiration.
-3. Under Account permissions, set Gists: Read and write. Nothing else is needed.
+3. Under Account permissions, set Gists to Read and write. Nothing else is needed.
 4. Generate the token and copy it.
 
 A classic token with only the \`gist\` scope also works.
