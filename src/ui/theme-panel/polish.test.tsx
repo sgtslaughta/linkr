@@ -161,7 +161,7 @@ test('?theme= marks the URL theme, says so, and Use my saved theme drops it', as
   window.history.replaceState(null, '', '/?theme=index-grid')
   const { user, panel } = await openPanel()
   expect(within(panel).getByRole('radio', { name: /Index Grid/ })).toBeChecked()
-  expect(within(panel).getByText("This page's address (?theme=index-grid) overrides your choice")).toBeInTheDocument()
+  expect(within(panel).getByText("This page's address (?theme=index-grid) overrides your choice.")).toBeInTheDocument()
   await user.click(within(panel).getByRole('button', { name: 'Use my saved theme' }))
   expect(window.location.search).toBe('')
   await waitFor(() => expect(within(panel).getByRole('radio', { name: /Catalog Number/ })).toBeChecked())

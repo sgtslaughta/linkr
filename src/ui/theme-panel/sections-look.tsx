@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import { Check } from 'lucide-react'
 import { useLibrary } from '../../store/library'
 import { BUILTINS } from '../../theme/builtins'
 import { setDeviceTheme } from '../../theme/device'
@@ -74,7 +73,6 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
                     <i key={i} style={{ background: c }} />
                   ))}
                 </span>
-                {on && <Check className="tp-card-ok" size={14} strokeWidth={2} aria-hidden />}
               </label>
             </Tooltip>
           )
@@ -83,7 +81,7 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
       {shadow('base') && <p className="tp-note">{shadow('base')}</p>}
       {urlQuery && (
         <div className="tp-stack">
-          <p className="tp-hint">{`This page's address (?${urlQuery}) overrides your choice`}</p>
+          <p className="tp-hint">{`This page's address (?${urlQuery}) overrides your choice.`}</p>
           <Tooltip label="Drop the theme from the address and use your saved one">
             <button type="button" className="btn" onClick={dropUrlTheme}>
               Use my saved theme

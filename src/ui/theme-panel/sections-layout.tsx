@@ -16,6 +16,8 @@ export function ShapeSection() {
   // as rowDelta (apply.ts): a theme row height that isn't px gives no delta
   const themeRowH = parseFloat(BUILTINS[resolved.id]?.[resolved.mode].rowH ?? '')
   const rowD = (x: number) => (Number.isFinite(themeRowH) ? x - themeRowH : 0)
+  // same -16…+32 span around the theme's own height everywhere, so the 0 thumb sits at one track position (P3-087)
+  const [rowMin, rowMax] = Number.isFinite(themeRowH) ? [themeRowH - 16, themeRowH + 32] : [32, 80]
   const root = document.documentElement.style
   // Grid themes (IG, CG): cards snap to grid tracks, so Card width picks a span of 1–3 tracks (written as SPAN_PX, read back by cardSpan).
   const grid = resolved.slots.grid !== 'none'
@@ -26,8 +28,8 @@ export function ShapeSection() {
       <RangeField
         label="Row height"
         path="tokens.rowH"
-        min={32}
-        max={80}
+        min={rowMin}
+        max={rowMax}
         step={1}
         unit="px"
         format={(x) => signed(rowD(x))}
@@ -202,6 +204,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
               onCommit={(value) => set('background', { ...extras, kind, value })}
             />
           </div>
+          <ResetButton label={kind === 'image' ? 'Image URL' : 'Background value'} path="background.value" />
           <p className="tp-hint" id={`${id}-vd`}>{VALUE_HINT[kind]}</p>
           {urlError && kind === 'image' && <p className="tp-hint bad" id={`${id}-v-n`} role="alert">{urlError}</p>}
         </div>

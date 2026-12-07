@@ -65,9 +65,9 @@ test('P2-037: Row height reads as a change from the theme rows, never a px numbe
   fireEvent.input(row, { target: { value: '72' } })
   expect(out()).toBe('+8')
   expect(document.documentElement.style.getPropertyValue('--row-d')).toBe('8px') // live preview reaches the views
-  fireEvent.change(row, { target: { value: '40' } })
-  expect(theme().tokens?.rowH).toBe('40px')
-  await waitFor(() => expect(out()).toBe('−24'))
+  fireEvent.change(row, { target: { value: '56' } })
+  expect(theme().tokens?.rowH).toBe('56px')
+  await waitFor(() => expect(out()).toBe('−8'))
   expect(out()).not.toMatch(/px/)
 })
 

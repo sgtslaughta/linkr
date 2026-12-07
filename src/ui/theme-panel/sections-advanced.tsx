@@ -124,7 +124,7 @@ export function PresetsSection() {
       </div>
       <label htmlFor={`${id}-y`} className="tp-label">Paste a preset's YAML</label>
       <Tooltip label="Paste a preset's YAML here">
-        <textarea id={`${id}-y`} className="tp-css" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} spellCheck={false} placeholder={'name: …\ntheme:\n  base: index-grid'} />
+        <textarea id={`${id}-y`} className="tp-css code" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} spellCheck={false} placeholder={'name: …\ntheme:\n  base: index-grid'} />
       </Tooltip>
       <div className="tp-inline">
         <Tooltip label="Add the pasted preset to your library">
@@ -229,7 +229,7 @@ export function CustomCssSection() {
       <Tooltip label="CSS scoped to Linkr, saved in your library">
         <textarea
           id={id}
-          className="tp-css"
+          className="tp-css code"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           spellCheck={false}
