@@ -68,6 +68,37 @@ describe('autogroup', () => {
     expect(planAutoGroup(c, { kind: 'group', groupId: g, descendants: true }, 'type').buckets).toEqual([])
   })
 
+  it('counts the reused group direct links toward minBucket in any scope', () => {
+    const { c, g, L } = mk()
+    const ex = addGroup(c, g, 'github.com')
+    L(ex, 'x', GH + 'x')
+    L(g, 'a', GH + 'a')
+    const plan = planAutoGroup(c, { kind: 'group', groupId: g, descendants: false }, 'domain')
+    expect(plan.buckets.map((b) => [b.existingId, b.linkIds.length])).toEqual([[ex, 1]])
+  })
+
+  it('leaves links nested inside the reused group alone', () => {
+    const { c, g, L } = mk()
+    const ex = addGroup(c, g, 'github.com')
+    L(addGroup(c, ex, 'inner'), 'y', GH + 'y')
+    L(g, 'a', GH + 'a'); L(g, 'b', GH + 'b')
+    const plan = planAutoGroup(c, { kind: 'group', groupId: g, descendants: true }, 'domain')
+    expect(plan.buckets[0].linkIds).toHaveLength(2)
+    expect(plan.stay).toBe(1)
+  })
+
+  it('merges types whose names differ only by case and names reused groups as they are', () => {
+    const { c, g, L } = mk()
+    c.settings.types = [{ id: 't1', name: 'Docs' }, { id: 't2', name: 'docs' }]
+    const l1 = L(g, 'a', 'https://a.example/'); const l2 = L(g, 'b', 'https://b.example/')
+    for (const [id, t] of [[l1, 't1'], [l2, 't2']]) c.groups[0].links.find((l) => l.id === id)!.type = t
+    const plan = planAutoGroup(c, { kind: 'group', groupId: g, descendants: false }, 'type')
+    expect(plan.buckets).toHaveLength(1)
+    const ex = addGroup(c, g, 'GitHub.com')
+    L(g, 'c', GH + 'c'); L(g, 'd', GH + 'd')
+    expect(planAutoGroup(c, { kind: 'group', groupId: g, descendants: false }, 'domain').buckets[0]).toMatchObject({ name: 'GitHub.com', existingId: ex })
+  })
+
   it('one store.edit then undo restores the original', () => {
     const { c, g, L } = mk()
     L(g, 'a', GH + 'a'); L(g, 'b', GH + 'b')

@@ -46,8 +46,14 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
   return (
     <Dialog open={open} title="Auto-group links" onClose={onClose} footer={footer}>
       <div className="ag">
-        <Segmented label="Scope" value={key} options={scopes} onChange={setPick} />
-        <Segmented label="Group by" value={by} options={BY} onChange={setBy} />
+        <div className="ag-f">
+          <span className="ag-l" aria-hidden>Scope</span>
+          <Segmented label="Scope" value={key} options={scopes} onChange={setPick} />
+        </div>
+        <div className="ag-f">
+          <span className="ag-l" aria-hidden>Group by</span>
+          <Segmented label="Group by" value={by} options={BY} onChange={setBy} />
+        </div>
         <div aria-live="polite" className="ag-preview">
           {none ? (
             <p>{noneText}</p>

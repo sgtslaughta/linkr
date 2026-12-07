@@ -63,7 +63,7 @@ function Actions({ title, onHome, openCount, openTitle, onOpenAll, onAdd, onAuto
         </button>
       )}
       {onAutoGroup && (
-        <button className="btn" onClick={onAutoGroup} title="Sort this group's links into subgroups by site, type or tag">
+        <button className="btn" onClick={onAutoGroup} title="Sort this group's links into subgroups by site or type">
           <Shapes size={16} strokeWidth={1.5} aria-hidden />
           Auto-group
         </button>

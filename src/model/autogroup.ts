@@ -42,23 +42,29 @@ export function planAutoGroup(c: Collection, scope: AutoGroupScope, by: 'domain'
   const items = inScope(c, scope)
   const keyOf = (l: Link) => (by === 'domain' ? hostOf(l.url) : linkType(l, c.settings))
   const nameOf = (k: string) => (by === 'domain' ? k : typeName(k, c.settings))
-  const groups = new Map<string, { name: string; existing: Group | null; ids: Id[]; there: number }>()
+  const subtree = (g: Group): Set<Id> => new Set([g.id, ...g.groups.flatMap((x) => [...subtree(x)])])
+  const groups = new Map<string, { name: string; ids: Id[]; there: number }>()
+  const skip = new Map<string, Set<Id>>()
   for (const { link, from } of items) {
     const key = keyOf(link)
     if (!key) continue
-    let b = groups.get(key)
+    const name = nameOf(key)
+    const lc = name.toLowerCase()
+    let b = groups.get(lc)
     if (!b) {
-      const name = nameOf(key)
-      b = { name, existing: siblings.find((g) => g.name.toLowerCase() === name.toLowerCase()) ?? null, ids: [], there: 0 }
-      groups.set(key, b)
+      const ex = siblings.find((g) => g.name.toLowerCase() === lc)
+      // A reused group keeps its own name; its direct live links count toward minBucket whatever the scope.
+      b = { name: ex?.name ?? name, ids: [], there: ex ? ex.links.filter((l) => !l.archived).length : 0 }
+      groups.set(lc, b)
+      if (ex) skip.set(lc, subtree(ex))
     }
-    if (b.existing && from.id === b.existing.id) b.there++
-    else b.ids.push(link.id)
+    if (!skip.get(lc)?.has(from.id)) b.ids.push(link.id) // links anywhere inside the reused group stay put
   }
+  const exId = (n: string) => siblings.find((g) => g.name === n)?.id ?? null
   const buckets = [...groups.values()]
     .filter((b) => b.ids.length > 0 && b.ids.length + b.there >= minBucket)
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map((b) => ({ name: b.name, existingId: b.existing?.id ?? null, linkIds: b.ids }))
+    .map((b) => ({ name: b.name, existingId: exId(b.name), linkIds: b.ids }))
   const moved = buckets.reduce((n, b) => n + b.linkIds.length, 0)
   return { by, buckets, stay: items.length - moved }
 }
