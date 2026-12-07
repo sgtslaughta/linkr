@@ -28,7 +28,9 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
   const plan = useMemo(() => (open ? planAutoGroup(collection, scope, by) : null), [open, collection, scope, by])
   const moved = plan?.buckets.reduce((n, b) => n + b.linkIds.length, 0) ?? 0
   const none = !plan?.buckets.length
-  const noneText = `Nothing to group: no ${by} has 2 or more links.`
+  const others = [by === 'domain' && 'Type', key !== 'global' && 'Whole library'].filter(Boolean).join(' or ')
+  const noneText = `Nothing to group: no ${by} has 2 or more links.${others ? ` Try ${others}.` : ''}`
+  const created = plan?.buckets.filter((b) => !b.existingId).length ?? 0
 
   const apply = () => {
     if (!plan || none) return
@@ -40,15 +42,22 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
   const scopes: { value: ScopeKey; label: string }[] = [{ value: 'global', label: 'Whole library' }]
   if (group) scopes.push({ value: 'group', label: 'This group' }, { value: 'deep', label: 'This group and its subgroups' })
   const footer = (
-    <Tooltip label={readOnly ? READ_ONLY : undefined}>
-      <button type="button" className="btn pri" {...gate(readOnly || none, apply)} >
-        Apply
-      </button>
-    </Tooltip>
+    <>
+      <Tooltip label="Keep everything as it is (Esc)">
+        <button type="button" className="btn" onClick={onClose}>
+          Cancel
+        </button>
+      </Tooltip>
+      <Tooltip label={readOnly ? READ_ONLY : none ? 'Nothing to group with these options' : 'Move the links into these groups'}>
+        <button type="button" className="btn pri" {...gate(readOnly || none, apply)}>
+          Apply
+        </button>
+      </Tooltip>
+    </>
   )
 
   return (
-    <Dialog open={open} title="Auto-group links" onClose={onClose} footer={footer}>
+    <Dialog open={open} title="Auto-group links" onClose={onClose} footer={footer} className="ag-dlg">
       <div className="ag">
         <div className="ag-f">
           <span className="ag-l" aria-hidden>Scope</span>
@@ -63,6 +72,7 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
             <p>{noneText}</p>
           ) : (
             <>
+              <p className="ag-what">{`Creates ${plural(created, 'group')} and moves ${plural(moved, 'link')}. One undo reverts it.`}</p>
               <ul className="ag-list" aria-label="Preview">
                 {plan?.buckets.map((b) => (
                   <li key={b.name}>
