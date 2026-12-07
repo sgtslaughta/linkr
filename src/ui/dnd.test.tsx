@@ -143,7 +143,8 @@ test('MoveToMenu: disabled rows carry a visible tag; a status line names the act
   expect(item('Top level')).toHaveTextContent(/links need a group/i)
   expect(item('Reading').textContent).toBe('Reading')
   const why = screen.getByRole('status')
-  expect(why).toHaveTextContent('Already in this group')
+  // P3-058: the cursor starts on the current group; "Already in this group" waits until the user lands there
+  expect(why).toHaveTextContent('Pick the group to move it to')
   await user.keyboard('{ArrowDown}{ArrowDown}')
   expect(item('Reading')).toHaveFocus()
   expect(why).toHaveTextContent('Enter moves it to Reading')

@@ -26,9 +26,13 @@ export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; 
   const [query, setQuery] = useState('')
   // Open the branch holding the item, so its current place shows
   const [open, setOpen] = useState(() => new Set(nodes.find((n) => n.id === here)?.anc ?? [null]))
-  const [active, setActive] = useState<Id | null | undefined>(here)
+  const [active, setAct] = useState<Id | null | undefined>(here)
+  // until the user picks a row, the current group is only where the cursor starts: no "Already in this group" yet
+  const [picked, setPicked] = useState(false)
+  const setActive = (id: Id | null | undefined) => (setPicked(true), setAct(id))
 
   const shown = useMemo(() => visible(nodes, open, query), [nodes, open, query])
+  const [rows] = useState(() => Math.min(shown.length, 12)) // the tree's height at open: filtering never makes the dialog jump
   const i = Math.max(0, shown.findIndex((n) => n.id === active))
   const cur = shown[i] as MoveNode | undefined
   const target = cur && !cur.reason ? cur : undefined
@@ -99,14 +103,6 @@ export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; 
       onClose={onClose}
       footer={
         <>
-          {onTrash && (
-            <Tooltip label={`Move ${nodes.some((n) => n.id === itemId) ? 'this group and its links' : 'this link'} to Trash for 30 days`}>
-              <button type="button" className="btn move-trash" onClick={onTrash}>
-                <Trash2 size={16} strokeWidth={1.5} aria-hidden />
-                Move to Trash
-              </button>
-            </Tooltip>
-          )}
           <Tooltip label="Keep it where it is (Esc)">
             <button type="button" className="btn" onClick={onClose}>
               Cancel
@@ -135,7 +131,7 @@ export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; 
         />
       </Tooltip>
       {shown.length > 0 && (
-        <ul ref={tree} id={`${id}-tree`} role="tree" aria-label="Groups" className="move-tree" onKeyDown={onTreeKey}>
+        <ul ref={tree} id={`${id}-tree`} role="tree" aria-label="Groups" className="move-tree" style={{ '--rows': rows } as CSSProperties} onKeyDown={onTreeKey}>
           {shown.map((n) => {
             const Icon = n.id === null ? Library : Folder
             return (
@@ -169,8 +165,18 @@ export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; 
         </ul>
       )}
       <p className={shown.length ? 'move-why' : 'move-empty'} role="status">
-        {!shown.length ? `No groups match “${query.trim()}”` : target ? `Enter moves it to ${target.name}` : cur?.reason}
+        {!shown.length ? `No groups match “${query.trim()}”` : target ? `Enter moves it to ${target.name}` : picked ? cur?.reason : 'Pick the group to move it to'}
       </p>
+      {onTrash && (
+        <div className="move-trash-r">
+          <Tooltip label={`Move ${nodes.some((n) => n.id === itemId) ? 'this group and its links' : 'this link'} to Trash for 30 days`}>
+            <button type="button" className="btn move-trash" onClick={onTrash}>
+              <Trash2 size={16} strokeWidth={1.5} aria-hidden />
+              Move to Trash
+            </button>
+          </Tooltip>
+        </div>
+      )}
     </Dialog>
   )
 }
