@@ -9,9 +9,9 @@ import { useSources } from '../storage/connect'
 import { AT_RISK } from '../storage/messages'
 import { TIP_ID } from './tooltip/tipNode'
 
-const sync = vi.hoisted(() => ({ unsaved: true }))
-vi.mock('../storage/sync', async (orig) => ({ ...(await orig<typeof import('../storage/sync')>()), hasUnsaved: () => sync.unsaved }))
-beforeEach(() => void (sync.unsaved = true))
+const sync = vi.hoisted(() => ({ unsaved: true, needs: false }))
+vi.mock('../storage/sync', async (orig) => ({ ...(await orig<typeof import('../storage/sync')>()), hasUnsaved: () => sync.unsaved, needsFileAccess: () => sync.needs }))
+beforeEach(() => void ((sync.unsaved = true), (sync.needs = false)))
 
 const fns = () => ({ onUnlock: vi.fn(), onSources: vi.fn(), onSaveCopy: vi.fn() })
 const source = (sample = false) => act(() => useSources.setState({ ready: true, sources: [{ id: 's', name: 'Home' } as never], activeId: 's', sample }))
@@ -67,6 +67,18 @@ test('a failed save whose message ends in a period is not doubled', () => {
   expect(screen.getByRole('alert')).not.toHaveTextContent('..')
 })
 
+test('a file waiting for permission is a neutral note with one action, not an error (P2-022)', () => {
+  sync.needs = true
+  source()
+  state('error', 'Linkr needs your OK to save to linkr.yaml. Choose Allow saving.')
+  render(<Banner demo={false} {...fns()} />)
+  expect(screen.queryByRole('alert')).toBeNull()
+  const note = screen.getByRole('note')
+  expect(note).toHaveTextContent('Linkr needs your OK to save to linkr.yaml. Choose Allow saving.')
+  expect(note).not.toHaveTextContent(/Error|Not saved|Couldn't/)
+  expect(within(note).getByRole('button', { name: 'Allow saving' })).toBeInTheDocument()
+})
+
 test('offline with edits at risk says not to close the tab', () => {
   source()
   state('offline', `Network unreachable. ${AT_RISK}`)
@@ -81,6 +93,7 @@ test('a read-only source offers "Save a copy…", which opens the Sources wizard
   render(<Banner demo={false} {...f} />)
   await userEvent.click(screen.getByRole('button', { name: 'Save a copy…' }))
   expect(f.onSaveCopy).toHaveBeenCalledOnce()
+  expect(screen.getByRole('note')).toHaveTextContent('This library is read-only. Save a copy to edit it.')
 })
 
 test('the chip of a read-only source says Read-only, not Saved', () => {

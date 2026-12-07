@@ -20,8 +20,8 @@ export const setFileHandle = (sourceId: string, h: FileHandle) => set(`fh:${sour
 export const getFileHandle = (sourceId: string) => get<FileHandle>(`fh:${sourceId}`)
 
 const versionOf = (f: File) => `${f.lastModified}:${f.size}`
-const blocked = (verb: string, name: string) =>
-  new StorageError('permission', `Linkr can't ${verb} ${name} until you allow it. Select Allow saving.`)
+// "save to" for both verbs: the library is already open behind the prompt (P2-022)
+const blocked = (_verb: string, name: string) => new StorageError('permission', `Linkr needs your OK to save to ${name}. Choose Allow saving.`)
 /** The write itself failed: Chromium writes a swap file beside the original, so the folder must be writable. */
 const WRITE_FAILS = ['NotAllowedError', 'NoModificationAllowedError', 'InvalidStateError']
 const unwritable = (name: string) => new StorageError('readonly', `Can't write to ${name}: check you can write to its folder`)

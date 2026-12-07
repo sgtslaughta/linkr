@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FORMAT_VERSION } from '../model/types'
 import { keepSampleCopy, useSources } from '../storage/connect'
 import { AT_RISK } from '../storage/messages'
-import { grantFileAccess, hasUnsaved } from '../storage/sync'
+import { grantFileAccess, hasUnsaved, needsFileAccess } from '../storage/sync'
 import { useLibrary } from '../store/library'
 import { toast } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
@@ -33,6 +33,9 @@ const btn = (label: string, tip: string, run: () => void, pri = false) => (
     </button>
   </Tooltip>
 )
+
+/** The start of the permission message (storage/file.ts, writeProbe.ts): a pending OK, not a failure. */
+export const ASK_OK = 'Linkr needs your OK'
 
 /** One sentence: no trailing period doubled. */
 const sentence = (m: string) => (m.trim() ? `${m.trim().replace(/\.+$/, '')}.` : '')
@@ -68,6 +71,13 @@ export function Banner({ demo, onUnlock, onSources, onSaveCopy }: Props) {
   }
   if (status === 'locked') return <Bar tag="Locked" text="Your library is locked. Enter its passphrase to open it.">{btn('Unlock', 'Enter the passphrase', onUnlock, true)}</Bar>
   if ((status === 'error' || status === 'offline') && !openFailed && !sample) {
+    // a pending browser permission is a step, not an error (P2-022): neutral note, one action
+    if (needsFileAccess() && (!message || message.startsWith(ASK_OK)))
+      return (
+        <Bar tag="Permission" text={sentence(message) || `${ASK_OK} to save. Choose Allow saving.`}>
+          {btn('Allow saving', 'Let Linkr save to this file', () => void grantFileAccess(), true)}
+        </Bar>
+      )
     const unsaved = hasUnsaved()
     return (
       <div className="banner" role="alert">
@@ -85,7 +95,7 @@ export function Banner({ demo, onUnlock, onSources, onSaveCopy }: Props) {
       ? <Bar tag="Not open" text={`Your library couldn't be opened. ${message}`}>{btn('Open Sources', 'Check the connection', onSources)}</Bar>
       : <Bar tag="Opening" text="Opening your library…" />
   return (
-    <Bar tag="Read-only" text={newer ? 'This file was made by a newer Linkr. Read-only.' : 'This source is read-only. Save a copy somewhere else to edit it.'}>
+    <Bar tag="Read-only" text={newer ? 'This file was made by a newer Linkr. Read-only.' : 'This library is read-only. Save a copy to edit it.'}>
       {!newer && btn('Save a copy…', 'Choose a place where the library can be edited', onSaveCopy, true)}
     </Bar>
   )

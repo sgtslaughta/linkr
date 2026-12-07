@@ -63,7 +63,7 @@ describe('fileAdapter with a stored handle', () => {
     await setFileHandle('f3', asHandle(h))
     const a = fileAdapter('f3')
     const err = await a.save('a: 2', '1000:4').catch((e) => e)
-    expect(err).toMatchObject({ code: 'permission', message: "Linkr can't save to links.yaml until you allow it. Select Allow saving." })
+    expect(err).toMatchObject({ code: 'permission', message: 'Linkr needs your OK to save to links.yaml. Choose Allow saving.' })
     expect(h.createWritable).not.toHaveBeenCalled()
     expect(await a.requestAccess!()).toBe(true)
     expect(h.requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' })

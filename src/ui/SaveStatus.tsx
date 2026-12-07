@@ -7,6 +7,7 @@ import { grantFileAccess, needsFileAccess } from '../storage/sync'
 import { Tip } from './tooltip/Tip'
 import { DemoChip } from './DemoChip'
 import { HelpLink } from './help/HelpLink'
+import { ASK_OK } from './Banner'
 
 const COLOR: Record<Status, string> = {
   idle: 'var(--fg-3)',
@@ -49,12 +50,11 @@ const TIP: Partial<Record<Status, string>> = {
   locked: 'Enter the passphrase to unlock',
 }
 
-const PERMISSION = "Linkr can't"
 
 function labelFor(status: Status, message: string, name: string, allow: boolean, loading: boolean): string {
   if (allow) {
     // a later error must stay visible next to the pending permission request
-    const other = status === 'error' && message && !message.startsWith(PERMISSION)
+    const other = status === 'error' && message && !message.startsWith(ASK_OK)
     return other ? `Error — ${message} · Allow saving` : 'Allow saving'
   }
   return {

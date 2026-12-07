@@ -67,7 +67,7 @@ test.each<[Status, string, string]>([
 
 test('a file that needs permission offers "Allow saving"', () => {
   sync.needs = true
-  const b = show('error', "Linkr can't save to links.yaml until you allow it. Select Allow saving.")
+  const b = show('error', 'Linkr needs your OK to save to links.yaml. Choose Allow saving.')
   expect(b).toHaveAccessibleName('Sync: Allow saving')
   expect(b).toHaveTextContent('Allow saving')
 })
