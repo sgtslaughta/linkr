@@ -7,8 +7,9 @@ import type { Id, Link } from '../model/types'
 import { Check, Field, RESTORED, Sheet, undoNote, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { useSiteLookup } from './useSiteLookup'
-import { BookmarkletReminder } from './BookmarkletTip'
-import { useShowNudge, useShowReminder } from './bookmarkletTips'
+import { BookmarkletPrompt } from './BookmarkletTip'
+import { useShowNudge } from './bookmarkletTips'
+import { LinkIcon } from '../icons/LinkIcon'
 import { Tooltip } from './tooltip/Tooltip'
 
 interface Props {
@@ -25,12 +26,25 @@ interface Props {
   onClose(): void
   /** The sheet is the whole page (bookmarklet add): a press outside it does nothing. */
   stay?: boolean
+  /** Arrived from the bookmarklet: headed "Save this page", with the site shown and the eye drawn to it. */
+  arrival?: boolean
 }
 
 export const INBOX = 'Inbox'
 
+/** The page being saved: its icon and domain, so the form is unmistakably about this site. */
+function Site({ url, icon }: { url: string; icon: string }) {
+  const host = hostOf(url) || url
+  return (
+    <p className="arrive-site">
+      <LinkIcon link={{ id: 'arrival', url, title: host, added: '', updated: '', icon: icon || undefined }} size={20} />
+      <span>{host}</span>
+    </p>
+  )
+}
+
 /** Add a link to `groupId`, or edit `linkId`. */
-export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSaved, onClose, stay }: Props) {
+export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSaved, onClose, stay, arrival }: Props) {
   const collection = useLibrary((s) => s.collection)
   const { edit, select } = useLibrary.getState()
   const link = linkId ? findLink(collection, linkId)?.link : initial
@@ -54,7 +68,6 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   }))
   const [f, setF] = [draft.value, draft.set]
   const url = f.url.trim()
-  const reminder = useShowReminder()
   const nudge = useShowNudge()
   const lookup = useSiteLookup(url, !linkId, f, setF, initial?.url)
   const set = (k: keyof typeof f) => (v: string | boolean) => {
@@ -105,7 +118,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
     <div className="field">
       <label htmlFor="lf-group">Group</label>
       <Tooltip label="Where the link is saved">
-        <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} aria-description={groupPicker ? 'Remembered for the next page you save' : undefined}>
+        <select id="lf-group" value={pick} onChange={(e) => setGid(e.target.value)} aria-description={groupPicker ? 'Remembered for the next page you save' : undefined} data-autofocus={(arrival && f.title.trim()) || undefined}>
           {paths.size === 0 && <option value="">{INBOX} (new group)</option>}
           {[...paths].map(([id, path]) => <option key={id} value={id}>{path}</option>)}
         </select>
@@ -115,23 +128,25 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
 
   return (
     <Sheet
-      title={linkId ? 'Edit link' : groupPicker ? 'Save link' : 'Add link'}
+      title={linkId ? 'Edit link' : arrival ? 'Save this page' : groupPicker ? 'Save link' : 'Add link'}
+      attention={arrival ? (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'still' : 'pulse') : undefined}
       helper={'Only the URL is required.' + undoNote() + (draft.restored ? RESTORED : '')}
       onClose={() => (draft.drop(), onClose())}
       onDismiss={stay ? null : () => (draft.keep(), onClose())}
       onSubmit={save}
-      footer={!linkId && !stay && reminder ? <BookmarkletReminder /> : undefined}
+      footer={!linkId && !stay ? <BookmarkletPrompt /> : undefined}
     >
+      {arrival && url && <Site url={url} icon={f.icon} />}
       {notice}
       {groupPicker && groupField}
-      <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file." autoFocus />
+      <Field label="URL" value={f.url} onChange={set('url')} placeholder="https://…" mono check={checks.url} hint="http, https, ftp, mailto or file." autoFocus={!arrival} />
       {!linkId && (
         <small className="lookup" role="status" aria-live="polite">
           {lookup.loading ? 'Looking up title…' : lookup.blocked && nudge && !stay ? 'Next time, use Save to Linkr on the page to get its title and description' : ''}
         </small>
       )}
       {!groupPicker && groupField}
-      <Field label="Title" value={f.title} onChange={set('title')} placeholder="Rust std docs" hint="Leave empty to use the domain." replaceOnType={lookup.auto('title')} />
+      <Field label="Title" value={f.title} onChange={set('title')} placeholder="Rust std docs" hint="Leave empty to use the domain." replaceOnType={lookup.auto('title')} autoFocus={arrival && !f.title.trim()} />
       <Field label="Shortname" value={f.short} onChange={set('short')} mono placeholder="rs" check={checks.short} hint="Unique. Type `lr <shortname>` in the address bar to open it." />
       <Field label="Tags" value={f.tags} onChange={set('tags')} placeholder="dev/rust, docs" check={checks.tags} hint="Comma separated." />
       <Field label="Type" value={f.type} onChange={set('type')} list="link-types" placeholder="repo, docs, video…" />

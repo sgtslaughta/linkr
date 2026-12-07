@@ -18,6 +18,8 @@ interface SheetProps {
   children: ReactNode
   /** Below Save and Cancel (e.g. the bookmarklet tip): never between the fields and the actions. */
   footer?: ReactNode
+  /** Draw the eye on open: `pulse` rings once then rests in an accent outline; `still` is the outline alone (reduced motion). */
+  attention?: 'pulse' | 'still'
 }
 
 /**
@@ -25,7 +27,7 @@ interface SheetProps {
  * swallowed). Esc closes; Tab stays inside; focus returns to the invoker unless the press put it somewhere.
  */
 // Deliberately not kit/Dialog: a full-height side panel form, not a centred modal.
-export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children, footer }: SheetProps) {
+export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children, footer, attention }: SheetProps) {
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
   // The invoker, read once (a StrictMode effect re-run would see the sheet's own field).
@@ -68,7 +70,7 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children, f
       {/* a <form> may not be a dialog (ARIA): the dialog holds the form, which lays out as if it weren't there */}
       <div
         ref={ref}
-        className="sheet"
+        className={attention ? `sheet attn ${attention}` : 'sheet'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}

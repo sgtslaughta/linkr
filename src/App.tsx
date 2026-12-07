@@ -36,12 +36,13 @@ export default function App() {
   const [{ demo }] = useState(() => parseUrlParams(window.location.search))
   // The tour starts once, the first time a real library is open (not the demo; never over a modal: Tour waits).
   const sample = useSources((s) => s.sample)
+  const adding = route.kind === 'add'
   const loaded = tourReady({ hasSource, ready, sample, status })
   useEffect(() => {
-    if (!loaded || demo) return
+    if (!loaded || demo || adding) return // not over the bookmarklet's Save this page form
     const t = setTimeout(autoStartTour, TOUR_DELAY) // lets the first render settle; a library that goes away again cancels it
     return () => clearTimeout(t)
-  }, [loaded, demo])
+  }, [loaded, demo, adding])
 
   useEffect(() => onWelcomeRequest(() => setOpen('welcome')), [])
   useEffect(() => {

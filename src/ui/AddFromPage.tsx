@@ -82,6 +82,13 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
     if (draft.bookmarklet) markBookmarkletDone()
   }, [draft.bookmarklet])
 
+  // The tab says what this is while the form is open (a tab strip full of "Linkr" hides it).
+  useEffect(() => {
+    const prev = document.title
+    document.title = 'Save this page · Linkr'
+    return () => void (document.title = prev)
+  }, [])
+
   // The Shell sits behind this sheet: keep keyboard focus out of it while open.
   useEffect(() => {
     const shell = document.querySelector('.shell')
@@ -169,6 +176,7 @@ export function AddFromPage({ draft, onStart, onSources }: { draft: AddDraft; on
       onSaved={onSaved}
       onClose={home}
       stay
+      arrival={draft.bookmarklet}
     />
   )
 }

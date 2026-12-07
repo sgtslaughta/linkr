@@ -40,6 +40,7 @@ test('the bookmarklet is a draggable chip below the form actions, not a button',
   const chip = within(form()).getByRole('link', { name: 'Save to Linkr' })
   expect(chip).not.toHaveClass('btn')
   expect(chip.closest('.bm-tip')).toHaveTextContent('Drag to bookmarks bar:')
+  expect(within(form()).getByRole('link', { name: 'Linkr' }).closest('.bm-tip')).toBe(chip.closest('.bm-tip'))
   const save = within(form()).getByRole('button', { name: 'Save' })
   expect(save.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
