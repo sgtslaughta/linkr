@@ -33,13 +33,15 @@ Until you choose, a demo library shows what Linkr looks like. It is demo data, n
 
 ## Start your own library
 
-1. Choose Start in the top bar.
+1. Choose Get started in the top bar.
 2. Choose Local.
 3. Keep Browser storage and choose Continue.
 4. Choose Continue to name the source, then again after the checks.
 5. Choose Save library here. Your new, empty library opens.
 
-![The demo library; Start opens the welcome screen, Local then Browser storage, the setup checks pass, and Save library here opens an empty library](help/getting-started.gif "Start your own library")
+![The demo library; Get started opens the welcome screen, Local then Browser storage, the setup checks pass, and Save library here opens an empty library](help/getting-started.gif "Start your own library")
+
+On smaller screens the button reads Start.
 
 ## Next steps
 
@@ -132,13 +134,21 @@ settings:
 
 1. Choose Add group in the top bar.
 2. Type a name, such as Projects, and choose Save.
-3. Open the group the link is in, such as Daily, and choose the link's Move to… button.
+3. Open the link's group, such as Daily, and choose its Move to… button.
 4. Pick the new group and choose Move.
 5. Open the group: the link is there.
 
 ![Add group creates a Projects group; the Linear card's Move to… button opens a group list, Projects and Move move it, and the Projects group shows the link](help/organize.gif "Make a group and move a link into it")
 
-- Drag links and groups to reorder them, or drop them on a group in the sidebar.
+### Drag and drop
+
+1. Point at a link to show its drag handle.
+2. Drag the handle onto a group in the sidebar, such as Work.
+3. Open the group: the link is there. Undo moves it back.
+
+![Pointing at the Linear card shows its drag handle; dragging it onto Work in the sidebar moves it, and the Work group lists it](help/drag.gif "Drag a link to another group")
+
+- Drag links and groups up or down to reorder them.
 - Without a mouse, or on a phone, use Move to… from the item's menu. On touch screens, long-press a group or a link for its menu, then choose Move group… or Move to….
 - Drop a URL or a bookmarks HTML, YAML or JSON file from outside onto a group, or onto the link list, to add it there.
 - Without a mouse, copy a URL and press Ctrl+V (⌘V on Mac) outside a text field: it goes into the group you are viewing.
@@ -153,7 +163,8 @@ settings:
 
 1. Choose a group in the sidebar, such as Dev.
 2. Choose Open all, or press o.
-3. Linkr asks first when there are more than 3. Choose Open 15 tabs (the count of links).
+3. Linkr asks first when there are more than 3 links.
+4. Choose Open N tabs (N is the number of links).
 
 ![Choosing the Dev group and Open all 15; a dialog asks to open 15 links in new tabs, and Open 15 tabs opens them](help/open-tabs.gif "Open a whole group in tabs")
 
@@ -173,7 +184,9 @@ Open all (or \`o\`) opens every link in the group and its subgroups, in display 
 - Columns: every group as a column of links, a launchpad. Click a name to open it, the row to select it. Subgroups fold inside their column: click a subgroup (or press ← / →) to show or hide its links. Big and deeply nested subgroups start folded, and this device remembers what you fold.
 - Start: walk the group tree column by column, from the library down to a group's links.
 
-![The Table view: links as rows with shortname, title, domain, type, tags and date added, and the side panel with group stats while no link is selected](help/views-table.png "The Table view")
+![The Table view: links as rows with shortname, title and tags, and the side panel with group stats while no link is selected](help/views-table.png "The Table view")
+
+When the window is narrow or the side panel is open, the Table view hides some columns (dates, type, domain, then tags) so the title stays readable.
 
 The view you choose applies to every group and is remembered in \`settings.view\`, as are density and the table's columns. A read-only library (the demo, a URL source) remembers them on this device instead.
 

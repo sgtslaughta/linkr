@@ -1,6 +1,6 @@
 {
   "title": "Import browser bookmarks",
-  "viewport": "880x560",
+  "viewport": "1280x720",
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },

@@ -1,6 +1,6 @@
 {
   "title": "Get around with the keyboard",
-  "viewport": "880x560",
+  "viewport": "1280x720",
   "pointer": false,
   "steps": [
     { "url": "/?demo=1" },

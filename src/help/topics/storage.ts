@@ -22,7 +22,7 @@ export const STORAGE: HelpTopic[] = [
 ![The Sources dialog: saved sources with the active one marked, and Add a source](help/sources.png "Sources, in the top bar")
 
 - Save several sources and switch between them in Sources. One is active at a time.
-- Save to… copies your collection to another saved source, or to a new one.
+- Save library here (on a saved source's Options, or the last step of Add a source) copies your collection to that source and switches to it.
 - On startup Linkr shows the copy cached on this device at once, then fetches the latest from the source.
 - If that cached copy can't be read, it is set aside rather than overwritten. Sources → Set-aside copies lists them with Restore (one undo step), Download (plain YAML; locked copies ask for the passphrase) and Delete.
 
@@ -43,7 +43,17 @@ Never written to your file: your list of sources, the active source, access toke
 - Clearing site data for Linkr deletes it.
 - Export a YAML backup now and then. See [Import and export](#/help/import-export).
 
-To sync later, use Save to… and pick GitHub or GitLab.`,
+## Keep the demo, or move your library
+
+1. Choose Keep in this browser. The demo becomes your library.
+2. To move it, choose Sources, then Add a source.
+3. Pick the storage, such as S3, and fill in its details.
+4. Choose Continue through Check and Sync.
+5. Choose Save library here. Your links now live there.
+
+![The demo banner's Keep in this browser saves the demo here; Sources, Add a source, S3 with example details, Continue through Check and Sync, and Save library here moves the links to S3](help/save-to.gif "Keep the demo, then move it to synced storage")
+
+On smaller screens, Sources… is in the More (⋯) menu.`,
   },
   {
     id: 'storage-file',
@@ -52,7 +62,12 @@ To sync later, use Save to… and pick GitHub or GitLab.`,
     related: ['storage-overview', 'yaml-editor'],
     body: `Open a \`linkr.yaml\` file from your computer. You can keep it in a folder that another tool syncs, such as a cloud drive.
 
-![The welcome screen: Local, Remote, and Open an existing linkr.yaml… below them](help/storage-file.png "Welcome, then Open an existing linkr.yaml…")
+1. Choose Get started, then Open an existing linkr.yaml….
+2. Pick the file. Linkr opens it and saves changes back to it.
+3. After a reload, the top bar shows Allow saving. Choose it.
+4. Allow it in the browser prompt. The top bar shows Saved.
+
+![Get started, then Open an existing linkr.yaml… opens a Team library from the file; after a reload the top bar shows Allow saving, and choosing it brings back Saved](help/storage-file.gif "Open a linkr.yaml from your computer")
 
 - In Chrome, Edge and Brave, Linkr saves back to the same file. After a reload it remembers the file; select Allow saving once to let it write again, or choose "Allow on every visit" when the browser asks.
 - A file on a shared drive (a mapped network drive or a \\\\server\\share path) works too. You need write access to its folder, not just the file. If someone else changes it, Linkr reloads it, or merges it with your unsaved edits.
@@ -67,7 +82,7 @@ To sync later, use Save to… and pick GitHub or GitLab.`,
 
 ![Add a source, Connect step for a URL: the address field for the linkr.yaml](help/storage-url.png "Welcome, then Remote: URL, read-only")
 
-- It is read-only. To make changes, use Save to… and pick a source you can write to.
+- It is read-only. To make changes, choose Sources, Add a source, and finish with Save library here on a source you can write to.
 - The server must allow other sites to read the file (CORS). GitHub raw URLs and Gist raw URLs do.
 - Custom CSS in the file is off until you allow it. See [Custom CSS](#/help/custom-css).`,
   },
@@ -102,7 +117,7 @@ A classic token with \`repo\` (private repositories) or \`public_repo\` (public 
 
 ## Connect
 
-1. Choose Start in the top bar, then Remote.
+1. Choose Get started in the top bar, then Remote.
 2. Choose GitHub Gist, then Continue.
 3. Keep Create a new secret Gist, and paste your token.
 
@@ -170,7 +185,16 @@ Open Access tokens in GitLab and select Revoke next to it. Then remove the sourc
 
 ## Connect
 
-![Add a source, Connect step for S3: endpoint, bucket, object key, region, path-style URLs and the access keys](help/storage-s3.png "Connect: S3 or S3-compatible")
+1. Choose Get started, then Remote.
+2. Choose S3, then Continue.
+3. Fill in the endpoint, the bucket and the access keys.
+4. Choose Continue. Linkr checks that it can read and write.
+5. Choose Continue, keep the sync settings, and choose Continue again.
+6. Choose Save library here. The top bar shows Saved.
+
+![Get started, Remote, S3; the Connect step filled in with an example endpoint, bucket and keys; the Check step passes, Sync keeps autosave on, and Save library here opens the library with Saved in the top bar](help/storage-s3.gif "Connect S3 storage")
+
+The fields:
 
 - Endpoint: the store's address, such as \`https://minio.example.com\` or \`https://s3.eu-west-1.amazonaws.com\`. It must use https; plain http is allowed only for localhost.
 - Bucket and object key: the key defaults to \`linkr.yaml\`. It is created on first save.
@@ -230,6 +254,19 @@ Both keys stay on this device. They are encrypted when encryption is on. The sec
     related: ['privacy-security', 'storage-github', 'storage-gitlab', 'storage-s3'],
     body: `Turn on encryption to make your file unreadable to anyone without your passphrase, including whoever hosts it.
 
+## Turn it on
+
+1. Choose Sources in the top bar.
+2. Choose Options on the source in use, then Encrypt….
+3. Type a passphrase twice. Keep it in a password manager.
+4. Choose Encrypt and save. A lock marks the source.
+
+![Sources, then Options on This browser and Encrypt…; the passphrase is typed twice, hidden as dots, and Encrypt and save marks the source with a lock](help/encryption.gif "Turn on encryption")
+
+On smaller screens, Sources… is in the More (⋯) menu. A new remote source can be encrypted from the start: turn on Encrypt this source in its Connect step.
+
+## How it works
+
 - Your file is encrypted in the browser before it is saved, with AES-256-GCM and a key derived from your passphrase (PBKDF2-SHA256, 600,000 iterations).
 - Access tokens saved on this device are encrypted with the same passphrase.
 - Linkr asks for the passphrase once per session. You can choose to remember it on this device.
@@ -257,9 +294,16 @@ Before saving, Linkr checks whether the file changed since you loaded it. If it 
 - A move and an edit to the same item both apply.
 - The same field changed on both devices, or an item edited on one and deleted on the other, is a conflict.
 
-For conflicts, a dialog lets you keep mine, take theirs, or pick per item.
+For conflicts, the Resolve sync conflicts dialog opens, and the top bar shows Conflict until you choose (choose it to open the dialog again):
 
-![The conflict dialog: each conflicting item with this device's version and the other one side by side](help/conflict.png "Resolving a conflict")
+1. Another device changed a link that you edit here too.
+2. Linkr merges the rest. For the same field, this dialog opens.
+3. Pick the version to keep for each item.
+4. Choose Apply. Linkr saves your choices.
+
+![A link is renamed here while another device renamed it too; Resolve sync conflicts shows This device and the source side by side, the other version is picked, and Apply saves it](help/conflict.gif "Resolve a sync conflict")
+
+Apply keeps the version picked for each item (This device unless you pick the other) and saves. Keep all from this device and Take all from the source's name decide every item at once. Nothing changes until you choose one of the three.
 
 A group deleted on one device while a link was added to it on another is kept, so nothing is lost.`,
   },

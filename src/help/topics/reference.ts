@@ -105,11 +105,11 @@ Linkr can't reach the source. You can keep working; it saves when the connection
 
 ## Conflict
 
-Another device saved first and some changes touch the same item. Choose keep mine, take theirs, or pick per item. See [Sync and conflicts](#/help/sync-and-conflicts).
+Another device saved first and some changes touch the same item. In Resolve sync conflicts, pick a version per item and choose Apply, or choose Keep all from this device or Take all from the source. See [Sync and conflicts](#/help/sync-and-conflicts).
 
 ## The file opened read-only
 
-The file has a newer \`version\` than this copy of Linkr knows. Reload the page to get the latest app. A URL source is always read-only; use Save to… to copy it somewhere you can edit.
+The file has a newer \`version\` than this copy of Linkr knows. Reload the page to get the latest app. A URL source is always read-only; to copy it somewhere you can edit, choose Sources, Add a source, and finish with Save library here.
 
 ## Wrong passphrase
 

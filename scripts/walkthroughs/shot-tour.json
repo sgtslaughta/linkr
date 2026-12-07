@@ -1,6 +1,6 @@
 {
   "title": "The tour",
-  "viewport": "880x560",
+  "viewport": "1280x720",
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 400 },

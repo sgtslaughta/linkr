@@ -1,15 +1,16 @@
 {
   "title": "Search, then jump with the command palette",
-  "viewport": "880x560",
+  "viewport": "1280x720",
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
     { "say": "Press / to search.", "key": "/" },
-    { "say": "Type an operator, such as tag:dev/rust, and a space: it becomes a chip.", "type": { "text": "tag:dev/rust " } },
-    { "say": "Add words, such as book, to narrow the results.", "type": { "text": "book" } },
+    { "say": "Type an operator, such as tag:dev/rust, and a space: it becomes a chip.", "type": { "text": "tag:dev/rust", "burst": true } },
+    { "key": "Space" },
+    { "say": "Add words, such as book, to narrow the results.", "type": { "text": "book", "burst": true } },
     { "say": "Press Esc, then Ctrl+K (⌘K on Mac) for the command palette.", "key": "Escape" },
     { "key": "Control+k" },
-    { "say": "Type part of a name, such as rust, and press Enter to go to the top match.", "type": { "text": "rust" } },
+    { "say": "Type part of a name, such as rust, and press Enter.", "type": { "text": "rust", "burst": true } },
     { "wait": 500 },
     { "key": "Enter" },
     { "wait": 600 }

@@ -1,10 +1,10 @@
 {
   "title": "Connect a GitHub Gist",
-  "viewport": "880x560",
+  "viewport": "1280x720",
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
-    { "say": "Choose Start in the top bar, then Remote.", "click": { "role": "button", "name": "Get started" } },
+    { "say": "Choose Get started in the top bar, then Remote.", "click": { "role": "button", "name": "Get started" } },
     { "click": { "role": "button", "name": "Remote", "scope": "dialog" } },
     { "say": "Choose GitHub Gist, then Continue.", "click": { "role": "radio", "name": "GitHub Gist", "scope": "dialog" } },
     { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },

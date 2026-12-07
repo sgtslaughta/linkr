@@ -1,11 +1,10 @@
 {
   "title": "Change the theme and mode",
-  "viewport": "880x560",
+  "viewport": "1280x720",
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
-    { "say": "Open More (⋯) and choose Appearance….", "click": { "role": "button", "name": "More", "exact": true } },
-    { "click": { "role": "menuitem", "name": "Appearance…" } },
+    { "say": "Choose Appearance in the top bar.", "click": { "role": "button", "name": "Appearance", "exact": true } },
     { "say": "Choose a theme, such as Index Grid.", "click": { "role": "radio", "name": "Index Grid", "scope": "dialog" } },
     { "say": "Choose a mode: Light, Dark or System.", "click": { "role": "radio", "name": "Dark", "scope": "dialog", "exact": true } },
     { "say": "Close the panel. The theme is saved with your library.", "click": { "role": "button", "name": "Close", "scope": "dialog", "exact": true } },

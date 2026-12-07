@@ -14,7 +14,7 @@ export const FEATURES: HelpTopic[] = [
 2. Type an operator, such as tag:dev/rust, and a space: it becomes a chip.
 3. Add words, such as book, to narrow the results.
 4. Press Esc, then Ctrl+K (⌘K on Mac) for the command palette.
-5. Type part of a name, such as rust, and press Enter to go to the top match.
+5. Type part of a name, such as rust, and press Enter.
 
 ![Typing tag:dev/rust turns into a chip and book narrows the cards; then the command palette finds rust and Enter opens the Dev / Rust group](help/search.gif "Search, then jump with the command palette")
 
@@ -74,12 +74,14 @@ settings:
 
 1. Open the Library menu and choose Capture and go-links….
 2. Under Go-links, choose Copy URL.
-3. Choose Back to library, then right-click a link and choose Edit.
-4. In Shortname, type a short, unique name, such as lin, and choose Save.
+3. In browser settings, add a site search: this URL, keyword lr.
+4. Choose Back to library, then right-click a link and choose Edit.
+5. In Shortname, type a unique name, such as lin, and choose Save.
+6. Now type lr lin in the address bar to open it.
 
-![The Capture and go-links page with the search URL and Copy URL; back in the library, the Linear link's editor gets the shortname lin](help/go-links.gif "Set up go-links and a shortname")
+![The Capture and go-links page: Copy URL, then the browser steps for Chrome, Edge, Brave and Firefox; back in the library, the Linear link's editor gets the shortname lin](help/go-links.gif "Set up go-links and a shortname")
 
-The search URL you copied ends in \`?go=%s\`. In your browser settings, add a site search (custom search engine) with that URL and the keyword \`lr\`. The page lists the steps for each browser.
+For step 3, the page lists where the setting is in each browser. In Chrome, Edge and Brave: Settings, Search engine, Manage search engines, Site search, Add; name Linkr, shortcut \`lr\`, and the URL. The search URL is your Linkr address followed by \`/?go=%s\`, so yours differs from the one in the animation.
 
 ## Use
 
@@ -134,6 +136,10 @@ You choose the group to import into. Before anything changes, Linkr looks for du
 
 ## Export
 
+Open the Library menu and choose Export….
+
+![The Export dialog: Linkr YAML, browser bookmarks (HTML) or JSON, and Download](help/export.png "Library, then Export…")
+
 - Bookmarks HTML: the whole collection or one group. Import this file into any browser.
 - YAML or JSON: a full copy of your file, good for backups.
 
@@ -149,17 +155,24 @@ Web pages cannot write browser bookmarks directly, so export and import is how l
 Deleting a link or group moves it to Trash. Items stay there for 30 days, then are removed for good.
 
 1. Right-click a link and choose Delete. It moves to Trash.
-2. Choose Trash in the sidebar.
-3. Choose Restore. The link goes back to its group.
+2. To take it back right away, choose Undo or press Ctrl+Z.
+3. Later: delete a link, such as Linear, then choose Trash.
+4. Choose Restore. The link goes back to its group.
 
-![Delete in the Linear link's menu moves it to Trash; the Trash list shows it with Restore, and Restore puts it back](help/trash-restore.gif "Restore a link from Trash")
+![Delete in the Rust Playground link's menu, then Undo in the message brings it back; Linear is deleted, the Trash list shows it with Restore, and Restore puts it back](help/trash-restore.gif "Undo a delete, or restore from Trash")
 
-- Right after deleting, choose Undo in the message, or press Ctrl+Z (⌘Z on Mac).
+- On a Mac, press ⌘Z to undo.
 - Trashed items never show up in searches, views or tabs.
 
 ## Archive
 
-Archive a link you want to keep but not see. Archived links are hidden from views, the palette, smart collections and open-in-tabs. Search with \`is:archived\` to find them.`,
+Archive a link you want to keep but not see. Archived links are hidden from views, the palette, smart collections and open-in-tabs. Search with \`is:archived\` to find them.
+
+1. Select the link and press e, or right-click it and choose Edit.
+2. Tick Archived and choose Save.
+3. To see archived links again, choose Show archived at the bottom of the list.
+
+![A group's list with one archived link hidden: the footer counts it and offers Show archived](help/archived.png "Archived links, hidden")`,
   },
   {
     id: 'auto-group',
@@ -192,16 +205,24 @@ Mode can be light, dark or system (follows your device).
 
 ## Change the theme
 
-1. Open More (⋯) and choose Appearance….
+1. Choose Appearance in the top bar.
 2. Choose a theme, such as Index Grid.
 3. Choose a mode: Light, Dark or System.
 4. Close the panel. The theme is saved with your library.
 
 ![The Appearance panel: choosing Index Grid restyles the library, Dark switches it to dark colors, and Close closes the panel](help/themes.gif "Change the theme and mode")
 
+On smaller screens, Appearance… is in the More (⋯) menu.
+
 ## Customize
 
 Every part of a theme can be changed: background (color, gradient, image, blur, dim, tint), surfaces, colors, fonts, corner radius, spacing, sidebar position, card style and which card fields show. Each group can have its own background, accent, view and layout.
+
+1. Choose Appearance in the top bar.
+2. Open a section, such as Colors, and change a value. The library updates as you go.
+3. For one group, right-click it in the sidebar, choose Edit, and open Group appearance.
+
+![The Appearance panel's Colors section: background, surface, text and accent colors, each with a swatch and a value; a too-light secondary text color gets a hard-to-read warning](help/theme-colors.png "Appearance, Colors")
 
 Theme settings are saved in your file under \`settings.theme\`, so they follow you. You can also set a different theme on one device only.
 
@@ -234,7 +255,7 @@ CSS from a file you don't control could hide or disguise parts of the page. So c
     title: 'YAML editor',
     keywords: ['yaml', 'editor', 'code', 'raw', 'text', 'edit file', 'comments'],
     related: ['yaml-schema', 'groups-and-links'],
-    body: `The YAML editor shows your whole file next to the visual editor. Edits in either one appear in the other straight away. Turn it on with YAML editor in the More (⋯) menu.
+    body: `The YAML editor shows your whole file next to the visual editor. Edits in either one appear in the other straight away. Turn it on with YAML in the top bar. On smaller screens, choose YAML editor in the More (⋯) menu.
 
 ![The YAML editor open beside the library, showing the groups and links of the file](help/yaml-editor.png "The YAML editor")
 
