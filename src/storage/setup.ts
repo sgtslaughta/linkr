@@ -18,6 +18,8 @@ export interface FinishOpts {
   handle?: FileHandle
   /** File kind without it: the picked file's name and text (opened as a browser copy). */
   file?: { name: string; text: string }
+  /** 'use': switch without saving the open library's unsaved edits (they stay in this device's cache). */
+  leaveUnsaved?: boolean
 }
 
 const isNew = (cfg: SourceConfig) => (cfg.kind === 'gist' && !cfg.gistId) || (cfg.kind === 'gitlab-snippet' && !cfg.snippetId)
@@ -50,7 +52,7 @@ export async function finishSetup(d: Draft, how: FirstSync, opts: FinishOpts = {
   if (opts.file) return openFileCopy(opts.file.name, opts.file.text)
   if (opts.handle) await setFileHandle(d.cfg.id, opts.handle)
   if (how === 'merge') return mergeInto(d)
-  if (how === 'use') return openDraft(d)
+  if (how === 'use') return openDraft(d, undefined, opts.leaveUnsaved)
   if (how === 'replace') return saveDraftHere(d)
   return createAt(d, emptyCollection())
 }

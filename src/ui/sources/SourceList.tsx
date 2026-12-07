@@ -8,6 +8,7 @@ import { EmptyState } from '../kit/EmptyState'
 import { MenuButton, type MenuItem } from '../kit/Menu'
 import { toast } from '../kit/toast'
 import { Field } from '../Sheet'
+import { useSwitchGuard } from '../SwitchGuard'
 import { syncsWith, whereOf } from './kinds'
 import { PassForm } from './PassForm'
 import { RepoWarning } from './WizardSteps'
@@ -28,6 +29,7 @@ export function SourceList({ onDone, onPanel }: Props) {
   const readOnly = useLibrary((s) => s.readOnly)
   const [row, setRow] = useState<RowMode | null>(null)
   const [name, setName] = useState('')
+  const { guard, dialog } = useSwitchGuard()
   const run = async (act: () => Promise<void>, msg: string) => {
     try {
       await act()
@@ -102,7 +104,7 @@ export function SourceList({ onDone, onPanel }: Props) {
               ) : (
                 <div className="src-a">
                   {!active && (
-                    <button type="button" className="btn" title="Open this source. Its contents replace what is shown now." onClick={() => void run(async () => { await activate(s); onDone() }, `Switched to ${s.name}.`)}>
+                    <button type="button" className="btn" title="Open this source. Its contents replace what is shown now." onClick={() => guard((leave) => void run(async () => { await activate(s, leave); onDone() }, `Switched to ${s.name}.`))}>
                       Switch
                     </button>
                   )}
@@ -140,6 +142,7 @@ export function SourceList({ onDone, onPanel }: Props) {
           )
         })}
       </ul>
+      {dialog}
     </section>
   )
 }

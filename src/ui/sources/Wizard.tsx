@@ -4,6 +4,7 @@ import { KIND_LABEL } from '../../storage/connect'
 import { ChoiceTiles } from '../kit/Choice'
 import { Stepper } from '../kit/Stepper'
 import { toast } from '../kit/toast'
+import { useSwitchGuard } from '../SwitchGuard'
 import { Field } from '../Sheet'
 import { toDraft, type AddKind } from '../sourceForm'
 import { CheckRows } from './CheckRows'
@@ -40,9 +41,10 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
   })
   // a new step: focus its heading, so screen readers hear where they are
   useEffect(() => body.current?.querySelector<HTMLElement>('h3')?.focus(), [w.at])
-  const finish = async (plainOk?: boolean) => {
+  const { guard, dialog } = useSwitchGuard()
+  const finish = async (plainOk?: boolean, leave?: boolean) => {
     const name = w.f.name.trim() || w.picked?.name || toDraft(w.f).cfg.name
-    if (await w.finish(plainOk)) {
+    if (await w.finish(plainOk, leave)) {
       toast.success(w.how === 'use' ? `Opened ${name}.` : w.how === 'create' ? `${name} is ready. Your library lives there now.` : `Saved the library to ${name}.`)
       onDone()
     }
@@ -58,8 +60,10 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          if (last) void finish()
-          else w.next()
+          // opening another library replaces this one: unsaved edits are asked about first
+          if (!last) w.next()
+          else if (w.how === 'use' && !w.fresh) guard((leave) => void finish(false, leave))
+          else void finish()
         }}
       >
         <Body w={w} onPlain={() => void finish(true)} />
@@ -84,6 +88,7 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
           </button>
         </div>
       </form>
+      {dialog}
     </div>
   )
 }

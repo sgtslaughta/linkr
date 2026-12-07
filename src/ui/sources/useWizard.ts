@@ -110,7 +110,7 @@ export function useWizard({ kind, fresh }: WizardOpts) {
   }
 
   /** Finish: warn before an unencrypted write to a public repo, then run the first sync. True → done. */
-  const finish = async (plainOk = false): Promise<boolean> => {
+  const finish = async (plainOk = false, leaveUnsaved = false): Promise<boolean> => {
     setBusy(true)
     setError('')
     try {
@@ -125,7 +125,7 @@ export function useWizard({ kind, fresh }: WizardOpts) {
         }
       }
       setWarn('')
-      await finishSetup(d, how, { handle: picked?.handle, file: picked && !picked.handle ? { name: picked.name, text: picked.text ?? '' } : undefined })
+      await finishSetup(d, how, { handle: picked?.handle, file: picked && !picked.handle ? { name: picked.name, text: picked.text ?? '' } : undefined, leaveUnsaved })
       return true
     } catch (e) {
       setError(msgOf(e))
