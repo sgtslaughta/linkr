@@ -174,8 +174,9 @@ export function FilterToggle() {
   return (
     <span className="dt-ft">
       <Tooltip label="Filter the table by column">
-        <button type="button" className={`btn icon dt-funnel${n ? ' on' : ''}`} aria-pressed={open} aria-label={n ? `Filters (${n} active)` : 'Filters'} onClick={toggleFilterRow}>
+        <button type="button" className={`btn dt-funnel${n ? ' on' : ''}`} aria-pressed={open} aria-label={n ? `Filters (${n} active)` : 'Filters'} onClick={toggleFilterRow}>
           <Filter size={16} strokeWidth={1.5} aria-hidden />
+          <span className="dt-fl" aria-hidden>Filter</span>
           {n > 0 && <span className="dt-fn" aria-hidden>{n}</span>}
         </button>
       </Tooltip>

@@ -143,6 +143,9 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
   }
 
   const shown = narrow ? cols.slice(first) : cols
+  // only groups to pick from, none picked: the empty space beside the columns says what comes next (P1-036)
+  const last = cols[first]
+  const hint = !last.selected && last.groups.length > 0 && last.links.length === 0
   return (
     <div className={`miller${narrow ? ' miller-narrow' : ''}`} ref={root}>
       {narrow && cols.length > 1 && (
@@ -181,6 +184,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
             </div>
           )
         })}
+        {!narrow && hint && <p className="miller-hint">Choose a group to see its links</p>}
       </div>
     </div>
   )

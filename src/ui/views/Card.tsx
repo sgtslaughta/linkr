@@ -34,10 +34,13 @@ export const typeLabel = (l: Link, s: Settings) => {
 /**
  * The 2:1 media slot (spacious, and the preview style): the preview when it passes the icon rule (a data:
  * raster within the cap, or the link's own origin, so nothing is fetched off the airgap), lazy, no
- * referrer. With none, or when it fails, a placeholder: the link's icon on a tinted ground, drawn 100px and scaled by CSS to overfill the box.
+ * referrer. Spacious cards show it only when there is one (P1-030: no letter-tile hero); the preview style
+ * keeps the slot on every card. With none, or when it fails, a placeholder: the link's icon on a tinted ground, drawn 100px and scaled by CSS to overfill the box.
  */
+const usablePreview = (l: Link) => (l.preview && isSafeIcon(l.preview, l.url, DATA_IMAGE_MAX) ? l.preview : null)
+
 function Media({ l, iconSize }: { l: Link; iconSize: number }) {
-  const src = l.preview && isSafeIcon(l.preview, l.url, DATA_IMAGE_MAX) ? l.preview : null
+  const src = usablePreview(l)
   const [failed, setFailed] = useState<string | null>(null)
   return (
     <div className="tile-media">
@@ -107,7 +110,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const sel = useSelected(l.id)
   const icon = style === 'icon'
   const ty = !icon && has('type') ? typeLabel(l, settings) : ''
-  const media = !icon && (style === 'preview' || has('preview'))
+  const media = !icon && (style === 'preview' || (has('preview') && !!usablePreview(l)))
   const notes = !icon && has('notes') ? notesSnippet(l.notes) : ''
   const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
   const dates = !icon && (has('added') || has('updated'))

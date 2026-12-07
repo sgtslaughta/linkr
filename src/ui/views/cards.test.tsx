@@ -97,9 +97,19 @@ describe('density drives what a card shows', () => {
     expect(document.querySelectorAll('img[src*="cdn.example.com"], img[src^="javascript"], img[src*="svg+xml"]')).toHaveLength(0)
   })
 
-  test('spacious: every card reserves the media slot; with no usable preview it shows the icon placeholder', () => {
+  test('spacious: a card with no usable preview has no hero (P1-030); the icon stays in the header', () => {
     shell((c) => {
       withLayout({ density: 'spacious' })(c)
+      c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png' // off-origin: not usable
+    })
+    const cards = [...screen.getByRole('grid').querySelectorAll('.tile')]
+    for (const c of cards) expect(c.querySelector('.tile-media')).toBeNull()
+    expect(card(GH).querySelector('.tile-h .fav')).not.toBeNull()
+  })
+
+  test('preview style: every card reserves the media slot; with no usable preview it shows the icon placeholder', () => {
+    shell((c) => {
+      withLayout({ cardStyle: 'preview' })(c)
       c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png'
     })
     const cards = [...screen.getByRole('grid').querySelectorAll('.tile')]

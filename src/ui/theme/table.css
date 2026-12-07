@@ -124,6 +124,11 @@
 .dt-fi:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
 .dt-ft { display: inline-flex; align-items: center; gap: 2px; }
 .dt-funnel { position: relative; }
+.dt-funnel .dt-fl { font-size: 12px; } /* a visible name beside the funnel (P1-033); icon only on phones */
+@media (max-width: 520px) {
+  .dt-funnel { width: var(--btn-h, 32px); padding: 0; justify-content: center; }
+  .dt-funnel .dt-fl { display: none; }
+}
 .dt-funnel[aria-pressed='true'] { background: var(--hover); color: var(--fg); }
 .dt-fn {
   position: absolute;
@@ -161,7 +166,9 @@
 .dt-type,
 .dt-domain { font: 400 12px var(--mono); }
 .dt-lens { font-weight: 600; color: var(--fg); }
-.dt-tags .tags { flex-direction: row; gap: 4px; overflow: hidden; }
+.dt-tags .tags { display: flex; flex-direction: row; align-items: center; gap: 4px; overflow: hidden; }
+.dt-tags .tags > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long tag ends in "…" */
+.dt-more { flex: none; font: 400 11px var(--mono); color: var(--fg-2); }
 /* Inside a selected row: outlined chips and pills, the gate-code bar in --on-sel (as in list rows) */
 .dt-row[aria-selected='true'] .short-gate-code { border-left-color: var(--on-sel); }
 .dt-row[aria-selected='true'] :is(.short-pill, .chip, .fav.picto) {
@@ -190,4 +197,9 @@
   .dt-c-lens { width: 96px; }
   /* the lens key stands in for Type: the title keeps its room */
   .dt-lensed :is(.dt-c-type, .dt-type) { display: none; }
+}
+/* Small phones: Type folds too (the detail shows it), so the title keeps over 40% of the row (P1-032) */
+@media (max-width: 599px) {
+  .dt :is(.dt-c-type, .dt-type) { display: none; }
+  .dt-lensed :is(.dt-c-short, .dt-short) { display: none; }
 }

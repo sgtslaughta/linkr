@@ -33,6 +33,13 @@ test('millerColumns: path adds a column per id; last lists live links', () => {
   expect(millerColumns(SAMPLE, [DEV, 'nope'])).toHaveLength(2)
 })
 
+test('nothing chosen: the space beside the columns says what to do (P1-036)', () => {
+  const { rerender } = render(<MillerView collection={SAMPLE} path={[]} onPath={() => {}} selectedLinkId={null} onSelectLink={() => {}} />)
+  expect(screen.getByText('Choose a group to see its links')).toBeInTheDocument()
+  rerender(<MillerView collection={SAMPLE} path={[DEV, RUST]} onPath={() => {}} selectedLinkId={null} onSelectLink={() => {}} />)
+  expect(screen.queryByText('Choose a group to see its links')).toBeNull()
+})
+
 test('pathTo: ancestors then the group', () => {
   expect(pathTo(SAMPLE, RUST)).toEqual([DEV, RUST])
   expect(pathTo(SAMPLE, null)).toEqual([])

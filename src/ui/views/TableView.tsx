@@ -85,7 +85,18 @@ function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l
     )
     case 'domain': return <td className="dt-domain">{hostOf(l.url)}</td>
     case 'type': return <td className="dt-type">{typeLabel(l, settings)}</td>
-    case 'tags': return <td className="dt-tags"><span className="tags">{l.tags?.slice(0, 2).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span></td>
+    case 'tags': {
+      // one chip, the rest folded into +N (the column is ~1 chip wide; the full list is the tooltip and the detail)
+      const t = l.tags ?? []
+      return (
+        <td className="dt-tags">
+          <span className="tags">
+            {t.slice(0, 1).map((x) => <TagDisplay key={x} tag={x} settings={settings} />)}
+            {t.length > 1 && <span className="dt-more" title={t.join(', ')}>+{t.length - 1}</span>}
+          </span>
+        </td>
+      )
+    }
     default: return <td className={`dt-date dt-${col}`}><time dateTime={l[col].slice(0, 10)}>{l[col].slice(0, 10)}</time></td>
   }
 }

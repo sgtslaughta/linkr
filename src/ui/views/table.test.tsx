@@ -59,6 +59,18 @@ test('150 links render every row; grid semantics', () => {
   expect(sel.textContent).toContain('2026-01-02')
 })
 
+test('tags: one chip, the rest folded into "+N" (named in full), never clipped mid-word (P1-031)', () => {
+  const links = mk(2)
+  links[0].tags = ['documentation', 'reference-material', 'javascript']
+  render(<TableView links={links} settings={s} selectedId={null} onSelect={() => {}} />)
+  const cells = screen.getByRole('grid').querySelectorAll('td.dt-tags')
+  const more = cells[0].querySelector('.dt-more')!
+  expect(more).toHaveTextContent('+2')
+  expect(more).toHaveAttribute('title', 'documentation, reference-material, javascript')
+  expect(cells[0].querySelectorAll('.tags > :not(.dt-more)')).toHaveLength(1)
+  expect(cells[1].querySelector('.dt-more')).toBeNull() // one tag: no fold
+})
+
 test('10000 links render fewer than 100 rows, and the selected row is rendered', () => {
   render(<TableView links={mk(10000)} settings={s} selectedId="l_9000" onSelect={() => {}} />)
   expect(document.querySelectorAll('tbody tr').length).toBeLessThan(100)
