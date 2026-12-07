@@ -104,9 +104,11 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const cards = layout.cardStyle
   const count = plural(total, 'link')
   // nothing listed: the empty state carries the next step, so the header drops the tools and the second Add link
-  const none = links.length === 0 && !start && !miller
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? groupCounts(group).total - links.length : 0
+  // links only in subgroups: not empty, the subgroup tiles are the next step
+  const none = links.length === 0 && below === 0 && !start && !miller
+  const subsOnly = links.length === 0 && below > 0 && !start && !miller
   // Start: `order` is its columns' links (Shell), more than `links`
   const inView = useMemo(() => (view === 'start' ? order : links.map((l) => l.id)), [view, order, links])
   const active = activeOption(links, buckets, selectedId, activeBucket)
@@ -182,6 +184,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
         <MillerView collection={collection!} path={millerPath} onPath={onPath!} onAddTo={onAddTo} selectedLinkId={selectedId} onSelectLink={onSelect} onMenu={onMenu} />
       ) : start ? (
         <StartView collection={collection!} groupId={group?.id ?? null} settings={settings} selectedId={selectedId} onSelectGroup={onSelectGroup} onMenu={onMenu} onSelect={onSelect} />
+      ) : subsOnly ? (
+        <div className="cards"><SubgroupTiles group={group!} onSelectGroup={onSelectGroup} /></div>
       ) : table ? (
         <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} canDrag={canDrag} />
       ) : (

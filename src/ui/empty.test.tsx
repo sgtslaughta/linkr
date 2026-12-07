@@ -76,6 +76,19 @@ test('an emptied group says so and offers Add link', async () => {
   expect(await screen.findByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
 })
 
+test('a group whose links are all in subgroups is not empty: counts them and lists the subgroups', () => {
+  const c = structuredClone(SAMPLE)
+  const dev = c.groups.flatMap((g) => [g, ...g.groups]).find((g) => g.id === DEV)!
+  dev.links = []
+  const below = dev.groups.reduce((n, g) => n + g.links.length, 0)
+  expect(below).toBeGreaterThan(0)
+  load(c, DEV)
+  render(<Shell />)
+  expect(screen.queryByRole('heading', { name: /is empty/ })).toBeNull()
+  expect(within(main()).getByRole('group', { name: 'Subgroups' })).toBeInTheDocument()
+  expect(within(main()).getAllByRole('status')[0]).toHaveTextContent(`0 links · ${below} in subgroups`)
+})
+
 test('no search results: query in the title, Clear search empties the box', async () => {
   const user = userEvent.setup()
   render(<Shell />)

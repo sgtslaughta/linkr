@@ -43,7 +43,7 @@ describe('title motion per theme', () => {
     expect(h1.querySelector('.flap')).toHaveAttribute('aria-hidden', 'true')
     expect(h1.querySelectorAll('.flap-t')).toHaveLength(3)
     const n = collectLinks(g, false).length
-    expect(screen.getByRole('status').textContent).toBe(`${n} links`)
+    expect(screen.getByRole('status').textContent).toBe(`${n} links · ${collectLinks(g, true).length - n} in subgroups`)
     // every tile ends on its own character
     for (const t of h1.querySelectorAll('.flap-t')) {
       const last = t.querySelector('.flap-last')
@@ -62,12 +62,12 @@ describe('title motion per theme', () => {
     sw({ ...g, id: 'b', name: 'B', links: live.slice(0, 3) }) // 10 → 3 would pass 0 and 1 ("1 links")
     expect(document.querySelector('.flap-n .flap')).toBeNull()
     expect(document.querySelector('.flap-n .flap-rise')).toHaveTextContent(/^3$/)
-    expect(screen.getByRole('status').textContent).toBe('3 links')
+    expect(screen.getByRole('status').textContent).toBe('3 links · 5 in subgroups')
     sw({ ...g, id: 'c', name: 'C', links: live.slice(0, 9) }) // 3 → 7 → 8 → 9
     const tiles = [...document.querySelectorAll('.flap-n .flap-t')]
     expect(tiles.map((t) => t.getAttribute('data-c'))).toEqual(['9'])
     expect([...tiles[0].querySelectorAll('.flap-l')].map((l) => l.getAttribute('data-g'))).toEqual(['3', '7', '8', '9'])
-    expect(screen.getByRole('status').textContent).toBe('9 links')
+    expect(screen.getByRole('status').textContent).toBe('9 links · 5 in subgroups')
   })
   test('flap: a switch within RAPID_MS lands still, no board; reduced motion: no board', () => {
     vi.useFakeTimers()

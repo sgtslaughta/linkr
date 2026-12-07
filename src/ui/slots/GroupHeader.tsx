@@ -239,6 +239,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
       {h1}
       <span className="n" role="status">
         {flap ? <><span key={mk} className="flap-n"><FlapCount value={n} from={from} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
+        {split}
       </span>
       {look}
       {acts}

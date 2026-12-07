@@ -39,7 +39,7 @@ test('plain: h1 and own link count', () => {
   boot('plain')
   show()
   expect(screen.getByRole('heading', { level: 1, name: 'Dev' })).toBeInTheDocument()
-  expect(screen.getByRole('status').textContent).toBe(`${own} links`) // whole, even while the flap board plays
+  expect(screen.getByRole('status').textContent).toBe(`${own} links · ${total - own} in subgroups`) // whole, even while the flap board plays
 })
 
 test('monumental-count: own count, subgroup caption and subgroup chips', async () => {
