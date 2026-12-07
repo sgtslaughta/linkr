@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import type { Collection, Group, Id, Link } from '../../model/types'
 import { collectLinks, findGroup } from '../../model/tree'
 
@@ -25,3 +26,29 @@ export function columnsOf(c: Collection, groupId: Id | null): Col[] {
 
 /** Every link the columns list, column by column, each once (a pinned link also shows in its group). */
 export const idsOf = (cols: { links: Link[] }[]): Id[] => [...new Set(cols.flatMap((c) => c.links.map((l) => l.id)))]
+
+/** Start's folds (column keys): opened past SHOWN ("Show n more"), and shut (the phone layout's collapse). */
+export const useStartFold = create<{ more: ReadonlySet<string>; shut: ReadonlySet<string> }>(() => ({ more: new Set(), shut: new Set() }))
+
+/** Flip `key` in one of the folds. */
+export function flipFold(which: 'more' | 'shut', key: string) {
+  const n = new Set(useStartFold.getState()[which])
+  if (!n.delete(key)) n.add(key)
+  useStartFold.setState({ [which]: n })
+}
+
+/** A column shows all its links when opened, or when the chosen link is past the first SHOWN. */
+export const isOpen = (c: Col, more: ReadonlySet<string>, selectedId: Id | null) =>
+  more.has(c.key) || c.links.findIndex((l) => l.id === selectedId) >= SHOWN
+
+/**
+ * The links on screen, column by column, each once: what j/k walk and Shift ranges, Ctrl+A and block drops
+ * order by. Links behind "Show n more" and in shut columns are left out.
+ */
+export function visibleStartLinks(cols: Col[], fold: { more: ReadonlySet<string>; shut: ReadonlySet<string> }, selectedId: Id | null): Link[] {
+  const seen = new Set<Id>()
+  return cols
+    .filter((c) => !fold.shut.has(c.key))
+    .flatMap((c) => (isOpen(c, fold.more, selectedId) ? c.links : c.links.slice(0, SHOWN)))
+    .filter((l) => !seen.has(l.id) && !!seen.add(l.id))
+}

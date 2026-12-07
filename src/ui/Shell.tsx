@@ -38,7 +38,7 @@ import { ThemePanel } from './theme-panel/ThemePanel'
 import { bucketLinks, isBucketLens, type Lens } from '../views/lens'
 import { useViewMode } from './views/useViewMode'
 import { useLensCursor } from './views/useLensCursor'
-import { columnsOf, idsOf } from './views/startCols'
+import { columnsOf, idsOf, useStartFold, visibleStartLinks } from './views/startCols'
 import { FilterToggle } from './views/TableHead'
 import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
@@ -137,12 +137,16 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const keyRows = table && tableRows ? tableRows : null
   const tableFilters = useTable().filters
   // what the multi-selection ranges over: each visible link once, in the order shown
-  // Start shows its group's subgroups as columns too: ranges, Ctrl+A and block drops follow the columns
-  const startIds = useMemo(
-    () => (views.shown === 'start' && view === 'library' && !searching ? idsOf(columnsOf(collection, group?.id ?? null)) : null),
+  // Start shows its group's subgroups as columns too: j/k, ranges, Ctrl+A and block drops walk what is on screen
+  const startCols = useMemo(
+    () => (views.shown === 'start' && view === 'library' && !searching ? columnsOf(collection, group?.id ?? null) : null),
     [views.shown, view, searching, collection, group?.id],
   )
-  const order = useMemo(() => startIds ?? (keyRows ?? links).map((l) => l.id), [startIds, keyRows, links])
+  const startIds = useMemo(() => startCols && idsOf(startCols), [startCols])
+  const fold = useStartFold()
+  const startRows = useMemo(() => startCols && visibleStartLinks(startCols, fold, linkId), [startCols, fold, linkId])
+  const keyList = startRows ?? keyRows
+  const order = useMemo(() => (keyList ?? links).map((l) => l.id), [keyList, links])
   useEffect(() => void (shownOrder.order = order), [order])
   useSelectionKeys(lc.onSelect)
 
@@ -200,7 +204,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const shellVars = useMemo(() => groupVars(over, theme), [over, theme])
   const openHelp = useCallback(() => setHelpOpen(true), [])
   useShellKeys({
-    links: keyRows ?? lc.keyLinks, cursor: keyRows ? undefined : lc.cursor, pick: keyRows ? undefined : lc.pick, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
+    links: keyList ?? lc.keyLinks, cursor: keyList ? undefined : lc.cursor, pick: keyList ? undefined : lc.pick, found: found?.link, readOnly, trashView: view === 'trash', openCount, openHelp, openGroupInTabs: openAll,
     askTrash, onMove: setMoveId, onEscape: closeNav,
     editSelected: (gid) => {
       const id = gid ?? (found ? undefined : plainGroup?.id)

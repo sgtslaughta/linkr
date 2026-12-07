@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, type CSSProperties } from 'react'
 import { ChevronDown, ExternalLink } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -9,7 +9,7 @@ import { useLibrary } from '../../store/library'
 import { copyId, GROUP, PINNED } from '../Dnd'
 import { useOpenTabs } from '../PopupGuide'
 import type { RowMenuAt } from './rowPointer'
-import { columnsOf, SHOWN, type Col } from './startCols'
+import { columnsOf, flipFold, isOpen, SHOWN, useStartFold, type Col } from './startCols'
 import { StartLink } from './StartLink'
 
 interface Props {
@@ -35,29 +35,24 @@ const selectLink = (id: Id) => useLibrary.getState().select({ linkId: id })
 export function StartView({ collection, groupId, settings, selectedId = null, onSelectGroup, onMenu, onSelect = selectLink }: Props) {
   const cols = useMemo(() => columnsOf(collection, groupId), [collection, groupId])
   const layout = useLayout()
-  const [more, setMore] = useState<Set<string>>(new Set())
-  const [shut, setShut] = useState<Set<string>>(new Set())
+  const { more, shut } = useStartFold()
+  // a fresh Start opens with every column folded as designed
+  useEffect(() => () => useStartFold.setState({ more: new Set(), shut: new Set() }), [])
   const [, guide, openList] = useOpenTabs([], settings.openTabsConfirmAbove)
   useEffect(() => {
     if (selectedId) document.querySelector('.start [aria-current=true]')?.scrollIntoView?.({ block: 'nearest' })
   }, [selectedId])
-  const flip = (set: Set<string>, key: string) => {
-    const n = new Set(set)
-    if (!n.delete(key)) n.add(key)
-    return n
-  }
   const pick = onSelectGroup ?? ((id: Id) => useLibrary.getState().select({ groupId: id, linkId: null }))
   const template = layout.columns === 'auto' ? 'repeat(auto-fill, minmax(220px, 1fr))' : `repeat(${layout.columns}, minmax(0, 1fr))`
   return (
     <div className="start" style={{ '--start-cols': template } as CSSProperties}>
       {cols.map((c) => {
-        // a selected link beyond the first 12 keeps its column open
-        const open = more.has(c.key) || c.links.findIndex((l) => l.id === selectedId) >= SHOWN
+        const open = isOpen(c, more, selectedId)
         const hidden = open ? 0 : Math.max(0, c.links.length - SHOWN)
         return (
           <Column key={c.key} col={c} selectedId={selectedId} shut={shut.has(c.key)} hidden={hidden} open={open}
             onPick={c.id ? () => pick(c.id as Id) : undefined}
-            onMore={() => setMore(flip(more, c.key))} onShut={() => setShut(flip(shut, c.key))}
+            onMore={() => flipFold('more', c.key)} onShut={() => flipFold('shut', c.key)}
             onOpenAll={() => openList(c.links.map((l) => l.url))} onMenu={onMenu} onSelect={onSelect} />
         )
       })}

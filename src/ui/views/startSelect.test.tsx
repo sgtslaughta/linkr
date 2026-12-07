@@ -249,3 +249,36 @@ test('mouse: a drop off every target cancels', () => {
   expect(lib().rev).toBe(rev)
   expect(isDragging()).toBe(false)
 })
+
+test('Shift+click ranges over the links on screen only (not behind "Show n more")', async () => {
+  const user = open()
+  await user.keyboard('{Control>}')
+  await user.click(row('GitHub'))
+  await user.keyboard('{/Control}{Shift>}')
+  await user.click(row('itch.io', 'Games'))
+  await user.keyboard('{/Shift}')
+  const sel = useSelection.getState().ids
+  expect(sel.size).toBe(13) // Dev shows 12 of its 15, then Games' one
+  expect(sel.has(l(40))).toBe(false)
+  expect(sel.has(l(60))).toBe(true)
+})
+
+test('j/k walk the screen column by column, from a clicked row', async () => {
+  const user = open(false, g(2))
+  await user.click(row('React', 'Frontend'))
+  screen.getByRole('main').focus()
+  await user.keyboard('j')
+  expect(lib().selection.linkId).toBe(l(41))
+  await user.keyboard('j')
+  expect(lib().selection.linkId).toBe(l(50)) // Infra's Cloudflare, the next column
+  await user.keyboard('{Shift>}K{/Shift}')
+  expect([...useSelection.getState().ids].sort()).toEqual([l(41), l(50)])
+})
+
+test('mouse: a subgroup link dropped on the In <group> column moves up into the group', () => {
+  layout()
+  open(false, g(2))
+  // docs.rs: the Rust column (2nd), 2nd row; In Dev is the 1st column, blank below its 10 links
+  mouseDrag(row('docs.rs', 'Rust'), [300, 80], [100, 590])
+  expect(groupOf(l(31))).toBe('Dev')
+})
