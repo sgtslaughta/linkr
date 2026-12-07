@@ -64,8 +64,6 @@
   font-size: 12px;
   white-space: nowrap;
 }
-/* the status chip is as tall as the other top-bar tools (P3-051; flows.css draws the chip) */
-.top button.sync { height: var(--btn-h); }
 .sync i { width: 8px; height: 8px; flex: none; background: var(--c); }
 .sync svg { flex: none; }
 .sync i[data-s='unsaved'] { background: none; box-shadow: inset 0 0 0 2px var(--c); } /* hollow: unsaved */
