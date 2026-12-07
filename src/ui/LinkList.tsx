@@ -8,6 +8,8 @@ import { openDroppedFile, useExternalDrop } from './useExternalDrop'
 import { openLink } from './openLink'
 import { activeOption, LinkTiles, SubgroupTiles } from './views/LinkTiles'
 import { TableView } from './views/TableView'
+import { StartView } from './views/StartView'
+import { useLibrary } from '../store/library'
 import type { RowMenuAt } from './views/rowPointer'
 import { RowMenu, type RowActions } from './views/RowMenu'
 import type { Bucket, Lens } from '../views/lens'
@@ -76,6 +78,9 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const layout = useLayout()
   const gridCell = slots.gridCell
   const table = view === 'table'
+  const collection = useLibrary((s) => s.collection)
+  const selGroup = useLibrary((s) => s.selection.groupId)
+  const start = view === 'start' && collection.groups.length > 0
   const cards = layout.cardStyle
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
@@ -134,7 +139,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       />
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       <SelectionStatus />
-      {links.length === 0 ? (
+      {links.length === 0 && !start ? (
         (empty ?? <EmptyState title="No links here" helper="Add a link with + Link, drop a URL here, or move links in with Move to.">
           {onAddLink && (
             <button className="btn" onClick={onAddLink} title="Add a link to this group">
@@ -142,6 +147,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
             </button>
           )}
         </EmptyState>)
+      ) : start ? (
+        <StartView collection={collection} groupId={selGroup && group ? group.id : null} settings={settings} onSelectGroup={onSelectGroup} onMenu={onMenu} />
       ) : table ? (
         <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} canDrag={canDrag} />
       ) : (

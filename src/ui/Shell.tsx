@@ -298,7 +298,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             shown={tableFiltered?.length}
             canDrag={canDrag}
             buckets={buckets}
-            view={views.shown}
+            view={views.shown === 'start' && searching ? 'cards' : views.shown}
             lens={lens}
             onOrder={setTableRows}
             order={order}
