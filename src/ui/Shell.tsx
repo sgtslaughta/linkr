@@ -253,7 +253,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
     toggleYaml: () => setYamlOpen((o) => !o),
     dialog: setDialog,
     help: openHelp,
-    tour: startTour,
+    tour: () => startTour(),
     keys: openKeys,
   })
   const navActions: GroupActions = readOnly
@@ -400,7 +400,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
       <LibraryDialogs groupId={plainGroup?.id} />
       <DropLayer groupId={view === 'library' ? (plainGroup?.id ?? null) : null} />
       <Palette {...palette} onGroup={pickGroup} />
-      <HelpPanel onTour={startTour} />
+      <HelpPanel onTour={() => startTour('[data-tour=help]')} />
       <Tour />
       <KeyboardHelp open={helpOpen} onClose={() => useUi.getState().closeDialog()} />
       <ThemePanel open={themeOpen} onClose={() => setThemeOpen(false)} />

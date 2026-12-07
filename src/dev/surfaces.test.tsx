@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useFillMissing } from '../ui/FillMissingDialog'
 import App from '../App'
 import { SAMPLE } from '../sample'
 import { useSources } from '../storage/connect'
@@ -24,6 +25,8 @@ beforeEach(() => {
     useLibrary.getState().setStatus('idle')
     useSources.setState({ ready: false, sources: [], activeId: null, sample: false })
     useUi.getState().closeDialog()
+    useUi.getState().closeHelp()
+    useFillMissing.setState({ open: false }) // module state: the last surface's dialog must not reopen here
     useSelection.setState({ ids: new Set(), anchor: null })
   })
 })
@@ -55,6 +58,11 @@ describe('surface registry', () => {
   it('help-github shows the GitHub storage page', async () => {
     await open('help-github')
     expect(screen.getByRole('heading', { name: /GitHub Gist or repository/ })).toBeInTheDocument()
+  })
+
+  it('tour-mid shows step 5 of the tour', async () => {
+    await open('tour-mid')
+    expect(document.querySelector('[data-tour-card]')).toHaveTextContent('5 of 10')
   })
 
   it('conflict shows the conflict dialog', async () => {

@@ -2,6 +2,7 @@ import { navigate } from '../app/route'
 import { NEED_PASSPHRASE } from '../storage/sources'
 import { seedConflicts } from '../storage/sync'
 import { toast } from '../ui/kit/toast'
+import { goTo, startTour } from '../ui/tour/tourStore'
 import { openPalette } from '../ui/usePalette'
 import { BOTH, G, L, def, edit, fakeSource, fresh, lib, show } from './state'
 import { dialog, press, until } from './dom'
@@ -60,6 +61,8 @@ export const sync = [
     navigate('#/add?url=https%3A%2F%2Fexample.com%2Farticle&title=An%20article%20worth%20keeping')
     await dialog()
   }),
+  def('tour-start', BOTH, async () => (startTour(), void (await until('the tour card', () => document.querySelector('[data-tour-card]'))))),
+  def('tour-mid', BOTH, async () => (startTour(), goTo(4), void (await until('tour step 5', () => /5 of 10/.test(document.querySelector('[data-tour-card]')?.textContent ?? ''))))),
   def('help-index', BOTH, help('')),
   def('help-yaml-schema', BOTH, help('yaml-schema')),
   def('help-github', BOTH, help('storage-github')),

@@ -5,6 +5,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../../App'
 import { SAMPLE } from '../../sample'
 import { emptyCollection } from '../../model/types'
+import { serializeCollection } from '../../model/yaml'
+import { idbAdapter } from '../../storage/local'
+import { saveSource, setActive } from '../../storage/sources'
 import { useLibrary } from '../../store/library'
 import { useUi } from '../../store/ui'
 import { Shell } from '../Shell'
@@ -75,7 +78,7 @@ test('Next ×2 shows Find anything with the search box highlighted; Esc skips', 
   await user.click(within(card()!).getByRole('button', { name: 'Next' }))
   expect(title()).toBe('Find anything')
   expect(card()).toHaveTextContent('3 of 10')
-  expect(card()).toHaveTextContent('Press / to search')
+  expect(card()).toHaveTextContent('Press Ctrl+K to search')
   expect(document.querySelector('[data-tour=search]')).toHaveAttribute('data-tour-active')
   expect(card()).not.toHaveClass('centered')
   await user.keyboard('{Escape}')
@@ -153,4 +156,80 @@ test('the tour waits while a modal dialog is open', async () => {
   await user.keyboard('{Escape}')
   await waitFor(() => expect(card()).not.toBeNull())
   expect(title()).toBe('Welcome to Linkr')
+})
+
+test('Enter on Back and Skip tour does their own action, not Next', async () => {
+  const user = await shellTour()
+  await user.keyboard('{ArrowRight}{ArrowRight}')
+  within(card()!).getByRole('button', { name: 'Back' }).focus()
+  await user.keyboard('{Enter}')
+  expect(title()).toBe('Groups')
+  within(card()!).getByRole('button', { name: 'Skip tour' }).focus()
+  await user.keyboard('{Enter}')
+  expect(card()).toBeNull()
+  expect(saved()).toBe('skipped')
+})
+
+test('Help → Take the tour → Finish returns focus to the help trigger', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  act(() => useUi.getState().openHelp())
+  await user.click(await screen.findByRole('button', { name: 'Take the tour' }))
+  await user.click(within(card()!).getByRole('button', { name: 'Skip tour' }))
+  await waitFor(() => expect(document.querySelector('[data-tour=help]')).toHaveFocus())
+})
+
+test('palette → Take the tour → Esc returns focus to the search box', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.keyboard('{Control>}k{/Control}')
+  await user.click(await screen.findByRole('option', { name: /Take the tour/ }))
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(document.getElementById('search')).toHaveFocus())
+})
+
+test('a button that had focus gets it back', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  const btn = screen.getByRole('button', { name: 'Appearance' })
+  btn.focus()
+  act(() => startTour())
+  await user.keyboard('{Escape}')
+  expect(btn).toHaveFocus()
+})
+
+test('the tour starts once for an existing library, not in the plain demo, and not again after it ends', async () => {
+  await idbAdapter('s_tour0001').save(serializeCollection(emptyCollection()), null)
+  await saveSource({ id: 's_tour0001', name: 'This browser', kind: 'idb' })
+  await setActive('s_tour0001')
+  const { unmount } = render(<App />)
+  await waitFor(() => expect(card()).not.toBeNull())
+  await userEvent.setup().keyboard('{Escape}')
+  localStorage.clear() // once-only does not lean on the saved status
+  act(() => useLibrary.getState().setStatus('idle'))
+  await new Promise((r) => setTimeout(r, 50))
+  expect(card()).toBeNull()
+  unmount()
+  act(() => useTourStore.setState({ status: 'unseen', step: 0 }))
+  history.replaceState(null, '', '/?demo=1')
+  render(<App />)
+  await screen.findByText('Linkr')
+  await new Promise((r) => setTimeout(r, 100))
+  expect(card()).toBeNull()
+  history.replaceState(null, '', '/')
+})
+
+test('a hidden nav drawer is opened for step 2 and closed after it', async () => {
+  withLayout()
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect')
+  rect.mockImplementation(function (this: Element) {
+    const off = this.id === 'nav' && document.querySelector('.top .menu')?.getAttribute('aria-expanded') !== 'true'
+    return { left: off ? -300 : 100, top: 10, right: off ? -60 : 300, bottom: 40, width: 200, height: 30, x: 0, y: 0, toJSON: () => ({}) }
+  })
+  const user = await shellTour()
+  const menu = () => document.querySelector('.top .menu')!
+  await user.keyboard('{ArrowRight}')
+  expect(menu()).toHaveAttribute('aria-expanded', 'true')
+  await user.keyboard('{ArrowRight}')
+  await waitFor(() => expect(menu()).toHaveAttribute('aria-expanded', 'false'))
 })

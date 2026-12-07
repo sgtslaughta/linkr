@@ -22,9 +22,12 @@ export const useTourStore = create<TourState>(() => readTour())
 export const useTour = (): TourState => useTourStore()
 
 let opener: Element | null = null
+let fallback = '#search'
 
 /** Begin (or replay) the tour from step 1. Focus returns to the current element when it ends. */
-export function startTour(): void {
+/** `back`: where focus lands when the opener is gone (Help and the palette close as the tour starts). */
+export function startTour(back = '#search'): void {
+  fallback = back
   opener = document.activeElement
   useTourStore.setState({ status: 'active', step: 0 })
 }
@@ -43,6 +46,8 @@ export function endTour(status: 'done' | 'skipped'): void {
   } catch {
     /* storage blocked: the tour may show again next visit */
   }
-  if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+  // the opener may be gone (Help and the palette close as the tour starts): fall back to their usual triggers
+  const back = opener instanceof HTMLElement && opener.isConnected && opener !== document.body && !opener.closest('dialog:not([open])') ? opener : document.querySelector<HTMLElement>(fallback)
+  back?.focus()
   opener = null
 }

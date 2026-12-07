@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRoute } from './app/route'
 import { FORMAT_VERSION } from './model/types'
 import { boot, keepSampleCopy, useSources } from './storage/connect'
@@ -17,9 +17,11 @@ import { goToPalette, useGoRoute } from './ui/useGoRoute'
 import { toast } from './ui/kit/toast'
 import { Welcome } from './ui/Welcome'
 import { onWelcomeRequest } from './ui/welcomeRequest'
-import { autoStartTour, startTour } from './ui/tour/tourStore'
+import { autoStartTour } from './ui/tour/tourStore'
 import { SAMPLE } from './sample'
 import { parseUrlParams } from './urlParams'
+
+const TOUR_DELAY = 400
 
 type Open = 'welcome' | 'sources' | 'conflict' | 'locked' | 'import' | null
 
@@ -73,19 +75,15 @@ export default function App() {
   const [open, setOpen] = useState<Open>(null)
   const close = () => setOpen(null)
   // ?demo=1 (screenshots, "Try the sample"): the sample, editable, no sources, no Welcome, never saved.
-  const [{ demo, surface }] = useState(() => parseUrlParams(window.location.search))
-  // The first-run tour starts once a library opens from Welcome (not in the demo, unless ?surface=tour asks).
-  const welcomed = useRef(false)
+  const [{ demo }] = useState(() => parseUrlParams(window.location.search))
+  // The tour starts once, the first time a real library is open (not the demo; never over a modal: Tour waits).
+  const sample = useSources((s) => s.sample)
+  const loaded = hasSource && ready && status !== 'locked' && !sample
   useEffect(() => {
-    if (open === 'welcome') welcomed.current = true
-    else if (hasSource && welcomed.current) {
-      welcomed.current = false
-      if (!demo) autoStartTour()
-    }
-  }, [open, hasSource, demo])
-  useEffect(() => {
-    if (demo && surface === 'tour') startTour()
-  }, [demo, surface])
+    if (!loaded || demo) return
+    const t = setTimeout(autoStartTour, TOUR_DELAY) // lets the first render settle; a library that goes away again cancels it
+    return () => clearTimeout(t)
+  }, [loaded, demo])
 
   useEffect(() => onWelcomeRequest(() => setOpen('welcome')), [])
   useEffect(() => {

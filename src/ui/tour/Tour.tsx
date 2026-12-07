@@ -8,12 +8,11 @@ import { TOUR_STEPS } from './tourSteps'
 
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const find = (target: string | null) => (target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null)
-/** On screen: laid out and not slid or scrolled out of the viewport. */
-function visible(el: HTMLElement | null): el is HTMLElement {
-  if (!el || el.getClientRects().length === 0) return false
-  const r = el.getBoundingClientRect()
-  return r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight
-}
+/** Laid out (display: none and missing targets have no boxes). */
+const laid = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0
+const onScreen = (r: DOMRect) => r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight
+/** Phones keep the groups in a drawer; the tour opens it for the nav step and closes it after. */
+const drawerToggle = () => document.querySelector<HTMLButtonElement>('.top .menu[aria-expanded="false"]')
 
 /** The onboarding tour: a non-modal card over the library. Waits while a modal dialog is open. */
 export function Tour() {
@@ -28,30 +27,62 @@ function Card({ step }: { step: number }) {
   const id = useId()
   const card = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const search = useShortcutHint('search')
+  const search = useShortcutHint('palette')
 
   // Each step: announce by focusing the heading; mark and scroll to the target; park the card beside it
-  // (centered when there is no target or no room). Written to the DOM: no state to re-render.
+  // (centered when there is no target or no room) and keep it there while the page scrolls, resizes or settles.
+  // Written to the DOM: no state to re-render.
   useEffect(() => heading.current?.focus(), [step])
   useLayoutEffect(() => {
     const c = card.current!
-    const el = find(s.target)
-    const on = visible(el)
-    if (on) {
-      el.setAttribute('data-tour-active', '')
-      el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+    let el = find(s.target)
+    let drawer: HTMLElement | null = null
+    if (s.target === 'nav' && el) {
+      const t = drawerToggle()
+      if (t && laid(t) && !onScreen(el.getBoundingClientRect())) {
+        t.click()
+        drawer = t
+      }
     }
+    const on = laid(el)
     const place = () => {
-      const p = on && visible(el) ? placeCard(el.getBoundingClientRect(), c.offsetWidth, c.offsetHeight, window.innerWidth, window.innerHeight) : null
+      const r = on ? el!.getBoundingClientRect() : null
+      const p = r && onScreen(r) ? placeCard(r, c.offsetWidth, c.offsetHeight, window.innerWidth, window.innerHeight) : null
       c.classList.toggle('centered', !p)
       c.style.setProperty('--tx', p ? `${p.x}px` : '')
       c.style.setProperty('--ty', p ? `${p.y}px` : '')
     }
+    const ro = on && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null
+    if (on) {
+      el!.setAttribute('data-tour-active', '')
+      el!.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+      ro?.observe(el!)
+    }
     place()
+    // follow transitions and smooth scrolls until the target holds still
+    let raf = 0
+    let still = 0
+    let last = ''
+    const settle = (n: number) => {
+      place()
+      const k = on ? JSON.stringify(el!.getBoundingClientRect()) : ''
+      still = k === last ? still + 1 : 0
+      last = k
+      if (on && still < 3 && n < 60) raf = requestAnimationFrame(() => settle(n + 1))
+    }
+    if (on && typeof requestAnimationFrame !== 'undefined') raf = requestAnimationFrame(() => settle(0))
     window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
     return () => {
+      cancelAnimationFrame(raf)
+      ro?.disconnect()
       window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
       el?.removeAttribute('data-tour-active')
+      // after the commit: a click inside React's cleanup phase is dropped
+      const open = drawer
+      if (open) queueMicrotask(() => open.getAttribute('aria-expanded') === 'true' && open.click())
+      el = null
     }
   }, [s.target, step])
 
