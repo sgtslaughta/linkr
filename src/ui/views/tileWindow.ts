@@ -197,8 +197,8 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
   useLayoutEffect(() => {
     const sc = ref.current?.closest<HTMLElement>('.cards')
     if (!on || !sc || !geo) return
-    const update = () => {
-      record()
+    const update = (moved = true) => {
+      if (moved) record()
       const vh = sc.clientHeight || GUESS_VIEW
       if (fixed) {
         const w = rowRange(Math.ceil(count / geo.cols), { stride: fixed + geo.gap, off: geo.off }, sc.scrollTop, vh)
@@ -208,14 +208,15 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
         setView((v) => (v.top === top && v.vh === vh ? v : { top, vh }))
       }
     }
-    update()
-    sc.addEventListener('scroll', update, { passive: true })
+    update(false)
+    const onScroll = () => update()
+    sc.addEventListener('scroll', onScroll, { passive: true })
     // a resize can change the columns and wrapped heights: measure again (the old rows stay up meanwhile)
     let width = sc.clientWidth
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => (sc.clientWidth !== width ? ((width = sc.clientWidth), measure()) : update()))
     ro?.observe(sc)
     return () => {
-      sc.removeEventListener('scroll', update)
+      sc.removeEventListener('scroll', onScroll)
       ro?.disconnect()
     }
   }, [on, geo, fixed, count, measure, record])

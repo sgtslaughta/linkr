@@ -223,6 +223,51 @@ describe('scroll anchor', () => {
     }
   })
 
+  test('End on 10k cards: the last card stays in view when the first measured rows move the estimate (P3-012)', () => {
+    // a ResizeObserver we fire by hand; jsdom has none
+    const obs: { cb: ResizeObserverCallback; els: Element[] }[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      o: { cb: ResizeObserverCallback; els: Element[] }
+      constructor(cb: ResizeObserverCallback) { obs.push((this.o = { cb, els: [] })) }
+      observe(el: Element) { this.o.els.push(el) }
+      unobserve() {}
+      disconnect() {}
+    })
+    const st = { top: 0, jit: 0 }
+    const { rerender } = render(tiles(mk(10000), 'l_9999'))
+    // a stacking layout: spacers at their px height, cards 120 tall, from content y 100; ul top jitters by `jit` (sub-px at a large scroll)
+    const tall = (el: Element) => (el.classList.contains('tiles-gap') ? Number.parseFloat((el as HTMLElement).style.height) || 0 : 120)
+    const ul = () => document.querySelector('.tiles')!
+    const height = () => [...ul().children].reduce((a, el) => a + tall(el), 100)
+    const max = () => Math.max(0, height() - 800)
+    Object.defineProperty(sc(), 'scrollTop', { get: () => Math.min(st.top, max()), set: (v: number) => void (st.top = Math.max(0, Math.min(v, max()))), configurable: true })
+    Object.defineProperty(sc(), 'scrollHeight', { get: () => height(), configurable: true })
+    Object.defineProperty(sc(), 'clientHeight', { value: 800, configurable: true })
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      let top = 0
+      let h = 800
+      if (this === ul()) top = 100 - sc().scrollTop + st.jit
+      else if (this.parentElement === ul()) {
+        let y = 100
+        for (let e = this.previousElementSibling; e; e = e.previousElementSibling) y += tall(e)
+        top = y - sc().scrollTop
+        h = tall(this)
+      }
+      return { top, bottom: top + h, left: 0, right: 0, width: 0, height: h, x: 0, y: top, toJSON: () => ({}) }
+    })
+    rerender(tiles(mk(10000), 'l_9999'))
+    scrolled(st, max()) // End scrolled the last card into view
+    const y = at('l_9999')
+    expect(y).toBeGreaterThanOrEqual(0)
+    expect(y + 120).toBeLessThanOrEqual(800)
+    // the cards there measure taller than the guess: the estimate for every row above grows, and the grid's offset moves a hair
+    const cards = obs.find((o) => o.els.some((el) => el.classList.contains('tile')))!
+    st.jit = 0.3
+    act(() => cards.cb(cards.els.map((target) => ({ target, borderBoxSize: [{ blockSize: 200, inlineSize: 0 }] }) as unknown as ResizeObserverEntry), {} as ResizeObserver))
+    expect(at('l_9999')).toBe(y)
+    vi.unstubAllGlobals()
+  })
+
   test('at the bottom with no selection, it stays at the bottom', () => {
     const { rerender } = render(tiles(mk(1000)))
     const st = mockLayout()
