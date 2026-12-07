@@ -46,6 +46,9 @@
 }
 .filter-errs:empty { display: none; }
 
+/* the inline "?" sits in the text line without raising it (P1-046) */
+.empty-state p .help-link { margin-block: -8px; vertical-align: middle; }
+
 /* Smart collections in the nav */
 .nav-empty { padding: 0 24px; }
 .nav-empty .empty-state { padding: 0; }
@@ -72,7 +75,7 @@
 .chips .btn[aria-disabled='true'] { color: var(--fg-3); border-color: var(--line-3); background: none; cursor: default; }
 .empty-state code {
   display: inline-block;
-  margin: 2px 4px 0 0;
+  margin: 2px 0 0;
   padding: 0 5px;
   border: 1px solid var(--line-3);
   background: var(--chip);

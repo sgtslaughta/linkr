@@ -35,7 +35,7 @@ test('with column filters on, the header count and Open all use only the rows th
     lib().select({ groupId: c.groups[1].id, linkId: null })
   })
   render(<Shell />)
-  const before = screen.getByRole('button', { name: /^Open all \d+ in tabs/ }).textContent
+  const before = screen.getByRole('button', { name: /^Open all \d+$/ }).textContent
   const rows = () => [...document.querySelectorAll('tbody tr.dt-row')]
   const all = rows().length
   const host = document.querySelector('tbody td.dt-domain')!.textContent!
@@ -43,7 +43,7 @@ test('with column filters on, the header count and Open all use only the rows th
   const shown = rows().length
   expect(shown).toBeGreaterThan(0)
   expect(shown).toBeLessThan(all)
-  const btn = screen.getByRole('button', { name: new RegExp(`^Open all ${shown} in tabs`) })
+  const btn = screen.getByRole('button', { name: new RegExp(`^Open all ${shown}$`) })
   expect(btn.textContent).not.toBe(before)
   expect(document.querySelector('.ft')!.textContent).toContain(`${shown} of ${all} links match the column filters`)
   expect(screen.getAllByRole('status').some((e) => new RegExp(`^${shown} links?`).test(e.textContent ?? ''))).toBe(true)

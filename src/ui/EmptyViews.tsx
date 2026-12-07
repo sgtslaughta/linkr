@@ -25,17 +25,18 @@ export function LibraryEmpty({ readOnly, onAdd, onImport }: { readOnly: boolean;
   )
 }
 
-/** A search with no results. */
+/** A search with no results. The filter hint only when the query has one (`tag:`, `is:`…). */
 export function NoMatch({ query, onClear }: { query: string; onClear(): void }) {
+  const filtered = /(^|\s)-?[a-z]+:/i.test(query)
   return (
-    <EmptyState title={`No links match “${query.trim()}”`} helper="Check the spelling or remove a filter." actions={[{ label: 'Clear search', onClick: onClear }]} help="search-operators" />
+    <EmptyState title={`No links match “${query.trim()}”`} helper={filtered ? 'Check the spelling or remove a filter.' : 'Check the spelling or try fewer words.'} actions={[{ label: 'Clear search', onClick: onClear }]} help="search-operators" />
   )
 }
 
 /** A smart collection whose query finds nothing. */
 export function SmartEmpty({ query, onEdit }: { query: string; onEdit(): void }) {
   return (
-    <EmptyState title="Nothing matches this collection yet" helper={<>Its query is <code>{query.trim()}</code>.</>} actions={[{ label: 'Edit query', onClick: onEdit }]} help="smart-collections" />
+    <EmptyState title="Nothing matches this collection yet" helper={<>No links match its query <code>{query.trim()}</code> yet.</>} actions={[{ label: 'Edit query', onClick: onEdit }]} help="smart-collections" />
   )
 }
 

@@ -277,6 +277,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         edit: (id) => setForm({ kind: 'group', groupId: id }),
         move: setMoveId,
         trash: askTrash,
+        newGroup: () => setForm({ kind: 'group' }),
       }
   const canDrag = !flat && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
@@ -371,6 +372,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             actions={readOnly ? undefined : { edit: (id) => setForm({ kind: 'link', linkId: id }), pin: togglePin, trash: askTrash }}
             onAddLink={plainGroup && !readOnly ? () => setForm({ kind: 'link', groupId: plainGroup.id }) : undefined}
             onAutoGroup={plainGroup && !readOnly ? () => setDialog('autogroup') : undefined}
+            onEditLook={plainGroup && !readOnly ? () => setForm({ kind: 'group', groupId: plainGroup.id }) : undefined}
             filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} entry={smartEntry} />}
             total={searching ? sv.total : undefined}
             empty={

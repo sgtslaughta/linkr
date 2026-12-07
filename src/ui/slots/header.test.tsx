@@ -42,11 +42,12 @@ test('plain: h1 and own link count', () => {
   expect(screen.getByRole('status').textContent).toBe(`${own} links`) // whole, even while the flap board plays
 })
 
-test('monumental-count: total, caption and subgroup chips', async () => {
+test('monumental-count: own count, subgroup caption and subgroup chips', async () => {
   boot('monumental-count')
   const onSelectGroup = show()
-  expect(screen.getByText(String(total))).toBeInTheDocument()
-  expect(screen.getByText(`LINKS · ${own} HERE · ${total - own} BELOW`)).toBeInTheDocument()
+  expect(document.querySelector('.gh-count')).toHaveTextContent(new RegExp(`^${own}$`))
+  expect(screen.getByText(`LINKS · ${total - own} IN SUBGROUPS`)).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent(`${own} links · ${total - own} in subgroups`)
   const chip = screen.getByRole('button', { name: /^Rust/ })
   expect(tipText(chip)).toEqual('Open Rust')
   await userEvent.click(chip)
@@ -77,12 +78,69 @@ test('sign-band: the arrow is bound to the title\'s last word, so it follows a w
   expect(h1).toHaveAttribute('title', 'Projekt 7.4.3 Café quarterly planning archive')
 })
 
-test('header-plane: grid numeral of the total', () => {
+test('header-plane: grid numeral of the own count, the rest "in subgroups"', () => {
   boot('header-plane')
   show()
-  expect(screen.getByRole('img', { name: String(total) })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: String(own) })).toBeInTheDocument()
   expect(screen.getByText('links in this group')).toBeInTheDocument()
-  expect(screen.getByText(`${dev.groups.length} subgroups`)).toBeInTheDocument()
+  expect(screen.getByText(`${total - own} in subgroups`)).toBeInTheDocument()
+})
+
+test('R1: every header style counts the same own links; Open all names the whole branch', () => {
+  for (const h of ['plain', 'monumental-count', 'sign-band', 'header-plane'] as const) {
+    boot(h)
+    const { unmount } = render(<GroupHeader group={dev} title="Dev" links={collectLinks(dev, false)} onOpenAll={vi.fn()} onSelectGroup={vi.fn()} />)
+    const status = screen.getByRole('status')
+    if (h === 'header-plane') expect(within(status).getByRole('img', { name: String(own) })).toBeInTheDocument()
+    else expect(h === 'monumental-count' ? status.querySelector('.sr-only') : status).toHaveTextContent(new RegExp(`^${own} links`))
+    if (h === 'sign-band') expect(status).toHaveTextContent(`${own} links · ${total - own} in subgroups`)
+    const open = screen.getByRole('button', { name: `Open all ${total}` })
+    expect(tipText(open)).toContain(`Open all ${total} links (including subgroups) in tabs`)
+    unmount()
+  }
+})
+
+test('R1: under a lens the header counts what is listed, with no subgroup chips or split', () => {
+  for (const h of ['monumental-count', 'sign-band', 'header-plane'] as const) {
+    boot(h)
+    const { unmount } = render(<GroupHeader group={dev} title="Dev" links={collectLinks(dev, true)} lensed onOpenAll={vi.fn()} onSelectGroup={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /^Rust/ })).toBeNull()
+    expect(screen.getByRole('status')).not.toHaveTextContent(/subgroups|BELOW/i)
+    unmount()
+  }
+})
+
+test('008: counts in the thousands are grouped everywhere but the monumental digits', () => {
+  boot('sign-band')
+  const many: Group = { ...dev, groups: [], links: Array.from({ length: 10000 }, (_, i) => ({ id: `l${i}`, title: `L${i}`, url: `https://e.com/${i}`, added: '2026-01-01T00:00:00Z', updated: '2026-01-01T00:00:00Z' })) }
+  render(<GroupHeader group={many} title="Big" links={collectLinks(many, false)} onOpenAll={vi.fn()} onSelectGroup={vi.fn()} />)
+  expect(screen.getByRole('status')).toHaveTextContent('10,000 links')
+  expect(screen.getByRole('button', { name: 'Open all 10,000' })).toBeInTheDocument()
+})
+
+test('043: the header-plane label names the library at the root, matches in a search', () => {
+  boot('header-plane')
+  const { unmount } = render(<GroupHeader group={null} kind="library" title="Library" links={[]} onOpenAll={vi.fn()} onSelectGroup={vi.fn()} />)
+  expect(screen.getByText('links in this library')).toBeInTheDocument()
+  unmount()
+  render(<GroupHeader group={null} kind="search" title="Search: x" links={[]} total={2} onOpenAll={vi.fn()} onSelectGroup={vi.fn()} />)
+  expect(screen.getByText('matching links')).toBeInTheDocument()
+  expect(document.querySelector('.mh')).toHaveAttribute('data-kind', 'search')
+})
+
+test('R14: a group with its own look shows a "Custom look" chip that opens it', async () => {
+  boot('plain')
+  const onEditLook = vi.fn()
+  const looked: Group = { ...dev, theme: { accent: '#1F3FFF' } }
+  render(<GroupHeader group={looked} title="Dev" links={collectLinks(looked, false)} onOpenAll={vi.fn()} onSelectGroup={vi.fn()} onEditLook={onEditLook} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Custom look' }))
+  expect(onEditLook).toHaveBeenCalled()
+})
+
+test('R14: no chip without an override', () => {
+  boot('plain')
+  show()
+  expect(screen.queryByText('Custom look')).toBeNull()
 })
 
 test('every variant renders a search / smart header without a group', () => {
@@ -113,5 +171,5 @@ test('the footer counts subgroup links too, matching the header total', () => {
   boot('monumental-count')
   act(() => useLibrary.getState().select({ groupId: dev.id, linkId: null }))
   render(<Shell />)
-  expect(document.querySelector('.ft')).toHaveTextContent(`${own} links here · ${total - own} in subgroups`)
+  expect(document.querySelector('.ft')).toHaveTextContent(`${own} links · ${total - own} in subgroups`)
 })

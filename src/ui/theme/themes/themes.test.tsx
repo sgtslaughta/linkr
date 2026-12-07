@@ -130,7 +130,6 @@ describe('terminal-yellow', () => {
 })
 
 describe('construction-grid', () => {
-  const live = (g: typeof dev): number => g.links.filter((l) => !l.archived).length + g.groups.reduce((n, s) => n + live(s), 0)
   const css = () => themeCss('construction-grid')
   /** color-mix(in srgb, a w, b) */
   const mix = (a: string, b: string, w: number) =>
@@ -141,11 +140,11 @@ describe('construction-grid', () => {
     return mix('#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join(''), bg, a)
   }
 
-  test('visible grid, tile cards, header plane counts the group in cells', () => {
+  test('visible grid, tile cards, header plane counts the group own links in cells (R1)', () => {
     renderShell('construction-grid', 'light')
     const html = document.documentElement
     expect([html.dataset.grid, html.dataset.cardStyle]).toEqual(['visible', 'tile'])
-    expect(document.querySelector(`.gh-plane [role="img"][aria-label="${live(dev)}"]`)).not.toBeNull()
+    expect(document.querySelector(`.gh-plane [role="img"][aria-label="${dev.links.filter((l) => !l.archived).length}"]`)).not.toBeNull()
   })
   test('list renders .tile elements, not .row; no inline columns (the stylesheet snaps them)', () => {
     renderShell('construction-grid', 'light')

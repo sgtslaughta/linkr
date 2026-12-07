@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, Folder, Plus, Search, Shapes } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Folder, Palette, Plus, Search, Shapes } from 'lucide-react'
 import { Glyph } from '../../icons/Glyph'
 import { collectLinks, groupPaths } from '../../model/tree'
 import type { Group, Id, Link } from '../../model/types'
@@ -7,6 +7,8 @@ import { isSafeUrl } from '../../model/url'
 import { useLibrary } from '../../store/library'
 import { useSlots } from '../../theme/useTheme'
 import { plural } from '../../text/plural'
+import { formatCount } from '../../text/count'
+import { normalizeGroupTheme } from '../../theme/groupOverride'
 import { FlapCount, FlapText } from './Flap'
 import { GridNumeral } from './GridNumeral'
 import { Odometer, Ticker, Typed, charCount, motionKey, useTitleMotion } from './TitleMotion'
@@ -36,6 +38,12 @@ interface Props {
   onHome?: () => void
   /** lens select and view switcher, at the end of the action row */
   tools?: ReactNode
+  /** what the header counts: a group, search results (and smart collections), or the whole library */
+  kind?: 'group' | 'search' | 'library'
+  /** a lens (By domain, Flat…) lists the subgroups' links too: count what is shown, no subgroup split */
+  lensed?: boolean
+  /** opens the group's own look (edit group); the "Custom look" chip shows when the group has one */
+  onEditLook?: () => void
 }
 
 type ActProps = Pick<Props, 'title' | 'onHome' | 'onOpenAll' | 'onAdd' | 'onAutoGroup' | 'tools'> & { openCount: number; openTitle?: string }
@@ -57,7 +65,7 @@ function Actions({ title, onHome, openCount, openTitle, onOpenAll, onAdd, onAuto
         <Tip id="openAll" label={openTitle}>
           <button className="btn pri" onClick={onOpenAll}>
             <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-            Open all {openCount} in tabs
+            Open all {formatCount(openCount)}
           </button>
         </Tip>
       )}
@@ -102,31 +110,43 @@ function SignTitle({ title, typed }: { title: string; typed: boolean }) {
   )
 }
 
-export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, onHome, tools }: Props) {
+export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, onHome, tools, kind = group ? 'group' : 'search', lensed = false, onEditLook }: Props) {
   const variant = useSlots().header
   const groups = useLibrary((s) => s.collection.groups)
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
   const all = useMemo(() => (group ? collectLinks(group, true) : null), [group])
-  const subs = useMemo(() => (group?.groups ?? []).map((g) => ({ id: g.id, name: g.name, n: collectLinks(g, true).length })), [group])
-  const sum = shown ?? (all ? all.length : total)
-  const own = shown ?? (group ? links.length : total)
-  const here = shown === undefined && group // counts split into here / below
+  // under a lens the list already holds the subgroups' links: no chips, no split
+  const subs = useMemo(() => (lensed ? [] : (group?.groups ?? []).map((g) => ({ id: g.id, name: g.name, n: collectLinks(g, true).length }))), [group, lensed])
+  const custom = useMemo(() => !!group && Object.keys(normalizeGroupTheme(group.theme).theme).length > 0, [group])
+  // every header counts the same number: the links listed here (a group's own links, not its subgroups')
+  const n = shown ?? total
+  const below = shown === undefined && group && !lensed && all ? all.length - links.length : 0
   const mk = motionKey(group?.id ?? null, title)
-  const n = shown ?? total // the plain header's count: this list's links
-  const { motion, play, from } = useTitleMotion(mk, variant === 'plain' ? n : sum)
+  const { motion, play, from } = useTitleMotion(mk, n)
   const mh = (cls: string) => `mh gh${cls}${play ? ' tm-play' : ''}`
   const acts = (
     <Actions
       title={title}
       onHome={onHome}
       openCount={openCount ?? (all ?? links).filter((l) => isSafeUrl(l.url)).length}
-      openTitle={openTitle}
+      openTitle={openTitle ?? (below > 0 ? `Open all ${plural(all!.length, 'link')} (including subgroups) in tabs` : undefined)}
       onOpenAll={onOpenAll}
       onAdd={onAdd}
       onAutoGroup={onAutoGroup}
       tools={tools}
     />
   )
+  const look = custom && (
+    <Tooltip label={`${title} has its own look${onEditLook ? '. Select to change it' : ''}`}>
+      {onEditLook ? (
+        <button type="button" className="gh-look" onClick={onEditLook}><Palette size={14} strokeWidth={1.5} aria-hidden />Custom look</button>
+      ) : (
+        <span className="gh-look" tabIndex={0}><Palette size={14} strokeWidth={1.5} aria-hidden />Custom look</span>
+      )}
+    </Tooltip>
+  )
+  const split = below > 0 ? ` · ${formatCount(below)} in subgroups` : ''
+  const root = (cls: string, children: ReactNode) => <div className={mh(cls)} data-kind={kind}>{children}</div>
   const typed = motion === 'type'
   const flap = motion === 'flap' && play // the board is drawn only while it plays: the text alone otherwise
   const heading = flap
@@ -136,21 +156,20 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
     : <h1 key={mk} id="list-title" className="gh-h1" title={title}>{title}</h1>
   // 'stamp' draws its marker rule on a wrapper: the title's own box clips (line clamp, the wipe)
   const h1 = motion === 'stamp' ? <div key={mk} className="tm-hw">{heading}</div> : heading
-  const subgroups = plural(subs.length, 'subgroup')
 
   if (variant === 'monumental-count') {
-    return (
-      <div className={mh(' gh-mono')}>
+    return root(' gh-mono', <>
         <div className="gh-top">
           <div className="gh-main">
             {path && <p className="gh-path">{path}</p>}
             {h1}
+            {look}
             {subs.length > 0 && (
               <div className="gh-subs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (
                   <Tooltip label={`Open ${s.name}`} key={s.id}>
                     <button className="gh-chip" onClick={() => onSelectGroup(s.id)}>
-                      {s.name} <em>{s.n}</em>
+                      {s.name} <em>{formatCount(s.n)}</em>
                     </button>
                   </Tooltip>
                 ))}
@@ -158,20 +177,18 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <div className="gh-tally" role="status">
-            <span key={mk} className="gh-count" aria-hidden>{motion === 'rise' ? <Odometer value={sum} from={play ? from : sum} /> : sum}</span>
-            <span className="gh-cap" aria-hidden>{here ? `LINKS · ${own} HERE · ${sum - own} BELOW` : 'LINKS'}</span>
-            <span className="sr-only">{here ? `${plural(sum, 'link')}, ${own} here, ${sum - own} below` : plural(sum, 'link')}</span>
+            <span key={mk} className="gh-count" aria-hidden>{motion === 'rise' ? <Odometer value={n} from={play ? from : n} /> : n}</span>
+            <span className="gh-cap" aria-hidden>{`${n === 1 ? 'LINK' : 'LINKS'}${split.toUpperCase()}`}</span>
+            <span className="sr-only">{plural(n, 'link') + split}</span>
           </div>
         </div>
         {acts}
-      </div>
-    )
+      </>)
   }
 
   if (variant === 'sign-band') {
     const Icon = group ? Folder : Search
-    return (
-      <div className={mh('')}>
+    return root('', <>
         <div className="gh-band sign-band">
           <div className="gh-sign">
             <span className="fav picto gh-sq" aria-hidden><Glyph value={group?.icon ?? ''} size={26} strokeWidth={2} ground="var(--picto-bg)" fallback={<Icon size={26} strokeWidth={2} />} /></span>
@@ -181,7 +198,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
                 {subs.map((s) => (
                   <Tooltip label={`Open ${s.name}`} key={s.id}>
                     <button className="gh-ch" onClick={() => onSelectGroup(s.id)}>
-                      {s.name} <span>{s.n}</span>
+                      {s.name} <span>{formatCount(s.n)}</span>
                       <ArrowRight size={20} strokeWidth={2.25} aria-hidden />
                     </button>
                   </Tooltip>
@@ -190,40 +207,39 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <p className="gh-meta" role="status">
-            {typed ? <><Ticker key={mk} value={sum} from={from} /> {sum === 1 ? 'link' : 'links'}</> : plural(sum, 'link')}
-            {subs.length > 0 && ` · ${subgroups} in this group`}
+            {typed ? <><Ticker key={mk} value={n} from={from} /> {n === 1 ? 'link' : 'links'}</> : plural(n, 'link')}
+            {split}
           </p>
+          {look}
         </div>
         {acts}
-      </div>
-    )
+      </>)
   }
 
   if (variant === 'header-plane') {
-    return (
-      <div className={mh('')}>
+    const noun = n === 1 ? 'link' : 'links'
+    return root('', <>
         <div className="gh-plane">
           {h1}
+          {look}
           <div className="gh-tally" role="status">
-            <GridNumeral key={mk} value={sum} />
+            <GridNumeral key={mk} value={n} />
             <p className="gh-note">
-              <span>{here ? 'links in this group' : 'matching links'}</span>
-              {subs.length > 0 && <span>{subgroups}</span>}
+              <span>{kind === 'group' ? `${noun} in this group` : kind === 'library' ? `${noun} in this library` : `matching ${noun}`}</span>
+              {below > 0 && <span>{formatCount(below)} in subgroups</span>}
             </p>
           </div>
         </div>
         {acts}
-      </div>
-    )
+      </>)
   }
 
-  return (
-    <div className={mh(' gh-plain')}>
+  return root(' gh-plain', <>
       {h1}
       <span className="n" role="status">
         {flap ? <><span key={mk} className="flap-n"><FlapCount value={n} from={from} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
       </span>
+      {look}
       {acts}
-    </div>
-  )
+    </>)
 }

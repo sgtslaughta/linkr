@@ -174,6 +174,12 @@ export function GroupList({ groups, groupId, onGroup, onMove, menuActions, onSea
           {!matches && <button type="button" className="nav-link" onClick={() => onSearch(q.trim())}>Search links instead</button>}
         </div>
       )}
+      {index.length === 0 && (
+        <div className="nav-none nav-status">
+          <p>No groups yet. Groups hold your links.</p>
+          {menuActions.newGroup && <button type="button" className="nav-link" onClick={menuActions.newGroup}>New group</button>}
+        </div>
+      )}
       <div className="nav-scroll nav-groups" ref={box} onScroll={measure} {...menu.handlers}>
         <ul id="nav-groups-list" role="tree" aria-label="Groups" onKeyDown={onListKey}>
           <SortableContext items={out.map(({ i }) => GROUP + rows[i].id)} strategy={verticalListSortingStrategy}>

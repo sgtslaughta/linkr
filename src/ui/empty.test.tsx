@@ -69,6 +69,9 @@ test('an emptied group says so and offers Add link', async () => {
   render(<Shell />)
   expect(screen.getByRole('heading', { name: 'Games is empty' })).toBeInTheDocument()
   expect(screen.getByText('Drag links here or add one.')).toBeInTheDocument()
+  // 047: the empty state carries Add link; the header doesn't repeat it, nor offer Auto-group on nothing
+  expect(within(main()).getAllByRole('button', { name: /Add link/ })).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: 'Auto-group' })).toBeNull()
   await user.click(empty().getByRole('button', { name: 'Add link' }))
   expect(await screen.findByRole('dialog', { name: 'Add link' })).toBeInTheDocument()
 })
@@ -78,10 +81,30 @@ test('no search results: query in the title, Clear search empties the box', asyn
   render(<Shell />)
   await user.type(box(), 'zzzz')
   expect(await screen.findByRole('heading', { name: 'No links match “zzzz”' })).toBeInTheDocument()
-  expect(screen.getByText('Check the spelling or remove a filter.')).toBeInTheDocument()
+  expect(screen.getByText('Check the spelling or try fewer words.')).toBeInTheDocument() // no filter in it: no filter hint
   expect(empty().getByRole('button', { name: 'Help: Search operators' })).toBeInTheDocument()
+  // nothing to move through or switch: the header drops the view tools and the j/k hint
+  expect(screen.queryByRole('radiogroup', { name: 'View' })).toBeNull()
+  expect(main().querySelector('.ft-hint')).toBeNull()
   await user.click(empty().getByRole('button', { name: 'Clear search' }))
   expect(box()).toHaveValue('')
+})
+
+test('080: a query with a filter suggests removing it', async () => {
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.type(box(), 'tag:zzzz')
+  expect(await screen.findByText('Check the spelling or remove a filter.')).toBeInTheDocument()
+})
+
+test('044: an empty library says "No groups yet" in the Groups section and offers New group', async () => {
+  const user = userEvent.setup()
+  load(emptyCollection())
+  render(<Shell />)
+  const nav = within(screen.getByRole('navigation', { name: 'Library' }))
+  expect(nav.getByText(/No groups yet/)).toBeInTheDocument()
+  await user.click(nav.getByRole('button', { name: 'New group' }))
+  expect(await screen.findByRole('dialog', { name: /group/i })).toBeInTheDocument()
 })
 
 test('an empty smart collection shows its query and Edit query focuses the box', async () => {

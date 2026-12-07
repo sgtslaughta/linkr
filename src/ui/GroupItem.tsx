@@ -92,7 +92,7 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
             <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Icon size={16} strokeWidth={1.5} aria-hidden />} />
             <span className="name"><Name r={r} /></span>
             {hasSel && <i className="nav-sel-dot" aria-hidden />}
-            <span className="count">{n}</span>
+            <span className="count">{n.toLocaleString()}</span>
           </button>
         </Tooltip>
         {/* hidden from the tree (it may own only treeitems): m and the row's context menu are the other routes */}

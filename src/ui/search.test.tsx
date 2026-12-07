@@ -70,7 +70,7 @@ test('no match shows the empty state with a next step', async () => {
   const user = setup()
   await user.type(box(), 'zzzzqq')
   expect(await screen.findByText('No links match “zzzzqq”')).toBeInTheDocument()
-  expect(screen.getByText('Check the spelling or remove a filter.')).toBeInTheDocument()
+  expect(screen.getByText('Check the spelling or try fewer words.')).toBeInTheDocument()
   expect(within(screen.getByRole('main').querySelector<HTMLElement>('.empty-state')!).getByRole('button', { name: 'Help: Search operators' })).toBeInTheDocument()
 })
 
@@ -79,7 +79,7 @@ test('Open all counts only links with a safe URL', async () => {
   const user = setup()
   await user.type(box(), 'tag:work')
   await waitFor(() => expect(titles()).toContain('Bad'))
-  expect(screen.getByRole('button', { name: `Open all ${titles().length - 1} in tabs` })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: `Open all ${titles().length - 1}` })).toBeInTheDocument()
 })
 
 async function saveDevLinks(user: ReturnType<typeof userEvent.setup>) {
@@ -149,7 +149,7 @@ test('Open all in search mode opens every match, not just the rendered rows', as
   // paste = one query, one search; typing 8 keys ran 8 debounced searches over 350 links, racing findBy's 1s
   await user.click(box())
   await user.paste('tag:bulk')
-  const btn = await screen.findByRole('button', { name: 'Open all 350 in tabs' })
+  const btn = await screen.findByRole('button', { name: 'Open all 350' })
   expect(tipText(btn)).toEqual('Open all 350 matching links in new tabs (O)')
   expect(screen.getByText(/Showing the first 300 of 350 links\. Refine the search to see more\./)).toBeInTheDocument()
   await user.click(btn)

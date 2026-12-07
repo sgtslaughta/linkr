@@ -95,7 +95,7 @@ describe('open group in tabs', () => {
     localStorage.clear()
   })
   const ok = () => vi.spyOn(window, 'open').mockImplementation(() => ({}) as Window)
-  const openAllBtn = () => screen.getByRole('button', { name: 'Open all 15 in tabs' })
+  const openAllBtn = () => screen.getByRole('button', { name: 'Open all 15' })
 
   test('more than 3 asks first; Cancel opens nothing', async () => {
     const open = ok()

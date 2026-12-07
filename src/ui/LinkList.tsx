@@ -85,9 +85,14 @@ interface Props {
   order?: Id[]
   /** the bulk actions, in the bar shown while links are selected */
   bulk?: ReactNode
+  /** opens the group's own look (the header's "Custom look" chip) */
+  onEditLook?: () => void
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total = links.length, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, blocked, onAddTo, onShowArchived, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total: totalProp, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, blocked, onAddTo, onShowArchived, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk, onEditLook }: Props) {
+  // only a search (or smart collection) passes `total`: the header says "matching", the library root "in this library"
+  const kind = group ? 'group' : totalProp !== undefined ? 'search' : 'library'
+  const total = totalProp ?? links.length
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -98,6 +103,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const millerPath = useMemo(() => (miller ? pathTo(collection!, group?.id ?? null) : []), [miller, collection, group?.id])
   const cards = layout.cardStyle
   const count = plural(total, 'link')
+  // nothing listed: the empty state carries the next step, so the header drops the tools and the second Add link
+  const none = links.length === 0 && !start && !miller
   // the themed headers count subgroup links too: say where the rest are
   const below = group ? collectLinks(group, true).length - links.length : 0
   // Start: `order` is its columns' links (Shell), more than `links`
@@ -140,7 +147,6 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       onKeyDown={(e) => (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && keyMenu(e)}
       onContextMenu={keyMenu}
     >
-      {filters}
       {blocked ? (
         <div className="mh">
           <h1 id="list-title">{title}</h1>
@@ -155,18 +161,22 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           openCount={openCount}
           openTitle={openTitle}
           onOpenAll={onOpenAll}
-          onAdd={onAddLink}
-          onAutoGroup={onAutoGroup}
+          onAdd={none ? undefined : onAddLink}
+          onAutoGroup={none ? undefined : onAutoGroup}
           onSelectGroup={onSelectGroup}
           onHome={onHome}
-          tools={tools}
+          tools={none ? undefined : tools}
+          kind={kind}
+          lensed={!!lens && lens !== 'tree'}
+          onEditLook={onEditLook}
         />
       )}
+      {filters}
       <BulkBar visible={order} inView={inView} elsewhere={group ? 'in other groups' : 'not in these results'}>{bulk}</BulkBar>
       <SelectionStatus />
       {blocked ? (
         blocked
-      ) : links.length === 0 && !start && !miller ? (
+      ) : none ? (
         (empty ?? <EmptyState title={`${group?.name ?? title} is empty`} helper="Drag links here or add one." actions={onAddLink ? [{ label: 'Add link', onClick: onAddLink }] : undefined} />)
       ) : miller ? (
         <MillerView collection={collection!} path={millerPath} onPath={onPath!} onAddTo={onAddTo} selectedLinkId={selectedId} onSelectLink={onSelect} onMenu={onMenu} />
@@ -182,11 +192,11 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       )}
       {!blocked && <div className="ft">
         <span>
-          {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} here · ${below.toLocaleString()} in subgroups` : count}
+          {shown !== undefined ? `${shown.toLocaleString()} of ${count} match the column filters` : total > links.length ? `Showing the first ${links.length.toLocaleString()} of ${count}. Refine the search to see more.` : below > 0 ? `${count} · ${below.toLocaleString()} in subgroups` : count}
           {hidden > 0 && ` · ${plural(hidden, 'archived link')} hidden`}
         </span>
         {hidden > 0 && onShowArchived && <Tooltip label="Show the links archived in this group"><button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button></Tooltip>}
-        <span className="ft-hint">j / k to move · Enter to open</span>
+        {!none && <span className="ft-hint">j / k to move · Enter to open</span>}
       </div>}
       {menu && <RowMenu link={menu.l} x={menu.x} y={menu.y} actions={actions} onMove={onMove} onClose={closeMenu} />}
     </main>

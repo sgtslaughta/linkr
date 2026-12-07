@@ -13,7 +13,8 @@ import { GroupHeader } from './GroupHeader'
 import { RAPID_MS, motionKey } from './TitleMotion'
 
 const dev = () => findGroup(useLibrary.getState().collection, SAMPLE.groups.find((g) => g.name === 'Dev')!.id)!
-const total = () => collectLinks(dev(), true).length
+// headers count a group's own links (R1); the subgroups' are a separate "in subgroups" note
+const total = () => collectLinks(dev(), false).length
 
 function boot(base: ThemeId) {
   writeThemeCache({ settings: { base }, device: null })
@@ -183,7 +184,7 @@ describe('frequent switching', () => {
       rerender(header(g))
       expect(container.querySelector('.mh')).toHaveClass('tm-play')
       expect(tick()).not.toHaveAttribute('data-tm')
-      const n = collectLinks(g, true).length
+      const n = collectLinks(g, false).length
       expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${n} ${n === 1 ? 'link' : 'links'}\\b`))
     }
   })
@@ -195,7 +196,7 @@ describe('frequent switching', () => {
     vi.advanceTimersByTime(RAPID_MS + 50)
     const b = dev().groups[0]
     rerender(header(b))
-    const n = collectLinks(b, true).length
+    const n = collectLinks(b, false).length
     const rolls = [...container.querySelectorAll<HTMLElement>('.od-roll')]
     expect(rolls).toHaveLength(1) // ones digit; the tens digit of the old count just goes
     expect(rolls[0].style.getPropertyValue('--n')).toBe(String(n - (total() % 10)))

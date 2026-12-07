@@ -133,3 +133,21 @@
   .gh-ch, .gh-ch:first-child { padding-left: 0; }
   .gh-ch + .gh-ch { margin-left: 0; border-left: 0; }
 }
+
+/* "Custom look": the group has its own appearance (R14); a quiet chip, never an accent ground. */
+.gh-look {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg-2);
+  font: 500 12px var(--sans);
+  white-space: nowrap;
+}
+button.gh-look { cursor: pointer; }
+button.gh-look:hover { border-color: var(--fg); color: var(--fg); }
+.gh-plain .gh-look { margin: 0; }

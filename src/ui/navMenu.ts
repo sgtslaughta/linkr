@@ -17,6 +17,8 @@ export interface GroupActions {
   edit?(id: Id): void
   move?(id: Id): void
   trash?(id: Id): void
+  /** a top-level group (the empty Groups section offers it) */
+  newGroup?(): void
 }
 
 type Open = (urls: string[]) => void
