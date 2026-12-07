@@ -34,8 +34,8 @@
   cursor: pointer;
 }
 .miller-back:hover { background: var(--hover); }
-@container (max-width: 559px) {
-  .miller-col { flex: 1 1 100%; width: auto; border-right: 0; }
-  .miller-cols { width: 100%; }
-}
-@media (pointer: coarse), (max-width: 559px) { .miller-item { min-height: 44px; } }
+/* .miller-narrow is set from the view's own width (MillerView): the one narrow source */
+.miller-narrow .miller-col { flex: 1 1 100%; width: auto; border-right: 0; }
+.miller-narrow .miller-cols { width: 100%; }
+.miller-narrow .miller-item { min-height: 44px; }
+@media (pointer: coarse) { .miller-item { min-height: 44px; } }

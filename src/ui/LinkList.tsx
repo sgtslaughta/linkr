@@ -87,6 +87,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const table = view === 'table'
   const start = view === 'start' && !!collection && collection.groups.length > 0 && !(group && links.length === 0 && group.groups.length === 0)
   const miller = view === 'miller' && !!collection && collection.groups.length > 0 && !!onPath
+  const millerPath = useMemo(() => (miller ? pathTo(collection!, group?.id ?? null) : []), [miller, collection, group?.id])
   const cards = layout.cardStyle
   const count = `${total.toLocaleString()} ${total === 1 ? 'link' : 'links'}`
   // the themed headers count subgroup links too: say where the rest are
@@ -155,7 +156,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           )}
         </EmptyState>)
       ) : miller ? (
-        <MillerView collection={collection!} path={pathTo(collection!, group?.id ?? null)} onPath={onPath!} selectedLinkId={selectedId} onSelectLink={onSelect} />
+        <MillerView collection={collection!} path={millerPath} onPath={onPath!} selectedLinkId={selectedId} onSelectLink={onSelect} />
       ) : start ? (
         <StartView collection={collection!} groupId={group?.id ?? null} settings={settings} selectedId={selectedId} onSelectGroup={onSelectGroup} onMenu={onMenu} />
       ) : table ? (

@@ -111,3 +111,46 @@ test('phones: only the last column, with a back control', async () => {
   await user.click(screen.getByRole('button', { name: 'Back to Dev' }))
   expect(onPath).toHaveBeenCalledWith([DEV])
 })
+
+const phone = () =>
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private cb: ResizeObserverCallback) {}
+    observe(el: Element) { this.cb([{ target: el, contentRect: { width: 390 } } as ResizeObserverEntry], this as never) }
+    disconnect() {}
+    unobserve() {}
+  })
+
+test('ArrowLeft from a link only moves focus: the path and chosen link stay', async () => {
+  const { user, onPath } = show([DEV, RUST], { selectedLinkId: BOOK })
+  opt('Rust', 'The Rust Book').focus()
+  await user.keyboard('{ArrowLeft}')
+  expect(onPath).not.toHaveBeenCalled()
+  expect(opt('Dev', 'Rust')).toHaveFocus()
+})
+
+test('ArrowRight keeps a deeper selection', async () => {
+  const { user, onPath } = show([DEV, FRONT])
+  opt('Library', 'Dev').focus()
+  await user.keyboard('{ArrowRight}')
+  expect(onPath).not.toHaveBeenCalled()
+  expect(opt('Dev', 'Frontend')).toHaveFocus()
+})
+
+test('phones: ArrowLeft goes back a column', async () => {
+  phone()
+  const { user, onPath } = show([DEV, RUST])
+  opt('Rust', 'docs.rs').focus()
+  await user.keyboard('{ArrowLeft}')
+  expect(onPath).toHaveBeenCalledWith([DEV])
+})
+
+test('re-rendering with an equal path does not snap the scroll back', () => {
+  const props = { collection: SAMPLE, onPath: vi.fn(), selectedLinkId: null, onSelectLink: vi.fn() }
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(500)
+  const { container, rerender } = render(<MillerView {...props} path={[DEV, RUST]} />)
+  const el = container.querySelector('.miller') as HTMLElement
+  expect(el.scrollLeft).toBe(500)
+  el.scrollLeft = 0
+  rerender(<MillerView {...props} path={[DEV, RUST]} />)
+  expect(el.scrollLeft).toBe(0)
+})

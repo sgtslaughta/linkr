@@ -46,10 +46,15 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
   const title = (c: MillerColumn) => (c.parentId && findGroup(collection, c.parentId)?.name) || 'Library'
   const first = cols.length - 1
 
+  // scroll to the last column only when the path (or width mode) changes, not on every render
+  const key = path.join('/')
+  useEffect(() => {
+    const el = root.current
+    if (el) el.scrollLeft = el.scrollWidth
+  }, [key, narrow])
   useEffect(() => {
     const el = root.current
     if (!el) return
-    el.scrollLeft = el.scrollWidth
     const id = focusNext.current
     focusNext.current = null
     if (id) el.querySelector<HTMLElement>(`[data-oid="${id}"]`)?.focus()
@@ -61,14 +66,31 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
   ]
 
   const enter = (i: number, g: Group) => {
+    const deeper = g.id === cols[i].selected ? cols[i + 1]?.selected : null
+    if (deeper) {
+      // keep the deeper selection: just move focus to it
+      root.current?.querySelector<HTMLElement>(`[data-oid="${deeper}"]`)?.focus()
+      return
+    }
     const kid = g.groups[0]
     const firstLink = collectLinks(g, false)[0]
     focusNext.current = kid?.id ?? firstLink?.id ?? null
     onPath([...path.slice(0, i), g.id, ...(kid ? [kid.id] : [])])
   }
-  const back = (i: number) => {
-    const sel = cols[i - 1]?.selected
-    focusNext.current = sel ?? null
+  const back = (i: number, isLink: boolean) => {
+    if (narrow) {
+      // only the last column is shown: go up a level, focus the group we left
+      focusNext.current = path[path.length - 1] ?? null
+      onPath(path.slice(0, -1))
+      return
+    }
+    const sel = cols[i - 1]?.selected ?? null
+    if (isLink && i >= path.length) {
+      // from the links column the path is unchanged: keep the chosen link, just move focus
+      if (sel) root.current?.querySelector<HTMLElement>(`[data-oid="${sel}"]`)?.focus()
+      return
+    }
+    focusNext.current = sel
     onPath(path.slice(0, i))
   }
   const open = (l: Link) => (isSafeUrl(l.url) ? openLink(l.url) : toast(UNSAFE))
@@ -91,7 +113,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
       enter(i, item.g)
     } else if (e.key === 'ArrowLeft' && i > 0) {
       e.preventDefault()
-      back(i)
+      back(i, item.kind === 'link')
     } else if (e.key === 'Enter') {
       e.preventDefault()
       if (item.kind === 'group') enter(i, item.g)
@@ -101,7 +123,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
 
   const shown = narrow ? cols.slice(first) : cols
   return (
-    <div className="miller" ref={root}>
+    <div className={`miller${narrow ? ' miller-narrow' : ''}`} ref={root}>
       {narrow && cols.length > 1 && (
         <button type="button" className="miller-back" onClick={() => onPath(path.slice(0, -1))}>
           <ChevronLeft size={16} aria-hidden />
