@@ -25,10 +25,15 @@ describe('top bar controls', () => {
     expect(f).toMatch(/@media \(max-width: 1499px\)\s*\{\s*\.density \.lbl\s*\{\s*display:\s*none/)
     expect(f).toMatch(/@media \(max-width: 1439px\)\s*\{\s*\.tools \.lbl\s*\{\s*display:\s*none/)
   })
-  test('search shrinks but keeps 280px on desktop; status truncates', () => {
-    expect(css('layout.css')).toMatch(/\.search\s*\{\s*flex:\s*0 1 420px;\s*min-width:\s*280px/)
+  test('search shrinks as needed, never forcing the bar past the window (P1-006); status truncates', () => {
+    expect(css('layout.css')).toMatch(/\.search\s*\{\s*flex:\s*0 1 420px;\s*min-width:\s*0;/)
     expect(css('themes/terminal-yellow.css')).toMatch(/\.search\s*\{\s*flex-basis:\s*520px/)
     expect(css('layout.css')).toMatch(/\.sync span\s*\{[^}]*text-overflow:\s*ellipsis/)
+  })
+  test('search focus: one ring on the whole field in both modes, none on the inner input (P1-016)', () => {
+    const l = css('layout.css')
+    expect(l).toMatch(/\.search:focus-within\s*\{[^}]*outline:\s*2px solid var\(--focus\);\s*outline-offset:\s*2px/)
+    expect(l).toMatch(/\.search input:focus-visible\s*\{\s*outline:\s*none;\s*box-shadow:\s*none/)
   })
 })
 

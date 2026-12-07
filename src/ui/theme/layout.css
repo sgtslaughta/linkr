@@ -26,8 +26,8 @@
 }
 .menu { display: none; }
 .search {
-  flex: 0 1 420px; /* shrinks, but never below 280px on desktop (see the 767px block) */
-  min-width: 280px;
+  flex: 0 1 420px; /* shrinks as needed: the tools fold into More first (topFold.ts), so it rarely goes under 280px */
+  min-width: 0; /* never pushes the bar past the window (P1-006: Terminal Yellow at 1440 was 3px over) */
   height: 34px;
   border: 1px solid var(--line-3);
   border-radius: 2px;
@@ -36,7 +36,8 @@
   gap: 10px;
   padding: 0 12px;
 }
-.search:focus-within { border-color: var(--fg); }
+/* One focus signal for the field, in both modes: the ring on the whole box, around the / key (P1-016) */
+.search:focus-within { border-color: var(--fg); outline: 2px solid var(--focus); outline-offset: 2px; }
 .search input {
   flex: 1;
   min-width: 0;
@@ -46,6 +47,7 @@
   color: inherit;
   font: inherit;
 }
+.search input:focus-visible { outline: none; box-shadow: none; }
 .search input::placeholder { color: var(--fg-3); }
 .search kbd {
   font: 500 11px var(--mono);
@@ -245,7 +247,7 @@
     position: fixed;
     z-index: 10;
     inset: 56px 0 0;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--scrim); /* the modal backdrop token (55%, P1-051) */
   }
   .main {
     --main-x: 16px;
