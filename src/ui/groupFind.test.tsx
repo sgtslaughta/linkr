@@ -28,7 +28,7 @@ const mk = (id: string, name: string, groups: Group[] = []): Group => ({ id, nam
 
 test('six groups or fewer get no find box; more do', () => {
   const c = structuredClone(SAMPLE)
-  c.groups = c.groups.slice(0, 3) // Pinned, Dev (Rust, Frontend, Infra), Games = 6
+  c.groups = c.groups.slice(0, 3) // Daily, Dev (Rust, Frontend, Infra), Games = 6
   load(c)
   const { unmount } = render(<Shell />)
   expect(within(nav()).queryByRole('searchbox', { name: 'Find group' })).toBeNull()

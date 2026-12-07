@@ -3,6 +3,8 @@ import { ArrowUpRight } from 'lucide-react'
 import type { Id } from '../../model/types'
 import { typeName } from '../../model/linkType'
 import { useLibrary } from '../../store/library'
+import { findGroup } from '../../model/tree'
+import { groupCounts } from '../../text/count'
 import { tagColor } from '../slots/TagDisplay'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { AreaChart } from './AreaChart'
@@ -50,7 +52,7 @@ function DeltaChip({ s }: { s: LibraryStats }) {
   )
 }
 
-function Hero({ s }: { s: LibraryStats }) {
+function Hero({ s, name }: { s: LibraryStats; name: string }) {
   const total = cumulative(s.links, s.months)
   const added = s.months.reduce((a, b) => a + b, 0)
   const first = monthName(s.monthStarts[0], 'short')
@@ -58,7 +60,7 @@ function Hero({ s }: { s: LibraryStats }) {
   return (
     <div className="st-hero">
       <div className="st-bh">
-        <span className="cap">Library</span>
+        <span className="cap">{name === 'Library' ? 'Library' : `Links added · ${name}`}</span>
         <span className="st-aside" title={s.prior === null ? undefined : `${fmt(s.prior)} in the 12 months before`}>+{fmt(added)} in 12 mo</span>
       </div>
       <p className="st-fig">
@@ -71,7 +73,7 @@ function Hero({ s }: { s: LibraryStats }) {
         from={first}
         to={last}
         format={fmt}
-        label={`Library size, last 12 months: ${fmt(total[0])} at the end of ${monthName(s.monthStarts[0], 'long')}, ${fmt(s.links)} now.`}
+        label={`${name} size, last 12 months: ${fmt(total[0])} at the end of ${monthName(s.monthStarts[0], 'long')}, ${fmt(s.links)} now.`}
       />
       <ul className="sr-only" aria-label="Links added per month">
         {s.months.map((n, i) => <li key={i}>{monthName(s.monthStarts[i], 'long')}: {fmt(n)} added, {fmt(total[i])} total</li>)}
@@ -93,7 +95,7 @@ function Cells({ cells, label }: { cells: [string, number, string?][]; label: st
   )
 }
 
-/** Top tags as tinted tiles: the tag's colour washes the surface; text stays on fg tokens. */
+/** Top tags as tinted tiles: the tag's color washes the surface; text stays on fg tokens. */
 function TagTiles({ s }: { s: LibraryStats }) {
   const settings = useLibrary((x) => x.collection.settings)
   return (
@@ -125,7 +127,7 @@ function Domains({ s }: { s: LibraryStats }) {
   )
 }
 
-/** Types meter: the three largest, then the rest as Other. Fills differ in pattern, not only colour. */
+/** Types meter: the three largest, then the rest as Other. Fills differ in pattern, not only color. */
 function Types({ s }: { s: LibraryStats }) {
   const settings = useLibrary((x) => x.collection.settings)
   const head = s.types.slice(0, 3).map((t) => ({ ...t, name: t.key ? typeName(t.key, settings) : 'Untyped' }))
@@ -155,30 +157,36 @@ interface Props {
   onPick?(linkId: Id, groupId: Id): void
 }
 
-/** Whole-library stats. Colours are theme tokens (and tag colours) only; compact density hides the .st-low blocks. */
+/**
+ * Stats for the group shown (R5), or the whole library at the root. Colors are theme tokens (and tag colors) only;
+ * compact density hides the .st-low blocks.
+ */
 export function StatsCard({ onPick }: Props) {
   const collection = useLibrary((x) => x.collection)
-  const s = cachedStats(collection)
+  const groupId = useLibrary((x) => x.selection.groupId)
+  const scope = (groupId && findGroup(collection, groupId)) || undefined
+  const name = scope?.name ?? 'Library'
+  const s = cachedStats(collection, scope)
   const last = s.last
   if (!s.links && !s.archived && !s.trashed) {
     return (
-      <section className="stats" aria-label="Library stats">
+      <section className="stats" aria-label={`${name} stats`}>
         <div className="st-hero">
-          <span className="cap">Library</span>
+          <span className="cap">{name}</span>
           <p className="st-fig"><span className="st-big">0</span><span className="st-unit">links</span></p>
-          <p className="st-empty">Stats appear here once you add links.</p>
+          <p className="st-empty">{scope ? 'Stats appear here once this group has links.' : 'Stats appear here once you add links.'}</p>
         </div>
       </section>
     )
   }
   return (
-    <section className="stats" aria-label="Library stats">
-      <Hero s={s} />
+    <section className="stats" aria-label={`${name} stats`}>
+      <Hero s={s} name={name} />
       <Cells
         label="Totals"
         cells={[
-          ['Groups', s.groups], ['Tags', s.tags], ['Pinned', s.pinned],
-          ['Archived', s.archived, 'Not counted in links'], ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
+          scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], ['Pinned', s.pinned, 'Links marked as pinned'],
+          ['Archived', s.archived, 'Not counted in links'], scope ? ['In subgroups', s.links - groupCounts(scope).direct, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
         ]}
       />
       {s.topTags.length > 0 && <Block title="Top tags"><TagTiles s={s} /></Block>}

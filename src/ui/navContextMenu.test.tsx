@@ -105,7 +105,7 @@ test('a touch press that becomes a scroll opens nothing', () => {
 
 test('open all: a small group opens at once; a big one asks first (bulk-open confirm)', async () => {
   const user = shell()
-  await rightClick(user, item('Pinned'))
+  await rightClick(user, item('Daily'))
   await user.click(within(menu()).getByRole('menuitem', { name: 'Open all in tabs' }))
   expect(open).toHaveBeenCalledTimes(2)
   open.mockClear()

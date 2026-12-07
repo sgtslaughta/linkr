@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { emptyCollection } from '../../model/types'
+import { emptyCollection, type Group, type Link } from '../../model/types'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { normalizeThemeSettings } from '../../theme/normalize'
@@ -91,4 +91,25 @@ test('relative dates', () => {
   expect(relative('2026-11-26T10:00:00', now)).toBe('10 days ago')
   expect(relative('2026-06-01T10:00:00', now)).toMatch(/^6 mo/)
   expect(relative('2024-12-01T10:00:00', now)).toMatch(/^2 yr/)
+})
+
+const linksOf = (g: Group): Link[] => [...g.links, ...g.groups.flatMap(linksOf)]
+const cell = (c: HTMLElement, k: string) => within(c).getByText(k, { selector: 'dt' }).nextElementSibling
+
+test('R5: with a group shown, the card is titled by the group and counts only it', () => {
+  const dev = SAMPLE.groups.find((g) => g.name === 'Dev')!
+  act(() => useLibrary.getState().select({ groupId: dev.id, linkId: null }))
+  render(<Shell />)
+  const c = within(detail()).getByRole('region', { name: 'Dev stats' })
+  expect(c).toHaveTextContent('Links added · Dev')
+  expect(c.querySelector('.st-big')).toHaveTextContent(new RegExp(`^${linksOf(dev).filter((l) => !l.archived).length}$`))
+  expect(cell(c, 'Subgroups')).toHaveTextContent(String(dev.groups.length))
+  expect(within(c).queryByText('Trash', { selector: 'dt' })).toBeNull()
+})
+
+test('R2: the demo has no group named Pinned; the Pinned stat counts pinned links', () => {
+  expect(SAMPLE.groups.map((g) => g.name)).not.toContain('Pinned')
+  render(<Shell />)
+  const pinned = SAMPLE.groups.flatMap(linksOf).filter((l) => l.pinned && !l.archived).length
+  expect(cell(card()!, 'Pinned')).toHaveTextContent(String(pinned))
 })

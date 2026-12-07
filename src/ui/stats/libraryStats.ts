@@ -119,10 +119,19 @@ export function cumulative(links: number, months: number[]): number[] {
   return months.map((m) => Math.max(0, (n += m)))
 }
 
-const cache = new WeakMap<Collection, LibraryStats>()
-/** Memoized on the collection's identity (immer gives a new one on every edit). */
-export function cachedStats(c: Collection): LibraryStats {
-  let s = cache.get(c)
-  if (!s) cache.set(c, (s = libraryStats(c)))
+/** One group and its subgroups, as if they were the whole library (Trash is library-wide: left out). `groups` counts subgroups. */
+export function groupStats(c: Collection, g: Group, now: Date = new Date()): LibraryStats {
+  const s = libraryStats({ ...c, groups: [g], trash: [] }, now)
+  return { ...s, groups: s.groups - 1 }
+}
+
+const cache = new WeakMap<Collection, Map<Id, LibraryStats>>()
+/** Memoized on the collection's identity (immer gives a new one on every edit), per scope. */
+export function cachedStats(c: Collection, scope?: Group): LibraryStats {
+  let m = cache.get(c)
+  if (!m) cache.set(c, (m = new Map()))
+  const key = scope?.id ?? ''
+  let s = m.get(key)
+  if (!s) m.set(key, (s = scope ? groupStats(c, scope) : libraryStats(c)))
   return s
 }

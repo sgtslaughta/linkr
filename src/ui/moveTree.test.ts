@@ -29,7 +29,7 @@ test('a group: itself and its descendants are disabled, its parent too', () => {
 
 test('visible: collapsed branches hide their children', () => {
   const { nodes } = moveTree(SAMPLE, l(1))
-  expect(names(visible(nodes, new Set([null]), ''))).toEqual(['Top level', 'Pinned', 'Dev', 'Games', 'Reading', 'Work'])
+  expect(names(visible(nodes, new Set([null]), ''))).toEqual(['Top level', 'Daily', 'Dev', 'Games', 'Reading', 'Work'])
   expect(names(visible(nodes, new Set([null, g(2)]), ''))).toContain('Rust')
   expect(names(visible(nodes, new Set(), ''))).toEqual(['Top level'])
 })

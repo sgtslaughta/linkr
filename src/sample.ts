@@ -42,7 +42,7 @@ export const SAMPLE: Collection = {
     },
   },
   groups: [
-    group(1, 'Pinned', [
+    group(1, 'Daily', [
       link(20, 'Rust Playground', 'https://play.rust-lang.org/', { short: 'play', type: 'tool', tags: ['dev/rust'] }),
       link(21, 'Linear', 'https://linear.app/', { type: 'tool', tags: ['work'] }),
     ]),

@@ -38,7 +38,7 @@ test('dropping a link on another row reorders within the list', () => {
 
 test('dropping a group on a sibling reorders; nothing happens without a target', () => {
   act(() => onDragEnd({ active: { id: `group:${g(8)}` }, over: { id: `group:${g(6)}` } }))
-  expect(lib().collection.groups.map((x) => x.name)).toEqual(['Pinned', 'Dev', 'Work', 'Games', 'Reading'])
+  expect(lib().collection.groups.map((x) => x.name)).toEqual(['Daily', 'Dev', 'Work', 'Games', 'Reading'])
   act(() => onDragEnd({ active: { id: l(1) }, over: null }))
   expect(groupOf(l(1))).toBe('Dev')
 })
