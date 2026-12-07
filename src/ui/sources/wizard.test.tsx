@@ -21,11 +21,15 @@ const steps = () => [...screen.getByRole('navigation', { name: 'Setup steps' }).
 const heading = () => screen.getByRole('heading', { level: 3 }).textContent
 
 beforeEach(async () => {
+  // 600k-round PBKDF2, run ~5× per encrypted test, outlasts the timeouts on a loaded machine: same KDF, fewer rounds
+  const derive = crypto.subtle.deriveKey.bind(crypto.subtle)
+  vi.spyOn(crypto.subtle, 'deriveKey').mockImplementation((alg, ...rest) => derive({ ...(alg as Pbkdf2Params), iterations: 1000 }, ...rest))
   await clear()
   act(() => useLibrary.getState().load(emptyCollection()))
 })
 afterEach(async () => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   await closeSession()
 })
 

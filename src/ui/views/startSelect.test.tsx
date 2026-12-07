@@ -52,7 +52,10 @@ beforeEach(() => {
   useViewPrefs.setState({ cache: {} })
   Element.prototype.scrollIntoView = vi.fn()
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
 
 test('Ctrl+click two links: the bulk bar says 2 selected, both say so, nothing opens', async () => {
   const win = vi.spyOn(window, 'open').mockReturnValue(null)
@@ -212,6 +215,8 @@ test("a selection dragged from the Pinned column carries all of it", () => {
 
 test('keyboard: Escape cancels a drag (nothing moves), and the click right after it never opens the link', async () => {
   layout()
+  // "right after" is a 250 ms wall-clock window (justDragged): freeze Date so a loaded machine can't outlast it
+  vi.useFakeTimers({ toFake: ['Date'] })
   const win = vi.spyOn(window, 'open').mockReturnValue(null)
   const user = open()
   link('GitHub').focus()
