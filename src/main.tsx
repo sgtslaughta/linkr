@@ -15,6 +15,8 @@ import { tryFastGo, nav } from './app/goBoot'
 import { parseRoute } from './app/route'
 import { loadBrands } from './icons/resolve'
 import { bootTheme } from './theme/useTheme'
+import { registerPwa, reloadForUpdate } from './pwa'
+import { toast } from './ui/kit/toast'
 
 // Before first paint: re-resolve the cached theme inputs against today's system mode, so nothing flashes.
 bootTheme()
@@ -31,4 +33,5 @@ async function start() {
     </StrictMode>,
   )
 }
+registerPwa(() => toast('Update available', { label: 'Reload', run: reloadForUpdate }))
 void start()

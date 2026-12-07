@@ -5,7 +5,7 @@ test('how-it-works page copy is accurate', () => {
   render(<HelpPage topic="how-it-works" />)
   expect(screen.getByText(/No Linkr server ever sees it/)).toBeInTheDocument()
   expect(screen.getByText(/A file kept in this browser stays on this device/)).toBeInTheDocument()
-  expect(screen.queryByText(/offline/)).toBeNull()
+  expect(screen.getByText(/opens without a network; changes save once your storage is reachable again/)).toBeInTheDocument()
 })
 
 test('index lists How Linkr works first; unknown topic falls back to it', () => {

@@ -2,6 +2,8 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+import { PWA_OPTIONS } from './src/pwa-options'
 import { opensearchXml } from './src/app/opensearch'
 
 
@@ -23,6 +25,6 @@ const opensearch = (): Plugin => ({
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), opensearch()],
+  plugins: [react(), tailwindcss(), opensearch(), VitePWA(PWA_OPTIONS)],
   test: { include: ['src/**/*.test.{ts,tsx}'], globals: true, testTimeout: 15000, environment: 'jsdom', setupFiles: ['src/test-setup.ts'] },
 })
