@@ -173,7 +173,7 @@ test('smart collection menu: open, open all, rename, delete', async () => {
     c.settings.smart = [{ id: 's1', name: 'Rusty', query: 'tag:dev/rust' }]
     c.settings.openTabsConfirmAbove = 100
   })
-  const row = within(nav()).getByRole('button', { name: 'Rusty, smart collection' })
+  const row = within(nav()).getByRole('button', { name: /^Rusty, smart collection, \d+ links?$/ })
   await rightClick(user, row)
   expect(labels()).toEqual(['Open', 'Open all in tabs', 'Rename…', 'Delete'])
   await user.click(within(menu()).getByRole('menuitem', { name: 'Open all in tabs' }))

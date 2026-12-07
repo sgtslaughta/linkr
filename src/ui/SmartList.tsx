@@ -1,13 +1,15 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useMemo, useState, type FormEvent } from 'react'
 import { ListFilter, MoreHorizontal } from 'lucide-react'
 import { useLibrary } from '../store/library'
 import type { Collection } from '../model/types'
+import { search } from '../search/engine'
 import { Dialog } from './kit/Dialog'
 import { MenuButton } from './kit/Menu'
 import { EmptyState } from './kit/EmptyState'
 import { toast } from './kit/toast'
 import { Field } from './Sheet'
 import { NavSection } from './NavSection'
+import { plural } from './trashFormat'
 import { queryUrls, smartMenu } from './navMenu'
 import { useNavMenu } from './useNavMenu'
 
@@ -81,6 +83,9 @@ interface Props {
 export function SmartList({ activeId, onRun, onOpenUrls }: Props) {
   const smart = useLibrary((s) => s.collection.settings.smart)
   const readOnly = useLibrary((s) => s.readOnly)
+  const collection = useLibrary((s) => s.collection)
+  // how many links each one finds now, like a group's count (the search index is cached per library)
+  const counts = useMemo(() => new Map(smart.map((s) => [s.id, search(collection, s.query, new Date()).total])), [collection, smart])
   const [renaming, setRenaming] = useState<Smart | null>(null)
   const remove = (s: Smart) => editSmart(`Deleted smart collection “${s.name}”`, (list, d) => void (d.settings.smart = list.filter((x) => x.id !== s.id)))
   const menu = useNavMenu((el) => {
@@ -100,9 +105,10 @@ export function SmartList({ activeId, onRun, onOpenUrls }: Props) {
           {smart.map((s) => (
             <li key={s.id}>
               <div className="nav-row">
-                <button className="nav-item" data-smart-id={s.id} aria-pressed={s.id === activeId} aria-label={`${s.name}, smart collection`} title={`Search ${s.query}`} onClick={() => onRun(s)}>
+                <button className="nav-item" data-smart-id={s.id} aria-pressed={s.id === activeId} aria-label={`${s.name}, smart collection, ${plural(counts.get(s.id) ?? 0, 'link')}`} title={`Search ${s.query}`} onClick={() => onRun(s)}>
                   <ListFilter size={16} strokeWidth={1.5} aria-hidden />
                   <span className="name">{s.name}</span>
+                  <span className="count">{counts.get(s.id)}</span>
                 </button>
                 {!readOnly && (
                   <div className="nav-opts">
