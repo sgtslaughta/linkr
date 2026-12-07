@@ -5,9 +5,9 @@ on:
   pull_request:
 permissions:
   contents: read
-# one run per branch (a push and its PR share the group); a newer one cancels it, except on main (deploys finish)
+# one run per branch and event (a push never cancels its PR's run); a newer one cancels it, except on main (deploys finish)
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 # an explicit `shell: bash` runs steps with `bash --noprofile --norc -eo pipefail {0}`; the implicit default is
 # `bash -e {0}`, without pipefail, which would let `| tee` turn a failing step green
