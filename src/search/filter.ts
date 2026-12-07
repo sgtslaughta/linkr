@@ -67,6 +67,11 @@ export function matchesFilters(x: LinkCtx, q: Query, s: Settings): boolean {
     if (!q.domains.every((d) => h === d || h.endsWith('.' + d))) return false
   }
   for (const v of q.inGroups) {
+    // in:#<id>: exactly that group (its own links), as the stats card's Pinned figure counts them
+    if (v.startsWith('#')) {
+      if (x.groupId !== v.slice(1)) return false
+      continue
+    }
     const lv = v.toLowerCase()
     if (!x.path.some((g) => g.id === v || g.name.toLowerCase() === lv)) return false
   }

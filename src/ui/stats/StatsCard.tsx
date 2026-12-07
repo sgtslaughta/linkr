@@ -82,6 +82,8 @@ function Hero({ s, name, below }: { s: LibraryStats; name: string; below: number
   )
 }
 
+const SAFE_ID = /^[\w-]+$/
+
 /** A cell: label, figure, tooltip, and an optional search the figure runs (R2: Pinned) with its button name. */
 type Cell = [string, number, string?, { run(): void; name: string }?]
 
@@ -200,8 +202,9 @@ export function StatsCard({ scope, onPick, onSearch }: Props) {
         label="Totals"
         cells={[
           scope ? ['Subgroups', s.groups] : ['Groups', s.groups], ['Tags', s.tags], [
-            'Pinned', s.pinned, scope ? `Search the pinned links in ${scope.name}` : 'Search the pinned links',
-            onSearch && { run: () => onSearch(scope ? `is:pinned in:"${scope.name}"` : 'is:pinned'), name: `Search the ${plural(s.pinned, 'pinned link')}` },
+            'Pinned', s.pinned, scope ? `Search the pinned links in ${scope.name}, not its subgroups` : 'Search the pinned links',
+            // a group's figure counts its own links: in:#<id> searches exactly those (ids are safe tokens; else no button)
+            onSearch && (!scope || SAFE_ID.test(scope.id)) ? { run: () => onSearch(scope ? `is:pinned in:#${scope.id}` : 'is:pinned'), name: `Search the ${plural(s.pinned, 'pinned link')}` } : undefined,
           ],
           ['Archived', s.archived, 'Not counted in links'], scope ? ['Nested', below, 'Links inside its subgroups'] : ['Trash', s.trashed, 'Links in Trash'], ['Untagged', s.untagged, 'Links without tags'],
         ]}

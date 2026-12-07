@@ -48,6 +48,11 @@ describe('search', () => {
     expect(titles('in:Dev')).toEqual(['Rust std docs', 'MDN', 'Crates'])
     expect(titles('in:rust')).toEqual(['Crates'])
   })
+  it('in:#<id> is exactly that group: its own links, not its subgroups (review I5)', () => {
+    expect(titles('in:#dev')).toEqual(['Rust std docs', 'MDN'])
+    expect(titles('in:#rg')).toEqual(['Crates'])
+    expect(titles('in:#Dev')).toEqual([]) // an id, not a name
+  })
   it('filters by pinned and dates', () => {
     expect(titles('is:pinned')).toEqual(['MDN'])
     expect(titles('added:>30d')).toEqual(['Rust std docs'])

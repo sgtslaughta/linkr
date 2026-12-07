@@ -8,6 +8,7 @@ import { normalizeThemeSettings } from '../../theme/normalize'
 import type { ThemeId } from '../../theme/types'
 import { Shell } from '../Shell'
 import { relative } from './StatsCard'
+import { search } from '../../search/engine'
 
 /** Library-wide stats show at the root: the Start view with nothing chosen (Cards always shows a group). */
 const atRoot = (c: Collection): Collection => ({ ...c, settings: { ...c.settings, view: 'start' } })
@@ -142,4 +143,24 @@ test('R2: the Pinned stat runs an is:pinned search (in the group shown); at 0 it
   act(() => useLibrary.getState().edit((d) => void (d.groups[1].links[0].pinned = true)))
   await user.click(within(card()!).getByRole('button', { name: 'Search the 1 pinned link' }))
   expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('is:pinned')
+})
+
+test('review I5: in a group the figure and its search agree: this group by id, not its subgroups or a same-named group', async () => {
+  const user = userEvent.setup()
+  const c = structuredClone(SAMPLE)
+  const dev = c.groups.find((g) => g.id === 'g_00000002')!
+  dev.name = 'Dev "tools"' // a quote in the name can't break the query
+  dev.links[0].pinned = true
+  dev.groups[0].links[0].pinned = true // a subgroup's pinned link: not in the figure, so not in the search
+  c.groups.push({ ...dev, id: 'g_twin', groups: [], links: [{ ...dev.links[1], id: 'l_twin', pinned: true }] })
+  act(() => {
+    useLibrary.getState().load(c)
+    useLibrary.getState().select({ groupId: 'g_00000002', linkId: null })
+  })
+  render(<Shell />)
+  const stats = within(detail()).getByRole('region', { name: 'Dev "tools" stats' })
+  await user.click(within(stats).getByRole('button', { name: 'Search the 1 pinned link' }))
+  const q = 'is:pinned in:#g_00000002'
+  expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue(q)
+  expect(search(useLibrary.getState().collection, q, new Date()).hits.map((h) => h.link.id)).toEqual([dev.links[0].id])
 })

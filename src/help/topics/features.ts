@@ -14,6 +14,7 @@ export const FEATURES: HelpTopic[] = [
 - \`type:docs\` links of one type.
 - \`domain:github.com\` links on that site and its subdomains. \`www.\` is ignored.
 - \`in:Dev\` links inside a group (by name or id), including its subgroups.
+- \`in:#<id>\` links in exactly the group with that id, not its subgroups.
 - \`is:pinned\` pinned links only. \`is:archived\` archived links only; they are hidden from every other search.
 - \`added:30d\` links added in the last 30 days.
 - \`updated:<1y\` links last updated more than a year ago.
