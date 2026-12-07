@@ -130,9 +130,18 @@ interface FieldProps {
   list?: string
   mono?: boolean
   type?: 'text' | 'password' | 'url'
+  /** The value was filled in for the user: the first typed or pasted text replaces it rather than adding to it. */
+  replaceOnType?: boolean
 }
 
-export function Field({ label, value, onChange, hint, error, check, onFix, force, multiline, placeholder, list, mono, type = 'text' }: FieldProps) {
+/** Select all before a keystroke or paste lands, so it replaces the value (not with shortcuts or caret keys). */
+const replaceAll = (e: { key?: string; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean; currentTarget: HTMLInputElement | HTMLTextAreaElement }) => {
+  if (e.key !== undefined && (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey)) return
+  const el = e.currentTarget
+  if (el.selectionStart === el.selectionEnd) el.select()
+}
+
+export function Field({ label, value, onChange, hint, error, check, onFix, force, multiline, placeholder, list, mono, type = 'text', replaceOnType }: FieldProps) {
   const id = useId()
   const view = useCheckView(check, force)
   const c: Check | undefined = error ? { error } : view.show
@@ -148,6 +157,8 @@ export function Field({ label, value, onChange, hint, error, check, onFix, force
     'aria-describedby': note ? `${id}-n` : undefined,
     onChange: (e: { target: { value: string } }) => onChange(e.target.value),
     onBlur: view.onBlur,
+    onKeyDown: replaceOnType ? replaceAll : undefined,
+    onPaste: replaceOnType ? replaceAll : undefined,
   }
   return (
     <div className="field">

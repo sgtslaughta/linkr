@@ -71,7 +71,6 @@ async function addLink(user: UserEvent, url: string, title: string) {
   await user.click(within(screen.getByRole('banner')).getByRole('button', { name: 'Add link' }))
   const lf = screen.getByRole('dialog', { name: 'Add link' })
   await user.type(within(lf).getByLabelText('URL'), url)
-  await user.clear(within(lf).getByLabelText('Title')) // the URL filled in its domain
   await user.type(within(lf).getByLabelText('Title'), `${title}{Enter}`)
   await option(title)
 }

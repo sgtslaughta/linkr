@@ -65,5 +65,11 @@ export function useSiteLookup<T extends Fields>(url: string, enabled: boolean, v
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, enabled])
 
-  return { loading: busy !== '' && busy === url, blocked: none !== '' && none === url, touch: (k: Key) => void (touched.current[k] = true) }
+  return {
+    loading: busy !== '' && busy === url,
+    blocked: none !== '' && none === url,
+    touch: (k: Key) => void (touched.current[k] = true),
+    /** `k` still holds what was filled in for the user (they haven't typed into it). */
+    auto: (k: Key) => !touched.current[k] && !!value[k] && value[k] === auto.current[k],
+  }
 }

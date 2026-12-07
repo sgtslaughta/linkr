@@ -53,11 +53,34 @@ test('never overwrites what the user typed', async () => {
   mockFetch(() => new Promise((r) => (done = r)))
   open()
   await paste('https://a.example/x')
-  await userEvent.type(title(), '!')
+  await userEvent.type(title(), 'Mine')
   await waitFor(() => expect(done).toBeDefined())
   await act(async () => done(html('Page title', 'Page desc')))
   await waitFor(() => expect(desc()).toHaveValue('Page desc'))
-  expect(title()).toHaveValue('a.example › x!')
+  expect(title()).toHaveValue('Mine')
+})
+
+test('typing into an auto-filled title replaces it; once typed, the text is the user\'s and keys add to it', async () => {
+  mockFetch(async () => html('Page title'))
+  open()
+  await paste('https://a.example/x')
+  await waitFor(() => expect(title()).toHaveValue('Page title'))
+  await userEvent.type(title(), 'Docs')
+  expect(title()).toHaveValue('Docs')
+  await userEvent.type(title(), ' home')
+  expect(title()).toHaveValue('Docs home')
+})
+
+test('a paste replaces an auto-filled title; Ctrl+A and arrow keys do not count as typing', async () => {
+  mockFetch(async () => new Response('', { status: 404 }))
+  open()
+  await paste('https://a.example/x')
+  expect(title()).toHaveValue('a.example › x')
+  await userEvent.click(title())
+  await userEvent.keyboard('{ArrowLeft}{Control>}c{/Control}')
+  expect(title()).toHaveValue('a.example › x')
+  await userEvent.paste('Pasted')
+  expect(title()).toHaveValue('Pasted')
 })
 
 test('a title and description typed before the URL are kept and nothing is fetched', async () => {
@@ -196,9 +219,9 @@ test('clearing the URL clears an auto-filled title but not a typed one', async (
   await userEvent.clear(url())
   expect(title()).toHaveValue('')
   await paste('https://a.example/y')
-  await userEvent.type(title(), '!')
+  await userEvent.type(title(), 'Mine')
   await userEvent.clear(url())
-  expect(title()).toHaveValue('a.example › y!')
+  expect(title()).toHaveValue('Mine')
 })
 
 test('a cancelled lookup stops saying it is looking', async () => {

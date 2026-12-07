@@ -126,7 +126,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
           {lookup.loading ? 'Looking up title…' : lookup.blocked && nudge && !stay ? 'Next time, use Save to Linkr on the page to get its title and description' : ''}
         </small>
       )}
-      <Field label="Title" value={f.title} onChange={set('title')} hint="Leave empty to use the domain" />
+      <Field label="Title" value={f.title} onChange={set('title')} hint="Leave empty to use the domain" replaceOnType={lookup.auto('title')} />
       <Field label="Short name" value={f.short} onChange={set('short')} mono check={checks.short} hint="Unique; becomes the catalog number" />
       <Field label="Tags" value={f.tags} onChange={set('tags')} placeholder="dev/rust, docs" check={checks.tags} hint="Comma separated" />
       <Field label="Type" value={f.type} onChange={set('type')} list="link-types" placeholder="repo, docs, video…" />
@@ -134,7 +134,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
         {collection.settings.types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
       </datalist>
       <IconField label="Icon" value={f.icon} onChange={set('icon')} hint="Pick a glyph or brand, or leave automatic for the site's own favicon. Image URLs (YAML) load only from the link's own site." />
-      <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
+      <Field label="Description" value={f.desc} onChange={set('desc')} multiline replaceOnType={lookup.auto('desc')} />
       <Field label="Notes" value={f.notes} onChange={set('notes')} multiline hint="Markdown: **bold**, *italic*, `code`, [link](https://…)" />
       <div className="checks">
         <Check label="Pinned" hint="Show in Pinned" checked={f.pinned} onChange={set('pinned')} />
