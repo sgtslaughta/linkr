@@ -15,6 +15,7 @@ import { StartSection } from './StartSection'
 import { isSectionOpen, sectionsUnder, setSections, useSections } from './startSections'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
+import { formatCount } from '../../text/count'
 import { plural } from '../../text/plural'
 
 interface Props {
@@ -116,7 +117,8 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
         <h2 id={hid}>
           {onPick ? <Tooltip label={`Show ${col.name}`}><button type="button" className="start-pick" onClick={onPick}>{col.name}</button></Tooltip> : col.name}
         </h2>
-        <span className="start-n">{col.all.length}</span>
+        {/* R1 (P2-009): the group's own count, as in the sidebar; its subgroups' links named apart */}
+        <span className="start-n">{col.all.length > col.links.length ? `${formatCount(col.links.length)} here · ${formatCount(col.all.length - col.links.length)} in subgroups` : formatCount(col.all.length)}</span>
         {subs.length > 0 && (
           <Tooltip label={anyShut ? 'Expand all subgroups' : 'Collapse all subgroups'}>
             <button type="button" className="start-all" onClick={() => setSections(subs.map(({ g }) => g.id), anyShut)}

@@ -109,7 +109,7 @@ test('R5: with a group shown, the card is titled by the group and counts only it
   const own = dev.links.filter((l) => !l.archived).length
   const nested = linksOf(dev).filter((l) => !l.archived).length - own
   expect(c.querySelector('.st-big')).toHaveTextContent(new RegExp(`^${own}$`))
-  expect(c.querySelector('.st-unit')).toHaveTextContent(`links · ${nested} in subgroups`)
+  expect(c.querySelector('.st-unit')).toHaveTextContent(`links here · ${nested} in subgroups`)
   expect(cell(c, 'Subgroups')).toHaveTextContent(String(dev.groups.length))
   expect(cell(c, 'Nested')).toHaveTextContent(String(nested))
   expect(within(c).queryByText('Trash', { selector: 'dt' })).toBeNull()

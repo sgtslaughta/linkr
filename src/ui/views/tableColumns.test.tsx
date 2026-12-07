@@ -12,6 +12,7 @@ const mk = (n: number): Link[] =>
     id: `l_${i}`,
     url: `https://site${i}.example/p/${i}`,
     title: ['Bravo', 'Alpha', 'Charlie', 'Delta'][i % 4] + i,
+    short: `s${i}`,
     tags: [['dev/rust'], ['dev'], ['devops'], ['fun']][i % 4],
     added: '2026-01-02T00:00:00Z',
     updated: '2026-02-03T00:00:00Z',
@@ -77,7 +78,7 @@ test('a pointer drag is one undo step and never selects a row', () => {
 
 test('widths clamp to the column minimum', () => {
   setup()
-  const s = sep(/Resize Short/)
+  const s = sep(/Resize Shortname/)
   fireEvent.keyDown(s, { key: 'ArrowLeft', shiftKey: true })
   fireEvent.keyDown(s, { key: 'ArrowLeft', shiftKey: true })
   expect(s).toHaveAttribute('aria-valuenow', '48')

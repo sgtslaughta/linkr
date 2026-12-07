@@ -63,7 +63,8 @@
 @container (max-width: 880px) {
   .dt :is(.dt-c-type, .dt-type, .dt-c-added, .dt-added) { display: none; }
 }
-@container (max-width: 760px) {
+/* the domain holds to about 700 (P2-108) */
+@container (max-width: 699px) {
   .dt :is(.dt-c-domain, .dt-domain) { display: none; }
 }
 @container (max-width: 640px) {

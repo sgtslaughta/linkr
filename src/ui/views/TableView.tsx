@@ -48,7 +48,7 @@ interface Props {
 }
 
 const COLS: Col[] = [
-  { key: 'short', label: 'Short' },
+  { key: 'short', label: 'Shortname' },
   { key: 'title', label: 'Title' },
   { key: 'domain', label: 'Domain' },
   { key: 'type', label: 'Type' },
@@ -206,9 +206,12 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
   const options = useMemo(() => ({ type: typeOptions(links, settings), tags: tagOptions(links) }), [links, settings])
   useEffect(() => onOrder?.(rows), [rows, onOrder])
   useEffect(() => () => onOrder?.(null), [onOrder]) // unmounted (e.g. an empty list): no stale rows for j/k
-  const cols: Col[] = lensOn
-    ? [{ key: 'lens', label: LENSES.find((x) => x.id === lens)!.label }, ...COLS.filter((c) => c.key !== lens)]
-    : COLS
+  // a Shortname column with no shortname in it is dropped: it only pushed the titles right (P2-050)
+  const anyShort = useMemo(() => links.some((l) => l.short), [links])
+  const cols: Col[] = useMemo(() => {
+    const base = anyShort ? COLS : COLS.filter((c) => c.key !== 'short')
+    return lensOn ? [{ key: 'lens', label: LENSES.find((x) => x.id === lens)!.label }, ...base.filter((c) => c.key !== lens)] : base
+  }, [anyShort, lensOn, lens])
 
   const wrap = useRef<HTMLDivElement>(null)
   const [vp, setVp] = useState({ top: 0, vh: 0, headH: rowH })

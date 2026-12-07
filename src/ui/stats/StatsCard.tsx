@@ -65,7 +65,7 @@ function Hero({ s, name, below }: { s: LibraryStats; name: string; below: number
       </div>
       <p className="st-fig">
         <span className="st-big">{fmt(s.links)}</span>
-        <span className="st-unit">{s.links === 1 ? 'link' : 'links'}{below > 0 && ` · ${fmt(below)} in subgroups`}</span>
+        <span className="st-unit">{s.links === 1 ? 'link' : 'links'}{below > 0 && ` here · ${fmt(below)} in subgroups`}</span>
         <DeltaChip s={s} />
       </p>
       <AreaChart

@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, ExternalLink, Folder, Palette, Plus, Search, Shapes } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Folder, Library, Palette, Plus, Search, Shapes } from 'lucide-react'
 import { Glyph } from '../../icons/Glyph'
 import { collectLinks, groupPaths } from '../../model/tree'
 import type { Group, Id, Link } from '../../model/types'
@@ -57,7 +57,7 @@ function Actions({ title, onHome, openCount, openTitle, onOpenAll, onAdd, onAuto
         <Tooltip label="Back to the whole library">
           <button className="btn" onClick={onHome}>
             <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
-            Back to Library
+            Back to library
           </button>
         </Tooltip>
       )}
@@ -120,7 +120,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   const custom = useMemo(() => !!group && Object.keys(normalizeGroupTheme(group.theme).theme).length > 0, [group])
   // every header counts the same number: the links listed here (a group's own links, not its subgroups')
   const n = shown ?? total
-  const below = shown === undefined && group && !lensed ? groupCounts(group).total - links.length : 0
+  const counts = useMemo(() => (group ? groupCounts(group) : null), [group])
+  const below = shown === undefined && counts && !lensed ? counts.total - links.length : 0
   const safe = (all ?? links).filter((l) => isSafeUrl(l.url)).length
   const mk = motionKey(group?.id ?? null, title)
   const { motion, play, from } = useTitleMotion(mk, n)
@@ -146,7 +147,12 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
       )}
     </Tooltip>
   )
-  const split = below > 0 ? ` · ${formatCount(below)} in subgroups` : ''
+  // R1 wording (P2-009): "10 links here · 5 in subgroups"; under a lens, which counts them all, "15 links · 10 here · 5 in subgroups"
+  const split = below > 0
+    ? ` here · ${formatCount(below)} in subgroups`
+    : lensed && counts && shown === undefined && counts.total > counts.direct
+      ? ` · ${formatCount(counts.direct)} here · ${formatCount(counts.total - counts.direct)} in subgroups`
+      : ''
   const root = (cls: string, children: ReactNode) => <div className={mh(cls)} data-kind={kind}>{children}</div>
   const typed = motion === 'type'
   const flap = motion === 'flap' && play // the board is drawn only while it plays: the text alone otherwise
@@ -178,7 +184,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <div className="gh-tally" role="status">
-            <span key={mk} className="gh-count" aria-hidden>{motion === 'rise' ? <Odometer value={n} from={play ? from : n} /> : n}</span>
+            <span key={mk} className="gh-count" aria-hidden style={{ '--gh-chars': formatCount(n).length } as CSSProperties}>{motion === 'rise' && n < 1000 ? <Odometer value={n} from={play ? from : n} /> : formatCount(n)}</span>
             <span className="gh-cap" aria-hidden>{`${n === 1 ? 'LINK' : 'LINKS'}${split.toUpperCase()}`}</span>
             <span className="sr-only">{plural(n, 'link') + split}</span>
           </div>
@@ -188,7 +194,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   }
 
   if (variant === 'sign-band') {
-    const Icon = group ? Folder : Search
+    // the library root is the library (the top bar's Library icon), never a magnifier: that reads as search (P2-013)
+    const Icon = group ? Folder : kind === 'library' ? Library : Search
     return root('', <>
         <div className="gh-band sign-band">
           <div className="gh-sign">
@@ -227,7 +234,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             <GridNumeral key={mk} value={n} />
             <p className="gh-note">
               <span>{kind === 'group' ? `${noun} in this group` : kind === 'library' ? `${noun} in this library` : `matching ${noun}`}</span>
-              {below > 0 && <span>{formatCount(below)} in subgroups</span>}
+              {below > 0 ? <span>{formatCount(below)} in subgroups</span> : split && <span>{split.slice(3)}</span>}
             </p>
           </div>
         </div>

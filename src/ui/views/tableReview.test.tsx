@@ -106,7 +106,16 @@ test('filter cells are cells, not column headers, and keep their labels', () => 
   const box = screen.getByRole('searchbox', { name: 'Filter Title' })
   expect(box.closest('td')).not.toBeNull()
   expect(document.querySelectorAll('.dt-filters th')).toHaveLength(0)
-  expect(screen.getAllByRole('columnheader')).toHaveLength(8) // 7 + select all
+  expect(screen.getAllByRole('columnheader')).toHaveLength(7) // 6 + select all: no shortnames, no Shortname column
+})
+
+test('P2-050: the Shortname column shows only when a link has one; it is labelled "Shortname" (P2-024)', () => {
+  const { unmount } = render(<TableView links={mk(2)} settings={lib().collection.settings} selectedId={null} onSelect={() => {}} />)
+  expect(screen.queryByRole('columnheader', { name: /Shortname/ })).toBeNull()
+  unmount()
+  render(<TableView links={[...mk(2), { ...mk(3)[2], short: 'gh' }]} settings={lib().collection.settings} selectedId={null} onSelect={() => {}} />)
+  expect(screen.getByRole('columnheader', { name: /^Shortname/ })).toBeInTheDocument()
+  expect(screen.getAllByRole('columnheader')).toHaveLength(8)
 })
 
 test('read-only, after a reload: a sort and filter kept on this device render without a re-render loop', () => {

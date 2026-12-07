@@ -33,13 +33,13 @@ test('no group: the shell is the library, not the first group', () => {
   expect(title()).toHaveTextContent('Library')
   expect(screen.getByRole('region', { name: SAMPLE.groups[1].name })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /^Add link to/ })).toBeNull()
-  expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Back to Library' })).toBeNull()
+  expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Back to library' })).toBeNull()
 })
 
 test('a way back from a group to the library launchpad', async () => {
   const user = open(DEV)
   expect(title()).toHaveTextContent('Dev')
-  await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Back to Library' }))
+  await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Back to library' }))
   expect(useLibrary.getState().selection.groupId).toBeNull()
   expect(title()).toHaveTextContent('Library')
   expect(screen.getByRole('region', { name: 'Dev' })).toBeInTheDocument()
@@ -63,10 +63,10 @@ test('j selects a link visibly and Enter opens it', async () => {
   expect(open_).toHaveBeenCalled()
 })
 
-test('Back to Library shows only in Columns (the start view)', () => {
+test('Back to library shows only in Columns (the start view)', () => {
   for (const [view, want] of [['start', 1], ['cards', 0], ['table', 0]] as const) {
     const { unmount } = (open(DEV, view), { unmount: () => document.body.replaceChildren() })
-    expect(within(screen.getByRole('main')).queryAllByRole('button', { name: 'Back to Library' })).toHaveLength(want)
+    expect(within(screen.getByRole('main')).queryAllByRole('button', { name: 'Back to library' })).toHaveLength(want)
     unmount()
   }
 })
