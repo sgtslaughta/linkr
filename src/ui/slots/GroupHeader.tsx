@@ -8,7 +8,7 @@ import { useShortcutHint } from '../../keys/useShortcutHint'
 import { useLibrary } from '../../store/library'
 import { useSlots } from '../../theme/useTheme'
 import { plural } from '../trashFormat'
-import { COUNT_DELAY_MS, FlapText } from './Flap'
+import { FlapCount, FlapText } from './Flap'
 import { GridNumeral } from './GridNumeral'
 import { Odometer, Ticker, Typed, charCount, motionKey, useTitleMotion } from './TitleMotion'
 
@@ -209,7 +209,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
     <div className={mh(' gh-plain')}>
       {h1}
       <span className="n" role="status">
-        {flap ? <><span key={mk} className="flap-n"><FlapText text={n.toLocaleString()} prev={from?.toLocaleString() ?? null} delay={COUNT_DELAY_MS} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
+        {flap ? <><span key={mk} className="flap-n"><FlapCount value={n} from={from} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
       </span>
       {acts}
     </div>

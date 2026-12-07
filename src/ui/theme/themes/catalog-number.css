@@ -46,15 +46,18 @@
 /* Title motion 'flap' (slots.titleMotion, src/ui/slots/Flap.tsx; timing tokens in titleMotion.css): a split-flap
    board, like a departures sign. The real title and count stay in place, hidden (opacity) until the board lands;
    over them an aria-hidden board of tiles, one a character, in the theme's own type: each tile's top half folds down
-   on a rotateX hinge at its middle while the next glyph's bottom half drops in, through 1-3 glyphs, left to right.
-   The count's changed digits flip from the previous count's, --tm-stagger after the title. Tiles: --chip over --bg,
-   a --line seam at the hinge, a --bg gap between tiles. Transform and opacity only. Keyed on the slot, not the
-   theme, so a custom theme can opt in. */
+   on a rotateX hinge at its middle while the next glyph's bottom half drops in, through the glyphs just before it on
+   a fixed drum, left to right. At --T the text is back under the opaque board, which then fades off (--fl-fade, the
+   ink lines up, so no double image). The count's changed digits flip from the previous count's, --tm-stagger after
+   the title, when every number on the way is 2 or more; otherwise it rises in. Tiles: --chip over --bg, a --line
+   seam at the hinge, a --bg gap between tiles. Transform and opacity only. Keyed on the slot, not the theme, so a
+   custom theme can opt in. */
 [data-title-motion='flap'] .flap-h,
 [data-title-motion='flap'] .flap-n { position: relative; }
-[data-title-motion='flap'] .flap-n { display: inline-block; }
+[data-title-motion='flap'] :is(.flap-n, .flap-rise) { display: inline-block; }
 [data-title-motion='flap'] .flap {
   --fl-half: 55ms; /* FLIP_MS / 2 */
+  --fl-fade: 140ms; /* FADE_MS */
   position: absolute;
   inset: 0;
   isolation: isolate;
@@ -81,7 +84,8 @@
 [data-title-motion='flap'] .flap-l::before { clip-path: inset(0 0 50% 0); z-index: calc(20 - var(--j)); }
 [data-title-motion='flap'] .flap-l::after { clip-path: inset(50% 0 0 0); z-index: calc(1 + var(--j)); }
 @media (prefers-reduced-motion: no-preference) {
-  [data-title-motion='flap'] .tm-play .flap { animation: tm-fl-on var(--T) linear; }
+  [data-title-motion='flap'] .tm-play .flap { animation: tm-fl-on var(--T) linear, tm-fl-fade var(--fl-fade) ease-out var(--T); }
+  [data-title-motion='flap'] .tm-play .flap-rise { animation: tm-up var(--tm-count) var(--tm-ease) var(--tm-stagger) backwards; }
   [data-title-motion='flap'] .tm-play .flap-txt { animation: tm-fl-off var(--T) linear; }
   [data-title-motion='flap'] .tm-play .flap-l::before {
     animation: tm-fl-on var(--tw) linear var(--ta), tm-fl-fold var(--fl-half) ease-in calc(var(--ta) + var(--tw) - var(--fl-half));
@@ -92,5 +96,6 @@
 }
 @keyframes tm-fl-on { from, to { opacity: 1; } }
 @keyframes tm-fl-off { from, to { opacity: 0; } }
+@keyframes tm-fl-fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes tm-fl-fold { to { transform: perspective(3em) rotateX(-90deg); } }
 @keyframes tm-fl-drop { from { transform: perspective(3em) rotateX(90deg); } }

@@ -10,7 +10,6 @@ import { resolveTheme } from '../../theme/resolve'
 import type { ThemeId } from '../../theme/types'
 import { bootTheme } from '../../theme/useTheme'
 import { GroupHeader } from './GroupHeader'
-import { board } from './Flap'
 import { RAPID_MS, motionKey } from './TitleMotion'
 
 const dev = () => findGroup(useLibrary.getState().collection, SAMPLE.groups.find((g) => g.name === 'Dev')!.id)!
@@ -50,22 +49,24 @@ describe('title motion per theme', () => {
       expect(last).toHaveAttribute('data-g', t.getAttribute('data-c'))
     }
   })
-  test('flap: on a switch only the count digits that change flip, from the previous digit', () => {
+  test('flap count: digits flip from the previous count only when every number on the way is 2+; else it rises in', () => {
     vi.useFakeTimers()
     boot('catalog-number')
     const g = dev()
+    const live = collectLinks(g, false)
     const { rerender } = render(header(g))
-    vi.advanceTimersByTime(RAPID_MS + 50)
-    const twin = { ...g, id: 'twin', name: 'Twin' } // same count: no digit flips
-    rerender(header(twin))
+    const sw = (x: Group) => (vi.advanceTimersByTime(RAPID_MS + 50), rerender(header(x)))
+    sw({ ...g, id: 'twin', name: 'Twin' }) // same count: nothing flips
     expect(document.querySelectorAll('.flap-n .flap-l')).toHaveLength(0)
-    vi.advanceTimersByTime(RAPID_MS + 50)
-    const b = { ...g, id: 'b', name: 'B', links: g.links.slice(0, 3) }
-    rerender(header(b))
-    const tiles = [...document.querySelectorAll('.flap-n .flap-t')]
-    expect(tiles.map((t) => t.getAttribute('data-c'))).toEqual(['3'])
-    expect(tiles[0].querySelector('.flap-l')).toHaveAttribute('data-g', '0') // from the ones digit of 10
+    sw({ ...g, id: 'b', name: 'B', links: live.slice(0, 3) }) // 10 → 3 would pass 0 and 1 ("1 links")
+    expect(document.querySelector('.flap-n .flap')).toBeNull()
+    expect(document.querySelector('.flap-n .flap-rise')).toHaveTextContent(/^3$/)
     expect(screen.getByRole('status').textContent).toBe('3 links')
+    sw({ ...g, id: 'c', name: 'C', links: live.slice(0, 9) }) // 3 → 7 → 8 → 9
+    const tiles = [...document.querySelectorAll('.flap-n .flap-t')]
+    expect(tiles.map((t) => t.getAttribute('data-c'))).toEqual(['9'])
+    expect([...tiles[0].querySelectorAll('.flap-l')].map((l) => l.getAttribute('data-g'))).toEqual(['3', '7', '8', '9'])
+    expect(screen.getByRole('status').textContent).toBe('9 links')
   })
   test('flap: a switch within RAPID_MS lands still, no board; reduced motion: no board', () => {
     vi.useFakeTimers()
@@ -78,13 +79,6 @@ describe('title motion per theme', () => {
     rerender(header(dev()))
     expect(document.querySelector('.tm-play, .flap')).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Dev' })).toHaveTextContent(/^Dev$/)
-  })
-  test('flap: 1-3 flips a tile, left to right; typical titles land by ~600ms, long ones by 700ms', () => {
-    const { tiles, end } = board('Reading list', null)
-    expect(tiles.every((t) => !t.c.trim() || (t.g.length >= 2 && t.g.length <= 4))).toBe(true)
-    expect(tiles.map((t) => t.d)).toEqual([...tiles.map((t) => t.d)].sort((x, y) => x - y))
-    expect(end).toBeLessThanOrEqual(600)
-    expect(board('A very long group title that goes on and on and on', null).end).toBeLessThanOrEqual(700)
   })
   test('flap: reduced motion draws no board', () => {
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))

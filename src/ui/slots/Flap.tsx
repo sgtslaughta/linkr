@@ -4,39 +4,58 @@ import { graphemes } from './TitleMotion'
 /* 'flap' title motion (slots.titleMotion; CSS in catalog-number.css): a split-flap board over the real text.
    The real text stays in the DOM, laid out as usual, and is the accessible name from the first frame; it is only
    hidden (opacity) while an aria-hidden overlay of tiles, drawn from pseudo-element content (no text nodes), flips
-   each character through 1-3 glyphs to its final one, left to right. The overlay is absolute: no layout shift. */
+   each character through the glyphs just before it on a fixed drum, left to right. When the board lands the text
+   shows again under it and the board fades off (FADE_MS). The overlay is absolute: no layout shift. */
 
 /** one flip, ms: the top half folds down in the first half, the bottom half of the next glyph drops in the second */
 export const FLIP_MS = 110
+/** the board fades off over the landed text */
+export const FADE_MS = 140
 /** the count starts this long after the title (--tm-stagger in titleMotion.css) */
 export const COUNT_DELAY_MS = 80
-/** stagger between tiles, ms, capped so a long title still lands within ~600ms */
-const STAGGER_MS = 25
-const STAGGER_SPAN_MS = 240
-const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-const NUMS = '0123456789'
+/** stagger between tiles: 240ms spread over the title, kept within 25-80ms, then squeezed to land by MAX_MS */
+const SPREAD_MS = 240
+const STAGGER = [25, 80] as const
+export const MAX_MS = 700
+/** the drums, in board order: a tile only ever shows glyphs of its target's own drum */
+const DRUMS = ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789']
+/** glyphs a changed letter or digit passes through just before landing */
+const RUN = 2
 
 interface Tile { i: number; c: string; d: number; g: string[] }
 
-/** The glyphs a tile shows, start to final: `from` (blank by default), then 0-2 others, then `c`. Stable per
-    character and place, so a replay looks the same. Blank or unchanged characters don't flip. */
-function glyphs(c: string, i: number, from: string): string[] {
+/** The glyphs a tile shows, start to final: `from` (blank by default), then the RUN glyphs just before `c` on its
+    drum (cut where the drum passes `from`), then `c`. Blank or unchanged: no flip; any other character (punctuation,
+    accents, symbols): one flip from blank. */
+export function glyphs(c: string, from = ''): string[] {
   if (c === from || !c.trim()) return [c]
-  const code = c.codePointAt(0) ?? 0
-  const k = 1 + ((code + i) % 3)
-  const pool = /\d/.test(c) ? NUMS : LETTERS
-  const mid = Array.from({ length: k - 1 }, (_, j) => pool[(code * 7 + i * 3 + j * 11) % pool.length])
-  return [from, ...mid, c]
+  const drum = DRUMS.find((d) => d.includes(c))
+  if (!drum) return [from, c]
+  const at = drum.indexOf(c)
+  const before = Array.from({ length: RUN }, (_, j) => drum[(at - RUN + j + drum.length) % drum.length])
+  const cut = from ? before.lastIndexOf(from) : -1
+  return [from, ...before.slice(cut + 1), c]
 }
 
 /** Tiles and the time the last lands (ms). `prev`: the previous text, aligned right (counts), or null: from blank. */
 export function board(text: string, prev: string | null, delay = 0): { tiles: Tile[]; end: number } {
   const cs = graphemes(text)
   const ps = prev === null ? cs.map(() => '') : graphemes(prev.padStart(cs.length, ' ').slice(-cs.length)).map((p) => p.trim())
-  const st = Math.min(STAGGER_MS, STAGGER_SPAN_MS / Math.max(1, cs.length - 1))
-  const tiles = cs.map((c, i) => ({ i, c, d: Math.round(delay + i * st), g: glyphs(c, i, ps[i] ?? '') }))
+  const gs = cs.map((c, i) => glyphs(c, ps[i] ?? ''))
+  const flips = Math.max(0, ...gs.map((g) => g.length - 1))
+  const gaps = Math.max(1, cs.length - 1)
+  const st = Math.min(Math.max(SPREAD_MS / gaps, STAGGER[0]), STAGGER[1], (MAX_MS - flips * FLIP_MS) / gaps)
+  const tiles = cs.map((c, i) => ({ i, c, d: Math.round(delay + i * st), g: gs[i] }))
   const end = Math.max(delay, ...tiles.map((t) => t.d + (t.g.length - 1) * FLIP_MS))
   return { tiles, end }
+}
+
+/** Every number the board shows on its way (a glyph per tile at each landing): for the count, whose word after it
+    ('link' / 'links') is already final, so it may only flip when every one of them takes that same word. */
+export function passes(b: { tiles: Tile[] }): number[] {
+  const times = [...new Set([0, ...b.tiles.flatMap((t) => t.g.map((_, j) => t.d + j * FLIP_MS))])].sort((x, y) => x - y)
+  const at = (t: Tile, ms: number) => t.g[Math.max(0, Math.min(t.g.length - 1, Math.floor((ms - t.d) / FLIP_MS)))]
+  return times.map((ms) => Number(b.tiles.map((t) => at(t, ms)).join('').replace(/\D/g, '') || NaN))
 }
 
 /** runs of tiles split after each blank: a word and the space after it */
@@ -49,15 +68,27 @@ const ms = (n: number) => `${Math.round(n)}ms`
 function leaf(t: Tile, j: number, end: number): CSSProperties {
   const k = t.g.length - 1
   const ta = j === 0 ? 0 : t.d + (j - 1) * FLIP_MS
-  const te = j < k ? t.d + j * FLIP_MS + FLIP_MS / 2 : end
+  const te = j < k ? t.d + j * FLIP_MS + FLIP_MS / 2 : end + FADE_MS
   const ba = j === 0 ? 0 : t.d + (j - 1) * FLIP_MS + FLIP_MS / 2
-  const be = j < k ? t.d + (j + 1) * FLIP_MS : end
+  const be = j < k ? t.d + (j + 1) * FLIP_MS : end + FADE_MS
   return { '--j': j, '--ta': ms(ta), '--tw': ms(te - ta), '--ba': ms(ba), '--bw': ms(be - ba) } as CSSProperties
 }
 
 /** The real text plus its flap overlay. `prev`: see board(); `delay`: ms before the first tile flips. */
 export function FlapText({ text, prev = null, delay = 0 }: { text: string; prev?: string | null; delay?: number }) {
-  const { tiles, end } = board(text, prev, delay)
+  return <Board text={text} b={board(text, prev, delay)} />
+}
+
+/** A count on the board: its changed digits flip from the previous count's when every number shown on the way is 2
+    or more (the word after it stays 'links' throughout, as the 'type' ticker); otherwise it rises in. */
+export function FlapCount({ value, from }: { value: number; from: number | null }) {
+  const text = value.toLocaleString()
+  const b = board(text, from === null ? null : from.toLocaleString(), COUNT_DELAY_MS)
+  if (from !== null && from >= 2 && value >= 2 && passes(b).every((n) => n >= 2)) return <Board text={text} b={b} />
+  return <span className="flap-rise">{text}</span>
+}
+
+function Board({ text, b: { tiles, end } }: { text: string; b: ReturnType<typeof board> }) {
   const T = { '--T': ms(end) } as CSSProperties
   return (
     <>
