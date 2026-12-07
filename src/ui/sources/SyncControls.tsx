@@ -18,7 +18,7 @@ export function SyncControls({ value, onChange, readOnly }: { value: SyncValue; 
         desc={value.autosave && !readOnly ? 'Each change is saved a moment after you make it.' : `Save with ${comboText('mod+s')} or the save button.`}
         checked={value.autosave && !readOnly}
         disabled={readOnly}
-        why={readOnly ? 'Read-only library: nothing is saved' : undefined}
+        why={readOnly ? 'Read-only library: Save a copy… to edit' : undefined}
         onChange={(autosave) => onChange({ ...value, autosave })}
       />
       <div className="field">

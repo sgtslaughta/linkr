@@ -39,7 +39,7 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
     <Section title="Theme & mode" open>
       <fieldset className="tp-seg">
         <legend>Apply changes to</legend>
-        <Tooltip label={readOnly ? 'Read-only library: only this device can change' : 'Saved in your library, on every device'}>
+        <Tooltip label={readOnly ? 'Read-only library: Save a copy… to edit. Until then, changes stay on this device' : 'Saved in your library, on every device'}>
           <label>
             <input type="radio" name="tp-scope" checked={scope === 'synced'} disabled={readOnly} onChange={() => onScope('synced')} />
             All devices

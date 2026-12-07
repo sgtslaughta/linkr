@@ -105,7 +105,7 @@ describe('Set-aside copies', () => {
   })
 
   it.each([
-    ['read-only', () => useLibrary.getState().load(coll(link('l_aaaaaaa1', 'current')), true), 'This library is read-only'],
+    ['read-only', () => useLibrary.getState().load(coll(link('l_aaaaaaa1', 'current')), true), 'This library is read-only. Save a copy to edit it.'],
     ['locked', () => useLibrary.getState().setStatus('locked'), 'Unlock this source before restoring'],
     ['in conflict', () => useLibrary.getState().setStatus('conflict'), 'Resolve the conflict before restoring'],
     ['still opening', () => useLibrary.getState().setLoading(true), 'Available once your library has opened'],
