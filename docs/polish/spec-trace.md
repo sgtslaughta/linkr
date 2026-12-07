@@ -123,7 +123,7 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 12.27 | Keyboard: ⌘K, j/k, Enter, o, e, ?, rebindable; Home/End | ui/Shell.test.tsx :: j/k move the selection; ui/keys.test.tsx :: j selects, e edits…, Home / End in the link list… | done |
 | 12.28 | First run: Start fresh / Connect / Open URL or file / Import | ui/flows.test.tsx :: Start fresh…, right after setup the empty library offers Import browser bookmarks | done |
 | 12.29 | Sample collection for the empty state | App.test.tsx :: renders the shell with the sample library; demo.test.tsx | done |
-| 12.30 | Mobile: single column, sidebar drawer | ui/theme/headerLayout.test.ts :: …nothing scrolls sideways at 390px; ui/views/miller.test.tsx :: phones… | partial (drawer manual: 390px) |
+| 12.30 | Mobile: single column, sidebar drawer | ui/theme/headerLayout.test.ts :: …nothing scrolls sideways at 390px; ui/views/miller.test.tsx :: phones…; link details under 1100px open as a sheet (side sheet 420px, full screen under 768px): ui/DetailSheet.test.tsx :: a tap…opens its details as a sheet, j/k move the cursor without opening; i opens; Esc closes and focus goes back, the row menu offers Details, wide: … never opens a sheet; manual: 390 and 900 light/dark screenshots | partial (drawer manual: 390px) |
 | 12.31 | Mobile: long-press → Move to… instead of drag | ui/navContextMenu.test.tsx :: touch long-press opens the menu; rows: long-press starts the selection, bulk bar has Move to (ui/selection/bulk.test.tsx :: Move to… moves every selected link) | done |
 
 ## §13 Theming

@@ -3,6 +3,7 @@ import { isSafeUrl } from '../../model/url'
 import { ContextMenu } from '../kit/ContextMenu'
 import type { MenuItem } from '../kit/Menu'
 import { toast } from '../kit/toast'
+import { paneHidden, showDetails } from '../sheetState'
 import { openLink } from '../openLink'
 import { useKeyHint } from '../useNavMenu'
 
@@ -35,6 +36,7 @@ export function RowMenu({ link: l, x, y, actions, onMove, onClose }: Props) {
     { label: 'Open', title: blocked ?? 'Open in a new tab', shortcut: key('open'), disabled: !safe, onSelect: () => openLink(l.url) },
     { label: 'Open in new window', title: blocked ?? 'Open in a new browser window', disabled: !safe, onSelect: () => openLink(l.url, 'window') },
     { label: 'Copy URL', title: l.url, onSelect: () => void copy(l.url) },
+    ...(paneHidden() ? [{ label: 'Details', title: 'Show this link’s details', shortcut: 'I', onSelect: () => void showDetails() }] : []),
   ]
   if (actions) {
     items.push({ label: 'Edit…', title: 'Edit this link', shortcut: key('edit'), sep: true, onSelect: () => actions.edit(l.id) })

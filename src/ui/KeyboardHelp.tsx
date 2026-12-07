@@ -12,7 +12,7 @@ const GROUPS: [string, Action[]][] = [
   ['Anywhere', ['palette', 'help']],
 ]
 /** Keys the app uses outside the keymap. */
-const FIXED: Record<string, string> = { m: 'Move to', escape: 'Close', arrowup: 'Previous link', arrowdown: 'Next link' }
+const FIXED: Record<string, string> = { m: 'Move to', i: 'Link details', escape: 'Close', arrowup: 'Previous link', arrowdown: 'Next link' }
 export const NEED_COMMAND = 'Use a shortcut with Ctrl, ⌘ or Alt for this action.'
 
 type Note = { action: Action; text: string; alert: boolean }

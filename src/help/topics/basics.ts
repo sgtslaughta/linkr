@@ -86,7 +86,7 @@ settings:
 ## Open and select
 
 - Click a link's title, or its Open button, to open it in a new tab. Middle-click or Ctrl-click (⌘-click on Mac) the title to open it in the background. Double-click a row, or press Enter on the selected one, to open it too.
-- Click anywhere else on a row or card to select it without opening it, or move to it with \`j\`/\`k\` or the arrow keys. The detail panel shows the selected link.
+- Click anywhere else on a row or card to select it without opening it, or move to it with \`j\`/\`k\` or the arrow keys. The detail panel shows the selected link. On narrower screens (under 1100px) there is no panel: tap a row, press \`i\` or choose Details from its menu to open the details as a sheet.
 - Right-click a link (or press the Menu key or Shift+F10 on the selected one) for Open in new window, Copy URL, Edit, Move to, Pin and Delete. On touch screens, long-press it.
 - The sidebar rows have menus too: right-click a group, tag, smart collection or Trash (or press the Menu key or Shift+F10 on it; long-press on touch) for Open all in tabs, Add link here, New subgroup, Edit, Move, Expand or Collapse, and the like.
 

@@ -11,6 +11,7 @@ import { openLink } from './LinkList'
 import { gridStep, gridsOf } from './views/gridStep'
 import { bulk } from './selection/bulk'
 import { useSelection } from './selection/store'
+import { showDetails } from './sheetState'
 
 interface ShellKeys {
   /** The links the list shows, in order (in a lens: every copy, bucket by bucket). */
@@ -107,6 +108,7 @@ export function useShellKeys(a: ShellKeys): void {
       else if (inList && (e.key === 'ArrowUp' || (tiles && e.key === 'ArrowLeft'))) next = i < 0 ? 0 : Math.max(i - 1, 0)
       // Home / End pick the first / last link in every view (they would only scroll it)
       else if (inList && (e.key === 'Home' || e.key === 'End')) next = e.key === 'Home' ? 0 : links.length - 1
+      else if (e.key === 'i' && found) showDetails()
       else if (e.key === 'm' && !readOnly && (navGroup(e.target) || found)) onMove(navGroup(e.target) ?? found!.id)
       else return
       e.preventDefault()

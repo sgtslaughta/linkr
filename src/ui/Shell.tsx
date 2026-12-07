@@ -8,6 +8,7 @@ import { GroupTree } from './GroupTree'
 import { LinkList } from './LinkList'
 import { isSafeUrl } from '../model/url'
 import { DetailPanel } from './DetailPanel'
+import { DetailSheet } from './DetailSheet'
 import { LinkForm } from './LinkForm'
 import { GroupForm } from './GroupForm'
 import { YamlEditor } from './YamlEditor'
@@ -275,6 +276,17 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const canDrag = !flat && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
+  const detail = {
+    link: found?.link,
+    group: found?.group.name,
+    settings: collection.settings,
+    onPickLink: (id: Id, gid: Id) => (pickGroup(gid), select({ linkId: id })),
+    onEditLink: () => linkId && setForm({ kind: 'link', linkId }),
+    onMoveLink: () => linkId && move(linkId),
+    onTogglePin: () => linkId && togglePin(linkId),
+    onTrashLink: () => linkId && askTrash(linkId),
+  }
+
   return (
     // data-lr-root: custom CSS is scoped to it (display: contents, so the layout is unchanged)
     <div className="lr-root" data-lr-root>
@@ -373,19 +385,11 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
           <YamlEditor onClose={() => setYamlOpen(false)} />
         ) : view === 'trash' || blocked ? null : (
           <SelectionDetail settings={collection.settings} openList={openList}>
-          <DetailPanel
-            link={found?.link}
-            group={found?.group.name}
-            settings={collection.settings}
-            onPickLink={(id, gid) => (pickGroup(gid), select({ linkId: id }))}
-            onEditLink={() => linkId && setForm({ kind: 'link', linkId })}
-            onMoveLink={() => linkId && move(linkId)}
-            onTogglePin={() => linkId && togglePin(linkId)}
-            onTrashLink={() => linkId && askTrash(linkId)}
-          />
+          <DetailPanel {...detail} />
           </SelectionDetail>
         )}
       </div>
+      {!yamlOpen && view !== 'trash' && !blocked && <DetailSheet {...detail} />}
       {form?.kind === 'link' && <LinkForm linkId={form.linkId} groupId={form.groupId} groupPicker={form.picker} onClose={() => setForm(null)} />}
       {guide}
       <BulkDialogs />

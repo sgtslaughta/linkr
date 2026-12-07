@@ -1,6 +1,7 @@
 import { useRef, type FocusEvent, type MouseEvent, type PointerEvent } from 'react'
 import type { Link } from '../../model/types'
 import { useLongPress } from '../longPress'
+import { showDetails } from '../sheetState'
 import { openLink } from '../openLink'
 import { useLibrary } from '../../store/library'
 import { selection, useSelection } from '../selection/store'
@@ -61,6 +62,7 @@ export function useRowPointer(l: Link, select: () => void, menu?: RowMenuAt) {
       if (touch.current && useSelection.getState().ids.size) return multi('toggle')
       selection.clear()
       select()
+      if (!onControl(e)) showDetails() // no detail pane on narrow screens: a tap opens the sheet
     },
     onDoubleClick: (e: MouseEvent) => void (onControl(e) || openLink(l.url)),
     onContextMenu: (e: MouseEvent) => {
