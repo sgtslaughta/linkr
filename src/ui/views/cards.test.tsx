@@ -161,6 +161,23 @@ describe('density drives what a card shows', () => {
   })
 })
 
+describe('P2-001: tag overflow on cards', () => {
+  test.each(['index-grid', 'construction-grid'] as const)('%s: the first tag, then "+N" naming the rest', (base) => {
+    shell(withLayout({}, base))
+    const tags = card().querySelector('.tags')!
+    expect(tags.querySelectorAll('.tag, .chip')).toHaveLength(1)
+    const more = tags.querySelector('.tile-more')!
+    expect(more).toHaveTextContent('+1')
+    expect(more).toHaveAttribute('title', 'dev/rust, reference')
+    expect(more.querySelector('.sr-only')).toHaveTextContent('1 more tag: reference')
+  })
+  test('fluid themes list the tags themselves', () => {
+    shell(withLayout({}, 'catalog-number'))
+    expect(card().querySelectorAll('.tags .tag')).toHaveLength(2)
+    expect(card().querySelector('.tile-more')).toBeNull()
+  })
+})
+
 describe('notesSnippet', () => {
   test('strips markdown to plain text, first lines only', () => {
     expect(notesSnippet('# Title\n\n- **bold** and _em_ with `code`\n> a [link](https://x.test) here\n\n```js\nx()\n```\nfour\nfive')).toBe(

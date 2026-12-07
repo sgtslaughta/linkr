@@ -19,6 +19,8 @@ import { useLibrary } from '../../store/library'
 import { readOnlyWhy } from '../useExternalDrop'
 import { readOnlyGrip } from './grip'
 import { Tooltip } from '../tooltip/Tooltip'
+import { useSlots } from '../../theme/useTheme'
+import { plural } from '../../text/plural'
 
 export type CardStyle = Layout['cardStyle']
 
@@ -59,6 +61,27 @@ function TagDots({ tags, settings }: { tags: string[]; settings: Settings }) {
   return (
     <span className="tile-dots" role="img" aria-label={name} title={name}>
       {tags.slice(0, 5).map((t) => <i key={t} style={{ background: tagColor(t, settings) }} />)}
+    </span>
+  )
+}
+
+/**
+ * Tag names on a card. Grid themes (Index Grid, Construction Grid) have narrow fixed cells: the first tag, then
+ * "+N" for the rest, as in the table (P2-001). Fluid themes show up to three; one that doesn't fit stays hidden.
+ */
+function TagNames({ tags, settings }: { tags: string[]; settings: Settings }) {
+  const grid = useSlots().grid !== 'none'
+  const shown = tags.slice(0, grid ? 1 : 3)
+  const rest = grid ? tags.slice(1) : []
+  return (
+    <span className="tags">
+      {shown.map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}
+      {rest.length > 0 && (
+        <span className="tile-more" title={tags.join(', ')}>
+          <span aria-hidden>+{rest.length}</span>
+          <span className="sr-only">{`${plural(rest.length, 'more tag')}: ${rest.join(', ')}`}</span>
+        </span>
+      )}
     </span>
   )
 }
@@ -156,7 +179,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
         )}
         <div className="tile-f">
           {tags && (density === 'compact' ? <TagDots tags={tags} settings={settings} /> : (
-            <span className="tags">{tags.slice(0, 3).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span>
+            <TagNames tags={tags} settings={settings} />
           ))}
           <span className="tile-acts">
             {canDrag && (

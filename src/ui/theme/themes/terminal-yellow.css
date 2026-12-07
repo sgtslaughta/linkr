@@ -16,6 +16,12 @@
   [data-theme='terminal-yellow'] .search { flex-basis: 520px; height: 38px; }
   [data-theme='terminal-yellow'] .top { --btn-h: 32px; }
 }
+/* The bar starts after the 240px nav, so the tool labels fold sooner than elsewhere (forms.css: 1439px), at 1800:
+   the search keeps 300px and more from 1100 to 1920, with the save-error chip too (P2-010) */
+@media (max-width: 1799px) {
+  [data-theme='terminal-yellow'] .tools .lbl { display: none; }
+  [data-theme='terminal-yellow'] .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
+}
 
 /* Nav: --nav ground, every colour re-mapped from --on-nav (>=4.5:1 text, >=3:1 lines). */
 [data-theme='terminal-yellow'] .nav {
@@ -122,10 +128,17 @@
   [data-theme='terminal-yellow'] .gh-ch,
   [data-theme='terminal-yellow'] .gh-ch + .gh-ch { border-top: 1.5px solid var(--on-accent); }
   [data-theme='terminal-yellow'] .gh-ch svg { margin-left: auto; }
+  /* tighter lines, so the first card starts higher on a phone (P2-049) */
+  [data-theme='terminal-yellow'] .gh-band { padding-top: 12px; }
+  [data-theme='terminal-yellow'] .gh-ch { min-height: 36px; }
+  [data-theme='terminal-yellow'] .gh-meta { padding: 8px 0; }
 }
 
 /* Detail */
 [data-theme='terminal-yellow'] .detail h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+
+/* Panel and dialog headings in the library's header style: sentence case, no tracking, like the nav's "Groups" (P2-015) */
+[data-theme='terminal-yellow'] :is(.tp-sec > summary, .st-h > h3, .tour-n) { font: 700 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
 
 /* Yellow indicators pair with ink (R13: yellow is 1.4:1 on the light ground). The current "How Linkr works" step is
    an --fg frame (light: 17:1 on the ground, 13:1 against the grey segments); the yellow progress runs inside it. */
@@ -195,3 +208,11 @@
 @keyframes tm-hide { from, to { opacity: 0; } }
 @keyframes tm-show { from, to { opacity: 1; } }
 @keyframes tm-count { from { --tm-tick: var(--from); opacity: 1; } to { --tm-tick: var(--to); opacity: 1; } }
+
+/* Disabled controls step back to 45% ink (as in Construction Grid): --fg-3 sat too close to enabled --fg (P2-072) */
+[data-theme='terminal-yellow'] .btn:is(:disabled, [aria-disabled='true']) {
+  --off: color-mix(in srgb, var(--fg) 45%, var(--bg));
+  color: var(--off);
+  border-color: var(--off);
+}
+[data-theme='terminal-yellow'] .tools .btn:is(:disabled, [aria-disabled='true']) { border-color: transparent; }

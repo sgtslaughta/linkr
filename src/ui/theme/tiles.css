@@ -130,6 +130,11 @@
 :is(.tile, .dt-tags) .tags > .chip::before { display: inline-block; margin-right: 6px; vertical-align: 1px; }
 :is(.tile, .dt-tags) .tags > .tag { display: inline-block; overflow: hidden; text-overflow: ellipsis; } /* colour-strip tags too */
 :is(.tile, .dt-tags) .tags > .tag > .swatch { margin-right: 7px; vertical-align: 1px; }
+/* grid themes: the first tag, then "+N" (Card.tsx TagNames); the tag gives way, the count never wraps away */
+.tile .tags:has(> .tile-more) { flex-wrap: nowrap; }
+.tile .tags:has(> .tile-more) > :first-child { flex-shrink: 1; min-width: 0; }
+.tile .tags > .tile-more { padding: 0 4px; border: 1px solid var(--line-3); border-radius: var(--radius); color: var(--fg-2); font: 400 11px/18px var(--mono); }
+.tile[aria-selected='true'] .tags > .tile-more { border-color: currentColor; color: inherit; }
 .tile-dots { display: inline-flex; flex: 1; gap: 4px; }
 .tile-dots i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }
 .tile-acts { display: inline-flex; gap: 4px; margin-left: auto; }
@@ -151,7 +156,7 @@
    number of cells tall (content is clamped to fit; spacious rows size to content). Narrow lists fall back to fluid columns. */
 :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
   --cell: var(--grid-cell, 24px);
-  --cols: 11;
+  --cols: 10; /* Index Grid: 240px cards, 3 a row in the 776px column at 1440 (P2-007) */
   --rows: 7;
   grid-template-columns: repeat(auto-fill, calc(var(--cols) * var(--cell)));
   grid-auto-rows: calc(var(--rows) * var(--cell));
@@ -163,12 +168,32 @@
 /* spacious: previews come and go, so rows take their content's height */
 :is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; grid-auto-rows: auto; }
 :is([data-grid='faint'], [data-grid='visible']) .tiles-subs:not(.tiles-icon) { --rows: 4; grid-template-rows: var(--cell); }
+/* Card width (P2-036, Q5): a card spans --card-span card columns (1-3, written by apply.ts from the Card width
+   control), never more than the row holds: --span-fit drops with the column's width (container queries below). */
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) .tile { grid-column: span min(var(--card-span, 1), var(--span-fit, 3)); }
+@container (max-width: 767px) { [data-grid='faint'] .tiles { --span-fit: 2; } }
+@container (max-width: 535px) { [data-grid='visible'] .tiles { --span-fit: 2; } }
+@container (max-width: 503px) { [data-grid='faint'] .tiles { --span-fit: 1; } }
+@container (max-width: 343px) { [data-grid='visible'] .tiles { --span-fit: 1; } }
 @container (max-width: 400px) {
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
     grid-auto-rows: auto;
     gap: calc(var(--space) * 2);
   }
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) .tile { grid-column: auto; }
+}
+
+/* Grid-theme cells are narrow and fixed: the actions overlay the footer's right end (shown on hover and on the
+   selected card, always on touch) on a solid ground, so the tags get the whole footer (P2-001) */
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile-f { position: relative; }
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts { position: absolute; inset-block: 0; right: 0; align-items: center; }
+:is([data-grid='faint'], [data-grid='visible']) .tile:is(:hover, [aria-selected='true']) .tile-acts,
+:is([data-grid='faint'], [data-grid='visible']) .tile-acts:focus-within { background: var(--bg); }
+:is([data-grid='faint'], [data-grid='visible']) .tile[aria-selected='true'] .tile-acts { background-color: var(--bg); background-image: linear-gradient(var(--sel), var(--sel)); }
+:is([data-grid='faint'], [data-grid='visible']) .tile:not(:hover, [aria-selected='true']) .tile-acts:not(:focus-within) { pointer-events: none; }
+@media (pointer: coarse) {
+  :is([data-grid='faint'], [data-grid='visible']) .tile .tile-acts { background: var(--bg); pointer-events: auto; }
 }
 
 /* Compact: icon beside title and domain; dots and actions under them */

@@ -122,7 +122,7 @@
 [data-theme='construction-grid'] .detail > dl > dt { color: var(--fg); font-size: 12px; font-weight: 800; }
 
 /* Cards: construction-sheet cards on the grid (tiles.css snaps them to whole cells). A ruled header strip
-   (short name boxed, type right), a red marker on the title, and a title block along the foot. */
+   (short name boxed, type right) and a title block along the foot. */
 [data-theme='construction-grid'] .cards { padding-inline: 0; }
 [data-theme='construction-grid'] .tiles { padding: var(--grid-cell, 24px); }
 [data-theme='construction-grid'] .tile { padding: 0 calc(var(--space) * 1.25); gap: calc(var(--space) * 0.5); border-color: var(--line); color: var(--fg-2); }
@@ -136,17 +136,7 @@
 [data-theme='construction-grid'] .tile-h .fav { width: calc(var(--icon-size) * 1.125); height: calc(var(--icon-size) * 1.125); }
 [data-theme='construction-grid'] .tile-h .fav > :is(img, svg) { width: 100%; height: 100%; }
 [data-theme='construction-grid'] .tile-ty { font: 800 11px var(--sans); }
-[data-theme='construction-grid'] .tile-t { position: relative; padding-left: 14px; font-size: 14px; font-weight: 800; }
-[data-theme='construction-grid'] .tile-t::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 5px;
-  width: 8px;
-  height: 8px;
-  background: var(--marker);
-}
-[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-t::before { background: var(--on-sel); }
+[data-theme='construction-grid'] .tile-t { font-size: 14px; font-weight: 800; }
 /* tag dots on the cobalt card: an --on-sel ring (red on cobalt is 1.35:1) */
 [data-theme='construction-grid'] .tile[aria-selected='true'] .chip::before,
 [data-theme='construction-grid'] .tile[aria-selected='true'] .tile-dots i { box-shadow: 0 0 0 1px var(--on-sel); }
@@ -158,6 +148,18 @@
 }
 [data-theme='construction-grid'] .tile-acts { gap: 0; align-self: stretch; }
 [data-theme='construction-grid'] .tile-acts .btn { height: auto; min-height: 23px; border-width: 0 0 0 1px; border-color: var(--line); }
+/* the actions overlay the footer's right end (tiles.css): a run of cells on the card's own ground */
+[data-theme='construction-grid'] .tile:is(:hover, [aria-selected='true']) .tile-acts,
+[data-theme='construction-grid'] .tile-acts:focus-within { background: var(--surface); }
+[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-acts { background: var(--sel); }
+[data-theme='construction-grid'] .tile .tags { padding-right: calc(var(--space) * 1.25); }
+/* the checkbox is a cell of the header strip; ticked, the strip makes room for it (P2-003) */
+[data-theme='construction-grid'] .tile-sel { width: var(--grid-cell, 24px); height: var(--grid-cell, 24px); }
+[data-theme='construction-grid'] :is(.tiles, .tiles-lens):has(.tile-sel input:checked) .tile:not(.tiles-icon .tile) .tile-h { padding-left: calc(var(--grid-cell, 24px) + var(--space) * 1.25); }
+/* icon tiles: no header strip or footer rule, the glyph and title centred in the cell (P2-002) */
+[data-theme='construction-grid'] .tiles-icon .tile-h { margin: 0; padding: 0; border: 0; }
+[data-theme='construction-grid'] .tiles-icon .tile-h .fav { width: 36%; height: auto; }
+[data-theme='construction-grid'] .tiles-icon .tile-f { margin: 0; padding: 0; border: 0; }
 /* the media slot is a drawing panel: the sheet's own grid lines behind the icon */
 [data-theme='construction-grid'] .tile-media {
   margin: 0 -10px;
@@ -171,8 +173,6 @@
 /* compact: no header strip; the title block still runs along the foot */
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-top: 8px; }
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile-h { margin: 0; padding: 0; border: 0; min-height: 16px; }
-[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-t { padding-left: 0; }
-[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-t::before { content: none; }
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile-f { grid-column: 1 / -1; margin: auto -10px 0; }
 [data-theme='construction-grid'] .tiles .sub {
   align-self: center;
@@ -187,8 +187,7 @@
   font-weight: 800;
 }
 [data-theme='construction-grid'] .tile-group { padding: 8px 10px; }
-[data-theme='construction-grid'] .tile-group .tile-t { padding-left: 0; font-size: 16px; }
-[data-theme='construction-grid'] .tile-group .tile-t::before { content: none; }
+[data-theme='construction-grid'] .tile-group .tile-t { font-size: 16px; }
 [data-theme='construction-grid'] .tile-n { font-size: 40px; line-height: 40px; }
 @container (max-width: 400px) {
   [data-theme='construction-grid'] .tiles { padding: 16px var(--main-x); }
@@ -209,6 +208,11 @@
   font-size: clamp(28px, 6cqi, 48px);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* phones: the query wraps onto a second line rather than end in "…" (P2-069) */
+@container (max-width: 560px) {
+  [data-theme='construction-grid'] :is([data-kind='search'] .gh-plane, .gh-plane[data-kind='search']) .gh-h1 { font-size: 24px; white-space: normal; }
 }
 
 /* Title motion 'stamp' (slots.titleMotion, src/ui/slots/TitleMotion.tsx; timing tokens in titleMotion.css): a red
@@ -242,3 +246,12 @@
   100% { transform: none; opacity: 0; }
 }
 @keyframes tm-stamp { from { transform: scale(1.25); opacity: 0; } }
+
+/* Welcome step indicator (P2-014): --line is solid ink here, so steps differ by weight, not colour: the others a
+   1px hairline, the current one a 5px ink-framed bar with the cobalt progress inside (as in Terminal Yellow). */
+[data-theme='construction-grid'] .hiw .dots button::before { top: 10px; height: 1px; background: var(--fg); }
+[data-theme='construction-grid'] .hiw .dots button[aria-current]::before { top: 8px; height: 5px; background: none; box-shadow: inset 0 0 0 1px var(--fg); }
+[data-theme='construction-grid'] .hiw[data-still] .dots button[aria-current]::before { background: var(--fg); }
+
+/* Panel and dialog headings in the library's header style: bold sentence case, no tracking (P2-015) */
+[data-theme='construction-grid'] :is(.tp-sec > summary, .st-h > h3, .tour-n) { font: 800 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
