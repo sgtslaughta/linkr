@@ -179,3 +179,13 @@ Picked from the most common current UI label. Each batch applies this table in t
 | **total rows** | **108** |
 
 Raw input was P0 0 · P1 52 · P2 69 across 4 slices (slice 0: 18/21, slice 1: 10/17, slice 2: 12/21, slice 3: 12/13 including split rows), plus carry items. Duplicates were merged, keeping the highest severity. P2 parts of the same root cause are folded into their P1 row (marked "P2 part").
+
+## Pass 2 close (2026-12-07)
+
+- Batches A–E, the tail batch and two user requests merged (f45b129 → 7f837c1): tour step 1 shows How Linkr works; bookmarklet-first prompts (full, dismissable per device) with a plain "Linkr" bookmark that carries the favicon; the bookmarklet-opened form is unmistakable ("Save this page", site icon + domain, inward pulse, tab title).
+- Help media regenerated against the pass-2 UI: 53 files, 5.95 MiB (17 GIFs at 720px cropped to their region, 19 PNGs, 17 posters).
+- Gate on 7f837c1: `npm run check` 2514 passed (run twice green after flaky-test hardening) · `npm run e2e` 100 · build ok · `check:offline:dist` no external hosts · reflow 696/696 · check-tokens, check-table-rows, check-topbar ok.
+- Real bugs found and fixed in review: a locked library's placeholder could be saved over another source (P2-040 follow-up, regression test); card span broke tile windowing; docked Appearance swallowed top-bar presses; Esc dead after a click on the tour card text (the reported "first click ignored").
+- Won't fix: P2-089 (browsers can't freeze a GIF frame; Pause shows the poster).
+- Deferred: P2-098 (phone live preview needs a half-height sheet design).
+- → pass 3: P2-041, 042, 043, 044, 045, 053, 057, 058, 059, 066, 067, 068, 071, 074, 082, 094, 099, 103, 105, 106, 107; rest of P2-056, 076, 077; link sheet over the top bar at 1100–1279px; help media polish (conflict poster mostly empty, import/add-link closing frames, nine full-app PNGs at ~10px text; media budget headroom ~50 KB).
