@@ -51,3 +51,7 @@ export function endTour(status: 'done' | 'skipped'): void {
   back?.focus()
   opener = null
 }
+
+/** A library is open and working: a source that failed to open, conflicts or a lock keep the tour waiting. */
+export const tourReady = (o: { hasSource: boolean; ready: boolean; sample: boolean; status: string }): boolean =>
+  o.hasSource && o.ready && !o.sample && !['locked', 'error', 'offline', 'conflict'].includes(o.status)

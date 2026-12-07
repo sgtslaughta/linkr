@@ -17,7 +17,7 @@ import { goToPalette, useGoRoute } from './ui/useGoRoute'
 import { toast } from './ui/kit/toast'
 import { Welcome } from './ui/Welcome'
 import { onWelcomeRequest } from './ui/welcomeRequest'
-import { autoStartTour } from './ui/tour/tourStore'
+import { autoStartTour, tourReady } from './ui/tour/tourStore'
 import { SAMPLE } from './sample'
 import { parseUrlParams } from './urlParams'
 
@@ -78,7 +78,7 @@ export default function App() {
   const [{ demo }] = useState(() => parseUrlParams(window.location.search))
   // The tour starts once, the first time a real library is open (not the demo; never over a modal: Tour waits).
   const sample = useSources((s) => s.sample)
-  const loaded = hasSource && ready && status !== 'locked' && !sample
+  const loaded = tourReady({ hasSource, ready, sample, status })
   useEffect(() => {
     if (!loaded || demo) return
     const t = setTimeout(autoStartTour, TOUR_DELAY) // lets the first render settle; a library that goes away again cancels it

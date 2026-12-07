@@ -9,12 +9,14 @@ import { serializeCollection } from '../../model/yaml'
 import { idbAdapter } from '../../storage/local'
 import { saveSource, setActive } from '../../storage/sources'
 import { useLibrary } from '../../store/library'
+import { useSources } from '../../storage/connect'
 import { useUi } from '../../store/ui'
 import { Shell } from '../Shell'
 import { runWizard, startAt } from '../sources/wizardTestkit'
-import { readTour, startTour, useTourStore } from './tourStore'
+import { readTour, startTour, tourReady, useTourStore } from './tourStore'
 import { TOUR_STEPS } from './tourSteps'
 
+const useSourcesReady = () => useSources.getState().ready && !!useSources.getState().activeId
 const card = () => document.querySelector<HTMLElement>('[data-tour-card]')
 const saved = () => JSON.parse(localStorage.getItem('linkr:tour') ?? 'null')?.status
 const title = () => within(card()!).getByRole('heading').textContent
@@ -232,4 +234,42 @@ test('a hidden nav drawer is opened for step 2 and closed after it', async () =>
   expect(menu()).toHaveAttribute('aria-expanded', 'true')
   await user.keyboard('{ArrowRight}')
   await waitFor(() => expect(menu()).toHaveAttribute('aria-expanded', 'false'))
+})
+
+test('tourReady: only a working library counts', () => {
+  const ok = { hasSource: true, ready: true, sample: false, status: 'saved' }
+  expect(tourReady(ok)).toBe(true)
+  for (const status of ['error', 'offline', 'locked', 'conflict']) expect(tourReady({ ...ok, status })).toBe(false)
+  expect(tourReady({ ...ok, sample: true })).toBe(false)
+  expect(tourReady({ ...ok, hasSource: false })).toBe(false)
+})
+
+test('an errored source gets no tour; once it opens the tour starts', async () => {
+  await idbAdapter('s_tour0002').save(serializeCollection(emptyCollection()), null)
+  await saveSource({ id: 's_tour0002', name: 'This browser', kind: 'idb' })
+  await setActive('s_tour0002')
+  render(<App />)
+  await waitFor(() => expect(useSourcesReady()).toBe(true))
+  let failing = true // boot may still write its own status: hold the error until released
+  const hold = () => failing && useLibrary.getState().status !== 'error' && useLibrary.getState().setStatus('error', 'The source refused the read')
+  const stop = useLibrary.subscribe(hold)
+  act(() => void hold())
+  await new Promise((r) => setTimeout(r, 700))
+  expect(card()).toBeNull()
+  failing = false
+  stop()
+  act(() => useLibrary.getState().setStatus('saved'))
+  await waitFor(() => expect(card()).not.toBeNull())
+})
+
+test('the card follows its target when the page scrolls', async () => {
+  let top = 10
+  vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList)
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => ({ left: 100, top, right: 300, bottom: top + 30, width: 200, height: 30, x: 100, y: top, toJSON: () => ({}) }))
+  const user = await shellTour()
+  await user.keyboard('{ArrowRight}{ArrowRight}')
+  const before = card()!.style.getPropertyValue('--ty')
+  top = 300
+  act(() => void window.dispatchEvent(new Event('scroll')))
+  expect(card()!.style.getPropertyValue('--ty')).not.toBe(before)
 })
