@@ -17,9 +17,10 @@ export function wrapTab(e: KeyboardEvent, root: HTMLElement | null) {
 
 /**
  * Light dismiss for side panels: a pointer press outside `ref` calls `onOutside`, and its click is swallowed
- * so nothing underneath acts. Presses in toasts, or while a modal dialog is open over the panel, don't count.
+ * so nothing underneath acts. Presses in toasts, in `keep` (a selector), or while a modal dialog is open over
+ * the panel, don't count.
  */
-export function useLightDismiss(ref: RefObject<HTMLElement | null>, onOutside: () => void, enabled = true) {
+export function useLightDismiss(ref: RefObject<HTMLElement | null>, onOutside: () => void, enabled = true, keep?: string) {
   const latest = useRef(onOutside)
   useEffect(() => void (latest.current = onOutside))
   useEffect(() => {
@@ -27,12 +28,12 @@ export function useLightDismiss(ref: RefObject<HTMLElement | null>, onOutside: (
     const down = (e: PointerEvent) => {
       const el = ref.current
       const t = e.target as Element | null
-      if (!el || !t || el.contains(t) || t.closest?.('.toasts')) return
+      if (!el || !t || el.contains(t) || t.closest?.('.toasts') || (keep && t.closest?.(keep))) return
       if (useModalStack.getState().stack.some((d) => !el.contains(d))) return
       swallowNextClick()
       latest.current()
     }
     document.addEventListener('pointerdown', down, true)
     return () => document.removeEventListener('pointerdown', down, true)
-  }, [ref, enabled])
+  }, [ref, enabled, keep])
 }

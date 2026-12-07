@@ -26,6 +26,10 @@ interface DialogProps {
 }
 /** Not a first stop: help links and ⋯ menus would pop their tooltip or menu before the user has done anything. */
 const SIDE = '.help-link, [aria-haspopup="menu"]'
+/** A docked panel stays open while these are used (P2-019, Q4): the top bar and the view switcher, lens and sort
+ *  change what the app shows beside it, which is the point of a live preview. Esc and Close still close it. */
+export const KEEP_OPEN = '.top, .mh-tools'
+const typing = (a: Element) => a.matches('input:not([type=radio], [type=checkbox], [type=range]), textarea, select, [contenteditable=true]')
 const defaultFallback = () => document.querySelector<HTMLElement>('.tiles[role=grid], .tiles-lens, .miller-col') ?? document.querySelector<HTMLElement>('main')
 
 /**
@@ -71,13 +75,15 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
       back?.focus()
     }
   }, [])
-  useLightDismiss(ref, () => latest.current.onClose(), !!lightDismiss)
+  useLightDismiss(ref, () => latest.current.onClose(), !!lightDismiss, KEEP_OPEN)
   useEffect(() => {
     if (!lightDismiss) return
-    // Non-modal: no native cancel, so Esc with focus dropped to <body> (a press on plain panel text) still closes.
+    // Non-modal: no native cancel, so Esc with focus dropped to <body> (a press on plain panel text), or left on a
+    // kept control (the view switcher just used), still closes. Text fields keep their own Esc.
     const esc = (e: globalThis.KeyboardEvent) => {
       const a = document.activeElement
-      if (e.key === 'Escape' && !e.defaultPrevented && (!a || a === document.body)) latest.current.onClose()
+      const out = !a || a === document.body || (!!a.closest(KEEP_OPEN) && !typing(a))
+      if (e.key === 'Escape' && !e.defaultPrevented && out) latest.current.onClose()
     }
     document.addEventListener('keydown', esc)
     return () => document.removeEventListener('keydown', esc)

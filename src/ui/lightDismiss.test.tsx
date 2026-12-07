@@ -100,3 +100,18 @@ test('Appearance: Esc closes and focus returns to its button', async () => {
   expect(screen.queryByRole('dialog', { name: 'Appearance' })).not.toBeInTheDocument()
   expect(btn).toHaveFocus()
 })
+
+test('Appearance stays open while the view switcher changes the view underneath; Esc then closes it (P2-019)', async () => {
+  const user = await openDev()
+  await user.click(screen.getByRole('button', { name: 'Appearance' }))
+  const views = screen.getByRole('radiogroup', { name: 'View' })
+  const table = within(views).getByRole('radio', { name: 'Table' })
+  await user.click(table)
+  expect(screen.getByRole('dialog', { name: 'Appearance' })).toBeInTheDocument()
+  expect(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Table' })).toHaveAttribute('aria-checked', 'true')
+  await user.click(screen.getByRole('searchbox', { name: 'Search' }))
+  expect(screen.getByRole('dialog', { name: 'Appearance' })).toBeInTheDocument()
+  await user.click(within(screen.getByRole('radiogroup', { name: 'View' })).getByRole('radio', { name: 'Cards' }))
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog', { name: 'Appearance' })).not.toBeInTheDocument()
+})
