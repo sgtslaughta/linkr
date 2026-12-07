@@ -6,7 +6,7 @@ import { isMac, matchesCombo, resolveShortcuts } from '../keys/keymap'
 import { LinkIcon } from '../icons/LinkIcon'
 import type { Id } from '../model/types'
 import { Dialog } from './kit/Dialog'
-import { EmptyState } from './kit/EmptyState'
+import { EmptyState, Typed } from './kit/EmptyState'
 import { openLink } from './LinkList'
 import { shortLabel } from './slots/ShortName'
 import { useSlots } from '../theme/useTheme'
@@ -170,7 +170,7 @@ function PaletteBody({ initialQuery = '', commands, onClose, onGroup, onSearch, 
         <div className="pal-empty">
           <EmptyState
             level={3}
-            title={`Nothing matches “${q}”`}
+            title={<>Nothing matches <Typed text={q} /></>}
             helper="Search covers titles, addresses, tags, notes and shortnames."
             actions={[
               ...(onAddShort && SHORT_RE.test(q) ? [{ label: `Add a link with shortname “${q}”`, onClick: () => (onClose(), onAddShort(q)) }] : []),

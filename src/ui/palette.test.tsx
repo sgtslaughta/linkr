@@ -72,7 +72,7 @@ test('a group runs on Enter', async () => {
 
 test('no match explains what search covers', async () => {
   await openPalette('zzzzqq')
-  expect(within(dialog()).getByText('Nothing matches “zzzzqq”')).toBeInTheDocument()
+  expect(within(dialog()).getByRole('heading', { name: 'Nothing matches “zzzzqq”' })).toBeInTheDocument()
   expect(within(dialog()).getByText(/Search covers titles, addresses, tags, notes and shortnames/)).toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: PALETTE })).toHaveAttribute('aria-expanded', 'false')
 })

@@ -1,7 +1,7 @@
 import { SAMPLE } from '../sample'
 import { boot, useSources } from '../storage/connect'
 import { useLibrary } from '../store/library'
-import { EmptyState } from './kit/EmptyState'
+import { EmptyState, Typed } from './kit/EmptyState'
 import { toast } from './kit/toast'
 
 /** Fill an empty library with the sample collection, as one undoable edit. A library that has groups is never touched. */
@@ -29,7 +29,7 @@ export function LibraryEmpty({ readOnly, onAdd, onImport }: { readOnly: boolean;
 export function NoMatch({ query, onClear }: { query: string; onClear(): void }) {
   const filtered = /(^|\s)-?[a-z]+:/i.test(query)
   return (
-    <EmptyState title={`No links match “${query.trim()}”`} helper={filtered ? 'Check the spelling or remove a filter.' : 'Check the spelling or try fewer words.'} actions={[{ label: 'Clear search', onClick: onClear }]} help="search-operators" />
+    <EmptyState title={<>No links match <Typed text={query.trim()} /></>} helper={filtered ? 'Check the spelling or remove a filter.' : 'Check the spelling or try fewer words.'} actions={[{ label: 'Clear search', onClick: onClear }]} help="search-operators" />
   )
 }
 

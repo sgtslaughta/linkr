@@ -3,7 +3,8 @@ import type { LucideIcon } from 'lucide-react'
 import { HelpLink } from '../help/HelpLink'
 
 interface EmptyStateProps {
-  title: string
+  /** Wrap user text (a query) in <Typed> so the uppercase title style keeps its case. */
+  title: ReactNode
   helper: ReactNode
   icon?: LucideIcon
   /** Buttons after `children`, in order. */
@@ -14,6 +15,9 @@ interface EmptyStateProps {
   /** Heading level, to fit the surrounding outline. Default 2. */
   level?: 2 | 3 | 4
 }
+
+/** User text inside an EmptyState title, kept as typed (P1-080): “zzzz”, not “ZZZZ”. */
+export const Typed = ({ text }: { text: string }) => <>“<span className="empty-q">{text}</span>”</>
 
 /** Placeholder for an empty list, view or dialog: what is missing and how to fill it. */
 export function EmptyState({ title, helper, icon: Icon, actions, help, children, level = 2 }: EmptyStateProps) {

@@ -69,7 +69,8 @@ test('a bad date shows a specific inline error and marks the chip', async () => 
 test('no match shows the empty state with a next step', async () => {
   const user = setup()
   await user.type(box(), 'zzzzqq')
-  expect(await screen.findByText('No links match “zzzzqq”')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'No links match “zzzzqq”' })).toBeInTheDocument()
+  expect(document.querySelector('.empty-state-t .empty-q')).toHaveTextContent(/^zzzzqq$/) // 080: the query keeps its case under the uppercase title style
   expect(screen.getByText('Check the spelling or try fewer words.')).toBeInTheDocument()
   expect(within(screen.getByRole('main').querySelector<HTMLElement>('.empty-state')!).getByRole('button', { name: 'Help: Search operators' })).toBeInTheDocument()
 })
