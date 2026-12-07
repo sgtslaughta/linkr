@@ -10,7 +10,8 @@ const panel = (section: string, prep?: () => void) => async () => {
   show(G.dev)
   prep?.()
   await press('Appearance')
-  await openPanelSection(section)
+  // Theme & mode is open at the top already: scrolling to it would push the focused help link under the header
+  if (section !== 'Theme & mode') await openPanelSection(section)
 }
 
 export const look = [
@@ -21,7 +22,7 @@ export const look = [
   def('appearance-shape', BOTH, panel('Shape')),
   def('appearance-layout', BOTH, panel('Layout')),
   def('appearance-background', BOTH, panel('Background', () => theme({ background: { kind: 'solid', value: '#dfe8f5' } }))),
-  def('appearance-slots', BOTH, panel('Slots')),
+  def('appearance-slots', BOTH, panel('Theme details')),
   def('appearance-presets', BOTH, panel('Presets', () => theme({ presets: [{ id: 'p_demo', name: 'Quiet blue', theme: { base: 'index-grid', mode: 'light' } }] }))),
   def('appearance-css', BOTH, panel('Custom CSS')),
   // A remote source's CSS this device has not allowed yet: the consent gate (applied, it would frame every card)

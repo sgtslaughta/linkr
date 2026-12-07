@@ -14,6 +14,19 @@ const useThemeState = create<{ resolved: ResolvedTheme }>(() => ({
   resolved: resolveTheme({ settings: {}, device: null, url: null, systemDark: true }),
 }))
 
+/** Set once "Use my saved theme" drops ?theme= / ?mode= from the address: the URL layer stops applying. */
+export const useUrlTheme = create<{ dropped: boolean }>(() => ({ dropped: false }))
+
+/** Remove ?theme= and ?mode= from the address (no reload) so the saved theme applies again. */
+export function dropUrlTheme(): void {
+  const q = new URLSearchParams(window.location.search)
+  q.delete('theme')
+  q.delete('mode')
+  const rest = q.toString()
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`)
+  useUrlTheme.setState({ dropped: true })
+}
+
 /** main.tsx, before first render: apply the cached theme and seed the selectors with it (no flash). */
 export function bootTheme(): void {
   const resolved = replayTheme()
@@ -75,7 +88,8 @@ export function useThemeController(): ResolvedTheme {
   const readOnly = useLibrary((s) => s.readOnly)
   const session = useCurrentPrefs().density
   const [cache] = useState(() => readThemeCache() ?? { settings: {}, device: null })
-  const [{ theme: url, demo }] = useState(() => parseUrlParams(window.location.search))
+  const [{ theme: fromUrl, demo }] = useState(() => parseUrlParams(window.location.search))
+  const url = useUrlTheme((s) => s.dropped) ? null : fromUrl
   const settings = pending ? cache.settings : lib
   const device = live === undefined ? cache.device : live
   const resolved = useMemo(() => {

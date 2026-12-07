@@ -47,7 +47,7 @@ export function normalizeGroupTheme(raw: unknown): { theme: GroupThemeOverride; 
 }
 
 /** Root-to-group path, or null when the id is not in the tree. */
-function pathTo(groups: Group[], id: Id): Group[] | null {
+export function pathTo(groups: Group[], id: Id): Group[] | null {
   for (const g of groups) {
     if (g.id === id) return [g]
     const sub = pathTo(g.groups, id)

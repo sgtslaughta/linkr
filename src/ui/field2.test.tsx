@@ -79,7 +79,7 @@ test('Appearance colour field explains a rejected value and keeps it for fixing'
   expect(fg).toHaveValue('red;blue')
   expect(fg).toHaveAttribute('aria-invalid', 'true')
   expect(fg.getAttribute('aria-describedby')).toBeTruthy()
-  expect(within(panel).getByRole('alert')).toHaveTextContent(/rgb\(.*colour name/)
+  expect(within(panel).getByRole('alert')).toHaveTextContent(/rgb\(.*color name/)
   await user.clear(fg)
   await user.type(fg, '#333333{Enter}')
   expect(within(panel).queryByRole('alert')).toBeNull()

@@ -9,12 +9,10 @@ import { Tooltip } from '../tooltip/Tooltip'
 export function ShapeSection() {
   return (
     <Section title="Shape">
-      <RangeField label="Corner radius" path="tokens.radius" min={0} max={16} step={1} unit="px" />
-      <RangeField label="Spacing" path="tokens.space" min={4} max={16} step={1} unit="px" />
-      <RangeField label="Row height" path="tokens.rowH" min={32} max={72} step={1} unit="px" />
-      <RangeField label="Icon size" path="tokens.iconSize" min={12} max={32} step={1} unit="px" />
-      <RangeField label="Card width" path="tokens.cardW" min={120} max={320} step={4} unit="px" />
-      <RangeField label="Border width" path="tokens.borderW" min={0} max={3} step={0.5} unit="px" />
+      {/* ponytail: tokens.space, rowH and iconSize are not wired to any view yet, so they get no slider (P1-127) */}
+      <RangeField label="Corner radius" path="tokens.radius" min={0} max={16} step={1} unit="px" desc="Rounding of cards, buttons and fields" />
+      <RangeField label="Card width" path="tokens.cardW" min={120} max={320} step={4} unit="px" desc="The narrowest a card gets in Cards view; cards stretch to fill each row" />
+      <RangeField label="Border width" path="tokens.borderW" min={0} max={3} step={0.5} unit="px" desc="Lines around cards and the group header" />
     </Section>
   )
 }
@@ -32,7 +30,7 @@ export function LayoutSection() {
   const toggle = (f: CardField, on: boolean) => set('layout.cardFields', FIELDS.map(([k]) => k).filter((k) => (k === f ? on : shown.includes(k))))
   return (
     <Section title="Layout">
-      <ChoiceField label="Sidebar" path="layout.sidebar" options={opts(['left', 'Left'], ['right', 'Right'], ['floating', 'Floating'], ['hidden', 'Hidden'])} />
+      <ChoiceField label="Sidebar" path="layout.sidebar" options={opts(['left', 'Left'], ['right', 'Right'], ['floating', 'Floating'], ['hidden', 'Hidden'])} desc="Wide screens only; on a phone the groups open from Show groups" />
       <ChoiceField
         label="Column count"
         path="layout.columns"
@@ -59,21 +57,40 @@ export function LayoutSection() {
 }
 
 const KINDS = opts<Background['kind']>(['none', 'None'], ['solid', 'Solid color'], ['gradient', 'Gradient'], ['image', 'Image URL'], ['local', 'Image from this device'])
-const VALUE_TIP: Record<string, string> = {
-  solid: 'A colour, e.g. #1d3b6e · Enter applies',
-  gradient: 'A CSS gradient, e.g. linear-gradient(135deg, #1d3b6e, #e4a11b) · Enter applies',
-  image: 'An http:// or https:// image address · Enter applies',
+const APPLY = ' · Enter or leave the field to apply'
+const VALUE_HINT: Record<string, string> = {
+  solid: 'A color, such as #1D3B6E',
+  gradient: 'A CSS gradient, such as linear-gradient(135deg, #1D3B6E, #E4A11B)',
+  image: 'An http:// or https:// image address',
 }
 const CLAMP = /^Surface transparency limited/
 
 export function BackgroundSection() {
   const { resolved } = usePanel()
+  const set = useSet()
   const clamp = resolved.issues.find((i) => CLAMP.test(i))
+  // R11: opaque panels hide any background; say so and offer the fix.
+  const covered = resolved.background.kind !== 'none' && parseFloat(resolved.tokens.surfaceAlpha) >= 1
+  const hint = (
+    <>
+      {clamp && <p className="tp-hint" role="status">{clamp}</p>}
+      {covered && (
+        <div className="tp-inline">
+          <p className="tp-hint tp-warn">Panels cover the background · Lower surface opacity</p>
+          <Tooltip label="Let the background show through panels">
+            <button type="button" className="btn" onClick={() => set('tokens.surfaceAlpha', '0.85')}>
+              Set to 85%
+            </button>
+          </Tooltip>
+        </div>
+      )}
+    </>
+  )
   return (
     <Section title="Background">
       <BackgroundFields />
-      <RangeField label="Surface opacity" path="tokens.surfaceAlpha" min={0.3} max={1} step={0.05} hint={clamp && <p className="tp-hint" role="status">{clamp}</p>} />
-      <RangeField label="Surface blur" path="tokens.surfaceBlur" min={0} max={24} step={1} unit="px" />
+      <RangeField label="Surface opacity" path="tokens.surfaceAlpha" min={0.3} max={1} step={0.05} percent hint={hint} desc="How solid cards and panels are; lower lets the background show through" />
+      <RangeField label="Surface blur" path="tokens.surfaceBlur" min={0} max={24} step={1} unit="px" desc="Blurs the background behind see-through panels" />
     </Section>
   )
 }
@@ -116,7 +133,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
         <label htmlFor={id}>Background</label>
         <div className="tp-ctl">
           <Tooltip label="What sits behind the app">
-            <select id={id} value={kind} onChange={(e) => pickKind(e.target.value as Background['kind'])}>
+            <select id={id} aria-describedby={`${id}-d`} value={kind} onChange={(e) => pickKind(e.target.value as Background['kind'])}>
               {(group ? KINDS.filter((o) => o.value !== 'local') : KINDS).map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -126,23 +143,27 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
           </Tooltip>
         </div>
         <ResetButton label="Background" path="background" />
+        <p className="tp-hint" id={`${id}-d`}>What sits behind the app</p>
       </div>
-      {kind in VALUE_TIP && (
+      {kind in VALUE_HINT && (
         <div className="tp-row">
           <label htmlFor={`${id}-v`}>{kind === 'image' ? 'Image URL' : 'Value'}</label>
           <div className="tp-ctl">
+            {kind === 'solid' && <span className="tp-chip" style={{ background: bg.kind === 'solid' ? bg.value : undefined }} aria-hidden />}
             <CommitText
               id={`${id}-v`}
               className="mono"
               value={bg.kind === kind ? (bg.value ?? '') : ''}
               label={kind === 'image' ? 'Image URL' : 'Background value'}
-              title={VALUE_TIP[kind]}
+              title={VALUE_HINT[kind] + APPLY}
+              describedBy={`${id}-vd`}
               valid={kind === 'image' ? isImageFieldUrl : (v) => v.length <= 3000}
               explain={kind === 'image' ? (v) => (isImageFieldUrl(v) ? '' : `Use an http:// or https:// image address${group ? '' : '. For an image file, pick "Image from this device"'}`) : undefined}
               onError={setUrlError}
               onCommit={(value) => set('background', { ...extras, kind, value })}
             />
           </div>
+          <p className="tp-hint" id={`${id}-vd`}>{VALUE_HINT[kind]}</p>
           {urlError && kind === 'image' && <p className="tp-hint bad" id={`${id}-v-n`} role="alert">{urlError}</p>}
         </div>
       )}
@@ -154,20 +175,21 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
               <input id={`${id}-f`} type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif" aria-label="Background image file" onChange={(e) => void pickFile(e.target.files?.[0])} />
             </Tooltip>
           </div>
-          <p className="tp-note">Images from this device stay on this device.</p>
+          <p className="tp-hint">Images from this device stay on this device</p>
           {error && <p className="tp-hint bad" role="alert">{error}</p>}
         </div>
       )}
-      {bg.kind !== 'none' && (
+      {bg.kind !== 'none' && bg.kind !== 'solid' && (
         <>
-          <RangeField label="Blur" path="background.blur" min={0} max={40} step={1} unit="px" />
-          <RangeField label="Dim" path="background.dim" min={0} max={0.9} step={0.05} />
+          <RangeField label="Blur" path="background.blur" min={0} max={40} step={1} unit="px" desc="Softens the background" />
+          <RangeField label="Dim" path="background.dim" min={0} max={0.9} step={0.05} percent desc="Darkens the background so text stays readable" />
           <div className="tp-row">
             <label htmlFor={`${id}-t`}>Tint</label>
             <div className="tp-ctl">
-              <CommitText id={`${id}-t`} className="mono" value={bg.tint ?? ''} label="Tint" title="A translucent colour over the image, e.g. rgba(0,0,0,0.2) · Enter applies" onCommit={(v) => set('background.tint', v)} />
+              <CommitText id={`${id}-t`} className="mono" value={bg.tint ?? ''} label="Tint" placeholder="rgba(0,0,0,0.2)" describedBy={`${id}-td`} title={'A see-through color over the background' + APPLY} onCommit={(v) => set('background.tint', v)} />
             </div>
             <ResetButton label="Tint" path="background.tint" />
+            <p className="tp-hint" id={`${id}-td`}>A see-through color laid over the background</p>
           </div>
         </>
       )}

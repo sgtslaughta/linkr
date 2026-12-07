@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { isMac, matchesCombo, resolveShortcuts } from '../../keys/keymap'
 import { useLibrary } from '../../store/library'
+import { pathTo } from '../../theme/groupOverride'
 import { useDeviceTheme, useResolvedTheme } from '../../theme/useTheme'
 import { Dialog } from '../kit/Dialog'
 import { HelpLink } from '../help/HelpLink'
@@ -33,6 +34,11 @@ function PanelBody() {
   const scope: Scope = readOnly ? 'device' : picked // a read-only library can only change this device
   const [both, setBoth] = useState(false)
   const layer = scope === 'synced' ? synced : (device ?? {})
+  // R14: the shown group (or the nearest group above it) with its own look, which wins over changes here.
+  const owner = useLibrary((s) => {
+    const id = s.selection.groupId
+    return id ? (pathTo(s.collection.groups, id) ?? []).filter((g) => g.theme && Object.keys(g.theme).length > 0).at(-1)?.name : undefined
+  })
 
   // The Shell's shortcuts pause under a modal: undo/redo theme edits here (one step per committed change).
   const onKeyDown = (e: KeyboardEvent) => {
@@ -47,6 +53,7 @@ function PanelBody() {
   return (
     <PanelCtx.Provider value={{ scope, layer, resolved, both }}>
       <div className="tp" onKeyDown={onKeyDown}>
+        {owner && <p className="tp-note tp-own">{`${owner} has its own look, so some changes here don't show in it. Change it from the group's Edit group → Group appearance`}</p>}
         <ThemeSection device={device} onScope={setScope} />
         <ColorsSection both={both} onBoth={setBoth} />
         <TypeSection />

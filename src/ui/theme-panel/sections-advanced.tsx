@@ -2,30 +2,35 @@ import { useId, useState } from 'react'
 import { useLibrary } from '../../store/library'
 import { setDeviceTheme } from '../../theme/device'
 import { setThemeField } from '../../theme/edit'
-import { BUILTIN_PRESETS, applyPreset, makePreset, presetFromYaml, presetToYaml } from '../../theme/presets'
+import { applyPreset, makePreset, presetFromYaml, presetToYaml } from '../../theme/presets'
 import type { Preset, ThemeSettings } from '../../theme/types'
 import { sanitizeCss } from '../../theme/customCss'
 import { allowCollectionCss, allowOwnCss, useCssGate, useCustomCssProblems } from '../CustomCssStyle'
 import { toast } from '../kit/toast'
 import { ChoiceField, RangeField, Section, TextField, builtinOf, usePanel } from './fields'
 import { Tooltip } from '../tooltip/Tooltip'
+import { HelpLink } from '../help/HelpLink'
 import { gate as gated } from '../kit/gate'
 
 const opts = (...vals: string[]) => vals.map((value) => ({ value, label: value.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()) }))
+// The stored value keeps its spelling (schema); the label is US English (R9).
+const TAG_STYLES = [{ value: 'chip', label: 'Chip' }, { value: 'colour-strip', label: 'Color strip' }]
 
+/** The theme's signature parts (settings.theme.slots). */
 export function SlotsSection() {
+  const { resolved } = usePanel()
   return (
-    <Section title="Slots">
-      <ChoiceField label="Header" path="slots.header" options={opts('plain', 'monumental-count', 'sign-band', 'header-plane')} />
-      <ChoiceField label="Shortname" path="slots.shortname" options={opts('pill', 'catalog-number', 'gate-code')} />
-      <TextField label="Shortname prefix" path="slots.shortPrefix" maxLength={8} title="Up to 8 characters before each shortname, e.g. KB- · empty by default · Enter applies" />
-      <ChoiceField label="Grid" path="slots.grid" options={opts('none', 'faint', 'visible')} />
-      <RangeField label="Grid cell" path="slots.gridCell" min={12} max={48} step={1} unit="px" />
-      <ChoiceField label="Tags" path="slots.tags" options={opts('chip', 'colour-strip')} />
-      <ChoiceField label="Icons" path="slots.icons" options={opts('favicon', 'pictogram')} />
-      <ChoiceField label="Accent" path="slots.accentRule" options={[{ value: 'everywhere', label: 'Everywhere' }, { value: 'active-path-only', label: 'Active path only' }]} />
-      <ChoiceField label="Texture" path="slots.texture" options={[{ value: 'none', label: 'None' }, { value: 'topo', label: 'Contour lines' }]} />
-      <ChoiceField label="Title motion" path="slots.titleMotion" options={[{ value: 'none', label: 'None' }, { value: 'rise', label: 'Rise' }, { value: 'stamp', label: 'Stamp' }, { value: 'type', label: 'Type' }, { value: 'flap', label: 'Flap' }]} />
+    <Section title="Theme details">
+      <ChoiceField label="Group header" path="slots.header" options={opts('plain', 'monumental-count', 'sign-band', 'header-plane')} desc="How the group title and its link count are shown" />
+      <ChoiceField label="Shortname style" path="slots.shortname" options={opts('pill', 'catalog-number', 'gate-code')} desc="How shortnames look on cards and rows" />
+      <TextField label="Shortname prefix" path="slots.shortPrefix" maxLength={8} title="Up to 8 characters before each shortname · Enter or leave the field to apply" desc="Shown before each shortname, such as KB-; empty by default" />
+      <ChoiceField label="Background grid" path="slots.grid" options={opts('none', 'faint', 'visible')} desc="Grid lines behind the links" />
+      <RangeField label="Grid cell" path="slots.gridCell" min={12} max={48} step={1} unit="px" disabled={resolved.slots.grid === 'none'} desc={resolved.slots.grid === 'none' ? 'Turn on Background grid to use this' : 'The size of one grid square'} />
+      <ChoiceField label="Tag style" path="slots.tags" options={TAG_STYLES} desc="Named chips, or a thin color strip" />
+      <ChoiceField label="Link icons" path="slots.icons" options={opts('favicon', 'pictogram')} desc="Each site's own icon, or a simple pictogram" />
+      <ChoiceField label="Accent use" path="slots.accentRule" options={[{ value: 'everywhere', label: 'Everywhere' }, { value: 'active-path-only', label: 'Active path only' }]} desc="Where the accent color shows: everywhere, or only on the current group's path" />
+      <ChoiceField label="Texture" path="slots.texture" options={[{ value: 'none', label: 'None' }, { value: 'topo', label: 'Contour lines' }]} desc="A faint pattern behind the links" />
+      <ChoiceField label="Title motion" path="slots.titleMotion" options={[{ value: 'none', label: 'None' }, { value: 'rise', label: 'Rise' }, { value: 'stamp', label: 'Stamp' }, { value: 'type', label: 'Type' }, { value: 'flap', label: 'Flap' }]} desc="How the group title moves in when you open a group" />
     </Section>
   )
 }
@@ -82,9 +87,10 @@ export function PresetsSection() {
     setNote({ text: [`Imported “${r.preset.name}”.`, ...(r.hadCss ? ['Its custom CSS was left out.'] : []), ...r.issues].join(' '), bad: false })
   }
   const remove = (p: Preset) => edit((d) => void (d.settings.theme.presets = d.settings.theme.presets?.filter((x) => x.id !== p.id)))
-  const row = (p: Preset, own: boolean) => (
+  const row = (p: Preset) => (
     <li key={p.id}>
       <span className="tp-pname">{p.name}</span>
+      {(layer.base ?? synced.base) === p.id && <span className="tp-active">Active</span>}
       <Tooltip label={`Use ${p.name} (Undo restores the current theme)`}>
         <button type="button" className="btn" {...gated(scope === 'synced' && readOnly, () => apply(p))} aria-label={`Apply preset ${p.name}`}>
           Apply
@@ -95,21 +101,17 @@ export function PresetsSection() {
           Export
         </button>
       </Tooltip>
-      {own && (
-        <Tooltip label="Delete this preset from your library">
-          <button type="button" className="btn" {...gated(readOnly, () => remove(p))} aria-label={`Delete preset ${p.name}`}>
-            Delete
-          </button>
-        </Tooltip>
-      )}
+      <Tooltip label="Delete this preset from your library">
+        <button type="button" className="btn" {...gated(readOnly, () => remove(p))} aria-label={`Delete preset ${p.name}`}>
+          Delete
+        </button>
+      </Tooltip>
     </li>
   )
   return (
     <Section title="Presets">
-      <ul className="tp-presets">
-        {BUILTIN_PRESETS.map((p) => row(p, false))}
-        {(synced.presets ?? []).map((p) => row(p, true))}
-      </ul>
+      <p className="tp-hint">A preset saves a theme plus your changes, so you can switch back to it or share it as a file</p>
+      {(synced.presets ?? []).length > 0 && <ul className="tp-presets">{(synced.presets ?? []).map(row)}</ul>}
       <div className="tp-inline">
         <Tooltip label="A name for the current look">
           <input type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Preset name" placeholder="Preset name" />
@@ -120,7 +122,7 @@ export function PresetsSection() {
           </button>
         </Tooltip>
       </div>
-      <label htmlFor={`${id}-y`} className="sr-only">Preset YAML</label>
+      <label htmlFor={`${id}-y`} className="tp-label">Paste a preset's YAML</label>
       <Tooltip label="Paste a preset's YAML here">
         <textarea id={`${id}-y`} className="tp-css" rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} spellCheck={false} placeholder={'name: …\ntheme:\n  base: index-grid'} />
       </Tooltip>
@@ -240,8 +242,9 @@ export function CustomCssSection() {
         ))}
       </ul>
       <p id={`${id}-n`} className="tp-note">
-        Custom CSS only styles Linkr. CSS you allow can still cover the screen or reveal what you type in fields to a site it loads images from — only use CSS you trust.
+        Style Linkr with your own CSS. Stable classes: <code>.shell</code> (the app), <code>.nav</code> (sidebar), <code>.mh</code> (group header), <code>.tile</code> (card). CSS can cover the screen or send what you type to another site. Only use CSS you trust.
       </p>
+      <HelpLink topic="custom-css">About custom CSS</HelpLink>
       <Tooltip label={broken ? 'Fix the problems listed above first' : 'Save this CSS to your library and apply it'}>
         <button
           type="button"

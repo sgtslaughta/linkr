@@ -38,11 +38,11 @@ test('contrast hint shows while text fails AA and clears when it passes', async 
   await user.clear(fg)
   await user.type(fg, '#333333{Enter}')
   expect(theme().dark?.fg).toBe('#333333')
-  expect(await within(colors).findByText(/below AA \(4\.5:1\)/)).toBeVisible()
-  expect(within(colors).getByText(/below AA \(4\.5:1\)/).closest('[aria-live]')).toHaveAttribute('aria-live', 'polite')
+  expect(await within(colors).findByText(/needs 4\.5:1/)).toBeVisible()
+  expect(within(colors).getByText(/needs 4\.5:1/).closest('[aria-live]')).toHaveAttribute('aria-live', 'polite')
   await user.clear(fg)
   await user.type(fg, '#FFFFFF{Enter}')
-  await waitFor(() => expect(within(colors).queryByText(/below AA \(4\.5:1\)/)).toBeNull())
+  await waitFor(() => expect(within(colors).queryByText(/needs 4\.5:1/)).toBeNull())
 })
 
 test('This device only: theme goes to the device override, not the library', async () => {
