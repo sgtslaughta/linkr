@@ -3,7 +3,7 @@ import { useLibrary } from '../store/library'
 import { activate, activeSource, encode, explain, openDraft, openFileCopy, remember, saveDraftHere, unlock, type Draft } from './connect'
 import { setFileHandle, type FileHandle } from './file'
 import { createAdapter } from './registry'
-import { writeCache } from './sources'
+import { listSources, writeCache } from './sources'
 import { flush } from './sync'
 import type { SourceConfig, SyncSettings } from './types'
 
@@ -64,7 +64,9 @@ export async function finishSetup(d: Draft, how: FirstSync, opts: FinishOpts = {
 
 /** Change a saved source's sync settings; the active one reopens with them (pending edits are saved first). */
 export async function setSourceSync(cfg: SourceConfig, sync: SyncSettings): Promise<void> {
-  const next = { ...cfg, sync }
+  // the stored config, not the caller's copy: it may have learned something meanwhile (e.g. encrypted)
+  const now = (await listSources()).find((s) => s.id === cfg.id) ?? cfg
+  const next = { ...now, sync: now.readOnly ? { ...sync, autosave: false } : sync }
   await remember(next)
   if (activeSource()?.id === cfg.id) await activate(next)
 }

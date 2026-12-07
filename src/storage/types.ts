@@ -49,6 +49,8 @@ interface Base {
   name: string
   encrypted?: boolean
   sync?: SyncSettings
+  /** Added read-only (Linkr may read it but not write): never written, the library opens read-only. */
+  readOnly?: boolean
 }
 
 export type SourceConfig =

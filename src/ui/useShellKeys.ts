@@ -3,6 +3,8 @@ import type { Id, Link } from '../model/types'
 import { useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
 import { grantFileAccess, needsFileAccess, saveNow } from '../storage/sync'
+import { toast } from './kit/toast'
+import { readOnlyWhy } from './useExternalDrop'
 import { isDragging } from './Dnd'
 import { isTextTarget, listOrBody, navGroup } from './dom'
 import { openLink } from './LinkList'
@@ -35,6 +37,8 @@ interface ShellKeys {
 
 /** Save now, or ask for file access first. Call straight from a click or keydown: the prompt needs the user gesture. */
 export function saveFromGesture() {
+  // nothing can be saved: say why instead of failing quietly
+  if (useLibrary.getState().readOnly) return void toast(readOnlyWhy())
   // The YAML editor applies its pending text on blur: flush it so the save includes it.
   const el = document.activeElement
   const inYaml = el instanceof HTMLElement && !!el.closest('.yaml')

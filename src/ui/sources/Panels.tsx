@@ -60,7 +60,7 @@ export function SyncPanel({ s, onDone }: { s: SourceConfig; onDone(): void }) {
   }
   return (
     <div className="stack">
-      <SyncControls value={v} onChange={setV} />
+      <SyncControls value={v} onChange={setV} readOnly={s.readOnly} />
       <div className="form-acts">
         <button type="button" className="btn pri" disabled={busy} title="Use these settings from now on" onClick={() => void save()}>
           {busy ? 'Saving…' : 'Save settings'}

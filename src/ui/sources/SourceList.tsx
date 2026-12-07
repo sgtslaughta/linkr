@@ -63,10 +63,10 @@ export function SourceList({ onDone, onPanel }: Props) {
     { label: 'Check connection', title: 'Run the connection checks again', onSelect: () => onPanel({ mode: 'check', s }) },
     ...(syncsWith(s.kind, true) ? [{ label: 'Sync settings…', title: 'Autosave and how often to look for outside changes', onSelect: () => onPanel({ mode: 'sync', s }) }] : []),
     ...(active && s.kind !== 'idb' ? [{ label: 'Sync now', title: 'Save pending edits, then load changes from the source', onSelect: () => void run(syncActiveNow, `Synced with ${s.name}.`) }] : []),
-    ...(!active && s.kind !== 'url'
+    ...(!active && s.kind !== 'url' && !s.readOnly
       ? [{ label: 'Save library here', title: readOnly ? 'This library is read-only' : `Write the current library to ${s.name}, replacing what it holds`, disabled: readOnly, onSelect: () => void askSaveHere(s) }]
       : []),
-    ...(active && !s.encrypted && s.kind !== 'url' ? [{ label: 'Encrypt…', title: 'Encrypt this source with a passphrase', onSelect: () => setRow({ id: s.id, mode: 'encrypt' }) }] : []),
+    ...(active && !s.encrypted && s.kind !== 'url' && !s.readOnly ? [{ label: 'Encrypt…', title: 'Encrypt this source with a passphrase', onSelect: () => setRow({ id: s.id, mode: 'encrypt' }) }] : []),
     { label: 'Rename…', title: 'Change how this source appears in the list', onSelect: () => (setName(s.name), setRow({ id: s.id, mode: 'rename' })) },
     { label: 'Remove…', title: `Forget ${s.name} on this device`, onSelect: () => setRow({ id: s.id, mode: 'confirm' }) },
   ]
@@ -88,6 +88,7 @@ export function SourceList({ onDone, onPanel }: Props) {
                 </span>
                 <span className="src-k">
                   {KIND_LABEL[s.kind]} · {whereOf(s)}
+                  {s.readOnly && ' · Read-only'}
                   {active && <b> · In use</b>}
                 </span>
               </div>

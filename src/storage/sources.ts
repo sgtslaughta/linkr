@@ -5,9 +5,9 @@ import type { SourceConfig } from './types'
 
 /** Saved sources; sync settings that aren't valid are dropped (the defaults apply). */
 export async function listSources(): Promise<SourceConfig[]> {
-  return ((await get<SourceConfig[]>('sources')) ?? []).map(({ sync, ...s }) => {
+  return ((await get<SourceConfig[]>('sources')) ?? []).map(({ sync, readOnly, ...s }) => {
     const ok = cleanSync(sync)
-    return (ok ? { ...s, sync: ok } : s) as SourceConfig
+    return { ...s, ...(ok && { sync: ok }), ...(readOnly === true && { readOnly }) } as SourceConfig
   })
 }
 

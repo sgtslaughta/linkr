@@ -135,6 +135,7 @@ export function useWizard({ kind, fresh }: WizardOpts) {
     try {
       const d = draftOf(f, unlockPass)
       if (picked && !f.name.trim()) d.cfg = { ...d.cfg, name: picked.name }
+      if (readOnly) d.cfg = { ...d.cfg, readOnly: true }
       if (syncs) d.cfg = { ...d.cfg, sync: { ...sync, autosave: sync.autosave && !readOnly } }
       if (how !== 'use' && !plainOk) {
         const risk = await repoRisk(d.cfg, d.token)
