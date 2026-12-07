@@ -28,7 +28,7 @@ test('P3-025: the custom CSS and preset textareas carry the code class (mono in 
 })
 
 test('P3-026: the Import file label shows a ring when its input has focus-visible', () => {
-  expect(css('appearance.css')).toMatch(/label\.btn:has\(:focus-visible\)\s*\{[^}]*outline: 2px solid var\(--focus\)/)
+  expect(css('appearance.css')).toMatch(/label\.btn:has\(input:focus-visible\)\s*\{[^}]*outline: 2px solid var\(--focus\)/)
 })
 
 test('P3-027/090: autogroup footer is right-aligned, help first, Cancel then Apply', () => {
@@ -76,6 +76,16 @@ test.each(['catalog-number', 'terminal-yellow'] as const)('P3-087: Row height sp
   const r = within(shape).getByRole('slider', { name: 'Row height' }) as HTMLInputElement
   const own = base === 'terminal-yellow' ? 64 : 48
   expect([Number(r.min) - own, Number(r.max) - own]).toEqual([-16, 32])
+})
+
+test('a saved row height below the range shows the clamped value on slider and number alike', async () => {
+  act(() => useLibrary.getState().edit((d) => void (d.settings.theme = { base: 'terminal-yellow', mode: 'light', tokens: { rowH: '36px' } })))
+  const { user, panel } = await openPanel()
+  const shape = await section(user, panel, 'Shape')
+  const r = within(shape).getByRole('slider', { name: 'Row height' }) as HTMLInputElement
+  expect(r.value).toBe('48')
+  expect(r.closest('.tp-row')!.querySelector('output')!.textContent).toBe('−16')
+  expect(useLibrary.getState().collection.settings.theme?.tokens?.rowH).toBe('36px') // stored YAML untouched
 })
 
 test('P3-088: the background Value row has a reset', async () => {

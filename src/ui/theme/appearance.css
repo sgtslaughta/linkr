@@ -143,8 +143,8 @@
 .tp-pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .tp-inline { display: flex; flex-wrap: wrap; gap: 8px; }
 .tp-inline label.btn { position: relative; cursor: pointer; }
-.tp-inline label.btn:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-[data-mode='light'] .tp-inline label.btn:has(:focus-visible) { box-shadow: 0 0 0 6px var(--fg); }
+label.btn:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+[data-mode='light'] label.btn:has(input:focus-visible) { box-shadow: 0 0 0 6px var(--fg); }
 /* P2-039: the library CSS waiting for consent, read-only, so Allow is an informed choice */
 .tp-waiting {
   margin: 0;

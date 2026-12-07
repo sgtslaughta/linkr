@@ -228,7 +228,7 @@ export function RangeField({ label, path, min, max, step, unit = '', hint, desc,
   const id = useId()
   const token = TOKEN_PATH.test(path)
   const n = parseFloat(String(effective(resolved, path) ?? ''))
-  const value = Number.isFinite(n) ? n : min
+  const value = Number.isFinite(n) ? Math.min(Math.max(n, min), max) : min // a saved value outside the range reads as the nearest end, stored YAML untouched
   const [live, setLive] = useState<number | null>(null)
   const ref = useNativeChange<HTMLInputElement>((v) => {
     setLive(null)
