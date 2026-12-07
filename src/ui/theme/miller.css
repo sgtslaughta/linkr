@@ -39,3 +39,13 @@
 .miller-narrow .miller-cols { width: 100%; }
 .miller-narrow .miller-item { min-height: 44px; }
 @media (pointer: coarse) { .miller-item { min-height: 44px; } }
+
+/* Multi-select: a tick replaces the icon (never colour alone); the cursor inside a selection: a dashed ring */
+.miller-link[aria-selected='true'] { box-shadow: inset 3px 0 0 var(--on-sel); }
+.miller-item[data-cur]:not([aria-selected='true']) { outline: 2px dashed var(--line-3); outline-offset: -2px; }
+.miller-check { flex: none; }
+/* Drag: the grip shows on hover, on the chosen link and on focus; a lit drop target, a dimmed source */
+.miller-link .grip { flex: none; width: 20px; height: 24px; }
+.miller-link:is(:hover, [aria-selected='true']) .grip, .miller-link .grip:focus-visible { opacity: 1; }
+.miller-item.drop { background: var(--sel); box-shadow: inset 3px 0 0 var(--on-sel); }
+.miller-item.dragging { opacity: 0.4; }

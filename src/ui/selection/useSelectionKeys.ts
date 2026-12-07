@@ -9,7 +9,7 @@ const EXTEND: Record<string, 1 | -1> = { ArrowDown: 1, ArrowUp: -1, J: 1, K: -1,
 
 /**
  * Multi-selection keys, ahead of every other handler (capture): Esc clears a selection first (outside
- * modals and menus). In the list only: Space toggles the cursor's link, Shift+↑/↓ (or Shift+J/K) extend
+ * modals and menus). In the list only (Start: its main; Columns: a link option): Space toggles the cursor's link, Shift+↑/↓ (or Shift+J/K) extend
  * the range from the anchor, Ctrl/Cmd+A selects every visible link. `pick` moves the cursor.
  */
 export function useSelectionKeys(pick: (id: Id) => void) {
@@ -21,7 +21,8 @@ export function useSelectionKeys(pick: (id: Id) => void) {
         if (!useSelection.getState().ids.size || t?.closest('[role=menu], dialog')) return
         selection.clear()
       } else {
-        if (!t?.matches('main [role=listbox], main [role=grid]') || e.altKey) return
+        // Start has no listbox (the list itself takes focus); Columns focuses its link options
+        if (!t?.matches('main [role=listbox], main [role=grid], main[data-view=start], main .miller-link') || e.altKey) return
         const mod = e.ctrlKey || e.metaKey
         const cur = useLibrary.getState().selection.linkId
         const order = shown.order

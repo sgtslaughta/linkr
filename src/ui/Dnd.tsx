@@ -18,10 +18,22 @@ let dragActive = false
 /** True while a drag is in progress: global shortcuts stay quiet. */
 export const isDragging = () => dragActive
 
-/** Drag ids: links use their own id, nav groups `group:<id>`. */
+let endedAt = 0
+/** A drag ended a moment ago: the click that may follow the drop is not a click. */
+export const justDragged = () => Date.now() - endedAt < 250
+
+/**
+ * Drag ids: links use their own id, nav groups `group:<id>`. A view showing the same link or group again
+ * (Start columns, Columns view) adds `@<view>`, keeping dnd-kit ids unique; drops read the bare id.
+ */
 export const GROUP = 'group:'
+export type Copy = 'start' | 'miller' | 'pin'
+export const copyId = (id: string, where: Copy) => `${id}@${where}`
+const COPY = /@(start|miller|pin)$/
+/** Start's Pinned links column: a virtual list with no order of its own, so a drop there changes nothing. */
+export const PINNED = 'pinned@start'
 const isGroup = (id: UniqueIdentifier) => String(id).startsWith(GROUP)
-const bare = (id: UniqueIdentifier) => String(id).replace(GROUP, '')
+const bare = (id: UniqueIdentifier) => String(id).replace(GROUP, '').replace(COPY, '')
 
 /** Move a link or group into `to` (null = top level) at `index` (default: the end). One undo step. */
 export function moveItem(id: Id, to: Id | null, index?: number) {
@@ -39,7 +51,7 @@ export function moveItem(id: Id, to: Id | null, index?: number) {
 /** The selection a drag of `id` carries: the whole multi-selection when `id` is in it, else just the one item. */
 export function carried(id: UniqueIdentifier): Id[] | null {
   const { ids } = useSelection.getState()
-  return !isGroup(id) && ids.size > 1 && ids.has(String(id)) ? [...ids] : null
+  return !isGroup(id) && ids.size > 1 && ids.has(bare(id)) ? [...ids] : null
 }
 
 /** A selection dropped on a link: it lands as a block at that link's place, in visible order. One undo, one toast. */
@@ -70,8 +82,9 @@ type End = { active: { id: UniqueIdentifier }; over: { id: UniqueIdentifier } | 
 
 /** Link on group: move to its end. Link on link: take its place. Group on sibling: reorder; else nest. */
 export function onDragEnd({ active, over }: End) {
-  if (!over || active.id === over.id) return
+  if (!over || bare(active.id) === bare(over.id)) return
   if (useLibrary.getState().readOnly) return void toast(readOnlyWhy())
+  if (over.id === PINNED) return void toast('Pinned links follow their groups’ order. Unpin or move the link in its group.')
   const c = useLibrary.getState().collection
   const id = bare(active.id)
   const target = bare(over.id)
@@ -94,7 +107,8 @@ export function onDragEnd({ active, over }: End) {
 
 function nameOf(id: UniqueIdentifier) {
   const c = useLibrary.getState().collection
-  return isGroup(id) ? `group ${findGroup(c, bare(id))?.name}` : (findLink(c, String(id))?.link.title ?? '')
+  if (id === PINNED) return 'Pinned links'
+  return isGroup(id) ? `group ${findGroup(c, bare(id))?.name}` : (findLink(c, bare(id))?.link.title ?? '')
 }
 
 const announcements: Announcements = {
@@ -166,7 +180,7 @@ const keyboardCodes = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'En
 /** Shared drag context for the nav tree and the link list. Touch uses long-press Move to instead. */
 export function DndShell({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<UniqueIdentifier | null>(null)
-  const n = useSelection((s) => (active !== null && s.ids.size > 1 && s.ids.has(String(active)) ? s.ids.size : 0))
+  const n = useSelection((s) => (active !== null && !isGroup(active) && s.ids.size > 1 && s.ids.has(bare(active)) ? s.ids.size : 0))
   // never leave shortcuts dead if the shell unmounts mid-drag
   useEffect(() => () => {
     dragActive = false
@@ -186,10 +200,12 @@ export function DndShell({ children }: { children: ReactNode }) {
       }}
       onDragCancel={() => {
         dragActive = false
+        endedAt = Date.now()
         setActive(null)
       }}
       onDragEnd={(e) => {
         dragActive = false
+        endedAt = Date.now()
         setActive(null)
         onDragEnd(e)
       }}

@@ -1,19 +1,22 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Collection, Group, Id, Link } from '../../model/types'
 import { collectLinks, findGroup } from '../../model/tree'
 import { isSafeUrl } from '../../model/url'
+import { copyId, GROUP, isDragging } from '../Dnd'
 import { openLink } from '../openLink'
 import { toast } from '../kit/toast'
-import { LinkGlyph } from '../slots/LinkGlyph'
 import { millerColumns, type MillerColumn } from './miller'
-
-const UNSAFE = 'Linkr only opens http, https, ftp, mailto and file links'
+import { MillerGroup, MillerLink, UNSAFE } from './MillerItem'
+import type { RowMenuAt } from './rowPointer'
 /** Below this width only the last column shows, with a back control. */
 const PHONE = 560
 
 type Item = { kind: 'group'; g: Group } | { kind: 'link'; l: Link }
 const idOf = (i: Item) => (i.kind === 'group' ? i.g.id : i.l.id)
+/** dnd-kit ids: a group here is also in the nav, so it carries `@miller` */
+const dragId = (i: Item) => (i.kind === 'group' ? copyId(GROUP + i.g.id, 'miller') : i.l.id)
 
 interface Props {
   collection: Collection
@@ -22,6 +25,8 @@ interface Props {
   onPath(path: Id[]): void
   selectedLinkId: Id | null
   onSelectLink(id: Id): void
+  /** right click on a link: the row menu */
+  onMenu?: RowMenuAt
 }
 
 /** Narrow when the element is under PHONE px wide; wide where ResizeObserver is missing. */
@@ -37,8 +42,12 @@ function useNarrow(ref: React.RefObject<HTMLElement | null>) {
   return narrow
 }
 
-/** Miller columns: a column per level of the group tree; the last also lists the group's links. */
-export function MillerView({ collection, path, onPath, selectedLinkId, onSelectLink }: Props) {
+/**
+ * Miller columns: a column per level of the group tree; the last also lists the group's links.
+ * Links multi-select (Ctrl/Shift+click, Space, Shift+arrows) and drag onto any group here or in the nav;
+ * groups drag like nav groups (nest, or reorder among siblings).
+ */
+export function MillerView({ collection, path, onPath, selectedLinkId, onSelectLink, onMenu }: Props) {
   const cols = useMemo(() => millerColumns(collection, path), [collection, path])
   const root = useRef<HTMLDivElement>(null)
   const focusNext = useRef<Id | null>(null)
@@ -59,6 +68,13 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
     focusNext.current = null
     if (id) el.querySelector<HTMLElement>(`[data-oid="${id}"]`)?.focus()
   }, [cols, narrow])
+  // Shift+arrows move the cursor from outside: focus follows it within the links column
+  useEffect(() => {
+    const el = root.current
+    if (selectedLinkId && el?.contains(document.activeElement) && document.activeElement?.matches('.miller-link')) {
+      el.querySelector<HTMLElement>(`[data-oid="${selectedLinkId}"]`)?.focus()
+    }
+  }, [selectedLinkId])
 
   const itemsOf = (c: MillerColumn): Item[] => [
     ...c.groups.map((g): Item => ({ kind: 'group', g })),
@@ -96,6 +112,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
   const open = (l: Link) => (isSafeUrl(l.url) ? openLink(l.url) : toast(UNSAFE))
 
   const onKey = (e: KeyboardEvent<HTMLElement>, i: number, items: Item[], at: number) => {
+    if (isDragging()) return // the keyboard drag owns the arrows
     const item = items[at]
     const go = (to: number) => {
       const n = items[to]
@@ -142,28 +159,17 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
             </section>
           ) : (
             <div className="miller-col" key={i} role="listbox" aria-label={name} aria-orientation="vertical">
-              {items.map((it, at) => {
-                const id = idOf(it)
-                const common = { 'data-oid': id, tabIndex: at === Math.max(anchor, 0) ? 0 : -1, onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKey(e, i, items, at) }
-                if (it.kind === 'group') {
-                  return (
-                    <div key={id} role="option" className="miller-item" aria-selected={c.selected === id} {...common}
-                      onClick={() => onPath([...path.slice(0, i), id])}>
-                      <span className="miller-t">{it.g.name}</span>
-                      <ChevronRight size={14} aria-hidden />
-                    </div>
+              <SortableContext items={items.map(dragId)} strategy={verticalListSortingStrategy}>
+                {items.map((it, at) => {
+                  const id = idOf(it)
+                  const roving = { 'data-oid': id, tabIndex: at === Math.max(anchor, 0) ? 0 : -1, onKeyDown: (e: KeyboardEvent<HTMLElement>) => onKey(e, i, items, at) }
+                  return it.kind === 'group' ? (
+                    <MillerGroup key={id} g={it.g} selected={c.selected === id} roving={roving} onClick={() => onPath([...path.slice(0, i), id])} />
+                  ) : (
+                    <MillerLink key={id} l={it.l} current={selectedLinkId === id} roving={roving} onSelect={onSelectLink} onOpen={open} onMenu={onMenu} />
                   )
-                }
-                const safe = isSafeUrl(it.l.url)
-                return (
-                  <div key={id} role="option" className={`miller-item miller-link${safe ? '' : ' miller-bad'}`} aria-selected={selectedLinkId === id}
-                    aria-disabled={safe ? undefined : true} title={safe ? it.l.url : UNSAFE} {...common}
-                    onClick={() => onSelectLink(id)} onDoubleClick={() => open(it.l)}>
-                    <LinkGlyph link={it.l} size={16} />
-                    <span className="miller-t">{it.l.title}</span>
-                  </div>
-                )
-              })}
+                })}
+              </SortableContext>
             </div>
           )
         })}

@@ -1,38 +1,16 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import { ChevronDown, ExternalLink } from 'lucide-react'
-import type { Collection, Group, Id, Link, Settings } from '../../model/types'
-import { collectLinks, findGroup } from '../../model/tree'
+import { useDroppable } from '@dnd-kit/core'
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import type { Collection, Id, Settings } from '../../model/types'
 import { isSafeUrl } from '../../model/url'
 import { useLayout } from '../../theme/useTheme'
 import { useLibrary } from '../../store/library'
-import { openLink } from '../openLink'
-import { toast } from '../kit/toast'
+import { copyId, GROUP, PINNED } from '../Dnd'
 import { useOpenTabs } from '../PopupGuide'
-import { LinkGlyph } from '../slots/LinkGlyph'
 import type { RowMenuAt } from './rowPointer'
-
-/** Links shown per column before "Show n more". */
-const SHOWN = 12
-const UNSAFE = 'Linkr only opens http, https, ftp, mailto and file links'
-
-interface Col {
-  key: string
-  name: string
-  /** the group this heading selects; none for Pinned */
-  id?: Id
-  links: Link[]
-}
-
-/** Columns for the view: Pinned + a column per top-level group, or In {group} + a column per subgroup. */
-function columnsOf(c: Collection, groupId: Id | null): Col[] {
-  const g = groupId ? findGroup(c, groupId) : undefined
-  const sub = (x: Group): Col => ({ key: x.id, id: x.id, name: x.name, links: collectLinks(x, true) })
-  if (g) return [{ key: `in:${g.id}`, id: g.id, name: `In ${g.name}`, links: collectLinks(g, false) }, ...g.groups.map(sub)]
-  const pinned = collectAll(c.groups).filter((l) => l.pinned)
-  return [...(pinned.length ? [{ key: 'pinned', name: 'Pinned links', links: pinned }] : []), ...c.groups.map(sub)]
-}
-
-const collectAll = (gs: Group[]): Link[] => gs.flatMap((g) => collectLinks(g, true))
+import { columnsOf, idsOf, SHOWN, type Col } from './startCols'
+import { StartLink } from './StartLink'
 
 interface Props {
   collection: Collection
@@ -44,10 +22,17 @@ interface Props {
   onSelectGroup?: (id: Id) => void
   /** right click on a link: the row menu */
   onMenu?: RowMenuAt
+  /** the link the detail pane shows (Ctrl+click, a menu); defaults to selecting it in the library */
+  onSelect?: (id: Id) => void
 }
 
-/** Start page: one column of links per group, a launchpad. Click opens in a new tab. */
-export function StartView({ collection, groupId, settings, selectedId = null, onSelectGroup, onMenu }: Props) {
+const selectLink = (id: Id) => useLibrary.getState().select({ linkId: id })
+
+/**
+ * Start page: one column of links per group, a launchpad. Click opens in a new tab; Ctrl/Shift+click
+ * multi-select. Links drag onto another column (its group), a link (its place) or a nav group.
+ */
+export function StartView({ collection, groupId, settings, selectedId = null, onSelectGroup, onMenu, onSelect = selectLink }: Props) {
   const cols = useMemo(() => columnsOf(collection, groupId), [collection, groupId])
   const layout = useLayout()
   const [more, setMore] = useState<Set<string>>(new Set())
@@ -61,19 +46,23 @@ export function StartView({ collection, groupId, settings, selectedId = null, on
     if (!n.delete(key)) n.add(key)
     return n
   }
+  const isOpen = (c: Col) => more.has(c.key) || c.links.findIndex((l) => l.id === selectedId) >= SHOWN
+  // Shift+click ranges over what is on screen, column by column
+  const visible = idsOf(cols.map((c) => ({ links: isOpen(c) ? c.links : c.links.slice(0, SHOWN) })))
+  const getOrder = () => visible
   const pick = onSelectGroup ?? ((id: Id) => useLibrary.getState().select({ groupId: id, linkId: null }))
   const template = layout.columns === 'auto' ? 'repeat(auto-fill, minmax(220px, 1fr))' : `repeat(${layout.columns}, minmax(0, 1fr))`
   return (
     <div className="start" style={{ '--start-cols': template } as CSSProperties}>
       {cols.map((c) => {
         // a selected link beyond the first 12 keeps its column open
-        const open = more.has(c.key) || c.links.findIndex((l) => l.id === selectedId) >= SHOWN
+        const open = isOpen(c)
         const hidden = open ? 0 : Math.max(0, c.links.length - SHOWN)
         return (
           <Column key={c.key} col={c} selectedId={selectedId} shut={shut.has(c.key)} hidden={hidden} open={open}
             onPick={c.id ? () => pick(c.id as Id) : undefined}
             onMore={() => setMore(flip(more, c.key))} onShut={() => setShut(flip(shut, c.key))}
-            onOpenAll={() => openList(c.links.map((l) => l.url))} onMenu={onMenu} />
+            onOpenAll={() => openList(c.links.map((l) => l.url))} onMenu={onMenu} order={getOrder} onSelect={onSelect} />
         )
       })}
       {guide}
@@ -92,15 +81,22 @@ interface ColProps {
   onShut(): void
   onOpenAll(): void
   onMenu?: RowMenuAt
+  order(): Id[]
+  onSelect(id: Id): void
 }
 
-function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, onOpenAll, onMenu }: ColProps) {
+/** A column: its whole box is a drop target for its group (Pinned: a no-op drop), its links reorder. */
+function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, onOpenAll, onMenu, order, onSelect }: ColProps) {
   const hid = useId()
   const lid = useId()
+  const ro = useLibrary((s) => s.readOnly)
+  const pinned = !col.id
+  const { setNodeRef, isOver } = useDroppable({ id: col.id ? copyId(GROUP + col.id, 'start') : PINNED, disabled: ro })
   const shown = open ? col.links : col.links.slice(0, SHOWN)
   const safe = col.links.filter((l) => isSafeUrl(l.url)).length
+  const items = useMemo(() => shown.map((l) => (pinned ? copyId(l.id, 'pin') : l.id)), [shown, pinned])
   return (
-    <section className="start-col" aria-labelledby={hid} data-shut={shut || undefined}>
+    <section ref={setNodeRef} className={`start-col${isOver && !pinned ? ' drop' : ''}`} aria-labelledby={hid} data-shut={shut || undefined}>
       <div className="start-h">
         <button type="button" className="start-fold" aria-expanded={!shut} aria-controls={lid} aria-label={`${shut ? 'Expand' : 'Collapse'} ${col.name}`} onClick={onShut}>
           <ChevronDown size={16} aria-hidden />
@@ -116,44 +112,9 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
       <div id={lid} className="start-body">
         {shown.length === 0 && <p className="start-empty">No links</p>}
         <ul>
-          {shown.map((l) => (
-            <li key={l.id}>
-              {isSafeUrl(l.url) ? (
-                <a
-                  className="start-link"
-                  href={l.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={l.url}
-                  aria-current={l.id === selectedId ? 'true' : undefined}
-                  onClick={(e) => {
-                    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return
-                    e.preventDefault()
-                    openLink(l.url)
-                  }}
-                  onContextMenu={onMenu && ((e) => (e.preventDefault(), e.stopPropagation(), onMenu(l, e.clientX, e.clientY)))}
-                >
-                  <LinkGlyph link={l} size={18} />
-                  <span className="start-t">{l.title}</span>
-                </a>
-              ) : (
-                <a
-                  className="start-link start-bad"
-                  role="link"
-                  tabIndex={0}
-                  aria-disabled="true"
-                  title={UNSAFE}
-                  aria-current={l.id === selectedId ? 'true' : undefined}
-                  onClick={() => toast(UNSAFE)}
-                  onKeyDown={(e) => e.key === 'Enter' && toast(UNSAFE)}
-                  onContextMenu={onMenu && ((e) => (e.preventDefault(), e.stopPropagation(), onMenu(l, e.clientX, e.clientY)))}
-                >
-                  <LinkGlyph link={l} size={18} />
-                  <span className="start-t">{l.title}</span>
-                </a>
-              )}
-            </li>
-          ))}
+          <SortableContext items={items} strategy={verticalListSortingStrategy}>
+            {shown.map((l) => <StartLink key={l.id} l={l} pinned={pinned} current={l.id === selectedId} order={order} onSelect={onSelect} onMenu={onMenu} />)}
+          </SortableContext>
         </ul>
         {(hidden > 0 || (open && col.links.length > SHOWN)) && (
           <button type="button" className="start-more" onClick={onMore}>
