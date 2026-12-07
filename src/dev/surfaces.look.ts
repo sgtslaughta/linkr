@@ -1,0 +1,35 @@
+import { useUi } from '../store/ui'
+import type { ThemeSettings } from '../theme/types'
+import { BOTH, G, def, edit, show } from './state'
+import { openPanelSection, press, showHeading } from './dom'
+
+const theme = (t: ThemeSettings) => edit((d) => void (d.settings.theme = { ...d.settings.theme, ...t }))
+
+/** Appearance docked open on one section, after `prep` shaped the library. */
+const panel = (section: string, prep?: () => void) => async () => {
+  show(G.dev)
+  prep?.()
+  await press('Appearance')
+  await openPanelSection(section)
+}
+
+export const look = [
+  def('appearance-theme', BOTH, panel('Theme & mode')),
+  // fg2 fails against the background in both modes: the field shows its contrast hint
+  def('appearance-colors', BOTH, panel('Colors', () => theme({ light: { fg2: '#c8c8c8' }, dark: { fg2: '#303030' } }))),
+  def('appearance-type', BOTH, panel('Type')),
+  def('appearance-shape', BOTH, panel('Shape')),
+  def('appearance-layout', BOTH, panel('Layout')),
+  def('appearance-background', BOTH, panel('Background', () => theme({ background: { kind: 'solid', value: '#dfe8f5' } }))),
+  def('appearance-slots', BOTH, panel('Slots')),
+  def('appearance-presets', BOTH, panel('Presets', () => theme({ presets: [{ id: 'p_demo', name: 'Quiet blue', theme: { base: 'index-grid', mode: 'light' } }] }))),
+  def('appearance-css', BOTH, panel('Custom CSS')),
+  // CSS this device has not allowed yet: the consent gate
+  def('css-consent', BOTH, panel('Custom CSS', () => theme({ customCss: '.shell { outline: 2px dashed currentColor; }' }))),
+  def('group-override', BOTH, () => {
+    edit((d) => void (d.groups[1].theme = { accent: '#e4002b', layout: { cardStyle: 'icon' } }))
+    show(G.dev)
+  }),
+  def('settings-general', BOTH, () => useUi.getState().openDialog('settings')),
+  def('settings-types', BOTH, async () => (useUi.getState().openDialog('settings'), await showHeading('Types'))),
+]

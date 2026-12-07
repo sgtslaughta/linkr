@@ -1,0 +1,88 @@
+import { readFileSync } from 'node:fs'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from '../App'
+import { SAMPLE } from '../sample'
+import { useSources } from '../storage/connect'
+import { useLibrary } from '../store/library'
+import { useUi } from '../store/ui'
+import { useSelection } from '../ui/selection/store'
+import { runSurface } from './run'
+import { SURFACES } from './surfaces'
+
+const listed = readFileSync('scripts/surfaces.txt', 'utf8')
+  .split('\n')
+  .filter((l) => l.trim() && !l.startsWith('#'))
+  .map((l) => l.trim().split(/\s+/))
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('no network in tests'))))
+  localStorage.clear()
+  act(() => {
+    useLibrary.getState().load(structuredClone(SAMPLE))
+    useLibrary.getState().select({ groupId: null, linkId: null })
+    useLibrary.getState().setStatus('idle')
+    useSources.setState({ ready: false, sources: [], activeId: null, sample: false })
+    useUi.getState().closeDialog()
+    useSelection.setState({ ids: new Set(), anchor: null })
+  })
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+  document.body.removeAttribute('data-surface-ready')
+  document.querySelectorAll('body > [role=alert]').forEach((e) => e.remove())
+})
+
+async function open(id: string) {
+  window.history.replaceState(null, '', `/?demo=1&surface=${id}`)
+  render(<App />)
+  await waitFor(() => expect(document.body.dataset.surfaceReady).toBeTruthy(), { timeout: 12000 })
+}
+
+describe('surface registry', () => {
+  it('has the ids of scripts/surfaces.txt, with the same viewports', () => {
+    expect(listed.map(([id]) => id).sort()).toEqual(Object.keys(SURFACES).sort())
+    for (const [id, vp] of listed) expect(SURFACES[id].viewports.join(',')).toBe(vp)
+  })
+
+  it.each(Object.keys(SURFACES))('%s is ready', async (id) => {
+    await open(id)
+    expect(document.body.dataset.surfaceReady).toBe('ok')
+  })
+
+  it('help-github shows the GitHub storage page', async () => {
+    await open('help-github')
+    expect(screen.getByRole('heading', { name: /GitHub Gist or repository/ })).toBeInTheDocument()
+  })
+
+  it('conflict shows the conflict dialog', async () => {
+    await open('conflict')
+    expect(screen.getByRole('dialog', { name: 'Resolve sync conflicts' })).toBeInTheDocument()
+  })
+
+  it('table-10k renders only a window of rows', async () => {
+    await open('table-10k')
+    expect(document.querySelectorAll('tbody tr').length).toBeLessThan(100)
+    expect(useLibrary.getState().collection.groups[0].links).toHaveLength(10_000)
+  })
+
+  it('a setup that throws shows the banner and flags failed:', async () => {
+    await runSurface('boom', { boom: { id: 'boom', viewports: ['desktop'], setup: () => { throw new Error('no such button') } } })
+    expect(document.body.dataset.surfaceReady).toBe('failed:no such button')
+    expect(screen.getByRole('alert')).toHaveTextContent('Surface setup failed: no such button')
+  })
+
+  it('an unknown surface fails too', async () => {
+    await runSurface('nope')
+    expect(document.body.dataset.surfaceReady).toBe('failed:unknown surface "nope"')
+  })
+
+  it('is inert without ?demo=1', async () => {
+    window.history.replaceState(null, '', '/?surface=welcome')
+    render(<App />)
+    await new Promise((r) => setTimeout(r, 150))
+    expect(document.body.dataset.surfaceReady).toBeUndefined()
+  })
+})

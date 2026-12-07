@@ -476,3 +476,9 @@ export async function grantFileAccess(): Promise<void> {
 }
 
 export const getPendingConflicts = (): Conflict[] => pending?.conflicts ?? []
+
+/** Dev surfaces only (src/dev): list these conflicts in the dialog without a real sync. */
+export function seedConflicts(conflicts: Conflict[]): void {
+  const c = lib().collection
+  pending = { merged: c, conflicts, base: c, theirs: c, theirsRaw: '', version: null, rev: lib().rev, chosen: {} }
+}

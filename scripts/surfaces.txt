@@ -1,0 +1,82 @@
+# <id> <desktop,mobile|mobile>  one surface per line; src/dev/surfaces.test.tsx keeps this equal to SURFACES.
+# Not here yet: tour-start, tour-mid (tour), help-search (help panel). `tooltip` is the native title attribute: nothing to capture.
+welcome desktop,mobile
+welcome-gist desktop,mobile  # Welcome > Remote > GitHub Gist: Connect step
+welcome-url desktop,mobile  # Welcome > Remote > URL: Connect step
+welcome-open-existing desktop,mobile
+cards-list desktop,mobile  # default Cards view
+cards-tiles desktop,mobile  # Cards, icon style, spacious
+view-table desktop,mobile
+view-start desktop,mobile  # view id `start`, labelled "Columns" in the UI
+view-miller desktop,mobile  # view id `miller`, labelled "Start" in the UI
+columns-sections desktop,mobile  # view id `start` ("Columns") on a group with subgroup sections
+lens-domain desktop,mobile
+lens-tag desktop,mobile
+detail-link desktop,mobile
+detail-group desktop,mobile
+empty-library desktop,mobile
+empty-group desktop,mobile
+archived-hidden desktop,mobile
+loading desktop,mobile
+mobile-drawer mobile
+mobile-move-to mobile
+table-10k desktop,mobile
+title-flap desktop,mobile
+demo-chip desktop,mobile
+bulk-bar desktop,mobile
+trash desktop,mobile
+trash-empty desktop,mobile
+link-add desktop,mobile
+link-errors desktop,mobile
+group-edit desktop,mobile
+group-appearance desktop,mobile
+yaml-editor desktop,mobile
+yaml-error desktop,mobile
+move-to desktop,mobile
+undo-toast desktop,mobile
+palette desktop,mobile
+palette-commands desktop,mobile
+search-results desktop,mobile
+search-empty desktop,mobile
+filter-chips desktop,mobile
+smart-collection desktop,mobile
+smart-empty desktop,mobile
+keyboard-map desktop,mobile
+import desktop,mobile
+import-dedup desktop,mobile
+export desktop,mobile
+autogroup desktop,mobile
+autogroup-empty desktop,mobile
+fill-missing desktop,mobile
+sources desktop,mobile
+source-github desktop,mobile  # Add-a-source wizard, Connect step
+source-gitlab desktop,mobile  # Add-a-source wizard, Connect step
+passphrase desktop,mobile
+conflict desktop,mobile
+status-saving desktop,mobile
+status-offline desktop,mobile
+status-error desktop,mobile
+read-only desktop,mobile
+popup-guide desktop,mobile
+open-tabs-confirm desktop,mobile
+update-available desktop,mobile
+setup-page desktop,mobile
+go-miss desktop,mobile  # go-link with no match: the palette with the query typed in
+add-page desktop,mobile
+help-index desktop,mobile
+help-yaml-schema desktop,mobile
+help-github desktop,mobile
+help-gitlab desktop,mobile
+appearance-theme desktop,mobile
+appearance-colors desktop,mobile
+appearance-type desktop,mobile
+appearance-shape desktop,mobile
+appearance-layout desktop,mobile
+appearance-background desktop,mobile
+appearance-slots desktop,mobile
+appearance-presets desktop,mobile
+appearance-css desktop,mobile
+css-consent desktop,mobile
+group-override desktop,mobile
+settings-general desktop,mobile
+settings-types desktop,mobile

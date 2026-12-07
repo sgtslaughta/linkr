@@ -1,0 +1,97 @@
+import { addGroup } from '../model/tree'
+import { emptyCollection, type Collection, type Link } from '../model/types'
+import { trashItem } from '../model/trash'
+import { rememberView, type ViewId } from '../views/registry'
+import { useSelection } from '../ui/selection/store'
+import { useSources } from '../storage/connect'
+import { requestWelcome } from '../ui/welcomeRequest'
+import { moveTo } from './surfaces.edit'
+import { BOTH, MOBILE, G, L, def, edit, fakeSource, fresh, lib, show } from './state'
+import { find, press, reveal, tick, type as typeInto, until } from './dom'
+
+const view = (v: ViewId) => edit((d) => rememberView(d, v))
+const layout = (l: Record<string, string>) => edit((d) => void (d.settings.theme = { ...d.settings.theme, layout: l }))
+
+/** Welcome, then Remote and a storage kind's Connect step. */
+async function welcomeConnect(kind: RegExp) {
+  requestWelcome()
+  await press(/^Remote/)
+  await press(kind)
+  await press('Continue')
+}
+
+/** 10,000 links in one group: only the visible rows should render. */
+function bigLibrary(): Collection {
+  const c = emptyCollection()
+  const links: Link[] = Array.from({ length: 10_000 }, (_, i) => ({
+    id: `l_${i.toString(36).padStart(8, '0')}`,
+    url: `https://example.com/page/${i}`,
+    title: `Page ${i}`,
+    added: '2026-03-02T10:00:00.000Z',
+    updated: '2026-03-02T10:00:00.000Z',
+    tags: i % 7 === 0 ? ['dev/rust'] : undefined,
+  }))
+  const id = addGroup(c, null, 'Everything')
+  c.groups[0].links = links
+  rememberView(c, 'table')
+  show(id)
+  return c
+}
+
+export const library = [
+  def('welcome', BOTH, async () => {
+    requestWelcome()
+    await until('Welcome', () => find(/^Local/))
+  }),
+  def('welcome-gist', BOTH, () => welcomeConnect(/GitHub Gist/)),
+  def('welcome-url', BOTH, () => welcomeConnect(/^URL/)),
+  def('welcome-open-existing', BOTH, async () => {
+    requestWelcome()
+    reveal(await until('the open-existing row', () => document.querySelector('.welcome-open')))
+  }),
+  // cards-list: the default Cards view; cards-tiles: icon-style cards at spacious density
+  def('cards-list', BOTH, () => show(G.dev)),
+  def('cards-tiles', BOTH, () => (show(G.dev), layout({ cardStyle: 'icon', density: 'spacious' }))),
+  def('view-table', BOTH, () => (show(G.dev), view('table'))),
+  // view ids are swapped from their labels: `start` is labelled "Columns", `miller` is labelled "Start"
+  def('view-start', BOTH, () => view('start')),
+  def('view-miller', BOTH, () => view('miller')),
+  def('columns-sections', BOTH, () => (show(G.dev), view('start'))),
+  def('lens-domain', BOTH, async () => (show(G.dev), await typeInto('Group by', 'domain'))),
+  def('lens-tag', BOTH, async () => (show(G.dev), await typeInto('Group by', 'tag'))),
+  def('detail-link', BOTH, () => show(G.dev, L.rustStd)),
+  def('detail-group', BOTH, () => show(G.dev)),
+  def('empty-library', BOTH, () => lib().load(emptyCollection())),
+  def('empty-group', BOTH, () => {
+    const c = fresh()
+    const id = addGroup(c, null, 'Reading list')
+    lib().load(c)
+    show(id)
+  }),
+  def('archived-hidden', BOTH, () => show(G.dev)),
+  def('loading', BOTH, () => {
+    fakeSource('idle')
+    lib().load(fresh(), true)
+    useSources.setState({ sample: true })
+  }),
+  def('mobile-drawer', MOBILE, async () => (await press('Show groups'), void (await until('the open drawer', () => document.querySelector('.top .menu[aria-expanded=true]'))))),
+  def('mobile-move-to', MOBILE, moveTo),
+  def('table-10k', BOTH, async () => {
+    lib().load(bigLibrary())
+    await until('table rows', () => document.querySelector('tbody tr'))
+  }),
+  def('title-flap', BOTH, () => show(G.dev)),
+  def('demo-chip', BOTH, () => show(G.dev)),
+  def('bulk-bar', BOTH, async () => {
+    show(G.dev)
+    await tick(100)
+    const ids = ['l_00000002', 'l_00000003', 'l_00000004']
+    useSelection.setState({ ids: new Set(ids), anchor: ids[0] })
+    await until('the bulk bar', () => document.querySelector('.bulk'))
+  }),
+  def('trash', BOTH, async () => {
+    edit((d) => (trashItem(d, L.github), trashItem(d, 'g_00000005')))
+    await press('Library').then(() => press('Trash'))
+  }),
+  def('trash-empty', BOTH, async () => void (await press('Library').then(() => press('Trash')))),
+]

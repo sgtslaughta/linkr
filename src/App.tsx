@@ -79,6 +79,11 @@ export default function App() {
     if (demo) useLibrary.getState().load(structuredClone(SAMPLE))
     else void boot()
   }, [demo])
+  // ?demo=1&surface=<id>: screenshot tooling drives the demo into one screen (src/dev). Never without ?demo=1.
+  useEffect(() => {
+    const id = demo ? new URLSearchParams(window.location.search).get('surface') : null
+    if (id) void import('./dev/run').then((m) => m.runSurface(id))
+  }, [demo])
   // Every edit (and undo/redo) bumps rev: debounce a save. The demo sample never saves, until a real source is connected.
   const saves = !demo || hasSource
   useEffect(() => (saves ? useLibrary.subscribe((s, p) => s.rev !== p.rev && scheduleSave()) : undefined), [saves])
