@@ -268,6 +268,29 @@ test('a hidden nav drawer is opened for step 2 and closed after it', async () =>
   await waitFor(() => expect(menu()).toHaveAttribute('aria-expanded', 'false'))
 })
 
+test('phone, palette → tour → Esc on the nav step: the drawer closes and focus returns to the search box (review I4)', async () => {
+  withLayout()
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('767px'), media: q, addEventListener() {}, removeEventListener() {} }))
+  onTestFinished(() => void vi.unstubAllGlobals())
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const off = this.id === 'nav' && document.querySelector('.top .menu')?.getAttribute('aria-expanded') !== 'true'
+    return { left: off ? -300 : 100, top: 10, right: off ? -60 : 300, bottom: 40, width: 200, height: 30, x: 0, y: 0, toJSON: () => ({}) }
+  })
+  const user = userEvent.setup()
+  render(<Shell />)
+  await user.keyboard('{Control>}k{/Control}')
+  await user.click(await screen.findByRole('option', { name: /Take the tour/ }))
+  await user.keyboard('{ArrowRight}')
+  const menu = () => document.querySelector('.top .menu')!
+  expect(menu()).toHaveAttribute('aria-expanded', 'true')
+  await user.keyboard('{Escape}')
+  expect(card()).toBeNull()
+  await waitFor(() => expect(menu()).toHaveAttribute('aria-expanded', 'false'))
+  await act(async () => {}) // let a late close or modal drawer move focus, if it would
+  expect(document.getElementById('search')).toHaveFocus()
+  expect(document.querySelectorAll('[inert]')).toHaveLength(0)
+})
+
 test('tourReady: only a working library counts', () => {
   const ok = { hasSource: true, ready: true, sample: false, status: 'saved' }
   expect(tourReady(ok)).toBe(true)

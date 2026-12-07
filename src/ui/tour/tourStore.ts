@@ -22,6 +22,9 @@ export const useTourStore = create<TourState>(() => readTour())
 export const useTour = (): TourState => useTourStore()
 
 let opener: Element | null = null
+/** Undoes what the current step changed on the page (the drawer it opened), before focus goes back. */
+let undoStep: (() => void) | null = null
+export const onTourEnd = (f: (() => void) | null): void => void (undoStep = f)
 let fallback = '#search'
 
 /** Begin (or replay) the tour from step 1. Focus returns to the current element when it ends. */
@@ -40,6 +43,9 @@ export function autoStartTour(): void {
 export const goTo = (step: number): void => useTourStore.setState({ step: Math.min(Math.max(step, 0), last) })
 
 export function endTour(status: 'done' | 'skipped'): void {
+  // first: a drawer the step opened closes in this same update, so it never turns modal and takes focus (review I4)
+  undoStep?.()
+  undoStep = null
   useTourStore.setState({ status, step: 0 })
   try {
     localStorage.setItem(KEY, JSON.stringify({ status }))

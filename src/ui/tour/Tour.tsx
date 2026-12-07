@@ -4,7 +4,7 @@ import { useLibrary } from '../../store/library'
 import { useModalStack } from '../kit/modalStack'
 import { Tooltip } from '../tooltip/Tooltip'
 import { placeCard, revealTarget } from './tourPlace'
-import { endTour, goTo, useTour } from './tourStore'
+import { endTour, goTo, onTourEnd, useTour } from './tourStore'
 import { TOUR_STEPS, resolveStep } from './tourSteps'
 
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -49,6 +49,7 @@ function Card({ step }: { step: number }) {
       if (t && laid(t) && !onScreen(el.getBoundingClientRect())) {
         t.click()
         drawer = t
+        onTourEnd(() => t.getAttribute('aria-expanded') === 'true' && t.click())
       }
     }
     const on = laid(el)
@@ -89,6 +90,7 @@ function Card({ step }: { step: number }) {
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', place, true)
       el?.removeAttribute('data-tour-active')
+      if (drawer) onTourEnd(null)
       // after the commit: a click inside React's cleanup phase is dropped
       const open = drawer
       if (open) queueMicrotask(() => open.getAttribute('aria-expanded') === 'true' && open.click())
