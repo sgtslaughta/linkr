@@ -14,3 +14,12 @@ export function placeCard(r: { left: number; top: number; right: number; bottom:
   ]
   return tries.find((p) => p.x >= EDGE && p.y >= EDGE && p.x + w <= vw - EDGE && p.y + h <= vh - EDGE) ?? null
 }
+
+/**
+ * Bring a tour target into view: inner scrollers and the page scroll vertically as needed, but the page never
+ * stays scrolled sideways (a target past the right edge would shift the whole app left, P1-001).
+ */
+export function revealTarget(el: Element, smooth: boolean) {
+  el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+  if (window.scrollX !== 0) window.scrollTo({ left: 0, top: window.scrollY })
+}

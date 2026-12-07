@@ -122,7 +122,6 @@
 /* Narrow: numerals and titles step down, nothing scrolls sideways at 390px. */
 /* The action row is ~600px wide with Open all: below that it wraps inside. */
 @container (max-width: 680px) {
-  :is(.gh-acts, .mh-tools) { flex-wrap: wrap; }
   .gh-plain .gh-acts { flex: 1 1 100%; }
 }
 @container (max-width: 560px) {

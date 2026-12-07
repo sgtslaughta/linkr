@@ -1,8 +1,9 @@
 /* View modes: lens select + view switcher (header action row), lens buckets in rows and tiles */
-.mh-tools { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-left: auto; }
+/* The tools sit on one line while they fit; past that they wrap inside the column (WCAG 1.4.10: never wider than it). */
+.mh-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; max-width: 100%; margin-left: auto; }
 
 .lens { display: inline-flex; align-items: center; gap: 8px; }
-.lens-l { font-size: 12px; color: var(--fg-2); }
+.lens-l { font-size: 12px; color: var(--fg-2); white-space: nowrap; }
 .lens select {
   height: 32px;
   padding: 0 8px;
@@ -15,7 +16,7 @@
 .lens select:hover { background: var(--hover); }
 
 /* Segmented radiogroup: one bordered strip, the checked segment inverted */
-.vs { display: inline-flex; height: 32px; border: 1px solid var(--line-3); border-radius: 2px; }
+.vs { display: inline-flex; flex: none; max-width: 100%; height: 32px; border: 1px solid var(--line-3); border-radius: 2px; }
 .vs-opt {
   display: inline-flex;
   align-items: center;
@@ -48,6 +49,11 @@
 .bucket-n { font: 400 12px var(--mono); color: var(--fg-3); }
 
 .tiles-lens { outline: none; }
+/* Construction Grid insets its cards by a grid cell (the .tiles padding, not .cards): the labels take the same gutter (P1-039) */
+[data-theme='construction-grid'] .tiles-lens .bucket-h { padding-inline: var(--grid-cell, 24px); }
+@container (max-width: 400px) {
+  [data-theme='construction-grid'] .tiles-lens .bucket-h { padding-inline: var(--main-x); } /* as the cards there */
+}
 .tiles-lens .bucket-h { border-bottom: 0; padding-bottom: 0; }
 .tiles-lens:focus-visible:has([aria-selected='true']) { outline: none; box-shadow: none; }
 .tiles-lens:focus-visible:not(:has([aria-selected='true'])) { outline: 2px solid var(--focus); outline-offset: 2px; }

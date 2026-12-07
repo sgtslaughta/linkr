@@ -15,10 +15,14 @@ describe('group header with a long title', () => {
     expect(h).toMatch(/\.gh-acts\s*\{[^}]*flex-wrap:\s*wrap/)
     expect(h).toMatch(/\.gh-plain \.gh-acts\s*\{[^}]*flex:\s*0 1 auto[^}]*min-width:\s*0[^}]*margin-left:\s*auto/)
     expect(h).toMatch(/\.gh-plain \.gh-h1\s*\{[^}]*flex:\s*0 1 auto/)
-    expect(css('views.css')).toMatch(/\.mh-tools\s*\{[^}]*flex-wrap:\s*nowrap/)
     expect(css('views.css')).not.toMatch(/\.gh-acts:has\(\.mh-tools\)\s*\{\s*flex:\s*1/)
   })
-  test('narrow lists let the actions wrap inside (nothing scrolls sideways at 390px)', () => {
-    expect(h).toMatch(/@container \(max-width: 680px\)\s*\{[^@]*:is\(\.gh-acts, \.mh-tools\)\s*\{\s*flex-wrap:\s*wrap/)
+  test('narrow lists let the actions wrap inside (nothing scrolls sideways at 390px, P1-001)', () => {
+    const v = css('views.css')
+    // in views.css itself: a header.css override loses to it on source order (the P1-001 bug)
+    expect(v).toMatch(/\.mh-tools\s*\{[^}]*flex-wrap:\s*wrap[^}]*min-width:\s*0[^}]*max-width:\s*100%/)
+    expect(v).not.toMatch(/\.mh-tools\s*\{[^}]*nowrap/)
+    expect(v).toMatch(/\.vs\s*\{[^}]*flex:\s*none[^}]*max-width:\s*100%/)
+    expect(v).toMatch(/\.lens-l\s*\{[^}]*white-space:\s*nowrap/) // "Group by" stays on one line
   })
 })

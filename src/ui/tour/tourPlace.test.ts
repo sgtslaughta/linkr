@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { placeCard } from './tourPlace'
+import { afterEach, expect, test, vi } from 'vitest'
+import { placeCard, revealTarget } from './tourPlace'
 
 const VIEWS = [[390, 844], [768, 1024], [1440, 900]]
 const TARGETS = [
@@ -34,4 +34,19 @@ test('desktop gives every target a spot; side placements rest low, clear of the 
 
 test('no room: null, so the card is centered', () => {
   expect(placeCard({ left: 0, top: 0, right: 390, bottom: 844 }, 340, 220, 390, 844)).toBeNull()
+})
+
+afterEach(() => vi.restoreAllMocks())
+
+test('revealTarget scrolls the target into view, never the page sideways (P1-001)', () => {
+  const el = document.createElement('button')
+  document.body.append(el)
+  // a target past the right edge: the browser's inline 'nearest' would scroll the page left
+  el.scrollIntoView = vi.fn(() => void Object.defineProperty(window, 'scrollX', { value: 51, configurable: true }))
+  const to = vi.spyOn(window, 'scrollTo').mockImplementation(() => void Object.defineProperty(window, 'scrollX', { value: 0, configurable: true }))
+  revealTarget(el, false)
+  expect(el.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest', behavior: 'auto' })
+  expect(to).toHaveBeenCalledWith({ left: 0, top: window.scrollY })
+  expect(window.scrollX).toBe(0)
+  el.remove()
 })

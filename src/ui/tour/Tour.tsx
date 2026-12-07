@@ -3,7 +3,7 @@ import { tipFor } from '../../help/tips'
 import { useLibrary } from '../../store/library'
 import { useModalStack } from '../kit/modalStack'
 import { Tooltip } from '../tooltip/Tooltip'
-import { placeCard } from './tourPlace'
+import { placeCard, revealTarget } from './tourPlace'
 import { endTour, goTo, useTour } from './tourStore'
 import { TOUR_STEPS, resolveStep } from './tourSteps'
 
@@ -58,7 +58,7 @@ function Card({ step }: { step: number }) {
     const ro = on && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null
     if (on) {
       el!.setAttribute('data-tour-active', '')
-      el!.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
+      revealTarget(el!, !reduced())
       ro?.observe(el!)
     }
     place()
