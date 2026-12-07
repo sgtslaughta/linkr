@@ -151,7 +151,7 @@ async function refused(fn: (s: string) => string, msg: RegExp) {
 test('unsafe url in YAML is refused, store unchanged', () =>
   refused((s) => s.replace('https://github.com/', 'javascript:alert(1)'), /Unsafe URL removed at groups/))
 
-test('deleting everything is refused, store unchanged', () => refused(() => '', /Document must be a mapping with groups/))
+test('deleting everything is refused, store unchanged', () => refused(() => '', /The file needs a top-level "groups:" list/))
 
 test('a newer version is refused in the editor', () => refused((s) => s.replace(/version: \d+/, 'version: 99'), /newer/))
 

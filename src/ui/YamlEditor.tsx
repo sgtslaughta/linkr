@@ -4,15 +4,15 @@ import { X } from 'lucide-react'
 import { BLOCKED, useBlocked, useLibrary } from '../store/library'
 import { serializeCollection } from '../model/yaml'
 import type { Collection } from '../model/types'
-import { checkYaml } from './yamlCheck'
+import { STILL_SAFE, checkYaml, explainYaml } from './yamlCheck'
 import { formatYaml } from './yamlFormat'
-import { editorTheme, yamlExtensions } from './yamlEditorSetup'
+import { editorTheme, errorLine, setErrorLine, yamlExtensions } from './yamlEditorSetup'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { Tooltip } from './tooltip/Tooltip'
 
 const DEBOUNCE = 400
 
-const extensions = [...yamlExtensions, EditorView.contentAttributes.of({ 'aria-describedby': 'yaml-keys' })]
+const extensions = [...yamlExtensions, errorLine, EditorView.contentAttributes.of({ 'aria-describedby': 'yaml-keys' })]
 
 type Draft = { text: string; base: Collection; focused: boolean; error: string | null; warnings: string[] }
 
@@ -48,6 +48,14 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
     })
   }, [])
   useEffect(() => () => apply(true), [apply]) // flush on close
+  // open: the editor takes focus, so typing goes into the YAML (P1-074)
+  useEffect(() => {
+    const t = setTimeout(() => view.current?.focus())
+    return () => clearTimeout(t)
+  }, [])
+  const why = live?.error ? explainYaml(live.error) : null
+  // tint the failing line (and mark its gutter); cleared once the text reads again
+  useEffect(() => void view.current?.dispatch({ effects: setErrorLine.of(why?.line ?? null) }), [why?.line])
 
   const onChange = (text: string) => {
     const base = useLibrary.getState().collection
@@ -102,7 +110,18 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
         basicSetup={{ syntaxHighlighting: false, autocompletion: false }}
         aria-label="linkr.yaml source"
       />
-      {live?.error && <p className="yaml-err" role="alert">{live.error}</p>}
+      {why && (
+        <div className="yaml-err" role="alert">
+          <p className="yaml-err-t">{why.summary}</p>
+          <p className="yaml-err-s">{STILL_SAFE}</p>
+          {why.detail && (
+            <details>
+              <summary>Details</summary>
+              <pre>{why.detail}</pre>
+            </details>
+          )}
+        </div>
+      )}
       {!!live?.warnings.length && (
         <ul className="yaml-warn" role="status">
           {live.warnings.map((w) => <li key={w}>{w}</li>)}

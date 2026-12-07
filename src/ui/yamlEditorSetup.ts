@@ -1,9 +1,9 @@
-import { Decoration, EditorView, MatchDecorator, Prec, RangeSetBuilder, ViewPlugin, keymap, type Command, type DecorationSet, type ViewUpdate } from '@uiw/react-codemirror'
+import { Decoration, EditorView, MatchDecorator, Prec, RangeSetBuilder, StateEffect, StateField, ViewPlugin, keymap, type Command, type DecorationSet, type ViewUpdate } from '@uiw/react-codemirror'
 import { yaml } from '@codemirror/lang-yaml'
 import { HighlightStyle, indentUnit, syntaxHighlighting, syntaxTree } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
 
-/** Token colour per syntax kind. --code-* live in forms.css; yamlContrast.test checks them on every theme. */
+/** Token color per syntax kind. --code-* live in forms.css; yamlContrast.test checks them on every theme. */
 export const SYNTAX = {
   key: 'var(--code-key)',
   string: 'var(--code-str)',
@@ -13,7 +13,7 @@ export const SYNTAX = {
   punctuation: 'var(--fg-2)',
 } as const
 
-// Colours come from the app tokens so light/dark follow <html data-mode>.
+// Colors come from the app tokens so light/dark follow <html data-mode>.
 export const editorTheme = EditorView.theme({
   '&': { height: '100%', color: 'var(--fg)', backgroundColor: 'var(--bg)', fontSize: '12px' },
   '&.cm-focused': { outline: 'none' },
@@ -29,6 +29,23 @@ export const editorTheme = EditorView.theme({
   '.cm-y-atom': { color: SYNTAX.atom },
   // a hairline at every indent step, drawn on the leading spaces
   '.cm-y-indent': { boxShadow: 'inset 1px 0 var(--line-2)' },
+  // the line a parse error points at: a tint plus a solid start rule (not color alone)
+  '.cm-y-err': { backgroundColor: 'var(--hover)', boxShadow: 'inset 3px 0 var(--bad-fg)' },
+})
+
+/** Dispatch with a 1-based line to mark it as the error line, or null to clear. */
+export const setErrorLine = StateEffect.define<number | null>()
+export const errorLine = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(deco, tr) {
+    for (const e of tr.effects) {
+      if (!e.is(setErrorLine)) continue
+      if (e.value === null || e.value < 1 || e.value > tr.state.doc.lines) return Decoration.none
+      return Decoration.set([Decoration.line({ class: 'cm-y-err' }).range(tr.state.doc.line(e.value).from)])
+    }
+    return tr.docChanged ? deco.map(tr.changes) : deco
+  },
+  provide: (f) => EditorView.decorations.from(f),
 })
 
 const highlight = syntaxHighlighting(
@@ -69,7 +86,7 @@ function scalars(view: EditorView): DecorationSet {
   return b.finish()
 }
 
-// Default precedence sits inside the (Prec.high) highlighter's spans, so these colours win.
+// Default precedence sits inside the (Prec.high) highlighter's spans, so these colors win.
 const scalarPlugin = ViewPlugin.fromClass(
   class {
     decorations: DecorationSet

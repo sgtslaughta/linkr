@@ -4,6 +4,7 @@ import { EditorView } from '@uiw/react-codemirror'
 import { getIndentUnit } from '@codemirror/language'
 import { YamlEditor } from './YamlEditor'
 import { scalarKind } from './yamlEditorSetup'
+import { explainYaml } from './yamlCheck'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
 
@@ -84,4 +85,26 @@ test('plain scalars split into numbers and true/false/null', () => {
   for (const s of ['1', '-2.5', '1e3', '0x1F', '.inf']) expect(scalarKind(s), s).toBe('number')
   for (const s of ['true', 'False', 'null', '~']) expect(scalarKind(s), s).toBe('atom')
   for (const s of ['yes', 'v1.2', 'https://a.example', '1.2.3']) expect(scalarKind(s), s).toBeNull()
+})
+
+test('075/076: a parse error leads with a plain summary, says the library is safe, keeps the raw text under Details, marks the line', async () => {
+  render(<YamlEditor onClose={() => {}} />)
+  setDoc('groups:\n\t- name: x\n')
+  const alert = await screen.findByRole('alert', {}, { timeout: 2000 })
+  expect(alert.querySelector('.yaml-err-t')).toHaveTextContent('Line 2: Use spaces to indent, not tabs')
+  expect(alert).toHaveTextContent('Your library still uses the last valid version.')
+  const details = alert.querySelector('details')!
+  expect(details.querySelector('summary')).toHaveTextContent('Details')
+  expect(details).toHaveTextContent(/Tabs are not allowed as indentation/)
+  expect(document.querySelectorAll('.cm-y-err')).toHaveLength(1)
+})
+
+test('075: a non-parse refusal reads as is, with no Details', () => {
+  expect(explainYaml('The file needs a top-level "groups:" list')).toEqual({ summary: 'The file needs a top-level "groups:" list', line: null, detail: null })
+})
+
+test('074: opening the editor puts focus in it', async () => {
+  render(<YamlEditor onClose={() => {}} />)
+  await act(() => new Promise((r) => setTimeout(r, 10)))
+  expect(editor().hasFocus || document.activeElement === editor().contentDOM).toBe(true)
 })

@@ -161,7 +161,11 @@
 }
 .yaml-help + .yaml-keys { border-top: 0; padding-top: 0; }
 .yaml-h .yaml-fmt { margin-left: auto; margin-right: 4px; }
-.yaml-err { color: var(--bad-fg); font: 600 12px/1.5 var(--mono); white-space: pre-wrap; max-height: 30%; overflow-y: auto; }
+.yaml-err { color: var(--fg-2); max-height: 30%; overflow-y: auto; }
+.yaml-err p { margin: 0; }
+.yaml-err-t { color: var(--bad-fg); font-weight: 600; }
+.yaml-err summary { margin-top: 4px; cursor: pointer; color: var(--fg-2); }
+.yaml-err pre { margin: 4px 0 0; color: var(--fg-2); font: 500 12px/1.5 var(--mono); white-space: pre-wrap; }
 .yaml-warn {
   margin: 0;
   padding: 10px 24px 10px 40px;
