@@ -204,14 +204,16 @@ export function CustomCssSection() {
   return (
     <Section title="Custom CSS">
       {gate.waiting && (
-        <div className="tp-inline">
-          <p className="tp-hint">This library's CSS is waiting for your OK.</p>
-          <Tooltip label="Apply this library's styles on this device, then edit them">
-            <button type="button" className="btn" {...gated(!gate.hash || gate.empty, () => void allow())} >
+        <>
+          <p className="tp-hint">This library has custom CSS, off on this device until you allow it. Review it below.</p>
+          {/* P2-039: informed consent: the waiting CSS as text, read-only; it is never applied or put in the editor */}
+          <pre className="tp-waiting" tabIndex={0} role="region" aria-label="CSS waiting for your OK">{applied}</pre>
+          <Tooltip label={gate.empty ? 'Nothing to allow: none of this CSS can be used (see the problems below)' : "Apply this library's styles on this device, then edit them"}>
+            <button type="button" className="btn tp-allow" {...gated(!gate.hash || gate.empty, () => void allow())}>
               Allow on this device
             </button>
           </Tooltip>
-        </div>
+        </>
       )}
       {changed && (
         <div className="tp-inline">
@@ -233,7 +235,7 @@ export function CustomCssSection() {
           spellCheck={false}
           rows={10}
           aria-describedby={`${id}-p ${id}-n`}
-          placeholder=".row { letter-spacing: 0.02em; }"
+          placeholder=".tile { letter-spacing: 0.02em; }"
         />
       </Tooltip>
       <ul id={`${id}-p`} className="tp-problems" aria-live="polite">
@@ -245,7 +247,7 @@ export function CustomCssSection() {
         Style Linkr with your own CSS. Stable classes: <code>.shell</code> (the app), <code>.nav</code> (sidebar), <code>.mh</code> (group header), <code>.tile</code> (card). CSS can cover the screen or send what you type to another site. Only use CSS you trust.
       </p>
       <HelpLink topic="custom-css">About custom CSS</HelpLink>
-      <Tooltip label={broken ? 'Fix the problems listed above first' : 'Save this CSS to your library and apply it'}>
+      <Tooltip label={readOnly ? 'Read-only library: Save a copy… to edit' : broken ? 'Fix the problems listed above first' : draft === from ? 'No changes to apply yet' : 'Save this CSS to your library and apply it'}>
         <button
           type="button"
           className="btn pri"

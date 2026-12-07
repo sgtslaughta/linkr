@@ -12,6 +12,7 @@ import { tipText } from '../tooltip/testkit'
 
 const theme = () => useLibrary.getState().collection.settings.theme
 const hashOf = async (raw: string) => cssHash(scopeCss(sanitizeCss(raw).css))
+const WAIT = 'This library has custom CSS, off on this device until you allow it. Review it below.'
 const REMOTE = { id: 's_url', name: 'Team', kind: 'url' as const, url: 'https://x.test/l.yaml' }
 
 function load(t: ThemeSettings, remote = false) {
@@ -35,8 +36,10 @@ test('remote CSS waiting for consent: editor starts empty; Apply of typed CSS ne
   const css = await section(user, panel, 'Custom CSS')
   const box = within(css).getByRole('textbox', { name: 'Custom CSS' })
   expect(box).toHaveValue('')
-  expect(css).toHaveTextContent("This library's CSS is waiting for your OK.")
+  expect(css).toHaveTextContent(WAIT)
   expect(tipText(within(css).getByRole('button', { name: 'Allow on this device' }))).toBeTruthy()
+  // P2-039: the CSS waiting for consent is shown read-only before it is allowed, never put in the editor
+  expect(within(css).getByRole('region', { name: 'CSS waiting for your OK' })).toHaveTextContent('b{color:red}')
   await user.click(box)
   await user.paste('a{color:blue}')
   await user.click(within(css).getByRole('button', { name: 'Apply custom CSS' }))
@@ -49,7 +52,7 @@ test('remote CSS that sanitizing empties is still gated: empty editor, Allow dis
   const { user, panel } = await openPanel()
   const css = await section(user, panel, 'Custom CSS')
   expect(within(css).getByRole('textbox', { name: 'Custom CSS' })).toHaveValue('')
-  expect(css).toHaveTextContent("This library's CSS is waiting for your OK.")
+  expect(css).toHaveTextContent(WAIT)
   await waitFor(() => expect(within(css).getByRole('button', { name: 'Allow on this device' })).toBeOff())
   expect(within(css).getByText('Unbalanced braces')).toBeInTheDocument()
 })
@@ -59,7 +62,7 @@ test('remote CSS over the length limit is gated: empty editor', async () => {
   const { user, panel } = await openPanel()
   const css = await section(user, panel, 'Custom CSS')
   expect(within(css).getByRole('textbox', { name: 'Custom CSS' })).toHaveValue('')
-  expect(css).toHaveTextContent("This library's CSS is waiting for your OK.")
+  expect(css).toHaveTextContent(WAIT)
 })
 
 test('Apply on a remote source: no "changed" notice while the new hash is computed', async () => {
@@ -75,7 +78,7 @@ test('Apply on a remote source: no "changed" notice while the new hash is comput
   expect(box).toHaveValue('a{color:blue}')
   await act(async () => {})
   expect(css).not.toHaveTextContent("The library's CSS changed")
-  expect(css).not.toHaveTextContent('waiting for your OK')
+  expect(css).not.toHaveTextContent('off on this device until you allow it')
 })
 
 test('Allow on this device allows the collection CSS, then the editor prefills', async () => {
@@ -156,4 +159,12 @@ test('Save current as…: synced scope snapshots the library only; device scope 
   expect(screenP.theme).toEqual({ base: 'terminal-yellow', tokens: { space: '6px', radius: '9px' } })
   expect(theme().base).toBeUndefined()
   expect(screen.getByRole('dialog', { name: 'Appearance' })).toBeInTheDocument()
+})
+
+test('P2-038/P2-100: placeholder uses a stable class; Apply says why it is off', async () => {
+  load({})
+  const { user, panel } = await openPanel()
+  const css = await section(user, panel, 'Custom CSS')
+  expect(within(css).getByRole('textbox', { name: 'Custom CSS' })).toHaveAttribute('placeholder', expect.stringMatching(/^\.tile \{/))
+  expect(tipText(within(css).getByRole('button', { name: 'Apply custom CSS' }))).toBe('No changes to apply yet')
 })
