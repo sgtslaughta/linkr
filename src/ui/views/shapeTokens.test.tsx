@@ -123,6 +123,9 @@ describe('the CSS reads the tokens in every view', () => {
     ['layout.css', '.nav', /var\(--border-w\) solid/],
     ['layout.css', '.detail', /padding:\s*calc\(var\(--space\)/],
     ['layout.css', '.detail', /var\(--border-w\) solid/],
+    // the sidebar on the right swaps which side the lines are on
+    ['slots.css', "[data-sidebar='right'] .detail", /border-right: var\(--border-w\) solid/],
+    ['slots.css', "[data-sidebar='right'] .nav", /border-left: var\(--border-w\) solid/],
     // theme overrides keep the wiring
     ['themes/terminal-yellow.css', "[data-theme='terminal-yellow'] .nav-item", /max\(24px, calc\(34px \+ var\(--row-d\)\)\)/],
     ['themes/index-grid.css', "[data-theme='index-grid'] .nav-item", /max\(24px, calc\(32px \+ var\(--row-d\)\)\)/],

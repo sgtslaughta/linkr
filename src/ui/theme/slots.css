@@ -20,8 +20,8 @@
   /* right: mirror the shell's columns, whatever the theme or view sets them to */
   [data-sidebar='right'] .shell { direction: rtl; }
   [data-sidebar='right'] .shell > * { direction: ltr; }
-  [data-sidebar='right'] .nav { border-right: 0; border-left: 1px solid var(--line); }
-  [data-sidebar='right'] .detail { border-left: 0; border-right: 1px solid var(--line); }
+  [data-sidebar='right'] .nav { border-right: 0; border-left: var(--border-w) solid var(--line); }
+  [data-sidebar='right'] .detail { border-left: 0; border-right: var(--border-w) solid var(--line); }
   /* hidden / floating: the nav leaves the grid (main takes its column) and opens from the toggle */
   :root:is([data-sidebar='hidden'], [data-sidebar='floating']) .shell > :is(.top, .banner) { grid-column: 1 / -1; }
   :root:is([data-sidebar='hidden'], [data-sidebar='floating']) .shell > .scrim + * { grid-column: 1 / span 2; }
