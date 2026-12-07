@@ -69,6 +69,11 @@ test('Format on invalid YAML shows the parse error and leaves the text', async (
   expect(text()).toBe('groups: [a\n')
 })
 
+test('says up front that comments are not kept in the saved file', () => {
+  render(<YamlEditor onClose={() => {}} />)
+  expect(screen.getByText(/Comments are not kept/)).toBeInTheDocument()
+})
+
 test('editor content points at the keyboard hint', () => {
   render(<YamlEditor onClose={() => {}} />)
   const id = editor().contentDOM.getAttribute('aria-describedby')!
