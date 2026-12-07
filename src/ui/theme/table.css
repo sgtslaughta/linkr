@@ -59,6 +59,13 @@
 @container (max-width: 900px) {
   .dt-lensed :is(.dt-c-added, .dt-added) { display: none; }
 }
+/* keep the title at least ~200px wide: fold type and the first date, then the domain, then the tags (tableFold.test) */
+@container (max-width: 880px) {
+  .dt :is(.dt-c-type, .dt-type, .dt-c-added, .dt-added) { display: none; }
+}
+@container (max-width: 760px) {
+  .dt :is(.dt-c-domain, .dt-domain) { display: none; }
+}
 @container (max-width: 640px) {
   .dt :is(.dt-c-tags, .dt-tags) { display: none; }
 }
