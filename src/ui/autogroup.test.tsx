@@ -48,8 +48,11 @@ test('preview, apply, toast, undo', async () => {
 test('empty plan explains and disables Apply', async () => {
   const user = setup(false)
   await openDialog(user)
-  expect(screen.getByText('Nothing to group: no domain has 2 or more links. Try Type or Whole library.')).toBeInTheDocument()
+  expect(screen.getByText('Nothing to group: no domain has 2 or more links.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Apply' })).toBeOff()
+  // the other options are actions (P2-075)
+  await user.click(screen.getByRole('button', { name: 'Group by type' }))
+  expect(screen.getByRole('radio', { name: 'Type' })).toBeChecked()
 })
 
 test('read-only library offers no Auto-group', async () => {

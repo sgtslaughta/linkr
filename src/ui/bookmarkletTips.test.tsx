@@ -46,7 +46,7 @@ test('the Settings dialog switch turns tips off and on, per device', async () =>
 
 test('Welcome offers Save from any page without adding a step to the first choice', async () => {
   render(<Welcome onClose={() => {}} />)
-  const how = screen.getByText('Save from any page')
+  const how = screen.getByText('Save from any page with the bookmarklet')
   expect(how.closest('details')).not.toHaveAttribute('open')
   await userEvent.click(how)
   expect(screen.getByRole('link', { name: 'Save to Linkr' }).getAttribute('href')).toMatch(/^javascript:/)

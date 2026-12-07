@@ -40,11 +40,11 @@ const open = async () => {
   return { user, dlg, btn: within(dlg).getByRole('button', { name: /Open an existing linkr\.yaml/ }) }
 }
 
-test('Welcome offers Open an existing linkr.yaml, and the Local tile mentions it', async () => {
+test('Welcome offers Open an existing linkr.yaml, once (the Local tile no longer repeats it)', async () => {
   const { dlg, btn } = await open()
   expect(btn).not.toBeOff()
   expect(tipText(btn)).toEqual('Open a linkr.yaml from this computer')
-  expect(within(dlg).getByText(/Start fresh or open a linkr\.yaml/)).toBeInTheDocument()
+  expect(within(dlg).queryByText(/Start fresh or open a linkr\.yaml/)).toBeNull() // P2-056: the button says it once
 })
 
 test('with File System Access: a picked file becomes a file source and Welcome closes', async () => {

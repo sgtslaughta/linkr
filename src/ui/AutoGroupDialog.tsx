@@ -12,7 +12,7 @@ import { plural } from '../text/plural'
 
 type ScopeKey = 'global' | 'group' | 'deep'
 const BY: { value: 'domain' | 'type'; label: string }[] = [{ value: 'domain', label: 'Domain' }, { value: 'type', label: 'Type' }]
-const READ_ONLY = 'Read-only library: Auto-group needs one you can edit'
+import { READ_ONLY } from './readOnly'
 
 export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onClose(): void; groupId?: Id }) {
   const collection = useLibrary((s) => s.collection)
@@ -28,8 +28,11 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
   const plan = useMemo(() => (open ? planAutoGroup(collection, scope, by) : null), [open, collection, scope, by])
   const moved = plan?.buckets.reduce((n, b) => n + b.linkIds.length, 0) ?? 0
   const none = !plan?.buckets.length
-  const others = [by === 'domain' && 'Type', key !== 'global' && 'Whole library'].filter(Boolean).join(' or ')
-  const noneText = `Nothing to group: no ${by} has 2 or more links.${others ? ` Try ${others}.` : ''}`
+  // the other options, as actions (P2-075)
+  const tries = [
+    by === 'domain' && { label: 'Group by type', tip: 'Group these links by type instead', run: () => setBy('type') },
+    key !== 'global' && { label: 'Whole library', tip: 'Look across the whole library', run: () => setPick('global') },
+  ].filter((t) => !!t)
   const created = plan?.buckets.filter((b) => !b.existingId).length ?? 0
 
   const apply = () => {
@@ -69,7 +72,24 @@ export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onC
         </div>
         <div aria-live="polite" className="ag-preview">
           {none ? (
-            <p>{noneText}</p>
+            <>
+              <p className={tries.length ? 'ag-what' : undefined}>{`Nothing to group: no ${by} has 2 or more links.`}</p>
+              {tries.length > 0 && (
+                <p className="ag-try">
+                  {'Try: '}
+                  {tries.map((t, i) => (
+                    <span key={t.label}>
+                      {i > 0 && ' '}
+                      <Tooltip label={t.tip}>
+                        <button type="button" className="btn" onClick={t.run}>
+                          {t.label}
+                        </button>
+                      </Tooltip>
+                    </span>
+                  ))}
+                </p>
+              )}
+            </>
           ) : (
             <>
               <p className="ag-what">{`Creates ${plural(created, 'group')} and moves ${plural(moved, 'link')}. One undo reverts it.`}</p>

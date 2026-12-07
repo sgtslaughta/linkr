@@ -14,7 +14,7 @@ import { Tooltip } from './tooltip/Tooltip'
 const BIG = { size: 24, strokeWidth: 1.5 } as const
 
 const WHERE: { scope: Scope; title: string; desc: string; icon: typeof HardDrive }[] = [
-  { scope: 'local', title: 'Local', desc: 'This browser, or a linkr.yaml on this computer or a shared drive. Start fresh or open a linkr.yaml.', icon: HardDrive },
+  { scope: 'local', title: 'Local', desc: 'This browser, or a linkr.yaml on this computer or a shared drive.', icon: HardDrive },
   { scope: 'remote', title: 'Remote', desc: 'GitHub, GitLab, S3 or a web address. Open it from any device.', icon: Cloud },
 ]
 
@@ -69,7 +69,7 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
               <span className="welcome-acts">
                 <Tooltip label="Start a library here, then pick a bookmarks HTML file">
                   <button type="button" className="btn" disabled={busy} onClick={() => void freshThenImport()}>
-                    Import browser bookmarks
+                    Import bookmarks
                   </button>
                 </Tooltip>
                 <Tooltip label="Close this and browse the demo library">
@@ -113,7 +113,7 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
             <OpenExisting busy={busy} onBusy={setBusy} onError={setError} onOpened={onClose} />
             <details className="welcome-bm">
               <Tooltip label="Save any page into Linkr with one click">
-                <summary>Save from any page</summary>
+                <summary>Save from any page with the bookmarklet</summary>
               </Tooltip>
               <BookmarkletSteps />
             </details>

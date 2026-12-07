@@ -37,5 +37,6 @@ test('says that Apply moves links and that one undo reverts it; Cancel closes', 
 
 test('nothing to group suggests the other options', () => {
   setup(emptyCollection())
-  expect(screen.getByText(/Nothing to group/)).toHaveTextContent(/Try Type/)
+  expect(screen.getByText(/Nothing to group/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Group by type' })).toBeInTheDocument()
 })
