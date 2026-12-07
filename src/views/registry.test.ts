@@ -14,7 +14,7 @@ function lib(view: string | undefined, devView?: string) {
 }
 
 test('VIEWS lists the four views, all built', () => {
-  expect(VIEWS.map((v) => [v.id, v.label])).toEqual([['cards', 'Cards'], ['table', 'Table'], ['start', 'Start'], ['miller', 'Columns']])
+  expect(VIEWS.map((v) => [v.id, v.label])).toEqual([['cards', 'Cards'], ['table', 'Table'], ['start', 'Columns'], ['miller', 'Start']])
   expect(VIEWS.filter((v) => v.available).map((v) => v.id)).toEqual(['cards', 'table', 'start', 'miller'])
 })
 

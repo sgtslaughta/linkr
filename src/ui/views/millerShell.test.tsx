@@ -25,7 +25,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
 })
 
-test('Columns routes to the miller view, at the library root with no group', () => {
+test('Start routes to the miller view, at the library root with no group', () => {
   open()
   expect(screen.getByRole('listbox', { name: 'Library' })).toBeInTheDocument()
   expect(screen.getAllByRole('listbox')).toHaveLength(1)

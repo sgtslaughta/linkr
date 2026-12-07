@@ -14,8 +14,9 @@ export interface ViewDef {
 export const VIEWS: ViewDef[] = [
   { id: 'cards', label: 'Cards', icon: LayoutGrid, available: true },
   { id: 'table', label: 'Table', icon: Table2, available: true },
-  { id: 'start', label: 'Start', icon: PanelsTopLeft, available: true },
-  { id: 'miller', label: 'Columns', icon: Columns3, available: true },
+  // labels swapped from the ids (saved prefs keep the ids): `start` is the vertical columns view, `miller` the drill-down
+  { id: 'start', label: 'Columns', icon: Columns3, available: true },
+  { id: 'miller', label: 'Start', icon: PanelsTopLeft, available: true },
 ]
 
 export const isViewId = (v: unknown): v is ViewId => VIEWS.some((d) => d.id === v)

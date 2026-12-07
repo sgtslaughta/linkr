@@ -73,13 +73,13 @@ test('arrow keys move the switcher choice', async () => {
 test('read-only: the choice is kept on this device, nothing is edited', async () => {
   allAvailable()
   const user = open(undefined, true)
-  await user.click(screen.getByRole('radio', { name: 'Start' }))
+  await user.click(screen.getByRole('radio', { name: 'Columns' }))
   expect(useLibrary.getState().collection.settings.view).toBeUndefined()
   expect(useLibrary.getState().canUndo).toBe(false)
-  expect(screen.getByRole('radio', { name: 'Start' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('radio', { name: 'Columns' })).toHaveAttribute('aria-checked', 'true')
   expect(JSON.parse(localStorage.getItem('linkr:view-prefs:sample')!)).toEqual({ view: 'start' })
   act(() => useLibrary.getState().select({ groupId: GAMES, linkId: null }))
-  expect(screen.getByRole('radio', { name: 'Start' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('radio', { name: 'Columns' })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('read-only: a stored choice applies on load, a bad one is ignored', () => {

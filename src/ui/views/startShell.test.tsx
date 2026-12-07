@@ -63,7 +63,7 @@ test('j selects a link visibly and Enter opens it', async () => {
   expect(open_).toHaveBeenCalled()
 })
 
-test('Back to Library shows only in Start', () => {
+test('Back to Library shows only in Columns (the start view)', () => {
   for (const [view, want] of [['start', 1], ['cards', 0], ['table', 0]] as const) {
     const { unmount } = (open(DEV, view), { unmount: () => document.body.replaceChildren() })
     expect(within(screen.getByRole('main')).queryAllByRole('button', { name: 'Back to Library' })).toHaveLength(want)
