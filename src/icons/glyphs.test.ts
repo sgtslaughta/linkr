@@ -33,7 +33,7 @@ describe('glyph index', () => {
   it('appends Logos and Fun sections once their chunks land; search spans every set', async () => {
     await loadAllGlyphs()
     expect(pendingSets()).toEqual([])
-    expect(glyphSections().map((s) => s.label)).toEqual(['Glyphs (Lucide)', 'Brands (Simple Icons)', 'Logos (full colour)', 'Fun (Fluent Emoji)'])
+    expect(glyphSections().map((s) => s.label)).toEqual(['Glyphs (Lucide)', 'Brands (Simple Icons)', 'Logos (full color)', 'Fun (Fluent Emoji)'])
     expect(searchGlyphs('fire')[0].value).toBe('fun:fire')
     expect(searchGlyphs('skull').map((g) => g.value)).toContain('fun:skull')
     expect(searchGlyphs('fun:skull')[0].value).toBe('fun:skull')

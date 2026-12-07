@@ -22,7 +22,7 @@ async function open() {
 test('Logos and Fun sections join the jump bar once loaded', async () => {
   const { p } = await open()
   expect(p.queryByRole('status')).not.toBeInTheDocument()
-  expect(p.getByRole('button', { name: /^Logos \(full colour\), [\d,]+$/ })).toBeInTheDocument()
+  expect(p.getByRole('button', { name: /^Logos \(full color\), [\d,]+$/ })).toBeInTheDocument()
   expect(p.getByRole('button', { name: /^Fun \(Fluent Emoji\), [\d,]+$/ })).toBeInTheDocument()
 })
 

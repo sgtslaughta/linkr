@@ -29,7 +29,7 @@ export function normalizeGroupTheme(raw: unknown): { theme: GroupThemeOverride; 
   if (raw.accent !== undefined) {
     const a = raw.accent
     if (typeof a === 'string' && isSafeTokenValue(a) && isOpaqueColor(a) && (globalThis.CSS?.supports?.('color', a) ?? true)) out.accent = a
-    else issues.push('accent: use a hex or rgb() colour, dropped')
+    else issues.push('accent: use a hex or rgb() color, dropped')
   }
   // Like the library's own theme background (http(s) images pass isSafeImageUrl), except device-only images.
   const local = isObj(raw.background) && raw.background.kind === 'local'

@@ -42,7 +42,7 @@ export interface GlyphSource { id: string; label: string; glyphs(): Glyph[]; set
 export const SOURCES: GlyphSource[] = [
   { id: 'lucide', label: 'Glyphs (Lucide)', glyphs: () => lucide },
   { id: 'simple', label: 'Brands (Simple Icons)', glyphs: brandGlyphs },
-  { id: 'logos', label: 'Logos (full colour)', glyphs: setGlyphs('logos'), set: 'logos' },
+  { id: 'logos', label: 'Logos (full color)', glyphs: setGlyphs('logos'), set: 'logos' },
   { id: 'fun', label: 'Fun (Fluent Emoji)', glyphs: setGlyphs('fun'), set: 'fun' },
 ]
 

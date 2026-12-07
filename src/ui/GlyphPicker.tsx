@@ -44,7 +44,7 @@ export function IconField({ label, value, onChange, hint }: FieldProps) {
       {brand && (
         <label className="gp-mono">
           <input type="checkbox" checked={brand[1] === 'mono'} onChange={(e) => onChange(`${e.target.checked ? 'mono' : 'simple'}:${brand[2]}`)} />
-          Mono: draw the brand in the text colour
+          Mono: draw the brand in the text color
         </label>
       )}
       {hint && <small id={`${id}-n`}>{hint}</small>}
