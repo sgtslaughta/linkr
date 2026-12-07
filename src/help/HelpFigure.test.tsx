@@ -98,21 +98,6 @@ describe('HelpBody images', () => {
     expect(open).toHaveFocus()
   })
 
-  it('Pause holds the frame showing (a canvas copy), not the poster, where the canvas can draw', async () => {
-    motion(false)
-    const draw = vi.fn()
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: draw } as unknown as CanvasRenderingContext2D)
-    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
-    r('![Adding a link](help/add-link.gif "Add a link")')
-    await userEvent.click(screen.getByRole('button', { name: 'Pause animation' }))
-    const still = screen.getByRole('img', { name: 'Adding a link' })
-    expect(still.tagName).toBe('CANVAS')
-    expect(draw).toHaveBeenCalledOnce()
-    await userEvent.click(screen.getByRole('button', { name: 'Play animation' }))
-    expect(screen.getByRole('img', { name: 'Adding a link' }).getAttribute('src')).toMatch(/help\/add-link\.gif$/)
-    vi.restoreAllMocks()
-  })
-
   it('the caption sits right under the picture, before the controls', () => {
     motion(false)
     const c = r('![Adding a link](help/add-link.gif "Add a link")')
@@ -131,8 +116,20 @@ describe('HelpBody images', () => {
     expect(img.parentElement).toHaveClass('help-lightbox-pic')
     await user.click(within(dlg).getByRole('button', { name: 'Pause animation' }))
     expect(within(dlg).getByRole('button', { name: 'Play animation' })).toBeInTheDocument()
+    expect(img.getAttribute('src')).toMatch(/help\/add-link\.poster\.png$/)
     const css = readFileSync('src/ui/theme/help.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-    expect(css).toMatch(/\.help-lightbox-pic > :is\(img, canvas\) \{[^}]*max-width: none/)
+    expect(css).toMatch(/\.help-lightbox-pic > img \{[^}]*max-width: none[^}]*box-sizing: content-box/)
     expect(css).toMatch(/\.help-lightbox-pic \{[^}]*overflow-x: auto/)
+  })
+
+  it('the figure and its lightbox share one Pause state', async () => {
+    motion(false)
+    const user = userEvent.setup()
+    r('![Adding a link](help/add-link.gif "Add a link")')
+    await user.click(screen.getByRole('button', { name: 'Pause animation' }))
+    await user.click(screen.getByRole('button', { name: 'Open full size' }))
+    const dlg = screen.getByRole('dialog', { name: 'Add a link' })
+    expect(within(dlg).getByRole('button', { name: 'Play animation' })).toBeInTheDocument()
+    expect(within(dlg).getByRole('img').getAttribute('src')).toMatch(/poster\.png$/)
   })
 })
