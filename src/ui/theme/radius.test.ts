@@ -3,18 +3,25 @@ import { expect, test } from 'vitest'
 import { BUILTINS } from '../../theme/builtins'
 
 const fsMod = 'node:fs'
-const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, e: 'utf8'): string }
-const dir = (globalThis as unknown as { process: { cwd(): string } }).process.cwd() + '/src/ui/theme/'
+const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, e: 'utf8'): string; readdirSync(p: string, o: { recursive: true }): string[] }
+const root = (globalThis as unknown as { process: { cwd(): string } }).process.cwd()
+const dir = root + '/src/ui/theme/'
 const css = (f: string) => fs.readFileSync(dir + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 const rules = (f: string) => [...css(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sel: sel.trim(), body }))
 
-// Batch A's files; the controller widens this to every CSS file once the other batches land.
-const SCAN = ['tokens.css', 'forms.css', 'flows.css', 'kit.css', 'dialog.css', 'settings.css', 'wizard.css', 'sources.css', 'glyphs.css', 'selection.css', 'tiles.css', 'dupes.css', 'titleMotion.css',
-  'themes/catalog-number.css', 'themes/index-grid.css', 'themes/construction-grid.css', 'themes/terminal-yellow.css']
-// shapes that keep their own corner: dots, rings, pills, switches, pictograms, plot marks
-const OWN = /\.(stp-n|ch-dot|sw-track|sw-knob|chk-i|tile-dots i|gp-o\.cur::after|short-pill|fav\.picto|st-track i)\b/
+// Every CSS file under src (paths relative to src/ui/theme/), except:
+// - index.css: the Tailwind entry, no component rules of its own
+// - howitworks-scenes.css: the How it works figures draw miniature scenes (pictures of devices), not controls
+const EXCLUDE = /(^|\/)index\.css$|howitworks-scenes\.css$/
+const SCAN = fs.readdirSync(root + '/src', { recursive: true })
+  .filter((f) => f.endsWith('.css') && !EXCLUDE.test(f))
+  .map((f) => '../../' + f)
+// shapes that keep their own corner: dots, rings, pills (st-delta, st-pill, dt-fn count badge), switches, pictograms
+// (gh-sq), plot marks (stats tracks, meters, legend swatches), and the inner joints of a segmented control (tp-seg
+// label: square inside, its ends take --radius)
+const OWN = /\.(stp-n|ch-dot|sw-track|sw-knob|chk-i|tile-dots i|gp-o\.cur::after|short-pill|fav\.picto|st-track|st-meter|st-legend i|st-delta|st-pill|dt-fn|gh-sq|tp-seg label)\b/
 
-test('P3-007: no hard-coded corner on a control or surface (A-owned CSS)', () => {
+test('P3-007: no hard-coded corner on a control or surface (every CSS file)', () => {
   const bad = SCAN.flatMap((f) => rules(f)
     // a value with a length outside var(): `0 var(--radius) …` is fine, `2px` or a bare `0` is not
     .filter((r) => [...r.body.matchAll(/border-radius:\s*([^;]+)/g)].some(([, v]) => v.trim() === '0' || (!v.includes('var(--radius') && /\d(px|em|rem)/.test(v))) && !OWN.test(r.sel))
