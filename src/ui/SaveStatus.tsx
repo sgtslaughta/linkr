@@ -4,6 +4,7 @@ import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
 import { AT_RISK, SAVE_TO_DOWNLOAD } from '../storage/messages'
 import { grantFileAccess, needsFileAccess } from '../storage/sync'
+import { DemoChip } from './DemoChip'
 
 const COLOR: Record<Status, string> = {
   idle: 'var(--fg-3)',
@@ -53,19 +54,18 @@ export function SaveStatus({ onClick }: { onClick(s: Status): void }) {
   const message = useLibrary((s) => s.statusMessage)
   const name = useSources((s) => s.sources.find((x) => x.id === s.activeId)?.name)
   const allow = !!name && (status === 'error' || status === 'offline') && needsFileAccess()
-  const label = name ? labelFor(status, message, name, allow) : 'Demo · not saved'
-  const tip = !name
-    ? 'Nothing is saved yet. Choose where your library lives.'
-    : allow
-      ? 'Allow Linkr to save to this file'
-      : status === 'unsaved'
-        ? 'Save now'
-        : (TIP[status] ?? (message ? `${message}. Open Sources` : 'Open Sources'))
+  if (!name) return <DemoChip />
+  const label = labelFor(status, message, name, allow)
+  const tip = allow
+    ? 'Allow Linkr to save to this file'
+    : status === 'unsaved'
+      ? 'Save now'
+      : (TIP[status] ?? (message ? `${message}. Open Sources` : 'Open Sources'))
   // Saving here, not from a dialog: the permission prompt and the download need this click's user activation
   const color = COLOR[status]
-  const Glyph = name ? GLYPH[status] : undefined
-  const short = name ? SHORT[status] : undefined
-  const click = () => (allow || (name && status === 'unsaved') ? void grantFileAccess() : onClick(status))
+  const Glyph = GLYPH[status]
+  const short = SHORT[status]
+  const click = () => (allow || status === 'unsaved' ? void grantFileAccess() : onClick(status))
   return (
     <>
       <button type="button" className="sync" data-short={short ? '' : undefined} onClick={click} title={tip} aria-label={`Sync: ${label}`}>

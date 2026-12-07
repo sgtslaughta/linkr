@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { SaveStatus } from './SaveStatus'
 import { useLibrary, type SaveStatus as Status } from '../store/library'
 import { useSources } from '../storage/connect'
@@ -51,6 +52,52 @@ test('a file that needs permission offers "Allow saving"', () => {
   const b = show('error', "Linkr can't save to links.yaml until you allow it. Select Allow saving.")
   expect(b).toHaveAccessibleName('Sync: Allow saving')
   expect(b).toHaveTextContent('Allow saving')
+})
+
+describe('demo chip (no source)', () => {
+  const mm = (reduce: boolean) =>
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: reduce && q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
+  beforeEach(() => act(() => useSources.setState({ sources: [], activeId: null })))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  test('says demo, names the action, and pulses on entry', () => {
+    mm(false)
+    render(<SaveStatus onClick={() => {}} />)
+    const b = screen.getByRole('button', { name: 'Demo, not saved. Get started' })
+    expect(b).toHaveTextContent('Demo · not saved')
+    expect(b).toHaveTextContent('Get started')
+    expect(b).toHaveAttribute('title', expect.stringContaining('nothing is saved'))
+    expect(b.querySelector('i')).toHaveClass('pulse')
+  })
+
+  test('click asks for the Welcome dialog', async () => {
+    mm(false)
+    const fn = vi.fn()
+    window.addEventListener('linkr:welcome', fn)
+    render(<SaveStatus onClick={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: /Demo, not saved/ }))
+    expect(fn).toHaveBeenCalledOnce()
+    window.removeEventListener('linkr:welcome', fn)
+  })
+
+  test('reduced motion: no pulse class, label still there', () => {
+    mm(true)
+    render(<SaveStatus onClick={() => {}} />)
+    expect(screen.getByRole('button').querySelector('i')).not.toHaveClass('pulse')
+  })
+
+  test('pulses again 2 min after an edit', () => {
+    mm(false)
+    vi.useFakeTimers()
+    render(<SaveStatus onClick={() => {}} />)
+    act(() => useLibrary.setState({ rev: useLibrary.getState().rev + 1 }))
+    const before = screen.getByRole('button').querySelector('i')
+    act(() => void vi.advanceTimersByTime(120_000))
+    expect(screen.getByRole('button').querySelector('i')).not.toBe(before)
+  })
 })
 
 test('a silent reload after an outside change says where it came from', () => {
