@@ -78,6 +78,14 @@ describe.each(['cards', 'table', 'start', 'miller'] as const)('%s view', (view) 
   })
 })
 
+test('Catalog Number: the flap board plays on a sidebar switch in the shell', () => {
+  open('cards', 'catalog-number')
+  act(() => vi.advanceTimersByTime(RAPID_MS + 50))
+  pick('Games')
+  expect(tmPlay()).toBe(true)
+  expect(screen.getByRole('heading', { level: 1, name: 'Games' }).querySelector('.flap')).not.toBeNull()
+})
+
 test('reduced motion: no play class in any view', () => {
   vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
   for (const view of ['cards', 'table', 'start', 'miller'] as const) {

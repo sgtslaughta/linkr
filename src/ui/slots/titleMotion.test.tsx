@@ -10,6 +10,7 @@ import { resolveTheme } from '../../theme/resolve'
 import type { ThemeId } from '../../theme/types'
 import { bootTheme } from '../../theme/useTheme'
 import { GroupHeader } from './GroupHeader'
+import { board } from './Flap'
 import { RAPID_MS, motionKey } from './TitleMotion'
 
 const dev = () => findGroup(useLibrary.getState().collection, SAMPLE.groups.find((g) => g.name === 'Dev')!.id)!
@@ -31,11 +32,66 @@ afterEach(() => {
 })
 
 describe('title motion per theme', () => {
-  test('Catalog Number has none: no play class, no motion markup', () => {
+  test('Catalog Number plays flap: the real title and count are the text and names from frame 0, the board aria-hidden', () => {
     boot('catalog-number')
-    const { container } = render(header(dev()))
-    expect(document.documentElement.dataset.titleMotion).toBe('none')
-    expect(container.querySelector('.tm-play, .od, .ty, .tm-tick')).toBeNull()
+    const g = dev()
+    const { container } = render(header(g))
+    expect(document.documentElement.dataset.titleMotion).toBe('flap')
+    expect(container.querySelector('.mh')).toHaveClass('tm-play')
+    const h1 = screen.getByRole('heading', { level: 1, name: 'Dev' })
+    expect(h1).toHaveTextContent(/^Dev$/)
+    expect(h1.querySelector('.flap')).toHaveAttribute('aria-hidden', 'true')
+    expect(h1.querySelectorAll('.flap-t')).toHaveLength(3)
+    const n = collectLinks(g, false).length
+    expect(screen.getByRole('status').textContent).toBe(`${n} links`)
+    // every tile ends on its own character
+    for (const t of h1.querySelectorAll('.flap-t')) {
+      const last = t.querySelector('.flap-last')
+      expect(last).toHaveAttribute('data-g', t.getAttribute('data-c'))
+    }
+  })
+  test('flap: on a switch only the count digits that change flip, from the previous digit', () => {
+    vi.useFakeTimers()
+    boot('catalog-number')
+    const g = dev()
+    const { rerender } = render(header(g))
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    const twin = { ...g, id: 'twin', name: 'Twin' } // same count: no digit flips
+    rerender(header(twin))
+    expect(document.querySelectorAll('.flap-n .flap-l')).toHaveLength(0)
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    const b = { ...g, id: 'b', name: 'B', links: g.links.slice(0, 3) }
+    rerender(header(b))
+    const tiles = [...document.querySelectorAll('.flap-n .flap-t')]
+    expect(tiles.map((t) => t.getAttribute('data-c'))).toEqual(['3'])
+    expect(tiles[0].querySelector('.flap-l')).toHaveAttribute('data-g', '0') // from the ones digit of 10
+    expect(screen.getByRole('status').textContent).toBe('3 links')
+  })
+  test('flap: a switch within RAPID_MS lands still, no board; reduced motion: no board', () => {
+    vi.useFakeTimers()
+    boot('catalog-number')
+    const { rerender } = render(header(dev()))
+    vi.advanceTimersByTime(RAPID_MS + 50)
+    rerender(header(dev().groups[0]))
+    expect(document.querySelector('.flap')).not.toBeNull()
+    vi.advanceTimersByTime(100)
+    rerender(header(dev()))
+    expect(document.querySelector('.tm-play, .flap')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Dev' })).toHaveTextContent(/^Dev$/)
+  })
+  test('flap: 1-3 flips a tile, left to right; typical titles land by ~600ms, long ones by 700ms', () => {
+    const { tiles, end } = board('Reading list', null)
+    expect(tiles.every((t) => !t.c.trim() || (t.g.length >= 2 && t.g.length <= 4))).toBe(true)
+    expect(tiles.map((t) => t.d)).toEqual([...tiles.map((t) => t.d)].sort((x, y) => x - y))
+    expect(end).toBeLessThanOrEqual(600)
+    expect(board('A very long group title that goes on and on and on', null).end).toBeLessThanOrEqual(700)
+  })
+  test('flap: reduced motion draws no board', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
+    boot('catalog-number')
+    render(header(dev()))
+    expect(document.querySelector('.tm-play, .flap')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Dev' })).toHaveTextContent(/^Dev$/)
   })
   test.each([
     ['index-grid', 'rise', '.od'],
@@ -163,7 +219,7 @@ describe('slot', () => {
   test('built-ins carry their motion; a user preset starts at none unless it opts in', () => {
     const r = (settings: unknown) => resolveTheme({ settings, device: null, url: null, systemDark: true }).slots.titleMotion
     expect(r({ base: 'index-grid' })).toBe('rise')
-    expect(r({ base: 'catalog-number' })).toBe('none')
+    expect(r({ base: 'catalog-number' })).toBe('flap')
     const preset = (slots = {}) => ({ base: 'p1', presets: [{ id: 'p1', name: 'Mine', theme: { base: 'index-grid', slots } }] })
     expect(r(preset())).toBe('none')
     expect(r(preset({ titleMotion: 'stamp' }))).toBe('stamp')

@@ -38,7 +38,7 @@ test('plain: h1 and own link count', () => {
   boot('plain')
   show()
   expect(screen.getByRole('heading', { level: 1, name: 'Dev' })).toBeInTheDocument()
-  expect(screen.getByText(`${own} links`)).toBeInTheDocument()
+  expect(screen.getByRole('status').textContent).toBe(`${own} links`) // whole, even while the flap board plays
 })
 
 test('monumental-count: total, caption and subgroup chips', async () => {

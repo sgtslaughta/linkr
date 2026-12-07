@@ -8,6 +8,7 @@ import { useShortcutHint } from '../../keys/useShortcutHint'
 import { useLibrary } from '../../store/library'
 import { useSlots } from '../../theme/useTheme'
 import { plural } from '../trashFormat'
+import { COUNT_DELAY_MS, FlapText } from './Flap'
 import { GridNumeral } from './GridNumeral'
 import { Odometer, Ticker, Typed, charCount, motionKey, useTitleMotion } from './TitleMotion'
 
@@ -103,7 +104,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   const own = shown ?? (group ? links.length : total)
   const here = shown === undefined && group // counts split into here / below
   const mk = motionKey(group?.id ?? null, title)
-  const { motion, play, from } = useTitleMotion(mk, sum)
+  const n = shown ?? total // the plain header's count: this list's links
+  const { motion, play, from } = useTitleMotion(mk, variant === 'plain' ? n : sum)
   const mh = (cls: string) => `mh gh${cls}${play ? ' tm-play' : ''}`
   const acts = (
     <Actions
@@ -118,7 +120,10 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
     />
   )
   const typed = motion === 'type'
-  const heading = typed
+  const flap = motion === 'flap' && play // the board is drawn only while it plays: the text alone otherwise
+  const heading = flap
+    ? <h1 key={mk} id="list-title" className="gh-h1 flap-h" title={title}><FlapText text={title} /></h1>
+    : typed
     ? <h1 key={mk} id="list-title" className="gh-h1" title={title} style={{ '--n': charCount(title) } as CSSProperties}><Typed text={title} end /></h1>
     : <h1 key={mk} id="list-title" className="gh-h1" title={title}>{title}</h1>
   // 'stamp' draws its marker rule on a wrapper: the title's own box clips (line clamp, the wipe)
@@ -203,7 +208,9 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   return (
     <div className={mh(' gh-plain')}>
       {h1}
-      <span className="n" role="status">{plural(shown ?? total, 'link')}</span>
+      <span className="n" role="status">
+        {flap ? <><span key={mk} className="flap-n"><FlapText text={n.toLocaleString()} prev={from?.toLocaleString() ?? null} delay={COUNT_DELAY_MS} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
+      </span>
       {acts}
     </div>
   )

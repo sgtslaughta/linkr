@@ -53,7 +53,7 @@ export const motionKey = (groupId: string | null, title: string): string =>
   groupId ?? (title.startsWith(SEARCH_TITLE) ? 'search' : `list:${title}`)
 
 const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
-const graphemes = (s: string): string[] => (segmenter ? [...segmenter.segment(s)].map((g) => g.segment) : [...s])
+export const graphemes = (s: string): string[] => (segmenter ? [...segmenter.segment(s)].map((g) => g.segment) : [...s])
 export const charCount = (s: string): number => graphemes(s).length
 
 /** 'type': one span per character (--i: its index from `from`), the last one carrying the caret. */

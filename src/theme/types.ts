@@ -17,7 +17,7 @@ export interface ThemeSlots {
   /** A texture under the list (main panel only). */
   texture: 'none' | 'topo'
   /** Entry motion of the list title and count, replayed per group (src/ui/slots/TitleMotion.tsx). User presets start at none. */
-  titleMotion: 'none' | 'rise' | 'stamp' | 'type'
+  titleMotion: 'none' | 'rise' | 'stamp' | 'type' | 'flap'
 }
 
 /** What a card can show; density picks a subset (src/ui/views/density.ts), layout.cardFields filters it. */
