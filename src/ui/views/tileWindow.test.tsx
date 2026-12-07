@@ -174,7 +174,7 @@ describe('scroll anchor', () => {
     const st = { top: 0, shift: 0, from: 0 }
     const max = () => 100 + 120 * n + st.shift - 800
     const sc = document.querySelector<HTMLElement>('.cards')!
-    Object.defineProperty(sc, 'scrollTop', { get: () => Math.min(st.top, max()), set: (v: number) => void (st.top = Math.max(0, Math.min(v, max()))), configurable: true })
+    Object.defineProperty(sc, 'scrollTop', { get: () => (st.top = Math.min(st.top, max())) /* a browser keeps the clamp */, set: (v: number) => void (st.top = Math.max(0, Math.min(v, max()))), configurable: true })
     Object.defineProperty(sc, 'scrollHeight', { get: () => max() + 800, configurable: true })
     Object.defineProperty(sc, 'clientHeight', { value: 800, configurable: true })
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -294,6 +294,18 @@ describe('scroll anchor', () => {
     rerender(tiles(mk(1000)))
     expect(sc().scrollTop).toBe(120 * 300 + 500) // anchored to the card in view now, not the bottom
     vi.unstubAllGlobals()
+  })
+
+  test('P3-092: a jump the pin did not make (Home, a far pick) lets go before its scroll event', () => {
+    const { rerender } = render(tiles(mk(1000), 'l_999'))
+    const st = mockLayout()
+    scrolled(st, max())
+    st.top = 0 // Home: scrollIntoView to the top; the render comes before the scroll event
+    rerender(tiles(mk(1000), 'l_0'))
+    expect(sc().scrollTop).toBe(0)
+    st.top = 120 * 500 // a far pick from search or the palette
+    rerender(tiles(mk(1000), 'l_500'))
+    expect(sc().scrollTop).toBe(120 * 500)
   })
 
   test('at the bottom with no selection, it stays at the bottom', () => {

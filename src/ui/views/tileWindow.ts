@@ -218,8 +218,10 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
       const max = sc.scrollHeight - sc.clientHeight
       const top = sc.scrollTop
       // at the bottom (or clamped to it) pins; a scroll of the user's own away from it lets go
-      if (top > 0 && max > 0 && max - top <= 2) pinned.current = true
-      else if (Math.abs(top - lastSet.current) > 1) pinned.current = false
+      if (top > 0 && max > 0 && max - top <= 2) {
+        pinned.current = true
+        lastSet.current = top
+      } else if (Math.abs(top - lastSet.current) > 1) pinned.current = false
       update()
     }
     sc.addEventListener('scroll', onScroll, { passive: true })
@@ -308,6 +310,9 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
       listSig.current = sig
       pinned.current = false
     }
+    // a scroll the pin didn't make (Home, a far pick from search or the palette: scrollIntoView) lets go at once, even
+    // before its scroll event; the browser clamping to a shorter bottom doesn't
+    if (sc && pinned.current && Math.abs(sc.scrollTop - lastSet.current) > 1 && sc.scrollHeight - sc.clientHeight - sc.scrollTop > 2) pinned.current = false
     if (on && sc && pinned.current) {
       // pinned to the bottom: whatever moved, the last row stays in view (fixed-row grids too)
       const max = sc.scrollHeight - sc.clientHeight
