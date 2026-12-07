@@ -132,21 +132,29 @@ describe('checkSource: GitLab repo file', () => {
 
 describe('checkSource: S3', () => {
   const creds = packS3Creds('AKID', 'S3_SUPERSECRET_key')
-  /** An existing object; PUTs answer `put` and are recorded. */
-  function bucket(put: number) {
+  /** An existing object (HEAD answers `headTag`); PUTs answer `put`; every request's method is logged in order. */
+  function bucket(put: number, headTag = '"e1"') {
     const puts: { body: string; ifMatch: string | null }[] = []
+    const order: string[] = []
     vi.stubGlobal(
       'fetch',
       vi.fn(async (r: Request) => {
+        order.push(r.method)
         if (r.method === 'PUT') {
           puts.push({ body: await r.text(), ifMatch: r.headers.get('if-match') })
           return new Response(null, { status: put, headers: { ETag: '"e1"' } })
         }
-        return new Response(r.method === 'HEAD' ? null : LIB, { status: 200, headers: { ETag: '"e1"' } })
+        return new Response(r.method === 'HEAD' ? null : LIB, { status: 200, headers: { ETag: r.method === 'HEAD' ? headTag : '"e1"' } })
       }),
     )
-    return puts
+    return Object.assign(puts, { order })
   }
+  it('write check: changed elsewhere since the read → no PUT at all', async () => {
+    const puts = bucket(200, '"e2"')
+    const r = await checkSource({ cfg: s3, token: creds })
+    expect(puts).toHaveLength(0)
+    expect(row(r, 'write')).toMatchObject({ status: 'na', text: expect.stringMatching(/changed elsewhere/) })
+  })
   it('write check: a PUT with a deliberately wrong If-Match; 412 → allowed, nothing written', async () => {
     const puts = bucket(412)
     const r = await checkSource({ cfg: s3, token: creds })
@@ -165,6 +173,7 @@ describe('checkSource: S3', () => {
     const r = await checkSource({ cfg: s3, token: creds })
     expect(row(r, 'write')).toMatchObject({ status: 'na', text: expect.stringMatching(/ignores conditional writes/) })
     expect(puts).toHaveLength(1)
+    expect(puts.order).toEqual(['GET', 'HEAD', 'PUT']) // the HEAD guard ran first
   })
   it('missing object: will create on finish, no write now', async () => {
     const f = serve(() => new Response(null, { status: 404 }))

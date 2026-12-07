@@ -89,7 +89,8 @@ export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeI
       case 's3': {
         if (!remote) return na('Will create on finish.', 'The object is created only if it still doesn’t exist then.')
         // never writes on a store that honours conditions; one that doesn't rewrote the same bytes (never retried)
-        const how = await (adapter as S3Adapter).checkWrite(remote.text)
+        if (remote.version === null) return na('Couldn’t check write access without a version.', 'Linkr finds out on the first save.')
+        const how = await (adapter as S3Adapter).checkWrite(remote.text, remote.version)
         return how === 'allowed'
           ? pass('Write allowed. Checked without writing anything.')
           : na('Couldn’t confirm: this store ignores conditional writes.', 'Linkr finds out on the first save. Concurrent edits from other devices aren’t protected here.')
@@ -97,7 +98,7 @@ export async function probeWrite({ cfg, token, adapter, remote, handle }: ProbeI
     }
   } catch (e) {
     if (cfg.kind === 's3' && code(e) === 'auth') return fail('These keys can read the object but not write it.', 'Allow s3:PutObject on this key in the policy.')
-    if (cfg.kind === 's3' && code(e) === 'conflict') return na('The object changed during the check.', 'Select Check again.')
+    if (cfg.kind === 's3' && code(e) === 'conflict') return na('The object changed elsewhere since Linkr read it: nothing was written.', 'Reload it first: select Check again.')
     return probeFailed(e, cfg)
   }
 }

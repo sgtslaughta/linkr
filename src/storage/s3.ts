@@ -51,7 +51,7 @@ const strong = (e: string) => e.replace(/^W\//, '')
 
 /** Write-permission check: 'allowed' (412: a write would be accepted, nothing written) or 'ignored' (the store wrote). */
 export type WriteCheck = 'allowed' | 'ignored'
-export type S3Adapter = StorageAdapter & { checkWrite(text: string): Promise<WriteCheck> }
+export type S3Adapter = StorageAdapter & { checkWrite(text: string, version: string): Promise<WriteCheck> }
 
 /** An If-Match no object ever has: a store that honours conditions answers 412 without writing. */
 const NEVER = '"linkr-write-check-never-matches"'
@@ -85,8 +85,12 @@ export function s3Adapter(t: S3Target, token: string): S3Adapter {
   }
   return {
     label: `S3 ${t.bucket}/${t.key}`,
-    /** PUT the same bytes with an If-Match that can't match: permission is checked before the condition. */
-    async checkWrite(text) {
+    /**
+     * PUT the bytes read at `version` with an If-Match that can't match: permission is checked before the condition.
+     * HEAD first: if the object moved on since the read, nothing is sent (a store that ignores If-Match would write).
+     */
+    async checkWrite(text, version) {
+      if (etag(await call('HEAD')) !== strong(version)) throw new StorageError('conflict', 'Remote changed')
       try {
         await call('PUT', { 'If-Match': NEVER, 'Content-Type': 'application/yaml' }, text)
         return 'ignored'
