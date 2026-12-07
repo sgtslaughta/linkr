@@ -60,6 +60,17 @@ test('Welcome dialog carries the welcome-modal class (blurs the app behind it)',
   expect(dlg).toHaveClass('welcome-modal')
 })
 
+test('Welcome shows the logo mark beside its heading; the heading name stays exact', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  const dlg = await welcome()
+  expect(dlg.querySelector('.modal-h .modal-icon svg')).toBeInTheDocument()
+  expect(within(dlg).getByRole('heading', { name: 'Welcome to Linkr' })).toBeInTheDocument()
+  await user.click(within(dlg).getByRole('button', { name: /^Local/ }))
+  const step = screen.getByRole('dialog', { name: 'Add a source' })
+  expect(step.querySelector('.modal-icon')).toBeNull()
+})
+
 const kindsShown = (dlg: HTMLElement) => within(dlg).getAllByRole('radio').map((r) => r.querySelector('.ch-t')?.textContent)
 
 test('Local shows only local kinds; Remote only remote ones; all kinds stay one click away', async () => {

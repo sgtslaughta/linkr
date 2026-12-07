@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Cloud, HardDrive } from 'lucide-react'
 import { startFresh } from '../storage/connect'
 import { Dialog } from './kit/Dialog'
+import { LogoMark } from './LogoMark'
 import type { Scope } from './sources/kinds'
 import { useDiscard } from './sources/useDiscard'
 import { Wizard } from './sources/Wizard'
@@ -42,6 +43,7 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
         wide
         className="welcome-modal"
         title={scope ? 'Add a source' : 'Welcome to Linkr'}
+        icon={scope ? undefined : <LogoMark size={28} />}
         onClose={() => guard(onClose)}
         footer={
           !scope && (
