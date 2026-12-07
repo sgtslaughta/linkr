@@ -8,7 +8,7 @@ import { findGroup } from '../model/tree'
 import type { Id } from '../model/types'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
-import { plural } from './trashFormat'
+import { plural } from './format'
 
 type ScopeKey = 'global' | 'group' | 'deep'
 const BY: { value: 'domain' | 'type'; label: string }[] = [{ value: 'domain', label: 'Domain' }, { value: 'type', label: 'Type' }]

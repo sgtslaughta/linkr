@@ -3,7 +3,7 @@ import { parseImportFile } from '../import/file'
 import type { ImportResult } from '../import/types'
 import type { Collection } from '../model/types'
 import { isSafeUrl } from '../model/url'
-import { plural } from './trashFormat'
+import { plural } from './format'
 
 export const MAX_IMPORT_BYTES = 20 * 1024 * 1024
 export const TOO_BIG = 'This file is larger than 20 MB. Browser bookmark exports are usually under 5 MB — check you chose the right file.'

@@ -13,7 +13,7 @@ import type { RowMenuAt } from './rowPointer'
 import { isSectionOpen, openForDrag, setSections, useSections } from './startSections'
 import { StartLink } from './StartLink'
 import { Tooltip } from '../tooltip/Tooltip'
-import { plural } from '../trashFormat'
+import { plural } from '../format'
 
 /** A shut section opens after the drag rests on its header this long. */
 const HOVER_OPEN_MS = 600

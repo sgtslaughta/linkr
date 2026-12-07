@@ -10,9 +10,9 @@ import { toast } from './kit/toast'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { basePlan, calmError, forStrategy, MAX_IMPORT_BYTES, previewParts, readImportFile, TOO_BIG, type Plan } from './importPreview'
 import { useImportBlocked } from './readOnly'
-import { plural } from './trashFormat'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
+import { plural } from './format'
 
 interface Props {
   open: boolean

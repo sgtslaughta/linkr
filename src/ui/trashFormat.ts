@@ -1,9 +1,9 @@
 import { isGroup } from '../model/trash'
+import { plural } from './format'
 import { findGroup } from '../model/tree'
 import { ROOT, type Collection, type Group, type Id, type Link, type TrashEntry } from '../model/types'
 
 export const nameOf = (x: Link | Group) => (isGroup(x) ? x.name : x.title)
-export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
 /** Every link in an item: itself, or everything under a group (archived included). */
 export const linksIn = (x: Link | Group): Link[] => (isGroup(x) ? [...x.links, ...x.groups.flatMap(linksIn)] : [x])

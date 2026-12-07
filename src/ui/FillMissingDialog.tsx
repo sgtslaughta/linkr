@@ -7,9 +7,9 @@ import type { Id, Link } from '../model/types'
 import { useLibrary } from '../store/library'
 import { Dialog } from './kit/Dialog'
 import { toast } from './kit/toast'
-import { plural } from './trashFormat'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
+import { plural } from './format'
 
 /** Which links the dialog covers: `ids` the selection, or undefined for the whole library. */
 export const useFillMissing = create<{ open: boolean; ids?: Id[]; n: number }>(() => ({ open: false, n: 0 }))

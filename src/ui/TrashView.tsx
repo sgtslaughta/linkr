@@ -8,9 +8,10 @@ import { EmptyState } from './kit/EmptyState'
 import { Confirm } from './kit/Confirm'
 import { READ_ONLY } from './TopBar'
 import { useTrashActions } from './useTrashActions'
-import { allItems, fromLabel, linkCount, nameOf, parentName, plural } from './trashFormat'
+import { allItems, fromLabel, linkCount, nameOf, parentName } from './trashFormat'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
+import { plural } from './format'
 
 const DAY = 86_400_000
 const ageDays = (iso: string, now: number) => Math.max(0, Math.floor((now - Date.parse(iso)) / DAY))

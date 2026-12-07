@@ -3,7 +3,7 @@ import { isSafeUrl } from '../model/url'
 import { askBeforeOpen, openTabs, setAskBeforeOpen, type OpenCount } from './openTabs'
 import { Dialog } from './kit/Dialog'
 import { Tooltip } from './tooltip/Tooltip'
-import { plural } from './trashFormat'
+import { plural } from './format'
 
 const BROWSERS: [string, string][] = [
   ['Chrome / Edge', 'Click the pop-up blocked icon at the right of the address bar, choose “Always allow”, then Done.'],

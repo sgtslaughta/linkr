@@ -1,6 +1,7 @@
 import { decrypt, encrypt, isEncrypted } from '../crypto/crypto'
 import type { Collection, Group } from '../model/types'
 import { parseCollection } from '../model/yaml'
+import { plural } from '../ui/format'
 import { explain } from './connect'
 import type { FileHandle } from './file'
 import { tokenInfo } from './github'
@@ -46,7 +47,6 @@ export interface CheckResult {
 
 const LABEL: Record<RowId, string> = { reach: 'Reach', read: 'Read', write: 'Write', encryption: 'Encryption', library: 'Library' }
 const CREATABLE: SourceConfig['kind'][] = ['github-file', 'gitlab-file', 's3', 'file']
-export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 export function count(groups: Group[]): { links: number; groups: number } {
   return groups.reduce(

@@ -15,7 +15,7 @@ import { StartSection } from './StartSection'
 import { isSectionOpen, sectionsUnder, setSections, useSections } from './startSections'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
-import { plural } from '../trashFormat'
+import { plural } from '../format'
 
 interface Props {
   collection: Collection

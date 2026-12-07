@@ -1,6 +1,6 @@
 import { findGroup, findLink, parentOf } from '../model/tree'
 import type { Collection, Group, Id } from '../model/types'
-import { plural } from './trashFormat'
+import { plural } from './format'
 
 /** One row of the Move to tree. `id: null` is the Top level root; `anc` lists ancestor ids, root first. */
 export type MoveNode = { id: Id | null; name: string; depth: number; kids: boolean; anc: (Id | null)[]; reason?: string }
