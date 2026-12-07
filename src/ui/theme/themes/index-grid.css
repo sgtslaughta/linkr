@@ -85,7 +85,8 @@
    each changed digit rolls from the previous group's digit in its place (from blank on first entry; strip drawn from
    data-p above / data-q below), dimmed while it moves, 30ms apart. Transform and opacity only. Keyed on the slot,
    not the theme, so a custom theme can opt in. */
-[data-title-motion='rise'] .od { display: inline-block; clip-path: inset(0 -0.1em); }
+/* overflow-y: clip, not only the clip-path: the digit runs above and below must not make the page scrollable */
+[data-title-motion='rise'] .od { display: inline-block; overflow-y: clip; clip-path: inset(0 -0.1em); }
 [data-title-motion='rise'] .od-s { display: block; position: relative; }
 [data-title-motion='rise'] .od-s::before,
 [data-title-motion='rise'] .od-s::after {

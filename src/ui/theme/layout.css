@@ -6,6 +6,7 @@
   grid-template-columns: 240px minmax(0, 1fr) 360px;
   grid-template-rows: 56px minmax(0, 1fr);
   height: 100dvh;
+  overflow: clip; /* the shell is the viewport: nothing in it makes the page scroll past the app (its parts scroll) */
 }
 .top {
   grid-column: 1 / -1;
