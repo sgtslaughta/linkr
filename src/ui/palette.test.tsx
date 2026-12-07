@@ -171,9 +171,10 @@ test('an unwired command is absent', () => {
   expect(labels).toContain('Import bookmarks…')
 })
 
-test('Add link needs a group', () => {
-  const add = buildCommands(ALL, { noGroups: true }).find((c) => c.label === 'Add link')!
-  expect(add).toMatchObject({ disabled: true, title: 'Add a group first: links live in groups' })
+test('Add link works with no groups, as the top-bar + Link (its form picks a group or makes Inbox)', () => {
+  const add = buildCommands(ALL).find((c) => c.label === 'Add link')!
+  expect(add.disabled).toBe(false)
+  expect(add.title).toBe('Add a link to the open group')
 })
 
 test('Ctrl+K inside the palette is swallowed and closes it', async () => {

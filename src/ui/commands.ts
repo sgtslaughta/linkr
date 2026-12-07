@@ -1,5 +1,4 @@
 import { formatCombo, isMac, resolveShortcuts, type Action } from '../keys/keymap'
-import { NEED_GROUP } from './readOnly'
 
 export interface Command {
   id: string
@@ -40,13 +39,9 @@ interface Options {
   readOnly?: string | null
   /** Why importing is off (may differ from readOnly). */
   importBlocked?: string | null
-  /** No groups yet: a link needs one. */
-  noGroups?: boolean
   /** `settings.shortcuts` overrides. */
   shortcuts?: Record<string, string>
 }
-
-const NO_GROUP = NEED_GROUP
 
 type Spec = [id: keyof CommandActions, label: string, title: string, edits?: boolean, key?: Action]
 
@@ -75,8 +70,8 @@ export function buildCommands(a: CommandActions, o: Options = {}): Command[] {
   return SPECS.flatMap(([id, label, title, edits, key]) => {
     const run = a[id]
     if (!run) return []
-    const why =
-      (id === 'importFile' ? o.importBlocked : edits && o.readOnly) || (id === 'newLink' && o.noGroups && NO_GROUP) || ''
+    // Add link stays on with no groups, as the top-bar + Link: its form picks a group, or saves to Inbox (P2-055)
+    const why = (id === 'importFile' ? o.importBlocked : edits && o.readOnly) || ''
     return [{ id, label, title: why || title, shortcut: key && formatCombo(keys[key], mac), run, disabled: !!why }]
   })
 }
