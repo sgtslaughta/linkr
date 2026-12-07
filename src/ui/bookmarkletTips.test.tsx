@@ -38,7 +38,7 @@ test('receiving a bookmarklet add sets the per-device done flag', () => {
 
 test('the Settings dialog switch turns tips off and on, per device', async () => {
   render(<SettingsPanel />)
-  act(() => useUi.getState().openDialog('settings'))
+  act(() => useUi.getState().openDialog('settings', 'device'))
   const sw = () => screen.getByRole('switch', { name: 'Bookmarklet tips' })
   expect(sw()).toBeChecked()
   await userEvent.click(sw())

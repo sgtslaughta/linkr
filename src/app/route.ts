@@ -19,6 +19,7 @@ export type Route =
   | { kind: 'add'; draft: AddDraft }
   | { kind: 'setup' }
   | { kind: 'help'; topic: string; page?: true } // '' is the index; page: a topic on the full help page (`#/help/<id>?page`)
+  | { kind: 'settings'; section: string } // `#/settings/<section>`: Settings over the library ('' its first section)
 
 // C0, DEL, C1 controls and bidi overrides/isolates.
 // eslint-disable-next-line no-control-regex
@@ -76,6 +77,8 @@ export function parseRoute(loc: { search: string; hash: string }): Route {
   if (path === '/setup') return { kind: 'setup' }
   const help = /^\/help(?:\/([a-z0-9-]{1,64}))?$/.exec(path)
   if (help) return { kind: 'help', topic: help[1] ?? '', ...(help[1] && p.has('page') ? { page: true as const } : {}) }
+  const settings = /^\/settings(?:\/([a-z-]{1,32}))?$/.exec(path)
+  if (settings) return { kind: 'settings', section: settings[1] ?? '' }
   return { kind: 'home' }
 }
 

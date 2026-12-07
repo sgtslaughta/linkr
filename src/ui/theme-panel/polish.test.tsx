@@ -188,7 +188,7 @@ test('panel CSS: readable chrome, ink range thumb, placeholders, scroll padding,
 
 test('no UK "colour" in the panel or settings', () => {
   for (const dir of ['src/ui/theme-panel', 'src/ui/settings']) {
-    for (const f of ['fields.tsx', 'sections-look.tsx', 'sections-layout.tsx', 'sections-advanced.tsx', 'ThemePanel.tsx', 'SettingsPanel.tsx', 'TypesEditor.tsx', 'TagsEditor.tsx']) {
+    for (const f of ['fields.tsx', 'sections-look.tsx', 'sections-layout.tsx', 'sections-advanced.tsx', 'ThemePanel.tsx', 'SettingsPanel.tsx', 'sections-basic.tsx', 'sections-shared.tsx', 'sections.ts', 'TypesEditor.tsx', 'TagsEditor.tsx']) {
       if (!existsSync(`${dir}/${f}`)) continue
       const text = readFileSync(`${dir}/${f}`, 'utf8')
       expect(text.replace(/'colour-strip'/g, ''), f).not.toMatch(/colour/i) // the stored slot value keeps its spelling

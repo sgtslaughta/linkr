@@ -15,3 +15,12 @@ export const onUnlockRequest = (fn: () => void) => {
   window.addEventListener(UNLOCK, fn)
   return () => window.removeEventListener(UNLOCK, fn)
 }
+
+const APPEARANCE = 'linkr:appearance'
+
+/** Ask Shell to open the Appearance panel over the library (Settings → Appearance: "Open the Appearance panel"). */
+export const requestAppearance = () => window.dispatchEvent(new Event(APPEARANCE))
+export const onAppearanceRequest = (fn: () => void) => {
+  window.addEventListener(APPEARANCE, fn)
+  return () => window.removeEventListener(APPEARANCE, fn)
+}

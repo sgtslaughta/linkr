@@ -1,4 +1,4 @@
-import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Search, Undo2 } from 'lucide-react'
+import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Search, Settings, Undo2 } from 'lucide-react'
 import { BLOCKED, useBlocked, useLibrary, type SaveStatus as Status } from '../store/library'
 import { LogoMark } from './LogoMark'
 import { SaveStatus } from './SaveStatus'
@@ -10,6 +10,7 @@ import { useFolded } from './topFold'
 import { HelpLink } from './help/HelpLink'
 import { NEED_GROUP, READ_ONLY, useReadOnlyWhy } from './readOnly'
 import { useSources } from '../storage/connect'
+import { useUi } from '../store/ui'
 
 interface Props {
   query: string
@@ -139,6 +140,11 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
               </button>
             </Tip>
           )}
+          <Tip id="settings">
+            <button className="btn icon" onClick={() => useUi.getState().openDialog('settings')} aria-label="Settings">
+              <Settings {...I} />
+            </button>
+          </Tip>
           {[...folded].some((f) => f !== 'demo' || demo) && (
             <TopMore
               folded={folded}

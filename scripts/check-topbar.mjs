@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE ?? 'play
 const [base, shots] = process.argv.slice(2)
 const themes = ['catalog-number', 'index-grid', 'construction-grid', 'terminal-yellow']
 // every tool must be a visible bar button or, once folded, an item of the More menu
-const TOOLS = ['Undo', 'Redo', 'Add link', 'Add group', 'YAML', 'Appearance', 'Library', 'Sources', 'Compact', 'Comfortable', 'Spacious']
+const TOOLS = ['Undo', 'Redo', 'Add link', 'Add group', 'YAML', 'Appearance', 'Library', 'Sources', 'Settings', 'Compact', 'Comfortable', 'Spacious']
 
 const b = await chromium.launch({ executablePath: process.env.CHROME })
 let bad = 0

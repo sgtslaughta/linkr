@@ -37,6 +37,7 @@ export const TIPS: Record<string, Tip> = {
   redo: { label: 'Redo', action: 'redo' },
   more: { label: 'More tools' },
   library: { label: 'Library actions: import, export, trash' },
+  settings: { label: 'Settings', action: 'settings' },
   // Links and groups
   open: { label: 'Open this link in a new tab', action: 'open' },
   copyUrl: { label: 'Copy link address' },

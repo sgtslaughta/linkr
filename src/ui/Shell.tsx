@@ -55,7 +55,7 @@ import { FilterToggle } from './views/TableHead'
 import { activeFilters } from './views/tableFilter'
 import { useTable } from './views/tableState'
 import { ViewSwitcher } from './views/ViewSwitcher'
-import { onUnlockRequest } from './welcomeRequest'
+import { onAppearanceRequest, onUnlockRequest } from './welcomeRequest'
 import { LensSelect } from './views/LensSelect'
 import { SortSelect } from './views/SortSelect'
 import type { GroupActions } from './navMenu'
@@ -112,6 +112,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // Unlock buttons in the sidebar, stats and header of a locked library ask for the passphrase dialog (T4)
   useEffect(() => onUnlockRequest(() => onStatus('locked')), [onStatus])
   const [themeOpen, setThemeOpen] = useState(false)
+  useEffect(() => onAppearanceRequest(() => setThemeOpen(true)), []) // Settings → Appearance's live-preview button
   // Every form opens in front: an open Appearance panel closes first, however the form was opened (click, keys,
   // palette), so it never lands under the panel.
   const setForm = (f: Form) => {

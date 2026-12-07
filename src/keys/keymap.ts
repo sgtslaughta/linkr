@@ -1,8 +1,8 @@
 export type Action =
-  | 'palette' | 'search' | 'next' | 'prev' | 'open' | 'openGroup' | 'edit' | 'trash' | 'help' | 'undo' | 'redo' | 'save'
+  | 'palette' | 'search' | 'next' | 'prev' | 'open' | 'openGroup' | 'edit' | 'trash' | 'help' | 'undo' | 'redo' | 'save' | 'settings'
 
 export const ACTIONS: Action[] = [
-  'palette', 'search', 'next', 'prev', 'open', 'openGroup', 'edit', 'trash', 'help', 'undo', 'redo', 'save',
+  'palette', 'search', 'next', 'prev', 'open', 'openGroup', 'edit', 'trash', 'help', 'undo', 'redo', 'save', 'settings',
 ]
 
 export const DEFAULT_SHORTCUTS: Record<Action, string> = {
@@ -18,6 +18,7 @@ export const DEFAULT_SHORTCUTS: Record<Action, string> = {
   undo: 'mod+z',
   redo: 'mod+shift+z ctrl+y',
   save: 'mod+s',
+  settings: 'mod+,',
 }
 
 export const ACTION_LABELS: Record<Action, string> = {
@@ -33,6 +34,7 @@ export const ACTION_LABELS: Record<Action, string> = {
   undo: 'Undo',
   redo: 'Redo',
   save: 'Save now',
+  settings: 'Settings',
 }
 
 export type KeyLike = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>
@@ -137,4 +139,4 @@ export function isCommandCombo(combo: string): boolean {
 }
 
 /** Actions that also fire inside text fields, so they need a command combo. */
-export const IN_FIELD: Action[] = ['palette', 'save']
+export const IN_FIELD: Action[] = ['palette', 'save', 'settings']

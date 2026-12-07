@@ -103,7 +103,7 @@ Go-links read the copy of your file cached on this device, so they are fast and 
 
 ![The Capture and go-links page: the Save to Linkr and Linkr buttons to drag to the bookmarks bar, with Copy code for mobile](help/bookmarklet.png "Capture and go-links, under Library")
 
-Linkr opens a Save this page form with the site's icon and domain, and puts the cursor on the first field that needs you. Linkr also offers the bookmarklet in Welcome, the Add dialog and empty views. Hide that tip with its x button; bring it back with Show bookmarklet tips again on the setup page, or the Bookmarklet tips switch in Settings. When you type or paste a link yourself, Linkr tries to read the page's title and description from its own site; many sites block that, and the bookmarklet always works.
+Linkr opens a Save this page form with the site's icon and domain, and puts the cursor on the first field that needs you. Linkr also offers the bookmarklet in Welcome, the Add dialog and empty views. Hide that tip with its x button; bring it back with Show bookmarklet tips again on the setup page, or the Bookmarklet tips switch in Settings → This device. When you type or paste a link yourself, Linkr tries to read the page's title and description from its own site; many sites block that, and the bookmarklet always works.
 
 The bookmarklet copies the page's icon into the link as a small image, so Linkr never has to fetch it. If the browser does not allow that (for example, the icon is on another site), Linkr stores the icon's address instead.
 

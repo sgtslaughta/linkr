@@ -13,7 +13,7 @@ import { READ_ONLY } from './readOnly'
 const GROUPS: [string, Action[]][] = [
   ['Move around', ['next', 'prev', 'open', 'openGroup', 'search']],
   ['Change', ['edit', 'trash', 'undo', 'redo', 'save']],
-  ['Anywhere', ['palette', 'help']],
+  ['Anywhere', ['palette', 'settings', 'help']],
 ]
 /** Keys the app uses outside the keymap. */
 const FIXED: Record<string, string> = { m: 'Move to', i: 'Link details', escape: 'Close', arrowup: 'Previous link', arrowdown: 'Next link' }

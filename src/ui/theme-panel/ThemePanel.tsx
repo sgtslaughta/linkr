@@ -29,7 +29,8 @@ export function ThemePanel({ open, onClose }: { open: boolean; onClose(): void }
   )
 }
 
-function PanelBody() {
+/** The panel's controls: also Settings → Appearance, so both edit the same theme with the same code. */
+export function PanelBody() {
   const resolved = useResolvedTheme()
   const synced = useLibrary((s) => s.collection.settings.theme)
   const readOnly = useLibrary((s) => s.readOnly)

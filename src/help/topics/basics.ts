@@ -88,7 +88,7 @@ ${shortcutList()}
 
 ## Change a shortcut
 
-Choose Change shortcuts… below (or Keyboard shortcuts in the command palette), choose Change next to an action, then press the new keys. \`Esc\` cancels. A combo another action already uses is refused; a combo your browser may take first (such as Ctrl+T) is saved with a warning. Reset puts one action back to its default; Reset all puts them all back.
+Choose Change shortcuts… below (or Keyboard shortcuts in the command palette, or Settings → Shortcuts), choose Change next to an action, then press the new keys. \`Esc\` cancels. A combo another action already uses is refused; a combo your browser may take first (such as Ctrl+T) is saved with a warning. Reset puts one action back to its default; Reset all puts them all back.
 
 ![The Keyboard shortcuts dialog: each action with its keys and a Change button](help/keyboard-map.png "Keyboard shortcuts")
 
@@ -168,7 +168,7 @@ settings:
 
 ![Choosing the Dev group and Open all 15; a dialog asks to open 15 links in new tabs, and Open 15 tabs opens them](help/open-tabs.gif "Open all in tabs")
 
-Open all (or \`o\`) opens every link in the group and its subgroups, in display order. To change when Linkr asks, set \`settings.openTabsConfirmAbove\`, or tick "Don't ask again" on this device (turn it back on in Settings, under This device). If only one tab opens, your browser blocked pop-ups: Linkr shows how many and how to allow them. See [Troubleshooting](#/help/troubleshooting).`,
+Open all (or \`o\`) opens every link in the group and its subgroups, in display order. To change when Linkr asks, set \`settings.openTabsConfirmAbove\`, or tick "Don't ask again" on this device (turn it back on in Settings → General). If only one tab opens, your browser blocked pop-ups: Linkr shows how many and how to allow them. See [Troubleshooting](#/help/troubleshooting).`,
   },
   {
     id: 'views',

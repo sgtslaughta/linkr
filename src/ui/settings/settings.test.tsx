@@ -10,11 +10,12 @@ import { TagList } from '../TagList'
 import { LibraryMenu } from '../LibraryMenu'
 import { SettingsPanel } from './SettingsPanel'
 import { typeErrors } from './TypesEditor'
+import type { SectionId } from './sections'
 
 const settings = () => useLibrary.getState().collection.settings
 const user = () => userEvent.setup()
 
-function open(readOnly = false, demo = false) {
+function open(readOnly = false, demo = false, section?: SectionId) {
   act(() => {
     useSources.setState({ ready: true, sources: demo ? [] : [{ id: 's_x', name: 'Home', kind: 'idb' }], activeId: demo ? null : 's_x', sample: demo })
     const c = structuredClone(SAMPLE)
@@ -23,8 +24,9 @@ function open(readOnly = false, demo = false) {
     useUi.setState({ dialog: null })
   })
   render(<SettingsPanel />)
-  act(() => useUi.getState().openDialog('settings'))
+  act(() => useUi.getState().openDialog('settings', section))
 }
+const tab = (name: string) => user().click(screen.getByRole('tab', { name }))
 
 beforeEach(() => localStorage.clear())
 
@@ -75,7 +77,7 @@ test('tabs threshold: 0 is rejected and leaves the store alone; 12 is saved', as
 })
 
 test('adding a type makes its domain detect as that type; a duplicate id is an error', async () => {
-  open()
+  open(false, false, 'types')
   const u = user()
   const form = () => screen.getByRole('form', { name: 'Add a type' })
   const fill = async (id: string) => {
@@ -94,7 +96,7 @@ test('adding a type makes its domain detect as that type; a duplicate id is an e
 })
 
 test('a user type can be edited and deleted', async () => {
-  open()
+  open(false, false, 'types')
   act(() => useLibrary.getState().edit((d) => void d.settings.types.push({ id: 'games', name: 'Games' })))
   const u = user()
   await u.click(screen.getByRole('button', { name: 'Edit type Games' }))
@@ -117,7 +119,7 @@ test('a user type can be edited and deleted', async () => {
 })
 
 test('tag colour reaches the nav swatch; Reset removes it', async () => {
-  open()
+  open(false, false, 'tags')
   const u = user()
   await u.type(screen.getByLabelText('dev/rust'), '#E4002B')
   expect(settings().tags['dev/rust']).toBeUndefined()
@@ -130,7 +132,7 @@ test('tag colour reaches the nav swatch; Reset removes it', async () => {
 })
 
 test('a bad tag colour shows an error and is not saved', async () => {
-  open()
+  open(false, false, 'tags')
   const u = user()
   await u.type(screen.getByLabelText('dev/rust'), 'red')
   expect(screen.queryByRole('alert')).toBeNull() // quiet while typing
@@ -140,7 +142,7 @@ test('a bad tag colour shows an error and is not saved', async () => {
 })
 
 test('Keyboard shortcuts hands over to the shortcuts dialog', async () => {
-  open()
+  open(false, false, 'shortcuts')
   await user().click(screen.getByRole('button', { name: 'Keyboard shortcuts' }))
   expect(useUi.getState().dialog?.id).toBe('keyboard')
 })
@@ -150,7 +152,7 @@ test('an icon that is a URL is rejected', () => {
 })
 
 test('Types: an intro, ID with its hint, required marks, the glyph picker for Icon, a color swatch', () => {
-  open()
+  open(false, false, 'types')
   expect(screen.getByText(/A type labels links from the same kind of site/)).toBeInTheDocument()
   const form = screen.getByRole('form', { name: 'Add a type' })
   expect(within(form).getByLabelText(/^ID/)).toBeRequired()
@@ -162,7 +164,7 @@ test('Types: an intro, ID with its hint, required marks, the glyph picker for Ic
 })
 
 test('P2-028/P2-102: Types fields have example placeholders, no color reads as none, the * is explained', async () => {
-  open()
+  open(false, false, 'types')
   const form = screen.getByRole('form', { name: 'Add a type' })
   for (const el of form.querySelectorAll<HTMLInputElement>('input:not([type=color])')) {
     expect(el.placeholder, el.id).toBeTruthy()
@@ -183,19 +185,22 @@ test('tab limit: its switch sits beside the number, which is off while the switc
   expect(n).toBeEnabled()
   await user().click(sw)
   expect(n).toBeDisabled()
+  await tab('This device')
   expect(within(screen.getByRole('region', { name: 'This device' })).queryByRole('switch', { name: /many tabs/ })).toBeNull()
 })
 
-test('the title lookup and tab limit hints read plainly', () => {
+test('the title lookup and tab limit hints read plainly', async () => {
   open()
-  expect(screen.getByText("When you add a link, Linkr asks its site for the page's title and description")).toBeInTheDocument()
   expect(screen.getByText('Open all asks first when a group has more links than the number below. On or off for this device only; the number is saved in your library')).toBeInTheDocument()
+  await tab('This device')
+  expect(screen.getByText("When you add a link, Linkr asks its site for the page's title and description")).toBeInTheDocument()
 })
 
 test('read-only: collection settings are disabled with a reason, device settings still work', async () => {
   open(true)
   expect(screen.getByRole('switch', { name: 'Autosave' })).toBeOff()
   expect(screen.getByLabelText('Icon service')).toBeOff()
+  await tab('This device')
   await user().click(screen.getByRole('switch', { name: 'Look up page titles automatically' }))
   expect(localStorage.getItem('linkr:no-auto-lookup')).toBe('1')
 })

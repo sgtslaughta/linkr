@@ -1,4 +1,5 @@
 import { formatCombo, isMac, resolveShortcuts, type Action } from '../keys/keymap'
+import { SECTIONS, type SectionId } from './settings/sections'
 
 export interface Command {
   id: string
@@ -62,7 +63,7 @@ const SPECS: Spec[] = [
   ['help', 'Help', 'Search the help topics', false, 'help'],
   ['tour', 'Take the tour', 'A short walk through the main controls'],
   ['shortcuts', 'Keyboard shortcuts', 'See and change every shortcut'],
-  ['settings', 'Settings…', 'Change autosave, icons, link types, tag colors and this device\'s options'],
+  ['settings', 'Settings…', 'Change autosave, appearance, storage, shortcuts, tags, types and this device\'s options', false, 'settings'],
   ['setup', 'Capture and go-links', 'Set up the bookmarklet and address-bar go-links'],
   ['undo', 'Undo', 'Undo the last change', true, 'undo'],
   ['redo', 'Redo', 'Redo the last undone change', true, 'redo'],
@@ -82,3 +83,7 @@ export function buildCommands(a: CommandActions, o: Options = {}): Command[] {
     return [{ id, label, title: why || tip, shortcut: key && formatCombo(keys[key], mac), run, disabled: !!why, also }]
   })
 }
+
+/** "Settings: Appearance" and the rest: each opens Settings on its section. */
+export const settingsCommands = (open: (s: SectionId) => void): Command[] =>
+  SECTIONS.map((s) => ({ id: `settings-${s.id}`, label: `Settings: ${s.label}`, title: s.tip, run: () => open(s.id) }))

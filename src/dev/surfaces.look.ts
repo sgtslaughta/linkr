@@ -36,6 +36,13 @@ export const look = [
     edit((d) => void (d.groups[1].theme = { accent: '#e4002b', layout: { cardStyle: 'icon' } }))
     show(G.dev)
   }),
-  def('settings-general', BOTH, () => useUi.getState().openDialog('settings')),
-  def('settings-types', BOTH, async () => (useUi.getState().openDialog('settings'), await showHeading('Types'))),
+  // a section id opens it (phones: the section, not the list of sections)
+  def('settings-general', BOTH, () => useUi.getState().openDialog('settings', 'general')),
+  def('settings-types', BOTH, async () => (useUi.getState().openDialog('settings', 'types'), await showHeading('Types'))),
+  def('settings-appearance', BOTH, async () => (useUi.getState().openDialog('settings', 'appearance'), await showHeading('Appearance'))),
+  def('settings-storage', BOTH, async () => {
+    fakeSource('saved')
+    useUi.getState().openDialog('settings', 'storage')
+    await showHeading('Storage')
+  }),
 ]

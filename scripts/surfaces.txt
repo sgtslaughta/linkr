@@ -83,6 +83,8 @@ css-consent desktop,mobile
 group-override desktop,mobile
 settings-general desktop,mobile
 settings-types desktop,mobile
+settings-appearance desktop,mobile  # Settings → Appearance: the panel's controls in the modal
+settings-storage desktop,mobile  # Settings → Storage: the source in use, add a source
 tour-start desktop,mobile  # onboarding tour, step 1
 tour-mid desktop,mobile  # onboarding tour, step 5 of 10
 tooltip desktop,mobile  # a focused control showing its tooltip

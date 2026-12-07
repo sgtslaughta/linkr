@@ -4,9 +4,9 @@ import { navigate } from '../app/route'
 import { BLOCKED, useBlocked, useLibrary } from '../store/library'
 import { useShortcuts } from '../keys/useShortcuts'
 import { saveFromGesture } from './useShellKeys'
-import { buildCommands, type Command } from './commands'
+import { buildCommands, settingsCommands, type Command } from './commands'
 import { useImportBlocked, useReadOnlyWhy } from './readOnly'
-import type { DialogId } from '../store/ui'
+import { useUi, type DialogId } from '../store/ui'
 
 interface Actions {
   newLink(): void
@@ -42,7 +42,7 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
   const importBlocked = useImportBlocked()
   useShortcuts({ palette: () => setState({ open: true, query: '' }) })
   const { undo, redo } = useLibrary.getState()
-  const commands = buildCommands(
+  const commands = [...buildCommands(
     {
       newLink: a.newLink,
       newGroup: a.newGroup,
@@ -66,6 +66,6 @@ export function usePalette(a: Actions): { open: boolean; initialQuery: string; c
       noGroups,
       shortcuts,
     },
-  )
+  ), ...settingsCommands((s) => useUi.getState().openDialog('settings', s))]
   return { open, initialQuery: query, commands, onClose: () => setState({ open: false, query: '' }) }
 }

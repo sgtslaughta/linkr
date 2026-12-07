@@ -1,137 +1,156 @@
-import { useId, useState } from 'react'
-import { useLibrary } from '../../store/library'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { useUi } from '../../store/ui'
-import { useSources } from '../../storage/connect'
-import { rememberView, VIEWS, isViewId } from '../../views/registry'
-import type { Settings } from '../../model/types'
+import { useRoute } from '../../app/route'
+import { useShortcuts } from '../../keys/useShortcuts'
 import { Dialog } from '../kit/Dialog'
-import { Switch } from '../kit/Switch'
-import { setAutoLookup, setTipsOff, useTips } from '../bookmarkletTips'
-import { TypesEditor } from './TypesEditor'
-import { TagsEditor } from './TagsEditor'
-import { Section, useLockedWhy } from './Section'
-import { useDraft } from './useDraft'
 import { askBeforeOpen, setAskBeforeOpen } from '../openTabs'
 import { Tooltip } from '../tooltip/Tooltip'
+import { useSourcesView } from '../sources/useSourcesView'
+import { TypesEditor } from './TypesEditor'
+import { TagsEditor } from './TagsEditor'
+import { Device, General, ImportExport, Shortcuts } from './sections-basic'
+import { AppearanceSection, StorageSection } from './sections-shared'
+import { SECTIONS, isSectionId, type SectionId } from './sections'
 
-export const TABS_ERROR = 'Use a number from 1 to 200'
-type Icons = Settings['iconService']
-const ICONS: [Icons, string][] = [
-  ['direct', 'Direct (each site’s own icon)'],
-  ['duckduckgo', 'DuckDuckGo'],
-  ['google', 'Google'],
-  ['none', 'None'],
-]
+export { TABS_ERROR } from './sections-basic'
 
-/** Settings dialog: collection options (synced), types, tags and this device's options. Opened through useUi. */
+/** Keep in step with the phone breakpoint in settings.css: the nav is a list, a chosen section replaces it. */
+const PHONE = '(max-width: 767px)'
+const phone = () => !!window.matchMedia?.(PHONE).matches
+
+/** Opened from `#/settings/<section>`: leave the hash as it was before, without a history entry. */
+function dropHash() {
+  if (!location.hash.startsWith('#/settings')) return
+  history.replaceState(null, '', location.pathname + location.search)
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
+}
+
+/** `#/settings/<section>` opens Settings there; leaving that hash (browser Back) closes it, and closing it drops the hash. */
+function useSettingsRoute(open: boolean) {
+  const shown = useRef(open)
+  useEffect(() => {
+    if (shown.current && !open) dropHash() // however it closed: Close, Esc, a dialog it opened, the tour
+    shown.current = open
+  }, [open])
+  const route = useRoute()
+  const linked = route.kind === 'settings' ? route.section : null
+  const was = useRef<string | null>(null)
+  useEffect(() => {
+    const ui = useUi.getState()
+    if (linked !== null) ui.openDialog('settings', isSectionId(linked) ? linked : undefined)
+    else if (was.current !== null && ui.dialog?.id === 'settings') ui.closeDialog()
+    was.current = linked
+  }, [linked])
+}
+
+/**
+ * Settings: one dialog, a section nav (vertical tabs; on phones a list that a chosen section replaces, with Back),
+ * and each section's own content. Opened through useUi ('settings', optional section id), Ctrl+, or `#/settings/<id>`.
+ */
 export function SettingsPanel() {
-  const open = useUi((s) => s.dialog?.id === 'settings')
-  const close = useUi((s) => s.closeDialog)
-  const [ask, setAsk] = useState(askBeforeOpen) // device pref in localStorage, shared by two sections
-  return (
-    <Dialog open={open} title="Settings" onClose={close} wide>
-      <div className="st">
-        <General ask={ask} onAsk={(on) => (setAskBeforeOpen(on), setAsk(on))} />
-        <Device />
-        <TypesEditor />
-        <TagsEditor />
-        <Shortcuts />
-      </div>
-    </Dialog>
-  )
-}
+  const dialog = useUi((s) => s.dialog)
+  const open = dialog?.id === 'settings'
+  const [ask, setAsk] = useState(askBeforeOpen) // device pref in localStorage
+  const [section, setSection] = useState<SectionId>('general')
+  const [inside, setInside] = useState(false) // phones: a section is shown instead of the list
+  const [seen, setSeen] = useState(dialog)
+  // Each opening starts on the section it asked for (palette, deep link), else General
+  if (dialog !== seen) {
+    setSeen(dialog)
+    if (open) {
+      const arg = isSectionId(dialog.arg) ? dialog.arg : null
+      setSection(arg ?? 'general')
+      setInside(!!arg)
+    }
+  }
+  const close = () => useUi.getState().closeDialog()
+  const src = useSourcesView('list', close)
+  useSettingsRoute(open)
+  useShortcuts({ settings: () => useUi.getState().openDialog('settings') })
 
-function General({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void }) {
-  const s = useLibrary((x) => x.collection.settings)
-  // the demo (or no library yet) saves nothing: Autosave would promise what the banner says isn't happening (P2-101)
-  const demo = useSources((x) => x.sample || !x.activeId)
-  const edit = useLibrary((x) => x.edit)
-  const why = useLockedWhy()
-  const saveWhy = why || (demo ? 'Demo library: nothing is saved. Choose Get started to keep your links' : '')
-  const id = useId()
-  const tabs = useDraft(
-    String(s.openTabsConfirmAbove),
-    (v) => /^\d+$/.test(v) && +v >= 1 && +v <= 200,
-    (v) => edit((d) => void (d.settings.openTabsConfirmAbove = +v)),
-  )
+  const uid = useId()
+  const tabId = (s: SectionId) => `${uid}-t-${s}`
+  const back = useRef<HTMLButtonElement>(null)
+  const focusNext = useRef<'back' | 'tab' | null>(null)
+  useEffect(() => {
+    const f = focusNext.current
+    focusNext.current = null
+    if (f === 'back') back.current?.focus()
+    else if (f === 'tab') document.getElementById(tabId(section))?.focus()
+  })
+
+  // Leaving Storage mid-setup asks first, as closing the Sources dialog does
+  const pick = (s: SectionId, enter: boolean, focus?: 'tab') => {
+    const go = () => {
+      setSection(s)
+      if (enter && phone()) {
+        setInside(true)
+        focusNext.current = 'back'
+      } else if (focus) focusNext.current = focus
+    }
+    if (section === 'storage' && s !== 'storage') src.leave(go)
+    else go()
+  }
+  const onNavKey = (e: KeyboardEvent) => {
+    const i = SECTIONS.findIndex((s) => s.id === section)
+    const n = SECTIONS.length
+    const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    pick(SECTIONS[(to + n) % n].id, false, 'tab')
+  }
+  const toList = () => ((focusNext.current = 'tab'), setInside(false))
+
+  const plain = section !== 'appearance' && section !== 'storage' // their own controls bring their own field styles
   return (
-    <Section title="General" id={`${id}-g`} why={why} help="sync-and-conflicts">
-      <Switch
-        label="Autosave"
-        desc={demo && !why ? saveWhy : 'Save changes to your library as you make them'}
-        checked={s.autosave && !demo}
-        disabled={!!saveWhy}
-        why={saveWhy}
-        whyId={why ? `${id}-g-why` : undefined}
-        onChange={(on) => edit((d) => void (d.settings.autosave = on))}
-      />
-      <div className="field">
-        <label htmlFor={`${id}-i`}>Icon service</label>
-        <Tooltip label={why ?? 'Choose where link icons come from'}>
-          <select id={`${id}-i`} value={s.iconService} disabled={!!why} aria-describedby={`${id}-ih${why ? ` ${id}-g-why` : ''}`} onChange={(e) => edit((d) => void (d.settings.iconService = e.target.value as Icons))}>
-            {ICONS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
+    <>
+      <Dialog
+        open={open}
+        title="Settings"
+        onClose={src.requestClose}
+        wide
+        className="settings-modal"
+        initialFocus={(d) => (inside && phone() ? d.querySelector<HTMLElement>('.st-back') : null)}
+      >
+        <div className={`stx${inside ? ' in' : ''}`}>
+          <div role="tablist" aria-orientation="vertical" aria-label="Settings sections" className="st-nav" onKeyDown={onNavKey}>
+            {SECTIONS.map((s) => (
+              <Tooltip key={s.id} label={s.tip} side="right">
+                <button
+                  type="button"
+                  role="tab"
+                  id={tabId(s.id)}
+                  className="st-tab"
+                  aria-selected={s.id === section}
+                  aria-controls={`${uid}-p`}
+                  tabIndex={s.id === section ? 0 : -1}
+                  onClick={() => pick(s.id, true)}
+                >
+                  {s.label}
+                </button>
+              </Tooltip>
             ))}
-          </select>
-        </Tooltip>
-        <small id={`${id}-ih`}>Direct asks each site for its own icon. DuckDuckGo or Google fetch icons through that service. None makes no icon requests.</small>
-      </div>
-      {/* the switch is this device's; the number below is the library's (P2-101: say so, beside each other) */}
-      <Switch label="Ask before opening many tabs" desc="Open all asks first when a group has more links than the number below. On or off for this device only; the number is saved in your library" checked={ask} onChange={onAsk} />
-      <div className="field">
-        <label htmlFor={`${id}-t`}>Ask before opening more than this many tabs</label>
-        <input id={`${id}-t`} inputMode="numeric" className="st-num" disabled={!!why || !ask} aria-invalid={tabs.bad} aria-describedby={`${id}-th${why ? ` ${id}-g-why` : ''}`} {...tabs.props} />
-        <small id={`${id}-th`} className={tabs.bad ? 'st-err' : undefined} role={tabs.bad ? 'alert' : undefined}>
-          {tabs.bad ? TABS_ERROR : ask ? 'Press Enter or leave the field to save' : 'Off on this device: turn on Ask before opening many tabs above'}
-        </small>
-      </div>
-      <div className="field">
-        <label htmlFor={`${id}-v`}>Default view</label>
-        <Tooltip label={why ?? 'Choose the view this library opens in'}>
-          <select id={`${id}-v`} value={isViewId(s.view) ? s.view : 'cards'} disabled={!!why} aria-describedby={why ? `${id}-g-why` : undefined} onChange={(e) => {
-              const v = e.target.value
-              if (isViewId(v)) edit((d) => rememberView(d, v))
-            }}>
-            {VIEWS.filter((v) => v.available).map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-        </Tooltip>
-      </div>
-    </Section>
-  )
-}
-
-function Device() {
-  const off = useTips((s) => s.off)
-  const noLookup = useTips((s) => s.noLookup)
-  const id = useId()
-  return (
-    <Section title="This device" id={id} help="privacy-security">
-      <p className="st-note">These stay on this device and are never saved to your library.</p>
-      <Switch label="Bookmarklet tips" desc="Reminders about the Save to Linkr bookmarklet" checked={!off} onChange={(on) => setTipsOff(!on)} />
-      <Switch label="Look up page titles automatically" desc="When you add a link, Linkr asks its site for the page's title and description" checked={!noLookup} onChange={setAutoLookup} />
-    </Section>
-  )
-}
-
-function Shortcuts() {
-  const id = useId()
-  return (
-    <Section title="Shortcuts" id={id} help="keyboard-shortcuts">
-      <Tooltip label="See and change every shortcut">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => useUi.getState().openDialog('keyboard')}
-        >
-          Keyboard shortcuts
-        </button>
-      </Tooltip>
-    </Section>
+          </div>
+          <div role="tabpanel" id={`${uid}-p`} aria-labelledby={tabId(section)} className={`st-panel${plain ? ' st' : ''}`}>
+            <Tooltip label="Back to the list of settings">
+              <button ref={back} type="button" className="btn wz-back st-back" onClick={toList}>
+                <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
+                All settings
+              </button>
+            </Tooltip>
+            {section === 'general' && <General ask={ask} onAsk={(on) => (setAskBeforeOpen(on), setAsk(on))} />}
+            {section === 'appearance' && <AppearanceSection />}
+            {section === 'storage' && <StorageSection title={src.title} listing={src.listing}>{src.body}</StorageSection>}
+            {section === 'shortcuts' && <Shortcuts />}
+            {section === 'tags' && <TagsEditor />}
+            {section === 'types' && <TypesEditor />}
+            {section === 'device' && <Device />}
+            {section === 'import-export' && <ImportExport />}
+          </div>
+        </div>
+      </Dialog>
+      {src.confirm}
+    </>
   )
 }

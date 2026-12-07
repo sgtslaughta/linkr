@@ -41,3 +41,37 @@
 .st input.st-sw-none { border-style: dashed; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--fg-2) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
 .st input.st-sw-none::-webkit-color-swatch { opacity: 0; }
 .st input.st-sw-none::-moz-color-swatch { opacity: 0; }
+
+/* Settings modal: a section nav (vertical tabs) beside one section. A fixed height, so switching sections never
+   resizes the dialog; the body scrolls and the nav stays put. Phones: the nav is a list, a chosen section replaces it. */
+.modal.settings-modal { width: min(920px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); }
+.stx { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 24px; align-items: start; }
+.st-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-tab {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--fg-2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.st-tab:hover { background: var(--hover); color: var(--fg); }
+.st-tab:active { background: var(--chip); color: var(--fg); }
+.st-tab[aria-selected='true'] { background: var(--sel); color: var(--on-sel); box-shadow: inset 2px 0 0 var(--on-sel); font-weight: 600; }
+.st-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.stx .st-back { display: none; }
+.st-lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.st-src { display: flex; flex-direction: column; }
+@media (max-width: 767px) {
+  .stx { grid-template-columns: minmax(0, 1fr); }
+  .st-nav { position: static; gap: 0; }
+  .st-tab { min-height: 44px; border-bottom: 1px solid var(--line-2); }
+  .stx.in .st-nav,
+  .stx:not(.in) .st-panel { display: none; }
+  .stx.in .st-back { display: inline-flex; margin: 0; }
+}
