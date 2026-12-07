@@ -257,7 +257,7 @@ CSS from a file you don't control could hide or disguise parts of the page. So c
     related: ['yaml-schema', 'groups-and-links'],
     body: `The YAML editor shows your whole file next to the visual editor. Edits in either one appear in the other straight away. Turn it on with YAML in the top bar. On smaller screens, choose YAML editor in the More (⋯) menu.
 
-![The YAML editor open beside the library, showing the groups and links of the file](help/yaml-editor.png "The YAML editor")
+![The YAML editor: the file's version, settings, groups and links as editable text, with Format and Close](help/yaml-editor.png "The YAML editor")
 
 - Invalid YAML is never applied. The error shows next to the line, and the app keeps the last valid version until you fix it.
 - Problems such as a duplicate shortname or an unsafe URL are listed with their place in the file.

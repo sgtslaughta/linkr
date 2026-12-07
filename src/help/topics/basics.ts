@@ -184,7 +184,7 @@ Open all (or \`o\`) opens every link in the group and its subgroups, in display 
 - Columns: every group as a column of links, a launchpad. Click a name to open it, the row to select it. Subgroups fold inside their column: click a subgroup (or press ← / →) to show or hide its links. Big and deeply nested subgroups start folded, and this device remembers what you fold.
 - Start: walk the group tree column by column, from the library down to a group's links.
 
-![The Table view: links as rows with shortname, title and tags, and the side panel with group stats while no link is selected](help/views-table.png "The Table view")
+![The Table view: links as rows with shortname, title and tags](help/views-table.png "The Table view")
 
 When the window is narrow or the side panel is open, the Table view hides some columns (dates, type, domain, then tags) so the title stays readable.
 

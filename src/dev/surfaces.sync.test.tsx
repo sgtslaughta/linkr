@@ -33,7 +33,8 @@ it('P3-082: add-page-bookmarklet is the Save this page form, with the page icon 
   await open('add-page-bookmarklet')
   const dlg = screen.getByRole('dialog')
   expect(within(dlg).getByRole('heading')).toHaveTextContent(/Save this page/)
-  expect(dlg.querySelector('img[src^="data:image/png"]')).not.toBeNull()
+  expect(dlg.innerHTML).toContain('https://example.com/favicon.png')
+  expect(dlg.innerHTML).not.toContain('base64')
 })
 
 it('P2-040: the passphrase surface shows a locked, empty library behind the dialog', async () => {

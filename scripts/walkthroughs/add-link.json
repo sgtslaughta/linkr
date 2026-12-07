@@ -10,6 +10,6 @@
     { "say": "Paste or type the URL.", "type": { "label": "URL", "text": "https://example.org/handbook", "scope": "dialog" } },
     { "say": "Give it a title.", "type": { "label": "Title", "text": "Team handbook", "scope": "dialog" } },
     { "say": "Choose Save. The link is added to the group.", "click": { "role": "button", "name": "Save", "scope": "dialog", "exact": true } },
-    { "wait": 600 }
+    { "show": { "css": ".tile:has-text(\"Team handbook\")" } }
   ]
 }

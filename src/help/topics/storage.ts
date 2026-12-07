@@ -123,7 +123,7 @@ A classic token with \`repo\` (private repositories) or \`public_repo\` (public 
 4. Choose Continue. Linkr checks the token.
 5. Choose Save library here. The top bar shows Saved.
 
-![The welcome screen's Remote choice, GitHub Gist and Continue; the Connect step with Create a new secret Gist and the token pasted in, hidden as dots](help/github-gist.gif "Connect a GitHub Gist")
+![The welcome screen's Remote choice, GitHub Gist and Continue; the Connect step with Create a new secret Gist and the token pasted in, hidden as dots; then Continue through the checks and Save library here, ending on Saved in the top bar](help/github-gist.gif "Connect a GitHub Gist")
 
 Linkr checks the token with GitHub, then (after the sync settings step, where Continue keeps the defaults) creates a secret Gist with \`linkr.yaml\`, and saves your library there. In Sources, Add a source offers the same steps.
 

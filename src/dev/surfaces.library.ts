@@ -106,7 +106,9 @@ export const library = [
     await tick(700) // a switch within RAPID_MS of the last lands still
     show(G.dev)
     await tick(60)
-    for (const a of document.getAnimations?.() ?? []) {
+    // only the title's time-based animations: scroll-driven ones (nav fade) cannot be seeked
+    const title = document.querySelector('.mh')?.getAnimations?.({ subtree: true }) ?? []
+    for (const a of title.filter((x) => typeof DocumentTimeline === 'undefined' || x.timeline instanceof DocumentTimeline)) {
       a.pause()
       a.currentTime = 260
     }

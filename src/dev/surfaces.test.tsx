@@ -119,6 +119,9 @@ describe('surface registry', () => {
   it('title-flap plays the flap board on the title', async () => {
     await open('title-flap')
     expect(document.querySelector('.flap-h')).not.toBeNull()
+    // seeked mid-flight: a paused, time-based animation on the title (jsdom may offer no Web Animations: then none to check)
+    const paused = document.querySelector('.mh')?.getAnimations?.({ subtree: true }).filter((a) => a.playState === 'paused') ?? []
+    for (const a of paused) expect(a.currentTime).toBe(260)
   })
 
   it('detail-group selects a subgroup, so the panel is that group\'s', async () => {
