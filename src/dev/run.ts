@@ -1,3 +1,4 @@
+import { loadLogoIndex, loadSet, wantedSets } from '../icons/sets'
 import { tick } from './dom'
 import { SURFACES } from './surfaces'
 import type { Surface } from './types'
@@ -11,6 +12,13 @@ function banner(message: string): void {
   document.body.append(el)
 }
 
+/** Late icons land before the shot (P3-049): the host -> logo index, then every set a drawn glyph asked for. */
+async function iconsLanded(): Promise<void> {
+  await loadLogoIndex()
+  await tick(50) // a render: auto icons now draw logos, whose glyphs ask for their set
+  await Promise.all(wantedSets().map(loadSet))
+}
+
 /**
  * ?demo=1&surface=<id>: drive the demo into one screen, then flag it for the screenshot tool with
  * body[data-surface-ready] = "ok", or "failed:<message>". Only reached with ?demo=1 (App), never on a real library.
@@ -22,6 +30,7 @@ export async function runSurface(id: string, table: Record<string, Surface> = SU
     const s = table[id]
     if (!s) throw new Error(`unknown surface "${id}"`)
     await s.setup()
+    await iconsLanded()
     await document.fonts?.ready
     await tick(80)
     body.dataset.surfaceReady = 'ok'

@@ -57,10 +57,14 @@ export function whenIdle(f: () => void): void {
   if (typeof requestIdleCallback === 'function') requestIdleCallback(() => f(), { timeout: 2000 })
   else setTimeout(f, 1)
 }
+const wanted = new Set<SetId>()
 /** Ask for a set from a render path: idle-scheduled, once. */
 export function wantSet(id: SetId): void {
+  wanted.add(id)
   if (setStatus(id) === 'idle') whenIdle(() => void loadSet(id))
 }
+/** The sets some render has asked for, loaded or not (the screenshot runner waits for them). */
+export const wantedSets = (): SetId[] => [...wanted]
 
 /** Names in a loaded set, sorted; [] until it lands. */
 export const setNames = (id: SetId): string[] => ready[id]?.names ?? []
