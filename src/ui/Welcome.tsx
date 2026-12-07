@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Cloud, HardDrive } from 'lucide-react'
+import { Cloud, HardDrive } from 'lucide-react'
 import { startFresh } from '../storage/connect'
 import { BookmarkletSteps } from './BookmarkletTip'
 import { Dialog } from './kit/Dialog'
@@ -11,13 +11,19 @@ import { HowItWorks } from './welcome/HowItWorks'
 import { OpenExisting } from './welcome/OpenExisting'
 import { Tooltip } from './tooltip/Tooltip'
 
-const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const BIG = { size: 24, strokeWidth: 1.5 } as const
 
 const WHERE: { scope: Scope; title: string; desc: string; icon: typeof HardDrive }[] = [
   { scope: 'local', title: 'Local', desc: 'This browser, or a linkr.yaml on this computer or a shared drive. Start fresh or open a linkr.yaml.', icon: HardDrive },
   { scope: 'remote', title: 'Remote', desc: 'GitHub, GitLab, S3 or a web address. Open it from any device.', icon: Cloud },
 ]
+
+/** Open on the heading, so Tab walks the dialog in reading order (Close, the steps, the cards, the footer). */
+const headingFirst = (d: HTMLDialogElement) => {
+  const h = d.querySelector<HTMLElement>('.modal-h h2')
+  h?.setAttribute('tabindex', '-1')
+  return h
+}
 
 /** First run: local or remote (each opens the setup wizard at Where, narrowed), import, or explore the demo behind. */
 export function Welcome({ onClose, onImport }: { onClose(): void; /** After the fresh library exists. */ onImport?: () => void }) {
@@ -48,6 +54,7 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
         title={scope ? 'Add a source' : 'Welcome to Linkr'}
         icon={scope ? undefined : <LogoMark size={28} />}
         onClose={() => guard(onClose)}
+        initialFocus={headingFirst}
         footer={
           !scope && (
             <>
@@ -77,13 +84,14 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
       >
         {scope ? (
           <>
-            <Tooltip label="Back to the ways to start">
-              <button type="button" className="btn wz-back" onClick={() => guard(() => (reset(), setScope(null)))}>
-                <ArrowLeft {...I} />
-                Ways to start
-              </button>
-            </Tooltip>
-            <Wizard key={scope} only={scope} fresh touchedRef={touched} onDone={() => undefined} />
+            <Wizard
+              key={scope}
+              only={scope}
+              fresh
+              touchedRef={touched}
+              onDone={() => undefined}
+              onExit={{ tip: 'Back to the ways to start', run: () => guard(() => (reset(), setScope(null))) }}
+            />
           </>
         ) : (
           <>

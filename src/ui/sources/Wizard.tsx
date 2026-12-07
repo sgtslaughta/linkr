@@ -46,10 +46,12 @@ interface Props extends WizardOpts {
   onDone(): void
   /** Lets the dialog ask before discarding a touched form. */
   touchedRef?: { current: boolean }
+  /** Back from the first step leaves the wizard (Welcome's ways to start, the list of sources): the one way back. */
+  onExit?: { tip: string; run(): void }
 }
 
 /** Add-a-source wizard: Where → Connect → Check → Sync (if it syncs) → Done. */
-export function Wizard({ onDone, touchedRef, ...opts }: Props) {
+export function Wizard({ onDone, touchedRef, onExit, ...opts }: Props) {
   const w = useWizard(opts)
   const body = useRef<HTMLFormElement>(null)
   useEffect(() => {
@@ -94,9 +96,9 @@ export function Wizard({ onDone, touchedRef, ...opts }: Props) {
           </p>
         )}
         <div className="wz-f">
-          {w.at !== 'where' && (
-            <Tooltip label="Previous step">
-              <button type="button" className="btn" onClick={w.back}>
+          {(w.at !== 'where' || onExit) && (
+            <Tooltip label={w.at !== 'where' ? 'Previous step' : onExit!.tip}>
+              <button type="button" className="btn" onClick={w.at !== 'where' ? w.back : onExit!.run}>
                 Back
               </button>
             </Tooltip>

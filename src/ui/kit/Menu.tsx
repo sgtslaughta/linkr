@@ -43,10 +43,12 @@ interface MenuButtonProps {
   icon?: ReactNode
   /** Icon shown before the visible label; the label sits in `.lbl`, so narrow layouts can hide it. */
   lead?: ReactNode
+  /** Visible text with `lead`, when `label` (the accessible name) says more, e.g. "Options" for "Options for Home". */
+  text?: string
 }
 
 /** WAI-ARIA menu button: arrows/Home/End move, Enter/Space choose, Esc closes and refocuses the button. */
-export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps) {
+export function MenuButton({ label, title, items, icon, lead, text }: MenuButtonProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   const wrap = useRef<HTMLDivElement>(null)
@@ -147,7 +149,7 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
           onClick={() => (open ? setOpen(false) : show(0))}
           onKeyDown={onButtonKey}
         >
-          {icon ?? (lead ? <>{lead}<span className="lbl">{label}</span></> : label)}
+          {icon ?? (lead ? <>{lead}<span className="lbl">{text ?? label}</span></> : label)}
         </button>
       </Tooltip>
       {open && (

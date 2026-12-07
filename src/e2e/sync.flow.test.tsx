@@ -142,7 +142,7 @@ describe('sync with a GitHub Gist', { timeout: 60_000 }, () => {
     expectNoToken()
 
     server.s.denied = false
-    await user.click(within(sources).getByRole('button', { name: /^More for / }))
+    await user.click(within(sources).getByRole('button', { name: /^Options for / }))
     await user.click(screen.getByRole('menuitem', { name: 'Encrypt…' }))
     await user.type(within(sources).getByLabelText('Passphrase', { selector: 'input' }), 'correct horse battery')
     await user.type(within(sources).getByLabelText('Repeat passphrase', { selector: 'input' }), 'correct horse battery')

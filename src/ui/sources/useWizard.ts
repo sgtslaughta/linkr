@@ -69,8 +69,7 @@ export function useWizard({ kind, only, fresh: noLibrary }: WizardOpts) {
     setPicked(null)
     setUnlockPass('')
     setTried(false)
-    setTouched(true)
-    stale()
+    stale() // choosing a kind enters nothing: Esc still closes at once
   }
   const pickFile = (p: Picked) => {
     setPicked(p)

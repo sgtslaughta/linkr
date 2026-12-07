@@ -28,7 +28,7 @@ export function SourceDialog({ open, start = 'list', onClose }: { open: boolean;
   return (
     <>
       <Dialog open={open} wide title={TITLE(view)} onClose={() => (view.mode === 'add' ? guard(close) : close())}>
-        {view.mode !== 'list' && (
+        {(view.mode === 'check' || view.mode === 'sync') && (
           <Tooltip label="Back to the list of sources">
             <button type="button" className="btn wz-back" onClick={toList}>
               <ArrowLeft size={16} strokeWidth={1.5} aria-hidden />
@@ -50,7 +50,7 @@ export function SourceDialog({ open, start = 'list', onClose }: { open: boolean;
             </div>
           </>
         )}
-        {view.mode === 'add' && <Wizard fresh={fresh} touchedRef={touched} onDone={close} />}
+        {view.mode === 'add' && <Wizard fresh={fresh} touchedRef={touched} onDone={close} onExit={{ tip: 'Back to the list of sources', run: toList }} />}
         {view.mode === 'check' && <CheckPanel s={view.s} />}
         {view.mode === 'sync' && <SyncPanel s={view.s} onDone={() => setView({ mode: 'list' })} />}
       </Dialog>

@@ -201,7 +201,7 @@ describe('Sources dialog', () => {
     render(<SourceDialog open onClose={onClose} />)
     await user.click(screen.getByRole('button', { name: 'Add a source' }))
     expect(screen.getByRole('dialog', { name: 'Add a source' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'All sources' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
     expect(screen.getByRole('dialog', { name: 'Sources' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Add a source' }))
     await user.click(screen.getByRole('button', { name: 'Continue' }))

@@ -119,7 +119,7 @@ export function SourceList({ onDone, onPanel }: Props) {
                       </button>
                     </Tooltip>
                   )}
-                  <MenuButton label={`More for ${s.name}`} title="Check, sync, rename or remove this source" icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items(s, active)} />
+                  <MenuButton label={`Options for ${s.name}`} text="Options" title="Check, sync, rename or remove this source" lead={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items(s, active)} />
                 </div>
               )}
               {active && trouble && (
