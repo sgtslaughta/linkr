@@ -12,8 +12,8 @@
 /* the panel's first focus target never sits flush under the header (P1-117, P1-119) */
 .modal.theme-panel .modal-b { scroll-padding-top: 16px; }
 .modal.theme-panel .modal-b > .help-link { align-self: flex-start; margin-bottom: 8px; }
-/* R21: on wide screens the docked panel narrows the app instead of covering it: the app stays the live preview */
-@media (min-width: 1280px) {
+/* R21: from 1440px the docked panel narrows the app instead of covering it: the app stays the live preview */
+@media (min-width: 1440px) {
   body:has(.modal.theme-panel[open]) .shell { padding-right: 420px; }
 }
 @media (max-width: 767px) {
