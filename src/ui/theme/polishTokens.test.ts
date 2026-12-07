@@ -18,7 +18,7 @@ const mix = (a: string, p: number, b: string) => flatten(`rgba(${[1, 3, 5].map((
 
 test('P1-004: prose links (help, dialog footers) are underlined', () => {
   document.body.innerHTML = `<div class="help-body"><p><a href="#">x</a></p></div>
-    <div class="modal-f"><span class="welcome-f"><a class="welcome-how" href="#">How</a></span><p class="note kh-foot"><a href="#">All help</a></p><a class="btn" href="#">btn</a></div>`
+    <div class="modal-f"><span class="welcome-f"><a class="welcome-how" href="#">How</a></span><p class="note kh-foot"><a href="#">All topics</a></p><a class="btn" href="#">btn</a></div>`
   const sels = rules('help.css').filter((r) => /text-decoration:\s*underline/.test(r.body)).flatMap((r) => split(r.sel))
   const hit = (el: Element) => sels.some((s) => el.matches(s))
   for (const a of document.querySelectorAll('a:not(.btn)')) expect(hit(a), a.outerHTML).toBe(true)

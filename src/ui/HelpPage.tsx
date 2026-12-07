@@ -141,7 +141,7 @@ export function HelpPage({ topic }: { topic: string }) {
       <Tooltip label={inTopic ? 'Back to the help index' : 'Return to your links'}>
         <button type="button" className="btn" onClick={() => navigate(inTopic ? '#/help' : '#/')}>
           <ArrowLeft {...I} />
-          {inTopic ? 'All help' : 'Back to library'}
+          {inTopic ? 'All topics' : 'Back to library'}
         </button>
       </Tooltip>
       {topic === HOW_ID ? <HowPage /> : t ? <TopicPage t={t} /> : <HelpIndex />}

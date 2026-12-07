@@ -27,7 +27,7 @@ export const SCHEMA_FIELDS: SchemaField[] = [
   { path: 'settings.theme.tokens', type: 'map', desc: 'Design token overrides for both modes (colors, fonts, radius, spacing).', example: 'tokens: { accent: "#ff6a00" }' },
   { path: 'settings.theme.light', type: 'map', desc: 'Token overrides for light mode only.' },
   { path: 'settings.theme.dark', type: 'map', desc: 'Token overrides for dark mode only.' },
-  { path: 'settings.theme.slots', type: 'map', desc: 'Theme structure: group header, shortname style, background grid, tag display, type icons, accent rule.' },
+  { path: 'settings.theme.slots', type: 'map', desc: 'Theme details (`slots`): group header, shortname style, background grid, tag display, type icons, accent rule.' },
   { path: 'settings.theme.layout', type: 'map', desc: 'Sidebar position, columns, card style, card fields and density.' },
   { path: 'settings.theme.background', type: 'map', desc: 'Background `kind` (`none`, `solid`, `gradient`, `image`, `local`), `value` (for `image`: an http or https URL), `blur`, `dim`, `tint`.' },
   { path: 'settings.theme.customCss', type: 'string', desc: 'Your own CSS, applied last. Off for files opened from a URL until you allow it.' },

@@ -20,7 +20,7 @@ export const HELP_SECTIONS: { title: string; ids: string[] }[] = [
   { title: 'Reference', ids: ['yaml-schema', 'privacy-security', 'troubleshooting'] },
 ]
 
-/** All help topics, in reading order. */
+/** Every help topic, in reading order. */
 export const HELP_TOPICS: HelpTopic[] = [
   ...BASICS,
   ...FEATURES,

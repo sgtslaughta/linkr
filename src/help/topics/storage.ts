@@ -120,10 +120,12 @@ A classic token with \`repo\` (private repositories) or \`public_repo\` (public 
 1. Choose Get started in the top bar, then Remote.
 2. Choose GitHub Gist, then Continue.
 3. Keep Create a new secret Gist, and paste your token.
+4. Choose Continue. Linkr checks the token.
+5. Choose Save library here. The top bar shows Saved.
 
 ![The welcome screen's Remote choice, GitHub Gist and Continue; the Connect step with Create a new secret Gist and the token pasted in, hidden as dots](help/github-gist.gif "Connect a GitHub Gist")
 
-Then choose Continue: Linkr checks the token with GitHub, creates a secret Gist with \`linkr.yaml\`, and saves your library there. In Sources, Add a source offers the same steps.
+Linkr checks the token with GitHub, then (after the sync settings step, where Continue keeps the defaults) creates a secret Gist with \`linkr.yaml\`, and saves your library there. In Sources, Add a source offers the same steps.
 
 - Existing Gist: choose Use an existing Gist and enter its id (the last part of its URL).
 - Repository: enter the owner, repository, branch and file path, such as \`linkr.yaml\`. The repository must already exist; it can be private. Linkr creates the file if it is missing.

@@ -89,7 +89,7 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
   const footer = (
     <>
         <p className="note kh-foot">
-          Shortcuts sync with your library file. <a href="#/help/how-it-works">How Linkr works</a> · <a href="#/help">All help</a>
+          Shortcuts sync with your library file. <a href="#/help/how-it-works">How Linkr works</a> · <a href="#/help">All topics</a>
         </p>
         <Tooltip label={changed ? 'Put every shortcut back to its default' : 'Every shortcut is already the default'}>
           <button

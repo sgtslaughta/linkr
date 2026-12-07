@@ -161,7 +161,7 @@ test('palette Help command opens the help panel; the shortcuts dialog links to t
   await user.keyboard('{Escape}')
   const dlg = await openHelp(user)
   expect(within(dlg).getByRole('link', { name: 'How Linkr works' })).toHaveAttribute('href', '#/help/how-it-works')
-  expect(within(dlg).getByRole('link', { name: 'All help' })).toHaveAttribute('href', '#/help')
+  expect(within(dlg).getByRole('link', { name: 'All topics' })).toHaveAttribute('href', '#/help')
 })
 
 test('palette shortcuts command opens the shortcut list', async () => {

@@ -11,7 +11,7 @@ export const FEATURES: HelpTopic[] = [
 ## Search, then jump
 
 1. Press \`/\` to search.
-2. Type an operator, such as tag:dev/rust, and a space: it becomes a chip.
+2. Type an operator, such as \`tag:dev/rust\`, and a space: it becomes a chip.
 3. Add words, such as book, to narrow the results.
 4. Press Esc, then Ctrl+K (⌘K on Mac) for the command palette.
 5. Type part of a name, such as rust, and press Enter.
@@ -97,7 +97,7 @@ Go-links read the copy of your file cached on this device, so they are fast and 
     related: ['groups-and-links', 'go-links'],
     body: `The bookmarklet saves the page you are on with one click.
 
-1. Open the bookmarklet setup in Linkr and drag both buttons to your bookmarks bar: Save to Linkr (marked with ▣) and Linkr. Linkr opens your library and shows the Linkr icon; browsers never show an icon for Save to Linkr itself. Use Copy link or Copy code if you cannot drag.
+1. Open Capture and go-links (Library menu) in Linkr and drag both buttons to your bookmarks bar: Save to Linkr (marked with ▣) and Linkr. Linkr opens your library and shows the Linkr icon; browsers never show an icon for Save to Linkr itself. Use Copy link or Copy code if you cannot drag.
 2. On any page, click it. Linkr opens with the title, description, preview image and icon filled in.
 3. Pick a group, adjust anything you like, and save.
 
@@ -222,7 +222,7 @@ Every part of a theme can be changed: background (color, gradient, image, blur, 
 2. Open a section, such as Colors, and change a value. The library updates as you go.
 3. For one group, right-click it in the sidebar, choose Edit, and open Group appearance.
 
-![The Appearance panel's Colors section: background, surface, text and accent colors, each with a swatch and a value; a too-light secondary text color gets a hard-to-read warning](help/theme-colors.png "Appearance, Colors")
+![The Appearance panel's Colors section: background, surface, text and accent colors, each with a swatch and a value](help/theme-colors.png "Appearance, Colors")
 
 Theme settings are saved in your file under \`settings.theme\`, so they follow you. You can also set a different theme on one device only.
 
