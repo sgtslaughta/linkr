@@ -208,7 +208,7 @@ export function CustomCssSection() {
           <p className="tp-hint">This library has custom CSS, off on this device until you allow it. Review it below.</p>
           {/* P2-039: informed consent: the waiting CSS as text, read-only; it is never applied or put in the editor */}
           <pre className="tp-waiting" tabIndex={0} role="region" aria-label="CSS waiting for your OK">{applied}</pre>
-          <Tooltip label={gate.empty ? 'Nothing to allow: none of this CSS can be used (see the problems below)' : "Apply this library's styles on this device, then edit them"}>
+          <Tooltip label={gate.empty ? 'Nothing to allow: none of this CSS can be used' : "Apply this library's styles on this device, then edit them"}>
             <button type="button" className="btn tp-allow" {...gated(!gate.hash || gate.empty, () => void allow())}>
               Allow on this device
             </button>

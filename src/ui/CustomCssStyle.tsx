@@ -146,7 +146,7 @@ export function CustomCssStyle() {
   return (
     <div className="banner" role="region" aria-label="Custom CSS">
       <span>This library includes custom CSS from {src?.name}. It stays off until you allow it on this device.</span>
-      <Tooltip label="Apply this library's styles on this device (see them first in Appearance, Custom CSS)">
+      <Tooltip label="Apply its styles here; see them first in Appearance">
         <button type="button" className="btn pri" onClick={() => void allow()}>
           Allow on this device
         </button>
