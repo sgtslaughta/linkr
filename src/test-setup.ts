@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
 import { configure } from '@testing-library/react'
 import { useUi } from './store/ui'
+import { shared } from './ui/tooltip/tipNode'
 import { readTour, useTourStore } from './ui/tour/tourStore'
 
 // ponytail: CI and parallel agents load the CPU; 1 s findBy/waitFor flakes there. Tests still fail fast on real bugs (15 s test cap).
@@ -55,8 +56,21 @@ expect.extend({
   },
 })
 
+// A missing React key (e.g. a <Tooltip> wrapping a mapped element, key left on the child) fails the test.
+const consoleError = console.error
+let keyWarnings = 0
+console.error = (...args: unknown[]) => {
+  if (typeof args[0] === 'string' && /unique "key" prop/.test(args[0])) keyWarnings++
+  consoleError(...args)
+}
+
 // The dialog store is module state: no test inherits another's open dialog.
 afterEach(() => {
+  if (keyWarnings) {
+    keyWarnings = 0
+    throw new Error('React warned about a missing unique "key" (move it onto the outer <Tooltip>)')
+  }
+  shared.modality = 'mouse' // module state: no test inherits another's last key
   useUi.setState({ dialog: null })
   // the onboarding tour is module state too: each test starts unseen
   if (typeof localStorage !== 'undefined') localStorage.removeItem('linkr:tour')

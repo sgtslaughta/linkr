@@ -86,3 +86,4 @@ tour-mid desktop,mobile  # onboarding tour, step 5 of 10
 tooltip desktop,mobile  # a focused control showing its tooltip
 tooltip-shortcut desktop,mobile  # tooltip with a keyboard shortcut
 tooltip-disabled desktop,mobile  # read-only: a disabled control's tooltip says why
+menu-disabled desktop,mobile  # read-only: the Library menu's disabled items give their reason on the row

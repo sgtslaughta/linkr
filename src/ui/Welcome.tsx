@@ -91,8 +91,8 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
             <h2 className="welcome-q">Where should your library live?</h2>
             <div className="welcome-where">
               {WHERE.map(({ scope: s, title, desc, icon: Icon }) => (
-                <Tooltip label={desc}>
-                  <button key={s} type="button" className="ch-o welcome-o" onClick={() => setScope(s)}>
+                <Tooltip label={desc} key={s}>
+                  <button type="button" className="ch-o welcome-o" onClick={() => setScope(s)}>
                     <span className="ch-i" aria-hidden>
                       <Icon {...BIG} />
                     </span>

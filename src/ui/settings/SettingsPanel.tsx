@@ -57,12 +57,14 @@ function General({ ask }: { ask: boolean }) {
         desc="Write changes to the file as you make them"
         checked={s.autosave}
         disabled={!!why}
+        why={why}
+        whyId={`${id}-g-why`}
         onChange={(on) => edit((d) => void (d.settings.autosave = on))}
       />
       <div className="field">
         <label htmlFor={`${id}-i`}>Icon service</label>
         <Tooltip label={why ?? 'Choose where link icons come from'}>
-          <select id={`${id}-i`} value={s.iconService} disabled={!!why} aria-describedby={`${id}-ih`} onChange={(e) => edit((d) => void (d.settings.iconService = e.target.value as Icons))}>
+          <select id={`${id}-i`} value={s.iconService} disabled={!!why} aria-describedby={`${id}-ih${why ? ` ${id}-g-why` : ''}`} onChange={(e) => edit((d) => void (d.settings.iconService = e.target.value as Icons))}>
             {ICONS.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
@@ -74,7 +76,7 @@ function General({ ask }: { ask: boolean }) {
       </div>
       <div className="field">
         <label htmlFor={`${id}-t`}>Ask before opening more than this many tabs</label>
-        <input id={`${id}-t`} inputMode="numeric" className="st-num" disabled={!!why || !ask} aria-invalid={tabs.bad} aria-describedby={`${id}-th`} {...tabs.props} />
+        <input id={`${id}-t`} inputMode="numeric" className="st-num" disabled={!!why || !ask} aria-invalid={tabs.bad} aria-describedby={`${id}-th${why ? ` ${id}-g-why` : ''}`} {...tabs.props} />
         <small id={`${id}-th`} className={tabs.bad ? 'st-err' : undefined} role={tabs.bad ? 'alert' : undefined}>
           {tabs.bad ? TABS_ERROR : ask ? 'Press Enter or leave the field to save.' : 'Off on this device: turn on Ask before opening many tabs under This device.'}
         </small>
@@ -82,7 +84,7 @@ function General({ ask }: { ask: boolean }) {
       <div className="field">
         <label htmlFor={`${id}-v`}>Default view</label>
         <Tooltip label={why ?? 'Choose the view this library opens in'}>
-          <select id={`${id}-v`} value={isViewId(s.view) ? s.view : 'cards'} disabled={!!why} onChange={(e) => {
+          <select id={`${id}-v`} value={isViewId(s.view) ? s.view : 'cards'} disabled={!!why} aria-describedby={why ? `${id}-g-why` : undefined} onChange={(e) => {
               const v = e.target.value
               if (isViewId(v)) edit((d) => rememberView(d, v))
             }}>

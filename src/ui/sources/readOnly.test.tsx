@@ -76,7 +76,7 @@ describe('Continue read-only', () => {
     useSources.setState({ ready: true, sources: [repo], activeId: repo.id, sample: false })
     act(() => useLibrary.getState().load(emptyCollection(), true))
     saveFromGesture()
-    expect(useToasts.getState().items.at(-1)?.message).toBe('me/r was added read-only: Linkr can’t save to it.')
+    expect(useToasts.getState().items.at(-1)?.message).toBe('me/r was added read-only: Linkr can’t save to it')
   })
 
   it('sync settings can’t turn autosave back on', async () => {

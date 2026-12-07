@@ -16,8 +16,8 @@ function inline(nodes: Inline[]): ReactNode[] {
     if (n.t === 'b') return <strong key={k}>{inline(n.c)}</strong>
     if (n.t === 'em') return <em key={k}>{inline(n.c)}</em>
     return (
-      <Tooltip label={n.href}>
-        <a key={k} href={n.href} target="_blank" rel="noopener noreferrer" onClick={(e) => open(e, n.href)}>
+      <Tooltip label={n.href} key={k}>
+        <a href={n.href} target="_blank" rel="noopener noreferrer" onClick={(e) => open(e, n.href)}>
           {n.text}
         </a>
       </Tooltip>

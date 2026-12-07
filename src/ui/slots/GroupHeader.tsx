@@ -148,8 +148,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             {subs.length > 0 && (
               <div className="gh-subs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (
-                  <Tooltip label={`Open ${s.name}`}>
-                    <button key={s.id} className="gh-chip" onClick={() => onSelectGroup(s.id)}>
+                  <Tooltip label={`Open ${s.name}`} key={s.id}>
+                    <button className="gh-chip" onClick={() => onSelectGroup(s.id)}>
                       {s.name} <em>{s.n}</em>
                     </button>
                   </Tooltip>
@@ -179,8 +179,8 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             {subs.length > 0 && (
               <div className="gh-chs" role="group" aria-label="Subgroups">
                 {subs.map((s) => (
-                  <Tooltip label={`Open ${s.name}`}>
-                    <button key={s.id} className="gh-ch" onClick={() => onSelectGroup(s.id)}>
+                  <Tooltip label={`Open ${s.name}`} key={s.id}>
+                    <button className="gh-ch" onClick={() => onSelectGroup(s.id)}>
                       {s.name} <span>{s.n}</span>
                       <ArrowRight size={20} strokeWidth={2.25} aria-hidden />
                     </button>

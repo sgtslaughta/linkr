@@ -59,8 +59,8 @@ function Picker({ onClose }: { onClose(): void }) {
                 <span className="c-field">{x.kind === 'delete-edit' ? 'deleted on one side' : x.field}</span>
               </legend>
               {(['mine', 'theirs'] as const).map((side) => (
-                <Tooltip label={side === 'mine' ? 'Keep the version on this device' : 'Take the version from the source'}>
-                  <label key={side} className={`c-opt${pick(x) === side ? ' on' : ''}`}>
+                <Tooltip label={side === 'mine' ? 'Keep the version on this device' : 'Take the version from the source'} key={side}>
+                  <label className={`c-opt${pick(x) === side ? ' on' : ''}`}>
                     <input type="radio" name={x.key} checked={pick(x) === side} onChange={() => setPicks((p) => ({ ...p, [x.key]: side }))} />
                     <span className="c-side">{side === 'mine' ? 'Mine' : 'Theirs'}</span>
                     <span className="c-val">{show(x[side], x)}</span>

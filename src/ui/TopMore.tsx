@@ -1,3 +1,4 @@
+import { TIPS } from '../help/tips'
 import { Ellipsis } from 'lucide-react'
 import { MenuButton, type MenuItem } from './kit/Menu'
 import { setDensity } from './DensityControl'
@@ -46,5 +47,5 @@ export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, 
     ...(folded.has('appearance') ? [{ label: 'Appearance…', title: 'Theme, colors, type and layout · changes show live', onSelect: onAppearance }] : []),
     ...(folded.has('sources') ? [{ label: 'Sources…', title: 'Where your library is saved: switch, add, encrypt or save to another place', onSelect: onSources }] : []),
   ]
-  return <MenuButton label="More" title="More tools" icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items} />
+  return <MenuButton label="More" title={TIPS.more.label} icon={<Ellipsis size={16} strokeWidth={1.5} aria-hidden />} items={items} />
 }

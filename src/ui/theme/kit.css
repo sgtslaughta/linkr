@@ -79,6 +79,8 @@
   cursor: pointer;
   white-space: nowrap;
 }
+.mb-t { display: flex; flex-direction: column; padding: 4px 0; }
+.mb-why { font-size: 12px; line-height: 1.4; color: var(--fg-3); }
 .mb-i:hover { background: var(--sel); }
 .mb-i:focus-visible,
 .mb-i:focus {

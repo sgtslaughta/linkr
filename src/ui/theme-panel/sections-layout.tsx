@@ -43,8 +43,8 @@ export function LayoutSection() {
       <fieldset className="tp-checks">
         <legend>Card shows</legend>
         {FIELDS.map(([k, label]) => (
-          <Tooltip label={`Show ${label.toLowerCase()} on each card, when the density has room`}>
-            <label key={k} className="tp-check">
+          <Tooltip label={`Show ${label.toLowerCase()} on each card, when the density has room`} key={k}>
+            <label className="tp-check">
               <input type="checkbox" checked={shown.includes(k)} onChange={(e) => toggle(k, e.target.checked)} />
               {label}
             </label>

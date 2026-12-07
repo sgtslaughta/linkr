@@ -57,8 +57,8 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
           const sw = t[resolved.mode]
           const on = base === t.id
           return (
-            <Tooltip label={`Use ${t.name}`}>
-              <label key={t.id} className="tp-card">
+            <Tooltip label={`Use ${t.name}`} key={t.id}>
+              <label className="tp-card">
                 <input type="radio" name="tp-theme" checked={on} onChange={() => set('base', t.id)} />
                 <span className="tp-card-n">{t.name}</span>
                 <span className="tp-mini" aria-hidden>
@@ -76,8 +76,8 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
       <fieldset className="tp-seg">
         <legend>Mode</legend>
         {MODES.map((m) => (
-          <Tooltip label={m.title}>
-            <label key={m.value}>
+          <Tooltip label={m.title} key={m.value}>
+            <label>
               <input type="radio" name="tp-mode" checked={mode === m.value} onChange={() => set('mode', m.value)} />
               {m.label}
             </label>

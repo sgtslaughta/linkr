@@ -42,9 +42,9 @@ export function BulkActions({ openList, panel = false }: { openList(urls: string
   return (
     <div className={`bulk-acts${panel ? ' bulk-panel' : ''}`}>
       {acts.map((a) => (
-        <Tooltip label={off(a) ? why! : a.title}>
+        <Tooltip label={off(a) ? why! : a.title} key={a.label}>
           <button
-            key={a.label}
+           
             type="button"
             className={`btn${a.cls ?? ''}`}
             aria-label={a.name}

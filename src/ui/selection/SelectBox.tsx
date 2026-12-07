@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type MouseEvent } from 'react'
+import { comboText, modName } from '../../help/tips'
 import type { Id, Link } from '../../model/types'
 import { selection, useSelection } from './store'
 import { Tooltip } from '../tooltip/Tooltip'
@@ -24,7 +25,7 @@ export function SelectBox({ l, on, onCursor, className = 'sel-box' }: { l: Link;
     onCursor()
   }
   return (
-    <Tooltip label={on ? 'Deselect (Ctrl+click, Space)' : 'Select (Ctrl+click, Space) · Shift+click selects a range'}>
+    <Tooltip label={on ? `Deselect (${modName()}+click, Space)` : `Select (${modName()}+click, Space) · Shift+click selects a range`}>
       <label className={className} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.shiftKey && e.preventDefault()}>
         <input type="checkbox" tabIndex={-1} checked={on} onChange={noop} onClick={click} aria-label={`Select ${l.title}`} />
       </label>
@@ -42,7 +43,7 @@ export function HeaderCheck({ rows }: { rows: Link[] }) {
   }, [n, all])
   const ids = () => rows.map((l) => l.id)
   return (
-    <Tooltip label={all ? 'Deselect every row shown' : 'Select every row the filters show (Ctrl+A)'}>
+    <Tooltip label={all ? 'Deselect every row shown' : `Select every row the filters show (${comboText('mod+a')})`}>
       <label className="sel-box">
         <input ref={box} type="checkbox" checked={all} disabled={!rows.length} onChange={() => (all ? selection.removeAll(ids()) : selection.addAll(ids()))} aria-label="Select all rows" />
       </label>

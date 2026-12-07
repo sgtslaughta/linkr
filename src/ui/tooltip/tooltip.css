@@ -27,7 +27,7 @@
   padding: 0 4px;
   border: 1px solid color-mix(in srgb, var(--bg) 50%, transparent);
   border-radius: var(--radius, 2px);
-  font: 500 11px/1.4 var(--mono);
+  font: 600 11px/1.4 var(--sans); /* letters, not mono: O must not read as 0 */
   color: inherit;
 }
 .tooltip[data-animate]:not([hidden]) { animation: tooltip-in 120ms ease-out; }

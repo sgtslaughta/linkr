@@ -12,7 +12,7 @@ import { gate } from './kit/gate'
 type ScopeKey = 'global' | 'group' | 'deep'
 const plural = (n: number, w: string) => `${n.toLocaleString()} ${w}${n === 1 ? '' : 's'}`
 const BY: { value: 'domain' | 'type'; label: string }[] = [{ value: 'domain', label: 'Domain' }, { value: 'type', label: 'Type' }]
-const READ_ONLY = 'Read-only library. Auto-group needs one you can edit.'
+const READ_ONLY = 'Read-only library: Auto-group needs one you can edit'
 
 export function AutoGroupDialog({ open, onClose, groupId }: { open: boolean; onClose(): void; groupId?: Id }) {
   const collection = useLibrary((s) => s.collection)

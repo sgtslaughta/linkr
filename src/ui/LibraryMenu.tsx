@@ -1,3 +1,4 @@
+import { TIPS } from '../help/tips'
 import { Library } from 'lucide-react'
 import { navigate } from '../app/route'
 import { MenuButton } from './kit/Menu'
@@ -24,7 +25,7 @@ export function LibraryMenu({ onImport, onExport, onDuplicates, onTrash, onHelp 
     <MenuButton
       label="Library"
       lead={<Library size={16} strokeWidth={1.5} aria-hidden />}
-      title="Import, export, find duplicates or open the Trash"
+      title={TIPS.library.label}
       items={[
         {
           label: 'Import bookmarks…',

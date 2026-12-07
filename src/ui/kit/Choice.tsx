@@ -85,8 +85,8 @@ export function ChoiceTiles<T>({ label, value, options, onChange, layout = 'tile
       render={(i, on, props) => {
         const o = options[i]
         return (
-          <Tooltip label={o.desc ?? o.title}>
-            <button key={String(o.value)} type="button" className={`ch-o${on ? ' on' : ''}`} {...props}>
+          <Tooltip label={o.desc ?? o.title} key={String(o.value)}>
+            <button type="button" className={`ch-o${on ? ' on' : ''}`} {...props}>
               <span className="ch-dot" aria-hidden />
               {o.icon && (
                 <span className="ch-i" aria-hidden>
@@ -130,8 +130,8 @@ export function Segmented<T>({ label, value, options, onChange }: SegProps<T>) {
       className="seg"
       disabledAt={() => false}
       render={(i, on, props) => (
-        <Tooltip label={options[i].title ?? options[i].label}>
-          <button key={String(options[i].value)} type="button" className={`seg-o${on ? ' on' : ''}`} {...props}>
+        <Tooltip label={options[i].title ?? options[i].label} key={String(options[i].value)}>
+          <button type="button" className={`seg-o${on ? ' on' : ''}`} {...props}>
             {options[i].label}
           </button>
         </Tooltip>

@@ -53,7 +53,7 @@ test('narrow: folded tools leave the bar and stay reachable in More', async () =
   const more = screen.getByRole('button', { name: 'More' })
   expect(tipText(more)).toBeTruthy()
   await userEvent.click(more)
-  const names = items().map((i) => i.textContent)
+  const names = items().map((i) => i.querySelector('.mb-t > span')?.textContent)
   expect(names).toEqual(['Undo', 'Redo', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…'])
 })
 

@@ -28,9 +28,9 @@ export function ViewSwitcher({ value, onChange }: Props) {
         const on = i === at
         const Icon = v.icon
         return (
-          <Tip id={`view.${v.id}`}>
+          <Tip id={`view.${v.id}`} key={v.id}>
             <button
-              key={v.id}
+             
               type="button"
               role="radio"
               aria-checked={on}

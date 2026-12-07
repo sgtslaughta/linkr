@@ -8,7 +8,7 @@ import { trashItem } from '../model/trash'
 import { groupPaths } from '../model/tree'
 import type { Collection, Group, Id, Link } from '../model/types'
 
-const MERGE_TITLE = 'Copies tags and missing details into the kept link, moves the others to Trash'
+const MERGE_TITLE = 'Merge tags and details into the kept link; trash the rest'
 import { READ_ONLY_NEWER as READ_ONLY } from './readOnly'
 import { Tooltip } from './tooltip/Tooltip'
 /** Rendering every cluster of a huge library would freeze the page; actions still cover all of them. */
@@ -121,8 +121,8 @@ export function DuplicatesDialog({ open, onClose }: { open: boolean; onClose(): 
                 <legend>{cl.key}</legend>
                 <p className="dup-hint">Choose the link to keep</p>
                 {cl.items.map(({ link, groupId }) => (
-                  <Tooltip label="Keep this link; the others in this set are merged into it">
-                    <label key={link.id} className="dup-row">
+                  <Tooltip label="Keep this link; the others in this set are merged into it" key={link.id}>
+                    <label className="dup-row">
                       <input
                         type="radio"
                         name={`keep-${cl.key}`}

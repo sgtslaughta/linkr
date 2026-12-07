@@ -124,9 +124,9 @@ export function FilterChips({ query, onQuery, errors = [] }: Props) {
         {parsed.chips.map((c, i) => {
           const err = chipError(c)
           return (
-            <Tooltip label={err ?? `Remove filter ${c.raw} (Backspace)`}>
+            <Tooltip label={err ?? `Remove filter ${c.raw} (Backspace)`} key={`${c.raw}-${i}`}>
               <button
-                key={`${c.raw}-${i}`}
+               
                 type="button"
                 className={`chip${err ? ' bad' : ''}`}
                 aria-label={`Remove filter ${c.raw}`}

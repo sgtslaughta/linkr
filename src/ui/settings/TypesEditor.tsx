@@ -159,12 +159,12 @@ export function TypesEditor() {
               ) : (
                 <>
                   <Tooltip label={why || `Change the ${t.name} type`}>
-                    <button type="button" className="btn" {...gate(!!why, () => setEditing(t.id))} aria-label={`Edit type ${t.name}`} >
+                    <button type="button" className="btn" {...gate(!!why, () => setEditing(t.id))} aria-label={`Edit type ${t.name}`} aria-describedby={why ? `${id}-why` : undefined}>
                       Edit
                     </button>
                   </Tooltip>
                   <Tooltip label={why || `Delete the ${t.name} type; links keep their type id`}>
-                    <button type="button" className="btn danger" data-del-btn={t.id} {...gate(!!why, () => setDeleting(t.id))} aria-label={`Delete type ${t.name}`} >
+                    <button type="button" className="btn danger" data-del-btn={t.id} {...gate(!!why, () => setDeleting(t.id))} aria-label={`Delete type ${t.name}`} aria-describedby={why ? `${id}-why` : undefined}>
                       Delete
                     </button>
                   </Tooltip>

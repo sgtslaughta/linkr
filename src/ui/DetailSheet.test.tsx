@@ -78,8 +78,6 @@ test('narrow: j/k move the cursor without opening; i opens; Esc closes and focus
   expect(sheet()).toBeNull()
   await user.keyboard('i')
   expect(sheet()).toBeInTheDocument()
-  await user.keyboard('{Escape}') // closes the autofocused Close button's tooltip first
-  expect(sheet()).toBeInTheDocument()
   await user.keyboard('{Escape}')
   expect(sheet()).toBeNull()
   expect(document.activeElement).toBe(list)

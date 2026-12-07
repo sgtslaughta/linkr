@@ -1,6 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { BLOCKED } from '../store/library'
+import { READ_ONLY_IMPORT, READ_ONLY_NEWER } from '../ui/readOnly'
+import { READ_ONLY } from '../ui/TopBar'
+import { LIBRARY_READ_ONLY, SAMPLE_READ_ONLY, readOnlyWhy } from '../ui/useExternalDrop'
+import { UNSAFE } from '../ui/views/MillerItem'
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((f) => {
@@ -27,5 +32,10 @@ describe('tooltip copy in components', () => {
         .map((l) => `${f}: ${l}`),
     )
     expect(bad).toEqual([])
+  })
+
+  it('disabled-reason constants and the generated reason follow the same rules', () => {
+    const reasons = [BLOCKED, READ_ONLY, READ_ONLY_IMPORT, READ_ONLY_NEWER, LIBRARY_READ_ONLY, SAMPLE_READ_ONLY, UNSAFE, readOnlyWhy()]
+    expect(reasons.filter((l) => l.length > 60 || /\.$/.test(l))).toEqual([])
   })
 })

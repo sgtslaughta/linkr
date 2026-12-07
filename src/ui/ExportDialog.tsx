@@ -63,8 +63,8 @@ export function ExportDialog({ open, onClose, groupId }: { open: boolean; onClos
           <fieldset className="choice">
             <legend>Format</legend>
             {FORMATS.map((f) => (
-              <Tooltip label={f.desc}>
-                <label key={f.id} className="choice-row">
+              <Tooltip label={f.desc} key={f.id}>
+                <label className="choice-row">
                   <input type="radio" name="exp-format" checked={format === f.id} onChange={() => setFormat(f.id)} aria-labelledby={`exp-${f.id}-l`} aria-describedby={`exp-${f.id}`} />
                   <span id={`exp-${f.id}-l`}>{f.label}</span>
                   <small id={`exp-${f.id}`}>{f.desc}</small>

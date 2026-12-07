@@ -3,6 +3,8 @@ import { useModalStack } from '../kit/modalStack'
 /** id of the one shared tooltip node; anchors reference it in aria-describedby only while it's shown. */
 export const TIP_ID = 'lr-tooltip'
 
+const NAV_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'])
+
 /** The anchor that currently owns the shared node. */
 export interface Owner {
   hide(): void
@@ -24,7 +26,9 @@ export const shared: Shared =
     const s: Shared = { modality: 'mouse', owner: null, node: null }
     // From import, not first mount: an anchor may be focused before any Tooltip effect has run.
     if (typeof document !== 'undefined') {
-      document.addEventListener('keydown', (e) => e.metaKey || e.ctrlKey || e.altKey || (s.modality = 'keyboard'), true)
+      // Only a focus-moving key counts: focus that follows Enter, "?" or Ctrl+K (a dialog's autofocus) shows no tooltip,
+      // so one Esc still closes the dialog.
+      document.addEventListener('keydown', (e) => (s.modality = !e.metaKey && !e.ctrlKey && !e.altKey && NAV_KEYS.has(e.key) ? 'keyboard' : 'other'), true)
       document.addEventListener('pointerdown', (e) => (s.modality = e.pointerType || 'mouse'), true)
     }
     return s

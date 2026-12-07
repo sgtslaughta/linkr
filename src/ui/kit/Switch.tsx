@@ -7,23 +7,27 @@ interface Props {
   checked: boolean
   onChange(on: boolean): void
   disabled?: boolean
+  /** With `disabled`: the reason, shown as the tooltip. */
+  why?: string
+  /** id of the visible note that gives the reason. */
+  whyId?: string
 }
 
 /** On/off switch (role=switch): a track with a knob plus the words On/Off, so state never rests on colour. */
-export function Switch({ label, desc, checked, onChange, disabled }: Props) {
+export function Switch({ label, desc, checked, onChange, disabled, why, whyId }: Props) {
   const id = useId()
   return (
     <div className="sw">
-      <Tooltip label={desc ?? label}>
+      <Tooltip label={(disabled && why) || (desc ?? label)}>
         <button
           type="button"
           role="switch"
           className="sw-b"
           aria-checked={checked}
           aria-labelledby={`${id}-l`}
-          aria-describedby={desc ? `${id}-d` : undefined}
-          disabled={disabled}
-          onClick={() => onChange(!checked)}
+          aria-describedby={[desc && `${id}-d`, disabled && whyId].filter(Boolean).join(' ') || undefined}
+          aria-disabled={disabled || undefined}
+          onClick={() => !disabled && onChange(!checked)}
         >
           <span className="sw-track" aria-hidden>
             <span className="sw-knob" />

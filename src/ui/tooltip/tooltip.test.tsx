@@ -174,7 +174,7 @@ describe('Tooltip', () => {
     expect(screen.getByRole('tooltip')).toHaveAttribute('data-animate')
   })
 
-  it('shows for an anchor focused on mount by a keyboard-opened dialog, inside that dialog', async () => {
+  it('shows no tooltip for the autofocus of a dialog opened with Enter: one Esc closes the dialog', async () => {
     const user = setup()
     function Harness() {
       const [open, setOpen] = useState(false)
@@ -192,15 +192,27 @@ describe('Tooltip', () => {
     render(<Harness />)
     await user.tab()
     await user.keyboard('{Enter}')
-    const tip = screen.getByRole('tooltip')
-    expect(tip).toHaveTextContent('Generate a shortname')
-    expect(screen.getByRole('dialog')).toContainElement(tip)
-    // Esc closes the tooltip first (topmost layer), then the dialog.
-    await user.keyboard('{Escape}')
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Generate' })).toHaveFocus()
+    expect(screen.queryByRole('tooltip')).toBeNull()
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('shows inside a dialog once focus is moved with Tab or an arrow', async () => {
+    const user = setup()
+    render(
+      <Dialog open title="Edit link" onClose={() => {}}>
+        <Tooltip label="First">
+          <button>One</button>
+        </Tooltip>
+        <Tooltip label="Second">
+          <button>Two</button>
+        </Tooltip>
+      </Dialog>,
+    )
+    await user.tab()
+    const tip = screen.getByRole('tooltip')
+    expect(screen.getByRole('dialog')).toContainElement(tip)
   })
 
   it('yields Esc to a keyboard drag: Space hides the tooltip, Esc then cancels the drag', async () => {

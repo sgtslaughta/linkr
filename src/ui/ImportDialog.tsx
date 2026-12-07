@@ -172,8 +172,8 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
             <fieldset className="choice">
               <legend>Duplicates</legend>
               {STRATEGIES.map((s) => (
-                <Tooltip label={s.desc}>
-                  <label key={s.id} className="choice-row">
+                <Tooltip label={s.desc} key={s.id}>
+                  <label className="choice-row">
                     <input type="radio" name="imp-dup" checked={strategy === s.id} onChange={() => setStrategy(s.id)} aria-description={s.desc} />
                     <span>{s.label}</span>
                   </label>

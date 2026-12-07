@@ -82,13 +82,17 @@ export function ContextMenu({ label, items, x, y, onClose }: Props) {
             role="menuitem"
             tabIndex={-1}
             className="mb-i"
-            title={item.title}
+            title={item.disabled ? undefined : item.title}
             aria-disabled={item.disabled || undefined}
+            aria-description={item.disabled ? item.title : undefined}
             aria-keyshortcuts={item.shortcut}
             onClick={() => choose(item)}
             onMouseMove={() => i !== active && setActive(i)}
           >
-            <span>{item.label}</span>
+            <span className="mb-t">
+              <span>{item.label}</span>
+              {item.disabled && <small className="mb-why" aria-hidden>{item.title}</small>}
+            </span>
             {item.shortcut && <kbd aria-hidden>{item.shortcut}</kbd>}
           </div>
         </Fragment>

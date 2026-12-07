@@ -115,7 +115,7 @@ button.stp-b:hover .stp-t { text-decoration: underline; }
 .sw-knob { position: absolute; top: 2.5px; left: 2.5px; width: 12px; height: 12px; border-radius: 50%; background: var(--fg-2); transition: transform 0.12s; }
 .sw-b[aria-checked='true'] .sw-track { background: var(--fg); border-color: var(--fg); }
 .sw-b[aria-checked='true'] .sw-knob { transform: translateX(16px); background: var(--bg); }
-.sw-b:disabled { opacity: 0.5; cursor: default; }
+.sw-b:disabled, .sw-b[aria-disabled='true'] { opacity: 0.5; cursor: default; }
 .sw-state { width: 24px; text-transform: uppercase; color: var(--fg-2); }
 .sw-txt { display: flex; flex-direction: column; gap: 2px; padding-top: 6px; }
 .sw-l { font-weight: 600; }

@@ -11,13 +11,13 @@ import { MAX_IMPORT_BYTES, TOO_BIG } from './importPreview'
 import { toast } from './kit/toast'
 import { plural } from './trashFormat'
 
-export const SAMPLE_READ_ONLY = "The demo can't be changed. Choose Get started to add your own links."
-export const LIBRARY_READ_ONLY = 'This library is read-only.'
+export const SAMPLE_READ_ONLY = "The demo can't be changed; choose Get started to add links"
+export const LIBRARY_READ_ONLY = 'This library is read-only'
 /** Why nothing can be dropped or pasted here: the sample has no source behind it. */
 export const readOnlyWhy = () => {
   const { sources, activeId } = useSources.getState()
   const src = sources.find((s) => s.id === activeId)
-  return src?.readOnly ? `${src.name} was added read-only: Linkr can’t save to it.` : activeId ? LIBRARY_READ_ONLY : SAMPLE_READ_ONLY
+  return src?.readOnly ? `${src.name} was added read-only: Linkr can’t save to it` : activeId ? LIBRARY_READ_ONLY : SAMPLE_READ_ONLY
 }
 type DroppedFile = { name: string; text: string; groupId: Id }
 

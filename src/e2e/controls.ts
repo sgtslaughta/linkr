@@ -19,8 +19,8 @@ function named(el: Element): boolean {
 /**
  * Problems in the controls under `root`; [] = pass. A control passes when named, and tooltipped
  * (`data-tipped`, set by <Tooltip>; the shared tip node only points at its anchor while shown) unless it is
- * in a list row (role=option) or carries `data-tip="none"` (visible-text dialog, toast or empty-state
- * buttons). Hidden subtrees are skipped.
+ * in a list row (role=option, treeitem) or carries `data-tip="none"` (buttons with visible text only: dialog
+ * footers, toast and empty-state actions, help result rows; the audit cannot tell which, a reviewer must). Hidden subtrees are skipped.
  */
 export function auditControls(root: HTMLElement): string[] {
   const out: string[] = []

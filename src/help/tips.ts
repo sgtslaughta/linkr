@@ -60,3 +60,9 @@ export function tipFor(id: string, shortcuts?: Record<string, string>, mac = isM
   const combos = map[t.action].trim().split(/\s+/)
   return { label: t.label, shortcut: combos.map((c) => formatCombo(c, mac)).join(' / ') }
 }
+
+/** The platform's command modifier as written in tooltips: "⌘" or "Ctrl". */
+export const modName = (mac = isMac()) => formatCombo('mod+x', mac).slice(0, -1).replace(/\+$/, '')
+
+/** A key combo as the keymap writes it, e.g. comboText('mod+a') = "⌘A" or "Ctrl+A". */
+export const comboText = (combo: string, mac = isMac()) => formatCombo(combo, mac)

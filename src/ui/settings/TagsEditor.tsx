@@ -9,7 +9,7 @@ import { gate } from '../kit/gate'
 const HEX = /^#[0-9a-f]{6}$/i
 export const COLOR_ERROR = 'Use a hex color like #E4002B'
 
-function TagRow({ tag, color, why }: { tag: string; color: string; why: string }) {
+function TagRow({ tag, color, why, whyId }: { tag: string; color: string; why: string; whyId: string }) {
   const locked = !!why
   const edit = useLibrary((s) => s.edit)
   const id = useId()
@@ -20,13 +20,14 @@ function TagRow({ tag, color, why }: { tag: string; color: string; why: string }
       <label htmlFor={id} className="st-tag">
         {tag}
       </label>
-      <input id={id} className="mono st-hex" placeholder="#RRGGBB" disabled={locked} aria-invalid={f.bad} aria-describedby={f.bad ? `${id}-e` : undefined} {...f.props} />
+      <input id={id} className="mono st-hex" placeholder="#RRGGBB" disabled={locked} aria-invalid={f.bad} aria-describedby={[f.bad && `${id}-e`, locked && whyId].filter(Boolean).join(' ') || undefined} {...f.props} />
       <Tooltip label={why || `Remove the color from ${tag}`}>
         <button
           type="button"
           className="btn"
           {...gate(locked || !color, () => edit((d) => void delete d.settings.tags[tag]))}
           aria-label={`Reset ${tag}`}
+          aria-describedby={locked ? whyId : undefined}
         >
           Reset
         </button>
@@ -57,7 +58,7 @@ export function TagsEditor() {
       ) : (
         <ul className="st-list" aria-label="Tag colors">
           {tags.map((t) => (
-            <TagRow key={t} tag={t} color={collection.settings.tags[t]?.color ?? ''} why={why} />
+            <TagRow key={t} tag={t} color={collection.settings.tags[t]?.color ?? ''} why={why} whyId={`${id}-why`} />
           ))}
         </ul>
       )}

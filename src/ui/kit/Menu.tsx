@@ -117,13 +117,17 @@ export function MenuButton({ label, title, items, icon, lead }: MenuButtonProps)
       aria-checked={item.checked}
       tabIndex={-1}
       className="mb-i"
-      title={item.title}
+      title={item.disabled ? undefined : item.title}
       aria-disabled={item.disabled || undefined}
+      aria-description={item.disabled ? item.title : undefined}
       aria-keyshortcuts={item.shortcut}
       onClick={() => choose(item)}
       onMouseMove={() => i !== active && setActive(i)}
     >
-      <span>{item.label}</span>
+      <span className="mb-t">
+        <span>{item.label}</span>
+        {item.disabled && <small className="mb-why" aria-hidden>{item.title}</small>}
+      </span>
       {item.shortcut && <kbd aria-hidden>{item.shortcut}</kbd>}
       {item.checked !== undefined && (item.radio ? <RadioDot on={item.checked} /> : <CheckBox on={item.checked} />)}
     </div>

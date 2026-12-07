@@ -1,3 +1,4 @@
+import { plural } from '../trashFormat'
 import { useEffect, useId, useMemo, useRef, type CSSProperties } from 'react'
 import { ChevronDown, ChevronsUpDown, ExternalLink, ListCollapse } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
@@ -124,7 +125,7 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
             </button>
           </Tooltip>
         )}
-        <Tooltip label={`Open all ${safe} links in new tabs`}>
+        <Tooltip label={safe ? `Open all ${plural(safe, 'link')} in new tabs` : 'No links to open'}>
           <button type="button" className="start-all" {...gate(!safe, onOpenAll)} aria-label={`Open all ${safe} in ${col.name}`}>
             <ExternalLink size={14} aria-hidden />
           </button>

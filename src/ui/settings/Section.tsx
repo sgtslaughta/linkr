@@ -17,7 +17,7 @@ export function Section({ title, id, why, help, children }: { title: string; id:
         <h3 id={id}>{title}</h3>
         {help && <HelpLink topic={help} />}
       </div>
-      {why && <p className="st-note">{why}</p>}
+      {why && <p id={`${id}-why`} className="st-note">{why}</p>}
       {children}
     </section>
   )
