@@ -19,6 +19,8 @@ import type { ViewId } from '../views/registry'
 import { BulkBar, SelectionStatus } from './selection/BulkBar'
 import { Tooltip } from './tooltip/Tooltip'
 import { plural } from '../text/plural'
+import { useLocked } from './readOnly'
+import { useLibrary } from '../store/library'
 
 export { openLink }
 
@@ -97,6 +99,8 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const ext = useExternalDrop(dropGroupId, openDroppedFile)
   const { slots } = useResolvedTheme()
   const layout = useLayout()
+  const locked = useLocked() // the locked notice stands alone: no "0 links" footer under it (T4)
+  const failed = useLibrary((s) => s.openFailed) // the source didn't open: no count is coming
   const gridCell = slots.gridCell
   const table = view === 'table'
   const start = view === 'start' && !!collection && collection.groups.length > 0 && !(group && links.length === 0 && group.groups.length === 0)
@@ -153,10 +157,12 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
       onKeyDown={(e) => (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && keyMenu(e)}
       onContextMenu={keyMenu}
     >
-      {blocked ? (
+      {blocked && failed ? (
         <div className="mh">
           <h1 id="list-title">{title}</h1>
         </div>
+      ) : blocked ? (
+        <GroupHeader group={null} title={title} links={[]} openCount={0} onOpenAll={noop} onSelectGroup={noop} kind="library" loading />
       ) : (
         <GroupHeader
           group={group}
@@ -198,7 +204,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           {group && <SubgroupTiles group={group} onSelectGroup={onSelectGroup} />}
         </div>
       )}
-      {!blocked && <div className="ft">
+      {!blocked && !locked && <div className="ft">
         <span>{ftText}</span>
         {hidden > 0 && onShowArchived && <Tooltip label="Show the links archived in this group"><button type="button" className="btn ft-archived" onClick={onShowArchived}>Show archived</button></Tooltip>}
         {!none && <span className="ft-hint">j / k to move · Enter to open</span>}

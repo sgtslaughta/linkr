@@ -212,6 +212,16 @@ test('while loading the header is neutral and no edit or open action is offered'
   expect(screen.queryByText('Rust std docs')).toBeNull()
 })
 
+test('P3-044: while loading the header is the themed one with a placeholder count, not the plain title', () => {
+  load(structuredClone(SAMPLE), DEV)
+  act(() => useLibrary.getState().setLoading(true))
+  render(<Shell />)
+  const head = screen.getByRole('heading', { level: 1 }).closest('.mh')!
+  expect(head).toHaveClass('gh')
+  expect(head).toHaveAttribute('data-kind', 'library')
+  expect(within(head as HTMLElement).getByRole('status')).toHaveTextContent('Loading links…')
+})
+
 describe('a source that could not be opened', () => {
   const open = (onSources = () => {}) => {
     act(() => {

@@ -90,6 +90,8 @@ test('P3-017: a locked library says so everywhere, with Unlock; never read-only,
   expect(within(nav).getAllByRole('button', { name: 'Unlock' })).toHaveLength(1) // groups; the banner has the other
   expect(screen.getAllByRole('button', { name: 'Unlock' })).toHaveLength(1) // never more than sidebar + banner
   expect(within(screen.getByRole('heading', { level: 1 }).closest('.mh')!).queryByText(/^0$/)).toBeNull()
+  expect(screen.getByRole('main').querySelector('.ft')).toBeNull() // no "0 links" footer under the notice
+  expect(screen.getByRole('main').textContent).not.toMatch(/0 links/)
   const add = screen.getByRole('button', { name: 'Add link' })
   expect(add).toHaveAttribute('aria-disabled', 'true')
   expect(tipText(add)).toBe('Library locked — unlock to see and edit it')

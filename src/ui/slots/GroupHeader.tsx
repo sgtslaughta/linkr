@@ -45,7 +45,11 @@ interface Props {
   lensed?: boolean
   /** opens the group's own look (edit group); the "Custom look" chip shows when the group has one */
   onEditLook?: () => void
+  /** the library is still arriving: the themed header with a placeholder count, so nothing jumps when it lands (P3-044) */
+  loading?: boolean
 }
+
+const LOADING = 'Loading links…'
 
 type ActProps = Pick<Props, 'title' | 'onHome' | 'onOpenAll' | 'onAdd' | 'onAutoGroup' | 'tools'> & { openCount: number; openTitle?: string }
 
@@ -111,9 +115,10 @@ function SignTitle({ title, typed }: { title: string; typed: boolean }) {
   )
 }
 
-export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, onHome, tools, kind = group ? 'group' : 'search', lensed = false, onEditLook }: Props) {
+export function GroupHeader({ group, title, links, total = links.length, shown, openCount, openTitle, onOpenAll, onAdd, onAutoGroup, onSelectGroup, onHome, tools, kind = group ? 'group' : 'search', lensed = false, onEditLook, loading = false }: Props) {
   const variant = useSlots().header
   const locked = useLocked() // a locked library has no count to show: never "0 links" (T4)
+  const hold = locked ? LOCKED : loading ? LOADING : null // no count to show yet
   const groups = useLibrary((s) => s.collection.groups)
   const path = useMemo(() => (group ? `Library / ${groupPaths(groups).get(group.id) ?? group.name}` : null), [groups, group])
   const all = useMemo(() => (group ? collectLinks(group, true) : null), [group])
@@ -186,7 +191,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <div className="gh-tally" role="status">
-            {locked ? <span className="gh-cap">{LOCKED}</span> : <>
+            {hold ? <>{loading && <span className="gh-count" aria-hidden>–</span>}<span className="gh-cap">{hold}</span></> : <>
             <span key={mk} className="gh-count" aria-hidden style={{ '--gh-chars': formatCount(n).length } as CSSProperties}>{motion === 'rise' && n < 1000 ? <Odometer value={n} from={play ? from : n} /> : formatCount(n)}</span>
             <span className="gh-cap" aria-hidden>{`${n === 1 ? 'LINK' : 'LINKS'}${split.toUpperCase()}`}</span>
             <span className="sr-only">{plural(n, 'link') + split}</span>
@@ -219,7 +224,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <p className="gh-meta" role="status">
-            {locked ? LOCKED : <>{typed ? <><Ticker key={mk} value={n} from={from} /> {n === 1 ? 'link' : 'links'}</> : plural(n, 'link')}
+            {hold ?? <>{typed ? <><Ticker key={mk} value={n} from={from} /> {n === 1 ? 'link' : 'links'}</> : plural(n, 'link')}
             {split}</>}
           </p>
           {look}
@@ -235,7 +240,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
           {h1}
           {look}
           <div className="gh-tally" role="status">
-            {locked ? <p className="gh-note"><span>{LOCKED}</span></p> : <>
+            {hold ? <p className="gh-note"><span>{hold}</span></p> : <>
             <GridNumeral key={mk} value={n} />
             <p className="gh-note">
               <span>{kind === 'group' ? `${noun} in this group` : kind === 'library' ? `${noun} in this library` : `matching ${noun}`}</span>
@@ -251,7 +256,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
   return root(' gh-plain', <>
       {h1}
       <span className="n" role="status">
-        {locked ? LOCKED : <>{flap ? <><span key={mk} className="flap-n"><FlapCount value={n} from={from} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
+        {hold ?? <>{flap ? <><span key={mk} className="flap-n"><FlapCount value={n} from={from} /></span>{n === 1 ? ' link' : ' links'}</> : plural(n, 'link')}
         {split}</>}
       </span>
       {look}
