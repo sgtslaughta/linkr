@@ -32,21 +32,19 @@ function files(dir: string): string[] {
   })
 }
 
-/**
- * Strings other batches still own in this pass (each removes its line when it lands): GroupHeader "Back to Library"
- * (A, P2-016), UnsavedToast "Retry" (B, P2-021). ImportDialog's "New group “name”" names a group about to be made.
- */
-const OWNED_ELSEWHERE = [/src\/ui\/slots\/GroupHeader\.tsx: .*Back to Library/, /src\/ui\/UnsavedToast\.tsx: .*'Retry'/, /src\/ui\/ImportDialog\.tsx: .*New group “/]
+/** Allowed: ImportDialog's "New group “name”" names a group about to be made. */
+const ALLOWED = [/src\/ui\/ImportDialog\.tsx: .*New group “/]
 
 test('Q13: no replaced term is left in UI strings', () => {
-  const bad = /\bNew (link|group)\b|Load sample|Import browser bookmarks|Back to Library|\bRetry\b/
-  const hits = ['src/ui', 'src/keys'].flatMap(files).flatMap((f) =>
+  // Open all in tabs (keymap, help), Shortname (never a bare "Short" label or "Short name"), demo (not "sample collection")
+  const bad = /\bNew (link|group)\b|Load sample|Import browser bookmarks|Back to Library|\bRetry\b|Open (a )?group in tabs|sample collection|Short name|['">]Short['"<]/
+  const hits = ['src/ui', 'src/keys', 'src/help'].flatMap(files).flatMap((f) =>
     readFileSync(f, 'utf8')
       .split('\n')
       .filter((l) => bad.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l))
       .map((l) => `${f}: ${l.trim()}`),
   )
-  expect(hits.filter((h) => !OWNED_ELSEWHERE.some((r) => r.test(h)))).toEqual([])
+  expect(hits.filter((h) => !ALLOWED.some((r) => r.test(h)))).toEqual([])
 })
 
 test('codeText: backticks become code; double backticks keep a backtick inside', () => {
