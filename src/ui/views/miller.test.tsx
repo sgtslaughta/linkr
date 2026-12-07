@@ -44,11 +44,11 @@ function show(path: string[], over: Partial<Parameters<typeof MillerView>[0]> = 
   render(<MillerView {...props} />)
   return { ...props, user: userEvent.setup() }
 }
-const opt = (list: string, name: string) => within(screen.getByRole('listbox', { name: list })).getByRole('option', { name })
+const opt = (list: string, name: string) => within(screen.getByRole('grid', { name: list })).getByRole('row', { name })
 
 test('each column is a named listbox; the path is selected', () => {
   show([DEV])
-  expect(screen.getAllByRole('listbox').map((l) => l.getAttribute('aria-label'))).toEqual(['Library', 'Dev'])
+  expect(screen.getAllByRole('grid').map((l) => l.getAttribute('aria-label'))).toEqual(['Library', 'Dev'])
   expect(opt('Library', 'Dev')).toHaveAttribute('aria-selected', 'true')
   expect(opt('Dev', 'Rust')).toBeInTheDocument()
 })
@@ -107,7 +107,7 @@ test('phones: only the last column, with a back control', async () => {
     unobserve() {}
   })
   const { user, onPath } = show([DEV, RUST])
-  expect(screen.getAllByRole('listbox')).toHaveLength(1)
+  expect(screen.getAllByRole('grid')).toHaveLength(1)
   await user.click(screen.getByRole('button', { name: 'Back to Dev' }))
   expect(onPath).toHaveBeenCalledWith([DEV])
 })

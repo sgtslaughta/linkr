@@ -29,10 +29,10 @@ beforeEach(() => {
 })
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const list = () => screen.getByRole('listbox')
+const list = () => screen.getByRole('grid')
 const shortcuts = () => useLibrary.getState().collection.settings.shortcuts
 const selected = () => useLibrary.getState().selection.linkId
-const firstId = () => within(list()).getAllByRole('option')[0].id.replace('row-', '')
+const firstId = () => within(list()).getAllByRole('row')[0].id.replace('row-', '')
 
 async function openDev() {
   const user = userEvent.setup()
@@ -136,11 +136,11 @@ test('rebound undo works and Ctrl+Z no longer does', async () => {
   await user.click(within(dlg).getByRole('button', { name: 'Close' }))
   ;(document.activeElement as HTMLElement | null)?.blur()
   await user.keyboard('j{Delete}')
-  const gone = within(list()).getAllByRole('option').length
+  const gone = within(list()).getAllByRole('row').length
   await user.keyboard('{Control>}z{/Control}')
-  expect(within(list()).getAllByRole('option')).toHaveLength(gone)
+  expect(within(list()).getAllByRole('row')).toHaveLength(gone)
   await user.keyboard('u')
-  expect(within(list()).getAllByRole('option')).toHaveLength(gone + 1)
+  expect(within(list()).getAllByRole('row')).toHaveLength(gone + 1)
 })
 
 test('Ctrl+S saves, or asks for file access first', async () => {
@@ -235,7 +235,7 @@ test('arrow keys are taken; the Library menu opens the shortcut list', async () 
 
 test('Home / End in the link list select the first / last link', async () => {
   const user = await openDev()
-  const ids = within(list()).getAllByRole('option').map((o) => o.id.replace('row-', ''))
+  const ids = within(list()).getAllByRole('row').map((o) => o.id.replace('row-', ''))
   act(() => list().focus())
   await user.keyboard('{End}')
   expect(selected()).toBe(ids.at(-1))

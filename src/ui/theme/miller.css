@@ -12,6 +12,7 @@
   color: var(--fg);
   cursor: pointer;
 }
+.miller-item > .row-cell { display: contents; } /* the grid cell holding the item: no box of its own */
 .miller-item:hover { background: var(--hover); }
 .miller-item[aria-selected='true'] { background: var(--sel); font-weight: 600; }
 .miller-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

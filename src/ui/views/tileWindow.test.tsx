@@ -11,7 +11,7 @@ import { rowRange, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (n: number): Link[] => Array.from({ length: n }, (_, i) => ({ id: `l_${i}`, url: `https://s${i % 9}.example/${i}`, title: `Link ${i}`, added: T, updated: T }))
-const options = () => document.querySelectorAll('ul:not(.tiles-probe) > li.tile')
+const options = () => document.querySelectorAll('.tiles:not(.tiles-probe) > .tile')
 
 describe('window math', () => {
   test('rowRange: viewport rows plus overscan, clamped', () => {
@@ -42,26 +42,26 @@ describe('LinkTiles windowing', () => {
   test('up to the threshold every card renders, with no windowing marks', () => {
     render(tiles(mk(WINDOW_ABOVE)))
     expect(options()).toHaveLength(WINDOW_ABOVE)
-    expect(screen.getByRole('listbox')).not.toHaveAttribute('data-count')
-    expect(options()[0]).not.toHaveAttribute('aria-setsize')
+    expect(screen.getByRole('grid')).not.toHaveAttribute('data-count')
+    expect(screen.getByRole('grid')).not.toHaveAttribute('aria-rowcount')
   })
 
   test('10000 links render fewer than 100 cards; each knows its place among all', () => {
     render(tiles(mk(10000)))
     expect(options().length).toBeGreaterThan(0)
     expect(options().length).toBeLessThan(100)
-    expect(screen.getByRole('listbox')).toHaveAttribute('data-count', '10000')
-    expect(options()[0]).toHaveAttribute('aria-setsize', '10000')
-    expect(options()[0]).toHaveAttribute('aria-posinset', '1')
-    expect(options()[3]).toHaveAttribute('aria-posinset', '4')
+    expect(screen.getByRole('grid')).toHaveAttribute('data-count', '10000')
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', '10000')
+    expect(options()[0]).toHaveAttribute('aria-rowindex', '1')
+    expect(options()[3]).toHaveAttribute('aria-rowindex', '4')
   })
 
   test('the selected card stays mounted far outside the window, in place order', () => {
     render(tiles(mk(10000), 'l_9000'))
     const sel = document.getElementById('row-l_9000')!
     expect(sel).toHaveAttribute('aria-selected', 'true')
-    expect(sel).toHaveAttribute('aria-posinset', '9001')
-    expect(screen.getByRole('listbox')).toHaveAttribute('aria-activedescendant', 'row-l_9000')
+    expect(sel).toHaveAttribute('aria-rowindex', '9001')
+    expect(screen.getByRole('grid')).toHaveAttribute('aria-activedescendant', 'row-l_9000')
     expect(options().length).toBeLessThan(100)
     expect(document.querySelectorAll('.tiles-gap')).toHaveLength(2) // window, gap, selected, gap
   })
@@ -72,7 +72,7 @@ describe('LinkTiles windowing', () => {
       expect(g).toHaveAttribute('aria-hidden', 'true')
       expect(g).toHaveAttribute('role', 'none')
     }
-    expect(screen.getAllByRole('option').length).toBe(options().length)
+    expect(screen.getAllByRole('row').length).toBe(options().length)
   })
 
   /** jsdom lays nothing out: 1 column, rows of 120px, an 800px viewport; scroll the .cards box there. */
@@ -93,7 +93,7 @@ describe('LinkTiles windowing', () => {
     }
     act(() => scrollTo(120 * 500))
     const last = Number(document.querySelector<HTMLElement>('.tiles-gap:last-child')!.style.gridRow.replace('span ', ''))
-    expect(last).toBe(1000 - 1 - Number(options()[options().length - 1].getAttribute('aria-posinset')) + 1)
+    expect(last).toBe(1000 - 1 - Number(options()[options().length - 1].getAttribute('aria-rowindex')) + 1)
   })
 
   test('the focused card stays mounted when the window moves far away', () => {
@@ -159,24 +159,24 @@ describe('keyboard in a 10k Cards list', () => {
 
   test('j walks to the 500th link; it is mounted, selected and scrolled to', () => {
     render(<Shell />)
-    const list = screen.getByRole('listbox')
+    const list = screen.getByRole('grid')
     list.focus()
     for (let k = 0; k < 500; k++) fireEvent.keyDown(list, { key: 'j' })
     expect(useLibrary.getState().selection.linkId).toBe('l_499')
     const el = document.getElementById('row-l_499')!
     expect(el).toHaveAttribute('aria-selected', 'true')
-    expect(el).toHaveAttribute('aria-posinset', '500')
+    expect(el).toHaveAttribute('aria-rowindex', '500')
     expect(options().length).toBeLessThan(100)
     expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toBe(el)
   }, 60_000) // 500 renders of a 10k list
 
   test('End and Home reach the last and first links, mounted', () => {
     render(<Shell />)
-    const list = screen.getByRole('listbox')
+    const list = screen.getByRole('grid')
     list.focus()
     fireEvent.keyDown(list, { key: 'End' })
     expect(useLibrary.getState().selection.linkId).toBe('l_9999')
-    expect(document.getElementById('row-l_9999')).toHaveAttribute('aria-posinset', '10000')
+    expect(document.getElementById('row-l_9999')).toHaveAttribute('aria-rowindex', '10000')
     fireEvent.keyDown(list, { key: 'Home' })
     expect(useLibrary.getState().selection.linkId).toBe('l_0')
     expect(document.getElementById('row-l_0')).toBeInTheDocument()
@@ -186,7 +186,7 @@ describe('keyboard in a 10k Cards list', () => {
   test('a sorted group windows in its sorted order', () => {
     act(() => useLibrary.getState().edit((d) => void (d.groups[0].sort = 'title')))
     render(<Shell />)
-    expect(document.getElementById('row-l_0')).toHaveAttribute('aria-posinset', '1')
+    expect(document.getElementById('row-l_0')).toHaveAttribute('aria-rowindex', '1')
     expect(screen.getByLabelText('Sort')).toHaveValue('title')
   })
 })

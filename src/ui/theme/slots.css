@@ -6,10 +6,10 @@
 :root, .shell { --accent-use: var(--accent-ring, var(--accent)); }
 [data-accent-rule='active-path-only'] * { --accent-use: var(--fg); }
 [data-accent-rule='active-path-only'] :is(
-  nav a[aria-current], .nav-item[aria-current='true'], [role='option'][aria-selected='true'], .detail .short, .brand i
+  nav a[aria-current], .nav-item[aria-current='true'], [role='option'][aria-selected='true'], .tile[aria-selected='true'], .miller-item[aria-selected='true'], .detail .short, .brand i
 ),
 [data-accent-rule='active-path-only'] :is(
-  nav a[aria-current], .nav-item[aria-current='true'], [role='option'][aria-selected='true'], .brand i
+  nav a[aria-current], .nav-item[aria-current='true'], [role='option'][aria-selected='true'], .tile[aria-selected='true'], .miller-item[aria-selected='true'], .brand i
 ) * { --accent-use: var(--accent-ring, var(--accent)); }
 
 /* Density: tokens sit inline on <html>, so the override goes one level down. */

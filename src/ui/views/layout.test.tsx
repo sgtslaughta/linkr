@@ -26,25 +26,25 @@ const layout = (l: Partial<Layout>): ThemeSettings => ({ layout: l })
 beforeEach(() => localStorage.clear())
 afterEach(() => window.history.replaceState(null, '', '/'))
 
-test('cardStyle tile renders one li.tile per visible link, no rows', () => {
+test('cardStyle tile renders one .tile per visible link, no rows', () => {
   renderWith(layout({ cardStyle: 'tile' }))
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   expect(list).toHaveClass('tiles')
-  expect(list.querySelectorAll('li.tile[role="option"]')).toHaveLength(visible.length)
+  expect(list.querySelectorAll('.tile[role="row"]')).toHaveLength(visible.length)
   expect(list.querySelector('.row')).toBeNull()
   expect(document.getElementById(`row-${visible[0].id}`)).toHaveAttribute('aria-selected', 'false')
 })
 
 test('cardFields limit what a tile shows', () => {
   renderWith(layout({ cardStyle: 'tile', cardFields: ['short', 'icon'] }))
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   expect(list).not.toHaveTextContent('doc.rust-lang.org')
-  expect(within(list).getByRole('option', { name: /Rust std docs/ })).toHaveTextContent(/^RS/)
+  expect(within(list).getByRole('row', { name: /Rust std docs/ })).toHaveTextContent(/^RS/)
 })
 
 test('icon style: glyph and title only', () => {
   renderWith(layout({ cardStyle: 'icon' }))
-  const tile = within(screen.getByRole('listbox')).getByRole('option', { name: /Rust std docs/ })
+  const tile = within(screen.getByRole('grid')).getByRole('row', { name: /Rust std docs/ })
   expect(tile).toHaveClass('tile')
   expect(tile).not.toHaveTextContent('doc.rust-lang.org')
   expect(tile.querySelector('.fav')).not.toBeNull()
@@ -64,19 +64,19 @@ test('preview style: own-origin and data: previews as lazy decorative images; ot
     useLibrary.getState().select({ groupId: dev.id, linkId: null })
   })
   render(<Shell />)
-  const imgs = screen.getByRole('listbox').querySelectorAll('img.tile-preview')
+  const imgs = screen.getByRole('grid').querySelectorAll('img.tile-preview')
   expect(imgs).toHaveLength(2)
   expect(imgs[0]).toHaveAttribute('src', 'https://github.com/shot.png')
   expect(imgs[1]).toHaveAttribute('src', 'data:image/png;base64,AAAA')
   expect(imgs[0]).toHaveAttribute('loading', 'lazy')
   expect(imgs[0]).toHaveAttribute('alt', '')
   fireEvent.error(imgs[0])
-  expect(screen.getByRole('listbox').querySelectorAll('img.tile-preview')).toHaveLength(1)
+  expect(screen.getByRole('grid').querySelectorAll('img.tile-preview')).toHaveLength(1)
 })
 
 test('numeric columns write the grid inline; auto leaves it to CSS', () => {
   renderWith(layout({ cardStyle: 'tile', columns: 3 }))
-  expect(screen.getByRole('listbox').style.gridTemplateColumns).toBe('repeat(3, minmax(0,1fr))')
+  expect(screen.getByRole('grid').style.gridTemplateColumns).toBe('repeat(3, minmax(0,1fr))')
 })
 
 test('sidebar hidden: no nav landmark until Show groups is clicked; Esc closes it', async () => {
@@ -96,7 +96,7 @@ test('sidebar hidden: no nav landmark until Show groups is clicked; Esc closes i
 test('tile mode: j and the arrows move the selection by one, row-major', async () => {
   const user = userEvent.setup()
   renderWith(layout({ cardStyle: 'tile' }))
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   list.focus()
   const sel = () => useLibrary.getState().selection.linkId
   await user.keyboard('j')
@@ -128,7 +128,7 @@ test('setThemeField: undefined deletes the key in one undo step; paths create th
 test('tile mode: j / arrows stop at the last tile, k / arrows at the first', async () => {
   const user = userEvent.setup()
   renderWith(layout({ cardStyle: 'tile', columns: 3 })) // 10 links: a short last row of 1
-  screen.getByRole('listbox').focus()
+  screen.getByRole('grid').focus()
   const sel = () => useLibrary.getState().selection.linkId
   const last = visible[visible.length - 1].id
   act(() => useLibrary.getState().select({ linkId: visible[visible.length - 2].id }))
@@ -157,7 +157,7 @@ test('floating sidebar closes on a click outside it, not inside', async () => {
   await user.click(screen.getByRole('button', { name: 'Show groups' }))
   await user.click(screen.getByRole('navigation', { name: 'Library' }))
   expect(screen.getByRole('navigation', { name: 'Library' })).toBeInTheDocument()
-  await user.click(screen.getByRole('listbox'))
+  await user.click(screen.getByRole('grid'))
   expect(screen.queryByRole('navigation')).toBeNull()
 })
 

@@ -56,7 +56,7 @@ function expectNoToken() {
   expect(logs.join('\n')).not.toContain(TOKEN)
 }
 
-const option = (name: string) => screen.findByRole('option', { name: new RegExp(name) })
+const option = (name: string) => screen.findByRole('row', { name: new RegExp(name) })
 const chip = () => screen.getByRole('button', { name: /^Sync:/ })
 
 async function editTitle(user: UserEvent, from: string, to: string) {

@@ -78,8 +78,8 @@ describe('surface registry', () => {
 
   it('cards-10k renders only a window of cards', async () => {
     await open('cards-10k')
-    expect(document.querySelectorAll('li.tile').length).toBeLessThan(100)
-    expect(screen.getByRole('listbox')).toHaveAttribute('data-count', '10000')
+    expect(document.querySelectorAll('.tile').length).toBeLessThan(100)
+    expect(screen.getByRole('grid')).toHaveAttribute('data-count', '10000')
   })
 
   it('a setup that throws shows the banner and flags failed:', async () => {

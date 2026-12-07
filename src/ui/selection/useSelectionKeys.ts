@@ -21,7 +21,7 @@ export function useSelectionKeys(pick: (id: Id) => void) {
         if (!useSelection.getState().ids.size || t?.closest('[role=menu], dialog')) return
         selection.clear()
       } else {
-        // Start has no listbox (the list itself takes focus); Columns focuses its link options
+        // Start has no grid (the list itself takes focus); Columns focuses its link rows
         if (!t?.matches('main [role=listbox], main [role=grid], main[data-view=start], main .miller-link') || e.altKey) return
         const mod = e.ctrlKey || e.metaKey
         const cur = useLibrary.getState().selection.linkId

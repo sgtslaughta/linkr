@@ -7,7 +7,7 @@ import { bootApp } from './harness'
 const PALETTE = 'Search links, groups and commands'
 const RUST = 'https://doc.rust-lang.org/std/'
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const titles = () => within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.querySelector('.title-link')?.textContent)
+const titles = () => within(screen.getByRole('grid')).getAllByRole('row').map((o) => o.querySelector('.title-link')?.textContent)
 /** The sample, with Rust std docs the only Rust link typed docs. */
 function library() {
   const c = structuredClone(SAMPLE)

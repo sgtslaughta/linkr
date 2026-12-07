@@ -67,8 +67,8 @@ export function slotsOf(segs: [number, number][], cols: number, count: number, t
  * height or column count (layout, fields, fonts); a resize measures again too.
  */
 export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: string) {
-  const ref = useRef<HTMLUListElement | null>(null)
-  const probe = useRef<HTMLUListElement | null>(null)
+  const ref = useRef<HTMLDivElement | null>(null)
+  const probe = useRef<HTMLDivElement | null>(null)
   const on = links.length > WINDOW_ABOVE
   const [geo, setGeo] = useState<Geo | null>(null)
   const [win, setWin] = useState<[number, number]>([0, 0])
@@ -131,13 +131,13 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
     return slotsOf(segments(win, kept.map((i) => Math.floor(i / geo.cols)), total), geo.cols, links.length, total)
   }, [on, geo, win, links, selectedId, focusId, dragId, total])
 
-  const setRef = useCallback((ul: HTMLUListElement | null) => void (ref.current = ul), [])
-  const setProbe = useCallback((ul: HTMLUListElement | null) => void (probe.current = ul), [])
+  const setRef = useCallback((ul: HTMLDivElement | null) => void (ref.current = ul), [])
+  const setProbe = useCallback((ul: HTMLDivElement | null) => void (probe.current = ul), [])
   const ulProps = on
     ? {
         'data-count': links.length,
         style: geo ? ({ gridAutoRows: `${geo.rowH}px` } as CSSProperties) : undefined,
-        onFocus: (e: FocusEvent) => setFocusId((e.target as HTMLElement).closest('li[id^="row-"]')?.id.slice(4) ?? null),
+        onFocus: (e: FocusEvent) => setFocusId((e.target as HTMLElement).closest('[id^="row-"]')?.id.slice(4) ?? null),
         onBlur: () => setFocusId(null),
       }
     : {}

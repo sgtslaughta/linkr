@@ -88,7 +88,7 @@ export const library = [
   }),
   def('cards-10k', BOTH, async () => {
     lib().load(bigLibrary('cards'))
-    await until('cards', () => document.querySelector('li.tile'))
+    await until('cards', () => document.querySelector('.tile'))
   }),
   def('title-flap', BOTH, () => show(G.dev)),
   def('demo-chip', BOTH, () => show(G.dev)),

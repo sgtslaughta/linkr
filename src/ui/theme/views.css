@@ -32,7 +32,7 @@
 .vs-opt[aria-checked='true'] { background: var(--fg); color: var(--bg); font-weight: 600; }
 .vs-opt:focus-visible { outline-offset: -2px; }
 
-/* Lens buckets: a sticky label strip per bucket, inside the one listbox */
+/* Lens buckets: a sticky label strip per bucket, inside the one grid */
 .bucket-h {
   position: sticky;
   top: 0;

@@ -23,7 +23,7 @@ beforeEach(() => {
 })
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const list = () => screen.getByRole('listbox')
+const list = () => screen.getByRole('grid')
 const status = () => screen.getByRole('status', { name: 'Notifications' })
 const RUST_STD = /Rust std docs/
 
@@ -31,29 +31,29 @@ async function trashRustStd() {
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(within(list()).getByRole('option', { name: RUST_STD }))
+  await user.click(within(list()).getByRole('row', { name: RUST_STD }))
   await user.keyboard('{Delete}')
   return user
 }
 
 test('Delete moves the selected link to Trash with an Undo toast', async () => {
   const user = await trashRustStd()
-  expect(within(list()).queryByRole('option', { name: RUST_STD })).toBeNull()
+  expect(within(list()).queryByRole('row', { name: RUST_STD })).toBeNull()
   expect(status()).toHaveTextContent('Moved “Rust std docs” to Trash')
   await user.click(screen.getAllByRole('button', { name: 'Undo' }).find((b) => b.closest('.toast'))!)
-  expect(within(list()).getByRole('option', { name: RUST_STD })).toBeInTheDocument()
+  expect(within(list()).getByRole('row', { name: RUST_STD })).toBeInTheDocument()
 })
 
 test('Backspace also trashes, but not while typing', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(within(list()).getByRole('option', { name: RUST_STD }))
+  await user.click(within(list()).getByRole('row', { name: RUST_STD }))
   await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'x{Backspace}')
-  expect(within(list()).getByRole('option', { name: RUST_STD })).toBeInTheDocument()
-  await user.click(within(list()).getByRole('option', { name: RUST_STD }))
+  expect(within(list()).getByRole('row', { name: RUST_STD })).toBeInTheDocument()
+  await user.click(within(list()).getByRole('row', { name: RUST_STD }))
   await user.keyboard('{Backspace}')
-  expect(within(list()).queryByRole('option', { name: RUST_STD })).toBeNull()
+  expect(within(list()).queryByRole('row', { name: RUST_STD })).toBeNull()
 })
 
 test('nav Trash entry names its count and has a tooltip', async () => {
@@ -79,7 +79,7 @@ test('Trash view row shows name, From, days left; Restore puts it back', async (
 
 test('after Restore, focus moves to the next row\'s Restore button', async () => {
   const user = await trashRustStd()
-  await user.click(within(list()).getByRole('option', { name: /GitHub/ }))
+  await user.click(within(list()).getByRole('row', { name: /GitHub/ }))
   await user.keyboard('{Delete}')
   await user.click(within(nav()).getByRole('button', { name: 'Trash, 2 items' }))
   await user.click(within(screen.getByRole('row', { name: /GitHub/ })).getByRole('button', { name: 'Restore' }))
@@ -90,7 +90,7 @@ test('Delete only acts on the list, the page or a nav group, not on a focused bu
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(nav()).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(within(list()).getByRole('option', { name: RUST_STD }))
+  await user.click(within(list()).getByRole('row', { name: RUST_STD }))
   within(nav()).getByRole('button', { name: /^Tag dev\/rust/ }).focus()
   await user.keyboard('{Delete}')
   within(nav()).getByRole('button', { name: /^Trash,/ }).focus()
@@ -131,7 +131,7 @@ test('Delete forever confirms, then the Trash is empty', async () => {
 
 test('Empty Trash confirms with the count', async () => {
   const user = await trashRustStd()
-  await user.click(within(list()).getByRole('option', { name: /GitHub/ }))
+  await user.click(within(list()).getByRole('row', { name: /GitHub/ }))
   await user.keyboard('{Delete}')
   await user.click(within(nav()).getByRole('button', { name: 'Trash, 2 items' }))
   await user.click(screen.getByRole('button', { name: 'Empty Trash' }))

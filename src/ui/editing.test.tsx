@@ -14,7 +14,7 @@ beforeEach(() => {
 })
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const list = () => screen.getByRole('listbox')
+const list = () => screen.getByRole('grid')
 
 async function openDev() {
   const user = userEvent.setup()
@@ -38,7 +38,7 @@ function setDoc(fn: (s: string) => string) {
 
 test('add link via form appears in list', async () => {
   const user = await openDev()
-  const before = within(list()).getAllByRole('option').length
+  const before = within(list()).getAllByRole('row').length
   await user.click(screen.getByRole('button', { name: 'Add link' }))
   const form = screen.getByRole('dialog', { name: 'Add link' })
   await user.type(within(form).getByLabelText('URL'), 'https://example.com/')
@@ -46,14 +46,14 @@ test('add link via form appears in list', async () => {
   await user.type(within(form).getByLabelText('Tags'), 'demo, web')
   await user.click(within(form).getByRole('button', { name: 'Save' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(within(list()).getAllByRole('option')).toHaveLength(before + 1)
-  expect(within(list()).getByRole('option', { name: /Example site/ })).toBeInTheDocument()
+  expect(within(list()).getAllByRole('row')).toHaveLength(before + 1)
+  expect(within(list()).getByRole('row', { name: /Example site/ })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add link' })).toHaveFocus()
 })
 
 test('javascript: url shows an error and adds nothing', async () => {
   const user = await openDev()
-  const before = within(list()).getAllByRole('option').length
+  const before = within(list()).getAllByRole('row').length
   await user.click(screen.getByRole('button', { name: 'Add link' }))
   const form = screen.getByRole('dialog', { name: 'Add link' })
   await user.type(within(form).getByLabelText('URL'), 'javascript:alert(1)')
@@ -62,7 +62,7 @@ test('javascript: url shows an error and adds nothing', async () => {
   expect(form).toHaveTextContent('Only http, https, ftp, mailto and file links are allowed')
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-  expect(within(list()).getAllByRole('option')).toHaveLength(before)
+  expect(within(list()).getAllByRole('row')).toHaveLength(before)
 })
 
 test('duplicate shortname is rejected', async () => {
@@ -81,7 +81,7 @@ test('editing a link updates its title', async () => {
   const title = within(screen.getByRole('dialog', { name: 'Edit link' })).getByLabelText('Title')
   await user.clear(title)
   await user.type(title, 'GitHub home{Enter}')
-  expect(within(list()).getByRole('option', { name: /GitHub home/ })).toBeInTheDocument()
+  expect(within(list()).getByRole('row', { name: /GitHub home/ })).toBeInTheDocument()
 })
 
 test('group form renames a group', async () => {

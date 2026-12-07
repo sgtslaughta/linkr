@@ -12,7 +12,7 @@ import { forgetColumns } from './gridStep'
 import { useTileWindow } from './tileWindow'
 
 /** React 19 ref cleanup: a grid that unmounts stops its column ResizeObserver. */
-const forgetOnUnmount = (ul: HTMLUListElement | null) => () => {
+const forgetOnUnmount = (ul: HTMLDivElement | null) => () => {
   if (ul) forgetColumns(ul)
 }
 import { DENSITY_FIELDS } from './density'
@@ -31,13 +31,13 @@ interface Props {
   fields: CardField[]
   /** manual order in a plain, editable group view */
   canDrag?: boolean
-  /** accessible name of the listbox */
+  /** accessible name of the grid */
   label?: string
   /** right click / long press: the row menu */
   onMenu?: RowMenuAt
   /** open Move to for a link; undefined when read-only */
   onMove?: (id: Id) => void
-  /** lens buckets: labelled groups inside the one listbox */
+  /** lens buckets: labelled row groups inside the one grid */
   buckets?: Bucket[] | null
   /** bucket of the active copy of the selected link; -1 when none */
   activeBucket?: number
@@ -50,10 +50,10 @@ export function activeOption(links: Link[], buckets: Bucket[] | null | undefined
   return at < 0 ? undefined : optionId(selectedId, at)
 }
 
-/** A lens bucket: a labelled group (the visible label is presentational; the group carries the name). */
+/** A lens bucket: a labelled row group of the grid (the visible label is presentational; the group carries the name). */
 export function BucketGroup({ b, children, as: El = 'li' }: { b: Bucket; children: ReactNode; as?: 'li' | 'div' }) {
   return (
-    <El role="group" className="bucket" aria-label={`${b.label}, ${plural(b.links.length, 'link')}`}>
+    <El role="rowgroup" className="bucket" aria-label={`${b.label}, ${plural(b.links.length, 'link')}`}>
       <div className="bucket-h" aria-hidden>
         <span className="bucket-t">{b.label}</span>
         <span className="bucket-n">{b.links.length}</span>
@@ -67,7 +67,7 @@ const LONG = 'Probe '.repeat(60)
 /** The fullest card the fields can make: the windowed grid sizes every row to it, so nothing is cut. */
 const PROBE: Link = { id: 'probe', url: 'https://probe.invalid/', title: LONG, desc: LONG, notes: LONG, short: 'probe', type: 'article', pinned: true, tags: ['probe-one', 'probe-two', 'probe-three'], icon: 'lucide:link', added: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' }
 
-/** Links as cards in one listbox (aria-activedescendant, row-<id> options); density sets size and detail. */
+/** Links as cards in one grid (aria-activedescendant, row-<id> rows of one cell); density sets size and detail. */
 export function LinkTiles({ links, settings, selectedId, onSelect, style, fields, canDrag = false, label = 'Links', onMenu, onMove, buckets, activeBucket = -1 }: Props) {
   const { slots } = useResolvedTheme()
   const layout = useLayout()
@@ -81,18 +81,18 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   const has = (f: CardField) => allowed.includes(f) && fields.includes(f)
   // above ~200 links the plain list renders its visible rows only (lens buckets are small and render whole)
   const { on, setRef, setProbe, slots: tileSlots, ulProps } = useTileWindow(buckets ? [] : links, selectedId, `${style}|${JSON.stringify(layout)}|${slots.grid}|${fields.join()}`)
-  const ref = useCallback((ul: HTMLUListElement | null) => (setRef(ul), forgetOnUnmount(ul)), [setRef])
+  const ref = useCallback((ul: HTMLDivElement | null) => (setRef(ul), forgetOnUnmount(ul)), [setRef])
   const card = (l: Link, bucket?: number, pos?: { i: number; n: number }, inert?: boolean) => (
     <Card key={l.id} l={l} settings={settings} selected={!inert && l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined && !inert} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} pos={pos} />
   )
   const cls = `tiles tiles-${style}`
-  const probe = on && <ul ref={setProbe} className={`${cls} tiles-probe`} data-density={density} style={cols} aria-hidden inert>{card(PROBE, undefined, undefined, true)}</ul>
+  const probe = on && <div ref={setProbe} className={`${cls} tiles-probe`} data-density={density} style={cols} aria-hidden inert>{card(PROBE, undefined, undefined, true)}</div>
   if (buckets) {
     return (
-      <div className="tiles-lens" role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
+      <div className="tiles-lens" role="grid" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
           <BucketGroup key={b.key} b={b} as="div">
-            <ul ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</ul>
+            <div ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</div>
           </BucketGroup>
         ))}
       </div>
@@ -100,19 +100,19 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   }
   return (
     <>
-    <ul ref={ref} className={cls} data-density={density} role="listbox" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active} {...ulProps} style={{ ...cols, ...ulProps.style }}>
+    <div ref={ref} className={cls} data-density={density} role="grid" aria-multiselectable="true" aria-label={label} aria-rowcount={tileSlots ? links.length : undefined} tabIndex={0} aria-activedescendant={active} {...ulProps} style={{ ...cols, ...ulProps.style }}>
       <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
         {tileSlots
-          ? tileSlots.map((s, k) => ('spacer' in s ? <li key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={{ gridRow: `span ${s.spacer}` }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))
+          ? tileSlots.map((s, k) => ('spacer' in s ? <div key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={{ gridRow: `span ${s.spacer}` }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))
           : links.map((l) => card(l))}
       </SortableContext>
-    </ul>
+    </div>
     {probe}
     </>
   )
 }
 
-/** A group's subgroups as tiles under a .sub label; each opens its subgroup. Not part of the link listbox. */
+/** A group's subgroups as tiles under a .sub label; each opens its subgroup. Not part of the link grid. */
 export function SubgroupTiles({ group, onSelectGroup }: { group: Group; onSelectGroup(id: Id): void }) {
   const density = useLayout().density
   if (!group.groups.length) return null

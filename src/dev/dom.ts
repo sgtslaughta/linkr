@@ -13,7 +13,7 @@ export async function until<T>(what: string, fn: () => T | null | undefined | fa
   }
 }
 
-const CLICKABLE = 'button,[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=radio],[role=tab],a[href],summary,[role=option]'
+const CLICKABLE = 'button,[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=radio],[role=tab],a[href],summary,[role=option],.tile[role=row],.miller-item[role=row]'
 const MENU_ITEMS = '[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]'
 const norm = (s: string) => s.replace(/[….]+$/, '').replace(/\s+/g, ' ').trim().toLowerCase()
 const raw = (el: Element) => (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim()

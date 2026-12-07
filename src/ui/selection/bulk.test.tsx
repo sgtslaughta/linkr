@@ -102,7 +102,7 @@ test('with two or more selected, the detail pane sums them up', () => {
 
 test('Delete with a selection trashes every selected link in one step', async () => {
   const user = shell([GH, RS, CRATES])
-  screen.getByRole('listbox').focus()
+  screen.getByRole('grid').focus()
   await user.keyboard('{Delete}')
   expect([GH, RS, CRATES].map(link)).toEqual([undefined, undefined, undefined])
   expect(status()).toHaveTextContent('Moved 3 links to Trash')
@@ -112,7 +112,7 @@ test('Delete with a selection trashes every selected link in one step', async ()
 
 test('Delete with a selection in a read-only library toasts the reason', async () => {
   const user = shell([GH, RS], true)
-  screen.getByRole('listbox').focus()
+  screen.getByRole('grid').focus()
   await user.keyboard('{Delete}')
   expect(link(GH)).toBeDefined()
   expect(status()).toHaveTextContent(SAMPLE_READ_ONLY)

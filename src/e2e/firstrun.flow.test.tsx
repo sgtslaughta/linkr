@@ -35,12 +35,12 @@ describe('first run', { timeout: 60_000 }, () => {
     await user.type(within(lf).getByLabelText('Title'), 'Rust std docs')
     await user.type(within(lf).getByLabelText('Short name'), 'rs')
     await user.click(within(lf).getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('option', { name: /Rust std docs/ })).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /Rust std docs/ })).toBeInTheDocument()
     await waitFor(async () => expect(await storedYaml()).toContain('Rust std docs')) // the 2 s autosave
 
     await reboot()
     await user.click(await within(await screen.findByRole('navigation', { name: 'Library' })).findByRole('treeitem', { name: /^Dev\b/ }))
-    expect(await screen.findByRole('option', { name: /Rust std docs/ })).toBeInTheDocument()
+    expect(await screen.findByRole('row', { name: /Rust std docs/ })).toBeInTheDocument()
     // the tour had its one run: a settled reload doesn't bring it back
     expect(JSON.parse(localStorage.getItem('linkr:tour')!).status).toBe('skipped')
     await expect(waitFor(() => expect(card()).not.toBeNull(), { timeout: 1000 })).rejects.toThrow() // past the 400 ms settle

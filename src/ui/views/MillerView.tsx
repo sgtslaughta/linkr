@@ -166,7 +166,7 @@ export function MillerView({ collection, path, onPath, selectedLinkId, onSelectL
               </p>
             </section>
           ) : (
-            <div className="miller-col" key={i} role="listbox" aria-label={name} aria-orientation="vertical">
+            <div className="miller-col" key={i} role="grid" aria-label={name} aria-multiselectable="true">
               <SortableContext items={items.map(dragId)} strategy={verticalListSortingStrategy}>
                 {items.map((it, at) => {
                   const id = idOf(it)

@@ -27,21 +27,21 @@ beforeEach(() => {
 
 test('Start routes to the miller view, at the library root with no group', () => {
   open()
-  expect(screen.getByRole('listbox', { name: 'Library' })).toBeInTheDocument()
-  expect(screen.getAllByRole('listbox')).toHaveLength(1)
+  expect(screen.getByRole('grid', { name: 'Library' })).toBeInTheDocument()
+  expect(screen.getAllByRole('grid')).toHaveLength(1)
 })
 
 test('the path follows selection.groupId; choosing a group updates it', async () => {
   const user = open(DEV)
-  expect(screen.getByRole('listbox', { name: 'Dev' })).toBeInTheDocument()
-  await user.click(within(screen.getByRole('listbox', { name: 'Dev' })).getByRole('option', { name: 'Rust' }))
+  expect(screen.getByRole('grid', { name: 'Dev' })).toBeInTheDocument()
+  await user.click(within(screen.getByRole('grid', { name: 'Dev' })).getByRole('row', { name: 'Rust' }))
   expect(useLibrary.getState().selection.groupId).toBe('g_00000003')
-  expect(screen.getByRole('listbox', { name: 'Rust' })).toBeInTheDocument()
+  expect(screen.getByRole('grid', { name: 'Rust' })).toBeInTheDocument()
 })
 
 test('clicking a link selects it for the detail panel', async () => {
   const user = open('g_00000003')
-  await user.click(within(screen.getByRole('listbox', { name: 'Rust' })).getByRole('option', { name: 'docs.rs' }))
+  await user.click(within(screen.getByRole('grid', { name: 'Rust' })).getByRole('row', { name: 'docs.rs' }))
   expect(useLibrary.getState().selection.linkId).toBe('l_0000000v')
 })
 

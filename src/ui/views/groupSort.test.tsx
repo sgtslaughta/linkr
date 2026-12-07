@@ -28,7 +28,7 @@ const load = (sort?: string, ro = false, view?: string) => {
   return userEvent.setup()
 }
 const selected = () => document.querySelector('[aria-selected=true]')?.id.slice(4)
-const titles = () => [...document.querySelectorAll('li.tile[role="option"] .tile-t')].map((e) => e.textContent)
+const titles = () => [...document.querySelectorAll('.tile[role="row"] .tile-t')].map((e) => e.textContent)
 
 beforeEach(() => {
   localStorage.clear()
@@ -77,7 +77,7 @@ describe('per-group sort', () => {
 
   test('j/k and Home/End walk the sorted order', async () => {
     const user = load('title')
-    await user.click(screen.getByRole('listbox'))
+    await user.click(screen.getByRole('grid'))
     await user.keyboard('j')
     expect(document.querySelector('[aria-selected=true]')?.id).toBe('row-l2')
     await user.keyboard('j')
@@ -114,7 +114,7 @@ describe('per-group sort', () => {
 
   test('Home/End, Shift range and Ctrl+A follow the sorted order', async () => {
     const user = load('title')
-    await user.click(screen.getByRole('listbox'))
+    await user.click(screen.getByRole('grid'))
     await user.keyboard('{End}')
     expect(selected()).toBe('l1')
     await user.keyboard('{Home}')

@@ -16,14 +16,14 @@ import { Tooltip } from '../tooltip/Tooltip'
 export const UNSAFE = 'Linkr only opens http, https, ftp, mailto and file links'
 const GROUP_HINT = 'Drag onto a group to nest it, onto a sibling to reorder · Space picks up'
 
-/** What every option gets from its column: roving focus and the column's keys. */
+/** What every row gets from its column: roving focus and the column's keys. */
 export interface Roving {
   'data-oid': Id
   tabIndex: number
   onKeyDown(e: KeyboardEvent<HTMLElement>): void
 }
 
-/** A group option: a click chooses it; it drags like a nav group (Space picks it up) and takes drops. */
+/** A group row: a click chooses it; it drags like a nav group (Space picks it up) and takes drops. */
 export function MillerGroup({ g, selected, roving, onClick }: { g: Group; selected: boolean; roving: Roving; onClick(): void }) {
   const ro = useLibrary((s) => s.readOnly)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver, active } = useSortable({ id: copyId(GROUP + g.id, 'miller'), disabled: ro })
@@ -36,15 +36,17 @@ export function MillerGroup({ g, selected, roving, onClick }: { g: Group; select
       {...roving}
       // the column's keys first; Space (unused there) then reaches dnd-kit
       onKeyDown={(e) => (roving.onKeyDown(e), listeners?.onKeyDown?.(e))}
-      role="option"
+      role="row"
       className={`miller-item${drop ? ' drop' : ''}${isDragging ? ' dragging' : ''}`}
       aria-selected={selected}
       aria-describedby={ro ? undefined : attributes['aria-describedby']}
       title={ro ? undefined : GROUP_HINT}
       onClick={onClick}
     >
-      <span className="miller-t">{g.name}</span>
-      <ChevronRight size={14} aria-hidden />
+      <div role="gridcell" className="row-cell">
+        <span className="miller-t">{g.name}</span>
+        <ChevronRight size={14} aria-hidden />
+      </div>
     </div>
   )
 }
@@ -62,7 +64,7 @@ interface LinkProps {
 }
 
 /**
- * A link option: a click selects it, a double click or Enter opens it; Ctrl/Cmd+click and Shift+click
+ * A link row: a click selects it, a double click or Enter opens it; Ctrl/Cmd+click and Shift+click
  * multi-select. It drags (with the selection, when part of one) by the row or its grip onto a group,
  * a link (its place) or a nav group.
  */
@@ -81,19 +83,21 @@ export function MillerLink({ l, sorted = false, current, roving, onSelect, onOpe
       {...rp.row}
       {...roving}
       onMouseDown={(e: MouseEvent) => (listeners?.onMouseDown?.(e), rp.row.onMouseDown(e))}
-      // the grip's Space reaches dnd-kit; the option's own keys are the column's
+      // the grip's Space reaches dnd-kit; the row's own keys are the column's
       onKeyDown={(e) => (listeners?.onKeyDown?.(e), e.target === e.currentTarget && roving.onKeyDown(e))}
       onDoubleClick={() => onOpen(l)}
-      role="option"
+      role="row"
       className={`miller-item miller-link${safe ? '' : ' miller-bad'}${isDragging ? ' dragging' : ''}`}
       aria-selected={sel.any ? sel.on : current}
       data-cur={sel.any && current ? '' : undefined}
       aria-disabled={safe ? undefined : true}
       title={safe ? l.url : UNSAFE}
     >
-      {sel.on ? <Check className="miller-check" size={16} strokeWidth={2} aria-hidden /> : <LinkGlyph link={l} size={16} />}
-      <span className="miller-t">{l.title}</span>
-      <Tooltip label={ro ? readOnlyWhy() : 'Drag to reorder or move; Space picks up with the keyboard'}>
+      {/* one cell: a grid row may hold the grip button, an option may not (layout ignores it) */}
+      <div role="gridcell" className="row-cell">
+        {sel.on ? <Check className="miller-check" size={16} strokeWidth={2} aria-hidden /> : <LinkGlyph link={l} size={16} />}
+        <span className="miller-t">{l.title}</span>
+        <Tooltip label={ro ? readOnlyWhy() : 'Drag to reorder or move; Space picks up with the keyboard'}>
         <button
           ref={setActivatorNodeRef}
           type="button"
@@ -106,7 +110,8 @@ export function MillerLink({ l, sorted = false, current, roving, onSelect, onOpe
         >
           <GripVertical size={14} strokeWidth={1.5} aria-hidden />
         </button>
-      </Tooltip>
+        </Tooltip>
+      </div>
     </div>
   )
 }

@@ -90,7 +90,7 @@ test('a press on the title keeps focus on the list and can still start a drag', 
   shell()
   expect(fireEvent.mouseDown(title())).toBe(true) // not prevented: dnd-kit ignores prevented presses
   act(() => title().focus())
-  expect(screen.getByRole('listbox')).toHaveFocus()
+  expect(screen.getByRole('grid')).toHaveFocus()
 })
 
 test('a click on the drag grip selects without opening', async () => {
@@ -110,7 +110,7 @@ test('an unsafe url never opens', async () => {
 
 test('the launch button opens once and keeps focus on the list', async () => {
   const user = shell()
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   act(() => list.focus())
   const btn = screen.getByRole('button', { name: 'Open Rust std docs' })
   expect(fireEvent.mouseDown(btn)).toBe(false) // default prevented: focus stays on the list
@@ -141,7 +141,7 @@ test.each([['list', undefined], ['table', asTable], ['tiles', asTiles]] as const
 
 test('menu keys: arrows move, Esc closes and returns focus to the list', async () => {
   const user = shell()
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   act(() => list.focus())
   await user.pointer({ keys: '[MouseRight]', target: within(row()).getByText('Rust std docs') })
   await user.keyboard('{ArrowDown}')
@@ -249,7 +249,7 @@ test.each(['scroll', 'resize'])('the menu closes on %s (M3)', async (ev) => {
   const user = shell()
   await rightClick(user)
   await new Promise((r) => setTimeout(r, 160)) // past the grace for the row's own scroll into view
-  fireEvent(ev === 'scroll' ? screen.getByRole('listbox') : window, new Event(ev))
+  fireEvent(ev === 'scroll' ? screen.getByRole('grid') : window, new Event(ev))
   expect(screen.queryByRole('menu')).toBeNull()
 })
 

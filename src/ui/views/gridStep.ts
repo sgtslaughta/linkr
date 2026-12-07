@@ -64,8 +64,8 @@ export function columnsOf(ul: HTMLElement): number {
   return n
 }
 
-/** The card grids of a cards listbox (itself, or one per lens bucket): their sizes and column counts. */
+/** The card grids of a cards grid (itself, or one per lens bucket): their sizes and column counts. */
 export function gridsOf(list: HTMLElement): { sizes: number[]; cols: number[] } {
-  const uls = list.matches('ul.tiles') ? [list] : [...list.querySelectorAll<HTMLElement>('ul.tiles')]
+  const uls = list.matches('.tiles') ? [list] : [...list.querySelectorAll<HTMLElement>('.tiles')]
   return { sizes: uls.map((u) => u.childElementCount), cols: uls.map(columnsOf) }
 }

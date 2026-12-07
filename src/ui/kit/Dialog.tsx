@@ -22,7 +22,7 @@ interface DialogProps {
   /** A non-blocking side panel (dialog.show()): the app stays usable, a press outside closes it and is swallowed. */
   lightDismiss?: boolean
 }
-const defaultFallback = () => document.querySelector<HTMLElement>('[role=listbox]') ?? document.querySelector<HTMLElement>('main')
+const defaultFallback = () => document.querySelector<HTMLElement>('.tiles[role=grid], .tiles-lens, .miller-col') ?? document.querySelector<HTMLElement>('main')
 
 /**
  * Modal dialog on native <dialog>.showModal(): the page behind is inert, Esc closes, Tab wraps,

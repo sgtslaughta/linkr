@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const list = () => screen.getByRole('listbox')
+const list = () => screen.getByRole('grid')
 const firstOpen = () => within(list()).getAllByRole('button', { name: /^Open / })[0]
 
 async function openDev() {

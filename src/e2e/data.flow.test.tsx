@@ -30,7 +30,7 @@ afterEach(() => {
 })
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const options = () => within(screen.getByRole('listbox')).getAllByRole('option')
+const options = () => within(screen.getByRole('grid')).getAllByRole('row')
 
 describe('import, export and trash', { timeout: 60_000 }, () => {
   test('import with a duplicate → Skip → one GitHub; export has it; a deleted group comes back from Trash', async () => {

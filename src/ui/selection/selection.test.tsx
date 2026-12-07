@@ -48,7 +48,7 @@ test('toggleIds seeds with the current link; rangeIds spans the anchor in visibl
 test('cards: Ctrl+click toggles, Shift+click selects the range, a plain click goes back to one', async () => {
   const user = shell()
   const [a, b, c] = live
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   expect(list).toHaveAttribute('aria-multiselectable', 'true')
   await user.click(opt(a.id))
   await user.keyboard('{Control>}')
@@ -78,7 +78,7 @@ test('the card checkbox toggles without opening; every card shows one once any i
 
 test('keyboard: Space toggles, Shift+Down / Shift+J extend, Ctrl+A selects all visible, Esc clears first', async () => {
   const user = shell()
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   list.focus()
   await user.keyboard('j') // first link
   await user.keyboard(' ')

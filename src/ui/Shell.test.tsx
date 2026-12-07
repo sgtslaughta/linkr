@@ -13,7 +13,7 @@ beforeEach(() => {
 })
 
 const nav = () => screen.getByRole('navigation', { name: 'Library' })
-const list = () => screen.getByRole('listbox')
+const list = () => screen.getByRole('grid')
 
 async function openDev() {
   const user = userEvent.setup()
@@ -29,14 +29,14 @@ test('nav shows Dev', () => {
 
 test('clicking Dev lists its links with catalog numbers', async () => {
   await openDev()
-  const row = within(list()).getByRole('option', { name: /Rust std docs/ })
+  const row = within(list()).getByRole('row', { name: /Rust std docs/ })
   expect(row).toHaveTextContent(/^RS/) // rows show the bare shortname
-  expect(within(list()).getAllByRole('option')).toHaveLength(10)
+  expect(within(list()).getAllByRole('row')).toHaveLength(10)
 })
 
 test('clicking a row shows its detail', async () => {
   const user = await openDev()
-  await user.click(within(list()).getByRole('option', { name: /Rust std docs/ }))
+  await user.click(within(list()).getByRole('row', { name: /Rust std docs/ }))
   const detail = screen.getByRole('complementary', { name: 'Link detail' })
   expect(detail).toHaveTextContent('doc.rust-lang.org')
   expect(detail.querySelector('.short-detail')).toHaveTextContent(/^RS$/)
@@ -45,11 +45,11 @@ test('clicking a row shows its detail', async () => {
 test('j/k move the selection', async () => {
   const user = await openDev()
   await user.keyboard('j')
-  expect(within(list()).getByRole('option', { selected: true })).toHaveTextContent('GitHub')
+  expect(within(list()).getByRole('row', { selected: true })).toHaveTextContent('GitHub')
   await user.keyboard('j')
-  expect(within(list()).getByRole('option', { selected: true })).toHaveTextContent('Rust std docs')
+  expect(within(list()).getByRole('row', { selected: true })).toHaveTextContent('Rust std docs')
   await user.keyboard('k')
-  expect(within(list()).getByRole('option', { selected: true })).toHaveTextContent('GitHub')
+  expect(within(list()).getByRole('row', { selected: true })).toHaveTextContent('GitHub')
 })
 
 test('Enter opens the selected link safely', async () => {
@@ -57,7 +57,7 @@ test('Enter opens the selected link safely', async () => {
   const user = await openDev()
   await user.keyboard('jj{Enter}')
   expect(open).toHaveBeenCalledWith('https://doc.rust-lang.org/std/', '_blank', 'noopener,noreferrer')
-  expect(screen.getByRole('listbox')).toHaveFocus()
+  expect(screen.getByRole('grid')).toHaveFocus()
   open.mockRestore()
 })
 

@@ -178,7 +178,7 @@ test('Move to… from the detail panel, and focus returns on close', async () =>
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
+  await user.click(within(screen.getByRole('grid')).getByRole('row', { name: /GitHub/ }))
   const btn = screen.getByRole('button', { name: 'Move to…' })
   expect(tipText(btn)).toBeTruthy()
   await user.click(btn)
@@ -192,7 +192,7 @@ test('read-only libraries disable Move to and dragging', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
-  await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
+  await user.click(within(screen.getByRole('grid')).getByRole('row', { name: /GitHub/ }))
   expect(screen.getByRole('button', { name: 'Move to…' })).toBeOff()
   expect(screen.getAllByRole('button', { name: /^Drag / }).length).toBeGreaterThan(0) // the grip stays and explains why it can't drag
   expect(screen.queryByRole('button', { name: /^Move (GitHub|group Games)/ })).not.toBeInTheDocument()

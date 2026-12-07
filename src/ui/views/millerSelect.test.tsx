@@ -16,7 +16,7 @@ const DEV = g(2)
 const lib = () => useLibrary.getState()
 const groupOf = (id: string) => findLink(lib().collection, id)?.group.name
 const kids = (id: string) => findGroup(lib().collection, id)!.groups.map((x) => x.name)
-const opt = (list: string, name: string) => within(screen.getByRole('listbox', { name: list })).getByRole('option', { name: new RegExp(`^${name}`) })
+const opt = (list: string, name: string) => within(screen.getByRole('grid', { name: list })).getByRole('row', { name: new RegExp(`^${name}`) })
 const sel = () => [...useSelection.getState().ids].sort()
 const toasts = () => useToasts.getState().items.map((t) => t.message).join(' | ')
 

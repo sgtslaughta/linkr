@@ -34,15 +34,15 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 describe('the Cards view always renders cards', () => {
   test.each(['catalog-number', 'index-grid', 'construction-grid', 'terminal-yellow'] as const)('%s', (base) => {
     shell(withLayout({}, base))
-    const list = screen.getByRole('listbox')
+    const list = screen.getByRole('grid')
     expect(list).toHaveClass('tiles')
-    expect(list.querySelectorAll('li.tile[role="option"]')).toHaveLength(visible.length)
+    expect(list.querySelectorAll('.tile[role="row"]')).toHaveLength(visible.length)
     expect(document.querySelector('.row, .cols')).toBeNull()
   })
 
   test("an old cardStyle 'list' still means cards", () => {
     shell(withLayout({ cardStyle: 'list' } as unknown as Partial<Layout>))
-    expect(screen.getByRole('listbox')).toHaveClass('tiles')
+    expect(screen.getByRole('grid')).toHaveClass('tiles')
   })
 })
 
@@ -50,7 +50,7 @@ describe('density drives what a card shows', () => {
   test('compact: icon, title, domain; tags as dots; no description, type or short name', () => {
     shell(withLayout({ density: 'compact' }))
     const c = card()
-    expect(screen.getByRole('listbox')).toHaveAttribute('data-density', 'compact')
+    expect(screen.getByRole('grid')).toHaveAttribute('data-density', 'compact')
     expect(c.querySelector('.fav')).not.toBeNull()
     expect(c).toHaveTextContent('Rust std docs')
     expect(c).toHaveTextContent('doc.rust-lang.org')
@@ -61,7 +61,7 @@ describe('density drives what a card shows', () => {
   test('comfortable (default): + description, type, tag chips or strips, short name', () => {
     shell()
     const c = card()
-    expect(screen.getByRole('listbox')).toHaveAttribute('data-density', 'comfortable')
+    expect(screen.getByRole('grid')).toHaveAttribute('data-density', 'comfortable')
     expect(c.querySelector('.tile-desc')).toHaveTextContent('Standard library API reference')
     expect(c.querySelector('.tile-ty')).toHaveTextContent(/docs/i)
     expect(c.querySelector('.tile-sh')).toHaveTextContent('RS')
@@ -102,8 +102,8 @@ describe('density drives what a card shows', () => {
       withLayout({ density: 'spacious' })(c)
       c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png'
     })
-    const cards = [...screen.getByRole('listbox').querySelectorAll('li.tile')]
-    for (const c of cards) expect(c.querySelector(':scope > .tile-media')).not.toBeNull()
+    const cards = [...screen.getByRole('grid').querySelectorAll('.tile')]
+    for (const c of cards) expect(c.querySelector(':scope > .row-cell > .tile-media')).not.toBeNull()
     const ph = card(GH).querySelector('.tile-media .tile-ph')!
     expect(ph).not.toBeNull()
     expect(ph.querySelector('.fav')).not.toBeNull()
@@ -231,7 +231,7 @@ describe('columnsOf: measured once, then cached until the layout changes', () =>
 
 test('ArrowDown in the cards moves by the column count on screen', async () => {
   const user = shell()
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   list.style.gridTemplateColumns = '1px 1px 1px 1px' // jsdom has no layout: 4 columns
   act(() => useLibrary.getState().select({ linkId: visible[1].id }))
   list.focus()

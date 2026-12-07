@@ -72,7 +72,7 @@ export interface CardProps {
   has: (f: CardField) => boolean
   canDrag: boolean
   bucket?: number
-  /** a windowed list: this card's place among all (aria-posinset of aria-setsize) */
+  /** a windowed list: this card's place among all (aria-rowindex of the grid's aria-rowcount) */
   pos?: { i: number; n: number }
   onSelect(id: Id, bucket?: number): void
   onMenu?: RowMenuAt
@@ -100,7 +100,7 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
   const dates = !icon && (has('added') || has('updated'))
   return (
-    <li
+    <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
@@ -108,69 +108,71 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
       // both: dnd-kit's MouseSensor activates on mousedown (bubbled from the grip); the row's guards Shift+click text selection
       onMouseDown={(e) => (listeners?.onMouseDown?.(e), rp.row.onMouseDown(e))}
       id={id}
-      role="option"
+      role="row"
       aria-selected={sel.any ? sel.on : selected}
-      aria-posinset={pos && pos.i + 1}
-      aria-setsize={pos?.n}
+      aria-rowindex={pos && pos.i + 1}
       data-cur={sel.any && selected ? '' : undefined}
       className={`tile${isDragging ? ' dragging' : ''}`}
     >
-      <SelectBox l={l} on={sel.on} onCursor={select} className="sel-box tile-sel" />
-      {media && <Media l={l} iconSize={100} />}
-      <div className="tile-h">
-        {(icon || has('icon')) && <LinkGlyph link={l} size={icon ? 32 : density === 'compact' ? 20 : 24} />}
-        {!icon && has('short') && l.short && <span className="tile-sh"><ShortName link={l} /></span>}
-        {!icon && has('pinned') && l.pinned && (
-          <span className="tile-pin" role="img" aria-label="Pinned" title="Pinned">
-            <Pin size={14} strokeWidth={1.75} aria-hidden />
-          </span>
+      {/* one cell holding the card: a row of a grid may hold links and buttons, an option may not (layout ignores it) */}
+      <div role="gridcell" className="row-cell">
+        <SelectBox l={l} on={sel.on} onCursor={select} className="sel-box tile-sel" />
+        {media && <Media l={l} iconSize={100} />}
+        <div className="tile-h">
+          {(icon || has('icon')) && <LinkGlyph link={l} size={icon ? 32 : density === 'compact' ? 20 : 24} />}
+          {!icon && has('short') && l.short && <span className="tile-sh"><ShortName link={l} /></span>}
+          {!icon && has('pinned') && l.pinned && (
+            <span className="tile-pin" role="img" aria-label="Pinned" title="Pinned">
+              <Pin size={14} strokeWidth={1.75} aria-hidden />
+            </span>
+          )}
+          {ty && <em className="tile-ty">{ty}</em>}
+        </div>
+        <TitleLink link={l} className="tile-t" handlers={rp.title} />
+        {!icon && has('domain') && <small className="tile-dom">{hostOf(l.url)}</small>}
+        {!icon && has('desc') && l.desc && <p className="tile-desc">{l.desc}</p>}
+        {notes && <p className="tile-notes">{notes}</p>}
+        {dates && (
+          <p className="tile-dates">
+            {has('added') && <small>Added <time dateTime={day(l.added)}>{day(l.added)}</time></small>}
+            {has('updated') && <small>Updated <time dateTime={day(l.updated)}>{day(l.updated)}</time></small>}
+          </p>
         )}
-        {ty && <em className="tile-ty">{ty}</em>}
-      </div>
-      <TitleLink link={l} className="tile-t" handlers={rp.title} />
-      {!icon && has('domain') && <small className="tile-dom">{hostOf(l.url)}</small>}
-      {!icon && has('desc') && l.desc && <p className="tile-desc">{l.desc}</p>}
-      {notes && <p className="tile-notes">{notes}</p>}
-      {dates && (
-        <p className="tile-dates">
-          {has('added') && <small>Added <time dateTime={day(l.added)}>{day(l.added)}</time></small>}
-          {has('updated') && <small>Updated <time dateTime={day(l.updated)}>{day(l.updated)}</time></small>}
-        </p>
-      )}
-      <div className="tile-f">
-        {tags && (density === 'compact' ? <TagDots tags={tags} settings={settings} /> : (
-          <span className="tags">{tags.slice(0, 3).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span>
-        ))}
-        <span className="tile-acts">
-          {canDrag && (
-            <Tooltip label={ro ? readOnlyWhy() : 'Drag to reorder or move; Space picks up with the keyboard'}>
-              <button
-                ref={setActivatorNodeRef}
-                {...attributes}
-                {...(ro ? readOnlyGrip : {})}
-                tabIndex={selected ? 0 : -1}
-                className="btn icon grip"
-                aria-label={`Drag ${l.title}`}
-                onClick={(e) => (e.stopPropagation(), select())}
-              >
-                <GripVertical size={16} strokeWidth={1.5} aria-hidden />
+        <div className="tile-f">
+          {tags && (density === 'compact' ? <TagDots tags={tags} settings={settings} /> : (
+            <span className="tags">{tags.slice(0, 3).map((t) => <TagDisplay key={t} tag={t} settings={settings} />)}</span>
+          ))}
+          <span className="tile-acts">
+            {canDrag && (
+              <Tooltip label={ro ? readOnlyWhy() : 'Drag to reorder or move; Space picks up with the keyboard'}>
+                <button
+                  ref={setActivatorNodeRef}
+                  {...attributes}
+                  {...(ro ? readOnlyGrip : {})}
+                  tabIndex={selected ? 0 : -1}
+                  className="btn icon grip"
+                  aria-label={`Drag ${l.title}`}
+                  onClick={(e) => (e.stopPropagation(), select())}
+                >
+                  <GripVertical size={16} strokeWidth={1.5} aria-hidden />
+                </button>
+              </Tooltip>
+            )}
+            {onMove && (
+              <Tooltip label="Move to another group (m)">
+                <button className="btn icon row-move" tabIndex={selected ? 0 : -1} aria-label={`Move ${l.title} to…`} onClick={(e) => (e.stopPropagation(), onMove(l.id))}>
+                  <FolderInput size={16} strokeWidth={1.5} aria-hidden />
+                </button>
+              </Tooltip>
+            )}
+            <Tooltip label={`Open ${l.title} in a new tab`}>
+              <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} {...launch(l.url)}>
+                <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
               </button>
             </Tooltip>
-          )}
-          {onMove && (
-            <Tooltip label="Move to another group (m)">
-              <button className="btn icon row-move" tabIndex={selected ? 0 : -1} aria-label={`Move ${l.title} to…`} onClick={(e) => (e.stopPropagation(), onMove(l.id))}>
-                <FolderInput size={16} strokeWidth={1.5} aria-hidden />
-              </button>
-            </Tooltip>
-          )}
-          <Tooltip label={`Open ${l.title} in a new tab`}>
-            <button className="btn icon row-open" tabIndex={selected ? 0 : -1} aria-label={`Open ${l.title}`} {...launch(l.url)}>
-              <ExternalLink size={16} strokeWidth={1.5} aria-hidden />
-            </button>
-          </Tooltip>
-        </span>
+          </span>
+        </div>
       </div>
-    </li>
+    </div>
   )
 }

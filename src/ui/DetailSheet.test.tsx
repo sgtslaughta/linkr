@@ -71,7 +71,7 @@ test('narrow: a touch tap on a row opens its details as a sheet, same content an
 
 test('narrow: j/k move the cursor without opening; i opens; Esc closes and focus goes back', async () => {
   const user = shell()
-  const list = screen.getByRole('listbox')
+  const list = screen.getByRole('grid')
   list.focus()
   await user.keyboard('jj')
   expect(lib().selection.linkId).toBeTruthy()

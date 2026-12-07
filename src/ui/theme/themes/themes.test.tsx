@@ -71,7 +71,7 @@ describe('terminal-yellow', () => {
 
   test('rows show gate codes and pictograms; header is a sign band of subgroup channels', () => {
     renderShell('terminal-yellow', 'light')
-    const rows = within(screen.getByRole('listbox')).getAllByRole('option')
+    const rows = within(screen.getByRole('grid')).getAllByRole('row')
     expect(rows.find((r) => r.textContent?.includes('Rust std docs'))?.querySelector('.short-gate-code')).toHaveTextContent(/^RS$/)
     for (const r of rows) expect(r.querySelector('[data-pictogram]')).not.toBeNull()
     const band = document.querySelector<HTMLElement>('.sign-band')!
@@ -147,12 +147,12 @@ describe('construction-grid', () => {
     expect([html.dataset.grid, html.dataset.cardStyle]).toEqual(['visible', 'tile'])
     expect(document.querySelector(`.gh-plane [role="img"][aria-label="${live(dev)}"]`)).not.toBeNull()
   })
-  test('list renders li.tile elements, not .row; no inline columns (the stylesheet snaps them)', () => {
+  test('list renders .tile elements, not .row; no inline columns (the stylesheet snaps them)', () => {
     renderShell('construction-grid', 'light')
-    const list = screen.getByRole('listbox')
-    expect(list.tagName).toBe('UL')
+    const list = screen.getByRole('grid')
+    expect(list.tagName).toBe('DIV')
     expect(list).toHaveClass('tiles')
-    expect(list.querySelectorAll(':scope > li.tile[role="option"]')).toHaveLength(dev.links.filter((l) => !l.archived).length)
+    expect(list.querySelectorAll(':scope > .tile[role="row"]')).toHaveLength(dev.links.filter((l) => !l.archived).length)
     expect(list.querySelector('.row')).toBeNull()
     expect(list.style.gridTemplateColumns).toBe('')
     expect(document.getElementById(`row-${rustStd.id}`)).toHaveAttribute('aria-selected', 'true')

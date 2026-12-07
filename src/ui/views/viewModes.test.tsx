@@ -101,28 +101,28 @@ test('an old per-group view is ignored', () => {
   expect(screen.getByRole('main')).toHaveAttribute('data-view', 'cards')
 })
 
-test('lens: domain buckets as labelled groups in one listbox; flat lists every live descendant', async () => {
+test('lens: domain buckets as labelled row groups in one grid; flat lists every live descendant', async () => {
   const user = open()
   expect(tipText(lens())).toBeTruthy()
   expect(lens()).toHaveValue('tree')
   await user.selectOptions(lens(), 'domain')
-  const box = screen.getByRole('listbox')
-  const groups = within(box).getAllByRole('group')
+  const box = screen.getByRole('grid')
+  const groups = within(box).getAllByRole('rowgroup')
   expect(groups[0]).toHaveAccessibleName('caniuse.com, 1 link')
-  expect(within(box).getByRole('group', { name: 'doc.rust-lang.org, 2 links' })).toBeInTheDocument()
-  expect(within(box).getAllByRole('option')).toHaveLength(15)
+  expect(within(box).getByRole('rowgroup', { name: 'doc.rust-lang.org, 2 links' })).toBeInTheDocument()
+  expect(within(box).getAllByRole('row')).toHaveLength(15)
   await user.selectOptions(lens(), 'flat')
-  expect(within(screen.getByRole('listbox')).queryAllByRole('group')).toHaveLength(0)
-  expect(within(screen.getByRole('listbox')).getAllByRole('option')).toHaveLength(15)
+  expect(within(screen.getByRole('grid')).queryAllByRole('rowgroup')).toHaveLength(0)
+  expect(within(screen.getByRole('grid')).getAllByRole('row')).toHaveLength(15)
 })
 
 test('lens tag: a link in two tags shows twice with unique ids, both selected; j walks buckets in order', async () => {
   const user = open()
   await user.selectOptions(lens(), 'tag')
-  const box = screen.getByRole('listbox')
-  const copies = within(box).getAllByRole('option', { name: /Rust std docs/ })
+  const box = screen.getByRole('grid')
+  const copies = within(box).getAllByRole('row', { name: /Rust std docs/ })
   expect(copies).toHaveLength(2)
-  expect(new Set(within(box).getAllByRole('option').map((o) => o.id)).size).toBe(within(box).getAllByRole('option').length)
+  expect(new Set(within(box).getAllByRole('row').map((o) => o.id)).size).toBe(within(box).getAllByRole('row').length)
   await user.click(copies[0])
   expect(useLibrary.getState().selection.linkId).toBe(RUST_STD)
   expect(copies.map((c) => c.getAttribute('aria-selected'))).toEqual(['true', 'true'])
@@ -131,7 +131,7 @@ test('lens tag: a link in two tags shows twice with unique ids, both selected; j
   act(() => useLibrary.getState().select({ linkId: null }))
   ;(document.activeElement as HTMLElement | null)?.blur()
   await user.keyboard('j')
-  const first = within(within(box).getAllByRole('group')[0]).getAllByRole('option')[0]
+  const first = within(within(box).getAllByRole('rowgroup')[0]).getAllByRole('row')[0]
   expect(first).toHaveAttribute('aria-selected', 'true')
 })
 
@@ -141,9 +141,9 @@ async function laterCopy(theme?: ThemeSettings) {
   Element.prototype.scrollIntoView = vi.fn(function (this: Element) { scrolled.push(this) })
   const user = open((c) => theme && (c.settings.theme = theme))
   await user.selectOptions(lens(), 'tag')
-  const box = screen.getByRole('listbox')
-  const all = () => within(box).getAllByRole('option')
-  const copies = within(box).getAllByRole('option', { name: /Rust std docs/ })
+  const box = screen.getByRole('grid')
+  const all = () => within(box).getAllByRole('row')
+  const copies = within(box).getAllByRole('row', { name: /Rust std docs/ })
   const after = all()[all().indexOf(copies[1]) + 1]
   await user.click(copies[1])
   expect(box.getAttribute('aria-activedescendant')).toBe(copies[1].id)
@@ -161,16 +161,16 @@ test('tiles: the clicked copy of a duplicated link stays active; j/k continue fr
 
 test('the Type column shows the type name, detected when unset', () => {
   open((c) => delete (findGroup(c, DEV) as Group).links[0].type) // GitHub: detected as repo
-  const box = screen.getByRole('listbox')
-  expect(within(box).getByRole('option', { name: /GitHub/ }).querySelector('.tile-ty')).toHaveTextContent('Repository')
-  expect(within(box).getByRole('option', { name: /MDN/ }).querySelector('.tile-ty')).toHaveTextContent('Docs')
+  const box = screen.getByRole('grid')
+  expect(within(box).getByRole('row', { name: /GitHub/ }).querySelector('.tile-ty')).toHaveTextContent('Repository')
+  expect(within(box).getByRole('row', { name: /MDN/ }).querySelector('.tile-ty')).toHaveTextContent('Docs')
 })
 
 test('lens type in tiles mode: buckets named by type', async () => {
   const user = open((c) => (c.settings.theme = { layout: { cardStyle: 'tile' } } as ThemeSettings))
   await user.selectOptions(lens(), 'type')
-  const box = screen.getByRole('listbox')
+  const box = screen.getByRole('grid')
   expect(box).toHaveClass('tiles-lens')
-  expect(within(box).getByRole('group', { name: /^Docs, \d+ links$/ })).toBeInTheDocument()
-  expect(within(box).getAllByRole('option')[0]).toHaveClass('tile')
+  expect(within(box).getByRole('rowgroup', { name: /^Docs, \d+ links$/ })).toBeInTheDocument()
+  expect(within(box).getAllByRole('row')[0]).toHaveClass('tile')
 })
