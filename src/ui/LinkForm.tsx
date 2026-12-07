@@ -132,7 +132,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
       </datalist>
       <IconField label="Icon" value={f.icon} onChange={set('icon')} hint="Pick a glyph or brand, or leave automatic for the site's own favicon. Image URLs (YAML) load only from the link's own site." />
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline />
-      <Field label="Notes" value={f.notes} onChange={set('notes')} multiline />
+      <Field label="Notes" value={f.notes} onChange={set('notes')} multiline hint="Markdown: **bold**, *italic*, `code`, [link](https://…)" />
       <div className="checks">
         <Check label="Pinned" hint="Show in Pinned" checked={f.pinned} onChange={set('pinned')} />
         <Check label="Archived" hint="Hide from lists, keep in file" checked={f.archived} onChange={set('archived')} />

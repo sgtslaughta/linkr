@@ -151,6 +151,12 @@
   padding-top: 1px;
 }
 .detail > dl > dd { margin: 0; overflow-wrap: anywhere; }
+/* Rendered notes (Markdown.tsx): compact blocks, links underlined in the text colour (AA by construction). */
+.md { line-height: 1.5; }
+.md > :is(p, ul, ol) { margin: 0 0 8px; }
+.md > :last-child { margin-bottom: 0; }
+.md > :is(ul, ol) { padding-left: 20px; }
+.md a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 .detail code,
 .hint kbd {
   font: 500 12px var(--mono);

@@ -52,3 +52,12 @@ it('notes that Delete keeps the link in Trash for 30 days, except when read-only
   renderPanel(base)
   expect(screen.queryByText('Moves to Trash for 30 days')).toBeNull()
 })
+
+it('notes render as safe markdown: bold, code and a safe link; script and javascript: stay text', () => {
+  renderPanel({ ...base, notes: '**Key** `x`\n[docs](https://d.test/) [bad](javascript:alert(1)) <script>x</script>' })
+  expect(screen.getByText('Key').tagName).toBe('STRONG')
+  expect(screen.getByText('x').tagName).toBe('CODE')
+  expect(screen.getByRole('link', { name: 'docs' })).toHaveAttribute('href', 'https://d.test/')
+  expect(screen.queryByRole('link', { name: 'bad' })).toBeNull()
+  expect(screen.getByText(/\[bad\]\(javascript:alert\(1\)\) <script>x<\/script>/)).toBeInTheDocument()
+})

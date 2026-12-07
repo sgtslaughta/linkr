@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Copy, ExternalLink, FolderInput, Pencil, Pin, PinOff, Trash2 } from 'lucide-react'
 import type { Id, Link, Settings } from '../model/types'
 import { openLink } from './LinkList'
+import { Markdown } from './Markdown'
 import { ShortName } from './slots/ShortName'
 import { TagDisplay } from './slots/TagDisplay'
 import { StatsCard } from './stats/StatsCard'
@@ -80,7 +81,7 @@ export function DetailPanel({ link, group, settings, onPickLink, onEditLink, onM
         )}
         {group && (<><dt>Group</dt><dd>{group}</dd></>)}
         {link.desc && (<><dt>Description</dt><dd>{link.desc}</dd></>)}
-        {link.notes && (<><dt>Notes</dt><dd>{link.notes}</dd></>)}
+        {link.notes && (<><dt>Notes</dt><dd><Markdown text={link.notes} /></dd></>)}
         <dt>Added</dt><dd>{day(link.added)}</dd>
         <dt>Updated</dt><dd>{day(link.updated)}</dd>
       </dl>

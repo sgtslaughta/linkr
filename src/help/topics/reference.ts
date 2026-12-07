@@ -77,7 +77,7 @@ ${schemaMarkdown()}`,
 ## Built-in protections
 
 - Links whose URL isn't http, https, ftp, mailto or file are removed on load.
-- Notes are shown as markdown with any HTML displayed as text.
+- Notes are shown as markdown: paragraphs, line breaks, bold, italic, \`code\`, bullet and numbered lists, and links (\`[text](https://…)\` or a bare web address; web, mail and file links only). Anything else, HTML included, is displayed as text.
 - Custom CSS from a URL source or an imported preset is off until you allow it.`,
   },
   {
