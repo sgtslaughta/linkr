@@ -19,7 +19,7 @@
 .dt th,
 .dt td {
   height: var(--dt-h);
-  padding: 0 8px;
+  padding: 0 var(--space);
   box-sizing: border-box;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -28,12 +28,12 @@
   vertical-align: middle;
   line-height: 1.2;
 }
-.dt td { border-bottom: 1px solid var(--line-2); }
+.dt td { border-bottom: var(--border-w) solid var(--line-2); }
 .dt thead { position: sticky; top: 0; z-index: 1; }
 .dt th {
   position: relative;
   padding: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--border-w) solid var(--line);
   background: var(--bg);
 }
 :root[data-bg] .dt th { background: var(--surface); }
@@ -70,7 +70,7 @@
   gap: 4px;
   width: 100%;
   height: var(--dt-h);
-  padding: 0 8px;
+  padding: 0 var(--space);
   border: 0;
   background: none;
   color: var(--fg-3);
@@ -80,7 +80,7 @@
   text-align: left;
   cursor: pointer;
 }
-.dt th.dt-c-lens { padding: 0 8px; color: var(--fg); font: 700 11px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
+.dt th.dt-c-lens { padding: 0 var(--space); color: var(--fg); font: 700 11px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
 .dt-sort:hover { background: var(--hover); color: var(--fg); }
 .dt-sort svg { flex: none; opacity: 0; }
 .dt-sort svg.on { opacity: 1; }
@@ -155,11 +155,11 @@
 :is([data-grid='faint'], [data-grid='visible']) .dt-row[aria-selected='true'] { background: linear-gradient(var(--sel), var(--sel)) var(--surface); }
 :root[data-bg] .dt-row[aria-selected='true'] { background: linear-gradient(var(--sel), var(--sel)) var(--surface); }
 .dt-row[aria-selected='true'] td { border-bottom-color: var(--on-sel); }
-.dt-t { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dt-t .fav { width: 18px; height: 18px; }
+.dt-t { display: flex; align-items: center; gap: var(--space); min-width: 0; }
+.dt-t .fav { width: calc(var(--icon-size) * 1.125); height: calc(var(--icon-size) * 1.125); }
 .dt-title { overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--fg); }
 /* spacious: the description as a muted second line, under the title (past the icon) */
-.dt-desc { display: block; overflow: hidden; padding-left: 26px; color: var(--fg-2); font-size: 12px; line-height: 16px; text-overflow: ellipsis; }
+.dt-desc { display: block; overflow: hidden; padding-left: calc(var(--icon-size) * 1.125 + var(--space)); color: var(--fg-2); font-size: 12px; line-height: 16px; text-overflow: ellipsis; }
 .dt th { height: min(var(--dt-h), 32px); }
 .dt-short .short { font-size: 12px; line-height: 1.2; vertical-align: middle; }
 .dt-date,

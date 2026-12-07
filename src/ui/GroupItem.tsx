@@ -4,7 +4,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { Glyph } from '../icons/Glyph'
 import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
-import { useResolvedTheme } from '../theme/useTheme'
+import { useIconPx, useResolvedTheme } from '../theme/useTheme'
 import { GROUP } from './Dnd'
 import type { TreeRow } from './groupFilter'
 import { openDroppedFile, useExternalDrop } from './useExternalDrop'
@@ -43,6 +43,7 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
   const { g, depth } = r
   const readOnly = useLibrary((s) => s.readOnly)
   const navGround = useResolvedTheme().tokens.nav
+  const icon = useIconPx(16)
   const { attributes, listeners, setNodeRef, isDragging, isOver, active } = useSortable({ id: GROUP + g.id, disabled: readOnly })
   const drop = isOver && !isDragging && active !== null
   const ext = useExternalDrop(g.id, openDroppedFile)
@@ -88,7 +89,7 @@ export function GroupItem({ r, current, tabIndex, onFocus, hasSel, onGroup, onMo
                 <ChevronRight size={14} strokeWidth={2} />
               </span>
             )}
-            <Glyph value={g.icon ?? ''} size={16} ground={navGround} fallback={<Folder size={16} strokeWidth={1.5} aria-hidden />} />
+            <Glyph value={g.icon ?? ''} size={icon} ground={navGround} fallback={<Folder size={icon} strokeWidth={1.5} aria-hidden />} />
             <span className="name"><Name r={r} /></span>
             {hasSel && <i className="nav-sel-dot" aria-hidden />}
             <span className="count">{formatCount(counts.direct)}</span>

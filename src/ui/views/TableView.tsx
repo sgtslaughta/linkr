@@ -4,7 +4,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
-import { useLayout } from '../../theme/useTheme'
+import { useLayout, useRowDelta } from '../../theme/useTheme'
 import { LENSES, type Bucket, type Lens } from '../../views/lens'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { ShortName } from '../slots/ShortName'
@@ -178,7 +178,9 @@ const Row = memo(function Row({ l, index, hdr, selected, cols, settings, lensLab
 /** View D: a dense, sortable table with row selection (grid, aria-activedescendant) and windowing. */
 export function TableView({ links, settings, selectedId, onSelect, onMenu, label = 'Links', lens = 'tree', buckets, onOrder, canDrag = false }: Props) {
   const density = useLayout().density
-  const rowH = TABLE_ROW_H[density] ?? TABLE_ROW_H.comfortable
+  const delta = useRowDelta()
+  // the Row height token moves every density's row by the same px; 24px is the floor (WCAG 2.5.8 targets)
+  const rowH = Math.max(24, (TABLE_ROW_H[density] ?? TABLE_ROW_H.comfortable) + delta)
   const desc = density === 'spacious'
   const state = useTable()
   const hdr = useTableUi((s) => (s.open ? 2 : 1))

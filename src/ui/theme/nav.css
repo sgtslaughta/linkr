@@ -122,7 +122,7 @@
 @property --nav-fade-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .nav-scroll {
   position: relative; /* offsetTop of the items (TagList scrolls the active one into view) */
-  max-height: calc(6 * 30px); /* six rows (.nav-item is 30px in layout.css) */
+  max-height: calc(6 * max(24px, calc(30px + var(--row-d)))); /* six rows (.nav-item in layout.css) */
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -140,6 +140,6 @@
 /* Chromium paints ::-webkit-scrollbar (tokens.css) over scrollbar-color in older builds */
 .nav-scroll::-webkit-scrollbar-thumb { background: var(--fg-3); }
 /* Inside the clipped list the ring sits inset, so the scroller can't cut it off */
-[data-theme='index-grid'] .nav-scroll { max-height: calc(6 * 32px); } /* index-grid .nav-item is 32px */
+[data-theme='index-grid'] .nav-scroll { max-height: calc(6 * max(24px, calc(32px + var(--row-d)))); } /* index-grid .nav-item */
 .nav-scroll .nav-item:focus-visible { outline-offset: -2px; }
 [data-mode='light'] .nav-scroll .nav-item:not([aria-pressed='true']):focus-visible { box-shadow: inset 0 0 0 4px var(--fg); }

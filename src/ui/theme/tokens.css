@@ -39,6 +39,7 @@
   --tracking: 0;
   --radius: 2px;
   --row-h: 48px;
+  --row-d: 0px; /* Row height minus the theme's own: written by apply.ts; views add it to their rows */
   --space: 8px;
   --icon-size: 16px;
   --card-w: 168px;

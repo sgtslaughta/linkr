@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useStat
 import { create } from 'zustand'
 import { useLibrary } from '../store/library'
 import { parseUrlParams } from '../urlParams'
-import { applyTheme } from './apply'
+import { applyTheme, rowDelta } from './apply'
 import { readThemeCache, replayTheme, systemDark, writeThemeCache } from './cache'
 import { DEVICE_THEME_EVENT, getDeviceTheme } from './device'
 import { familyThemes, loadThemeFonts } from './fonts'
@@ -37,6 +37,13 @@ export function bootTheme(): void {
 /** Read-only selectors for components. */
 export const useResolvedTheme = (): ResolvedTheme => useThemeState((s) => s.resolved)
 export const useSlots = (): ThemeSlots => useThemeState((s) => s.resolved.slots)
+/** Row height token minus the theme's own, in px (0 at the default). */
+export const useRowDelta = (): number => useThemeState((s) => rowDelta(s.resolved))
+/** `base` px scaled by the Icon size token (16px is 1×). */
+export function useIconPx(base: number): number {
+  const k = useThemeState((s) => Number.parseFloat(s.resolved.tokens.iconSize) / 16)
+  return Math.round(base * (k > 0 ? k : 1))
+}
 
 /** The selected group's layout override (Shell provides it around the list). */
 export const GroupLayoutCtx = createContext<Partial<Layout> | undefined>(undefined)

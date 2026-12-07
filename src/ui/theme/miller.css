@@ -1,13 +1,13 @@
 /* Miller columns view: 240px columns that scroll sideways; phones show the last column only. */
 .miller { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-x: auto; margin-inline: calc(-1 * var(--main-x)); }
 .miller-cols { display: flex; flex: 1; min-height: 0; width: max-content; min-width: 100%; }
-.miller-col { flex: 0 0 240px; width: 240px; overflow-y: auto; border-right: 1px solid var(--line); padding: 4px; }
+.miller-col { flex: 0 0 240px; width: 240px; overflow-y: auto; border-right: var(--border-w) solid var(--line); padding: calc(var(--space) * 0.5); }
 .miller-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 3px 8px;
+  gap: var(--space);
+  min-height: max(24px, calc(32px + var(--row-d)));
+  padding: 3px var(--space);
   border-radius: var(--radius);
   color: var(--fg);
   cursor: pointer;
@@ -29,7 +29,7 @@
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: var(--border-w) solid var(--line);
   background: none;
   color: var(--fg);
   font: inherit;
@@ -39,8 +39,8 @@
 /* .miller-narrow is set from the view's own width (MillerView): the one narrow source */
 .miller-narrow .miller-col { flex: 1 1 100%; width: auto; border-right: 0; }
 .miller-narrow .miller-cols { width: 100%; }
-.miller-narrow .miller-item { min-height: 44px; }
-@media (pointer: coarse) { .miller-item { min-height: 44px; } }
+.miller-narrow .miller-item { min-height: max(44px, calc(32px + var(--row-d))); }
+@media (pointer: coarse) { .miller-item { min-height: max(44px, calc(32px + var(--row-d))); } }
 
 /* Multi-select: a tick replaces the icon (never colour alone); the cursor inside a selection: a dashed ring */
 .miller-link[aria-selected='true'] { box-shadow: inset 3px 0 0 var(--on-sel); }

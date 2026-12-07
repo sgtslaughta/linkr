@@ -7,7 +7,7 @@ import { effectiveType } from '../../model/detect'
 import { LinkIcon, lucideIcon } from '../../icons/LinkIcon'
 import { hostOf } from '../../model/url'
 import { useLibrary } from '../../store/library'
-import { useSlots } from '../../theme/useTheme'
+import { useIconPx, useSlots } from '../../theme/useTheme'
 
 /** Built-in type pictograms (BUILTIN_TYPES icons); '' is the untyped link. */
 export const PICTOGRAMS: Record<string, LucideIcon> = {
@@ -16,7 +16,8 @@ export const PICTOGRAMS: Record<string, LucideIcon> = {
 }
 
 /** Pictogram slot: dark square holding the link's resolved icon, the type's white glyph when nothing resolves. Favicon slot: the link's own icon. */
-export function LinkGlyph({ link, size = 20 }: { link: Link; size?: number }) {
+export function LinkGlyph({ link, size: base = 20 }: { link: Link; size?: number }) {
+  const size = useIconPx(base) // the Icon size token scales every link icon
   const icons = useSlots().icons
   const settings = useLibrary((s) => s.collection.settings)
   const type = effectiveType(link, settings) ?? ''

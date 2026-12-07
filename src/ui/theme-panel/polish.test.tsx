@@ -125,10 +125,11 @@ test('a font stack with its own fallbacks shows as Other font…, in full', asyn
   expect(within(sec).getByRole('textbox', { name: 'Text font name' })).toHaveValue("'Manrope', Arial, sans-serif")
 })
 
-test('Shape: only wired controls, and Card width states the real minimum', async () => {
+test('Shape: the four view tokens have sliders that say where they apply, and Card width states the real minimum (P1-127)', async () => {
   const { user, panel } = await openPanel()
   const sec = await section(user, panel, 'Shape')
-  expect(within(sec).queryByRole('slider', { name: /Border width|Spacing|Row height|Icon size/ })).toBeNull()
+  for (const name of ['Spacing', 'Row height', 'Icon size', 'Border width']) expect(within(sec).getByRole('slider', { name: new RegExp(name) })).toBeInTheDocument()
+  expect(within(sec).getByText('Rows in Table, Columns, Start and the sidebar')).toBeInTheDocument()
   expect(within(sec).getByText(/about 1\.5× this/)).toBeInTheDocument()
 })
 

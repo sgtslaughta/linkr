@@ -1,10 +1,18 @@
 import { BG_VARS } from './background'
+import { BUILTINS } from './builtins'
 import { TOKEN_KEYS, isSafeTokenValue, tokenVar } from './tokens'
 import type { ResolvedTheme } from './types'
 
 const ATTR_VALUE = /^[a-z0-9-]{1,40}$/
 /** Token vars, plus the background vars BackgroundLayer owns. */
-const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS])
+const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS, '--row-d'])
+
+const pxOf = (v: string) => (/^-?\d+(\.\d+)?px$/.test(v.trim()) ? Number.parseFloat(v) : Number.NaN)
+/** Row height minus the theme's own (px). Views add it to their row heights (--row-d), so the default changes nothing. */
+export function rowDelta(t: ResolvedTheme): number {
+  const d = pxOf(t.tokens.rowH) - pxOf(BUILTINS[t.id]?.[t.mode].rowH ?? '')
+  return Number.isFinite(d) ? d : 0
+}
 
 /** ':root{--bg:#000000;…}', one declaration per token. Only safe values (normalize already enforced it). */
 export function themeCss(t: ResolvedTheme): string {
@@ -32,6 +40,7 @@ function setVars(root: HTMLElement, t: ResolvedTheme) {
     if (isSafeTokenValue(v)) root.style.setProperty(tokenVar(k), v)
     else root.style.removeProperty(tokenVar(k))
   }
+  root.style.setProperty('--row-d', `${rowDelta(t)}px`)
 }
 
 export function applyTheme(t: ResolvedTheme, doc: Document = document): void {

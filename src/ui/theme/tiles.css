@@ -13,8 +13,8 @@
 .tiles {
   /* the Card width token scales every density: 168px gives 180 / 260 / 340 */
   --tile-w: calc(var(--card-w, 168px) * 1.548);
-  --tile-gap: 16px;
-  --tile-pad: 14px;
+  --tile-gap: calc(var(--space) * 2);
+  --tile-pad: calc(var(--space) * 1.75);
   --desc-lines: 2;
   display: grid;
   /* layout.columns 'auto'; a number writes repeat(n, minmax(0,1fr)) inline */
@@ -24,8 +24,8 @@
   padding: 16px 0 24px;
   list-style: none;
 }
-.tiles[data-density='compact'] { --tile-w: calc(var(--card-w, 168px) * 1.072); --tile-gap: 10px; --tile-pad: 10px; }
-.tiles[data-density='spacious'] { --tile-w: calc(var(--card-w, 168px) * 2.024); --tile-gap: 20px; --tile-pad: 16px; --desc-lines: 4; }
+.tiles[data-density='compact'] { --tile-w: calc(var(--card-w, 168px) * 1.072); --tile-gap: calc(var(--space) * 1.25); --tile-pad: calc(var(--space) * 1.25); }
+.tiles[data-density='spacious'] { --tile-w: calc(var(--card-w, 168px) * 2.024); --tile-gap: calc(var(--space) * 2.5); --tile-pad: calc(var(--space) * 2); --desc-lines: 4; }
 .tiles-subs { padding-top: 0; }
 /* phones: two compact cards a row */
 @container (max-width: 440px) {
@@ -36,10 +36,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: calc(var(--space) * 0.75);
   min-width: 0;
   padding: var(--tile-pad);
-  border: var(--border-w, 1px) solid var(--line);
+  border: var(--border-w) solid var(--line);
   border-radius: var(--radius, 0);
   background: var(--surface);
   color: var(--fg-2);
@@ -67,8 +67,8 @@
 .tiles:focus-visible .tile[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
 
 /* Header: icon, short name; pin and type to the right */
-.tile-h { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; }
-.tile-h .fav { width: 24px; height: 24px; }
+.tile-h { display: flex; align-items: center; gap: var(--space); min-width: 0; min-height: 24px; }
+.tile-h .fav { width: calc(var(--icon-size) * 1.5); height: calc(var(--icon-size) * 1.5); }
 .tile-sh { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-pin { display: inline-flex; margin-left: auto; color: var(--fg); }
 .tile-ty { margin-left: auto; overflow: hidden; font: 500 11px var(--mono); font-style: normal; white-space: nowrap; text-overflow: ellipsis; }
@@ -121,7 +121,7 @@
 .tile-ph .fav > :is(img, svg) { width: 100%; height: 100%; }
 
 /* Footer: tags left, actions right, pinned to the bottom so a row of cards lines up */
-.tile-f { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: auto; }
+.tile-f { display: flex; align-items: center; gap: var(--space); min-height: 28px; margin-top: auto; }
 /* one line of whole chips: the ones that don't fit wrap onto a hidden second line (never cut mid-word) */
 .tile .tags { display: flex; flex: 1; flex-flow: row wrap; align-items: center; align-content: flex-start; gap: 4px 10px; min-width: 0; max-height: 24px; overflow: hidden; }
 .tile .tags > * { flex-shrink: 0; max-width: 100%; }
@@ -167,15 +167,15 @@
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
     grid-auto-rows: auto;
-    gap: 16px;
+    gap: calc(var(--space) * 2);
   }
 }
 
 /* Compact: icon beside title and domain; dots and actions under them */
-.tiles[data-density='compact'] .tile { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-content: start; gap: 2px 10px; }
+.tiles[data-density='compact'] .tile { display: grid; grid-template-columns: calc(var(--icon-size) * 1.25) minmax(0, 1fr); align-content: start; gap: 2px calc(var(--space) * 1.25); }
 .tiles[data-density='compact'] .tile > .row-cell > * { grid-column: 2; }
 .tiles[data-density='compact'] .tile-h { grid-column: 1; grid-row: 1 / 3; align-self: start; min-height: 20px; padding-top: 0; }
-.tiles[data-density='compact'] .tile-h .fav { width: 20px; height: 20px; }
+.tiles[data-density='compact'] .tile-h .fav { width: calc(var(--icon-size) * 1.25); height: calc(var(--icon-size) * 1.25); }
 .tiles[data-density='compact'] .tile-t { -webkit-line-clamp: 1; }
 .tiles[data-density='compact'] .tile-f { min-height: 24px; margin-top: 4px; }
 .tiles[data-density='compact'] .tile-acts .btn { width: 24px; height: 24px; }

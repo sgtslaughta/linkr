@@ -125,15 +125,15 @@
    (short name boxed, type right), a red marker on the title, and a title block along the foot. */
 [data-theme='construction-grid'] .cards { padding-inline: 0; }
 [data-theme='construction-grid'] .tiles { padding: var(--grid-cell, 24px); }
-[data-theme='construction-grid'] .tile { padding: 0 10px; gap: 4px; border-color: var(--line); color: var(--fg-2); }
+[data-theme='construction-grid'] .tile { padding: 0 calc(var(--space) * 1.25); gap: calc(var(--space) * 0.5); border-color: var(--line); color: var(--fg-2); }
 [data-theme='construction-grid'] .tile[aria-selected='true'] { background: var(--sel); color: var(--on-sel); }
 [data-theme='construction-grid'] .tile-h {
   min-height: var(--grid-cell, 24px);
-  margin: 0 -10px 4px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--line);
+  margin: 0 calc(var(--space) * -1.25) 4px;
+  padding: 0 calc(var(--space) * 1.25);
+  border-bottom: var(--border-w) solid var(--line);
 }
-[data-theme='construction-grid'] .tile-h .fav { width: 18px; height: 18px; }
+[data-theme='construction-grid'] .tile-h .fav { width: calc(var(--icon-size) * 1.125); height: calc(var(--icon-size) * 1.125); }
 [data-theme='construction-grid'] .tile-h .fav > :is(img, svg) { width: 100%; height: 100%; }
 [data-theme='construction-grid'] .tile-ty { font: 800 11px var(--sans); }
 [data-theme='construction-grid'] .tile-t { position: relative; padding-left: 14px; font-size: 14px; font-weight: 800; }
@@ -152,9 +152,9 @@
 [data-theme='construction-grid'] .tile[aria-selected='true'] .tile-dots i { box-shadow: 0 0 0 1px var(--on-sel); }
 [data-theme='construction-grid'] .tile-f {
   min-height: var(--grid-cell, 24px);
-  margin: auto -10px 0;
-  padding: 0 0 0 10px;
-  border-top: 1px solid var(--line);
+  margin: auto calc(var(--space) * -1.25) 0;
+  padding: 0 0 0 calc(var(--space) * 1.25);
+  border-top: var(--border-w) solid var(--line);
 }
 [data-theme='construction-grid'] .tile-acts { gap: 0; align-self: stretch; }
 [data-theme='construction-grid'] .tile-acts .btn { height: auto; min-height: 23px; border-width: 0 0 0 1px; border-color: var(--line); }

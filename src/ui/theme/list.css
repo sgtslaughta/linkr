@@ -27,8 +27,8 @@
 .mh:not(.gh) .n { font: 400 13px var(--mono); color: var(--fg-3); }
 .mh:not(.gh) .btn { margin-left: auto; }
 .fav {
-  width: 22px;
-  height: 22px;
+  width: calc(var(--icon-size) * 1.375); /* 22px at the default Icon size */
+  height: calc(var(--icon-size) * 1.375);
   /* no plate: marks are inked against the theme ground (icons/ink.ts), so they follow light and dark */
   display: grid;
   place-items: center;
