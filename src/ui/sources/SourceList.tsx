@@ -14,6 +14,7 @@ import { syncsWith, whereOf } from './kinds'
 import { PassForm } from './PassForm'
 import { RepoWarning } from './WizardSteps'
 import { Tooltip } from '../tooltip/Tooltip'
+import { useReadOnlyWhy } from '../readOnly'
 
 const msgOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 type Mode = 'confirm' | 'encrypt' | 'encrypt-save' | 'rename' | 'warn'
@@ -28,7 +29,8 @@ interface Props {
 /** Saved sources: Switch, and a row menu with Check connection, Sync settings, Sync now, Rename, Remove and more. */
 export function SourceList({ onDone, onPanel }: Props) {
   const { sources, activeId } = useSources()
-  const readOnly = useLibrary((s) => s.readOnly)
+  const why = useReadOnlyWhy() // locked: unlock first; else the read-only reason
+  const readOnly = !!why
   // the in-use source's trouble, as the status chip that opened this says it, with a way to fix it
   const trouble = useLibrary((s) => (s.status === 'error' || s.status === 'offline' ? s.statusMessage : ''))
   const [row, setRow] = useState<RowMode | null>(null)
@@ -68,7 +70,7 @@ export function SourceList({ onDone, onPanel }: Props) {
     ...(syncsWith(s.kind, true) ? [{ label: 'Sync settings…', title: 'Autosave and how often to look for outside changes', onSelect: () => onPanel({ mode: 'sync', s }) }] : []),
     ...(active && s.kind !== 'idb' ? [{ label: 'Sync now', title: 'Save pending edits, then load changes from the source', onSelect: () => void run(syncActiveNow, `Synced with ${s.name}.`) }] : []),
     ...(!active && s.kind !== 'url' && !s.readOnly
-      ? [{ label: 'Save library here', title: readOnly ? 'Read-only library: Save a copy… to edit' : `Write the current library to ${s.name}, replacing what it holds`, disabled: readOnly, onSelect: () => void askSaveHere(s) }]
+      ? [{ label: 'Save library here', title: why ?? `Write the current library to ${s.name}, replacing what it holds`, disabled: readOnly, onSelect: () => void askSaveHere(s) }]
       : []),
     ...(active && !s.encrypted && s.kind !== 'url' && !s.readOnly ? [{ label: 'Encrypt…', title: 'Encrypt this source with a passphrase', onSelect: () => setRow({ id: s.id, mode: 'encrypt' }) }] : []),
     { label: 'Rename…', title: 'Change how this source appears in the list', onSelect: () => (setName(s.name), setRow({ id: s.id, mode: 'rename' })) },

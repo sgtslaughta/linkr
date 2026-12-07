@@ -75,6 +75,17 @@ test('says up front that comments are not kept in the saved file', () => {
   expect(screen.getByText(/Comments are not kept/)).toBeInTheDocument()
 })
 
+test('read-only says why: a locked library asks for Unlock, a plain read-only one offers Save a copy', () => {
+  act(() => (useLibrary.getState().load(structuredClone(SAMPLE), true), useLibrary.getState().setStatus('locked')))
+  const { unmount } = render(<YamlEditor onClose={() => {}} />)
+  expect(screen.getByText('Unlock the library first.')).toBeInTheDocument()
+  unmount()
+  act(() => useLibrary.getState().setStatus('idle'))
+  render(<YamlEditor onClose={() => {}} />)
+  expect(screen.getByText('This library is read-only. Save a copy to edit it.')).toBeInTheDocument()
+  expect(screen.queryByText(/newer version/)).toBeNull()
+})
+
 test('editor content points at the keyboard hint', () => {
   render(<YamlEditor onClose={() => {}} />)
   const id = editor().contentDOM.getAttribute('aria-describedby')!

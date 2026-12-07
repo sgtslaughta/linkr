@@ -9,6 +9,7 @@ import { formatYaml } from './yamlFormat'
 import { editorTheme, errorLine, setErrorLine, yamlExtensions } from './yamlEditorSetup'
 import { useShortcutHint } from '../keys/useShortcutHint'
 import { Tooltip } from './tooltip/Tooltip'
+import { READ_ONLY, READ_ONLY_REASON, useReadOnlyWhy } from './readOnly'
 
 const DEBOUNCE = 400
 
@@ -21,6 +22,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
   const collection = useLibrary((s) => s.collection)
   const blocked = useBlocked()
   const readOnly = useLibrary((s) => s.readOnly) || blocked
+  const roWhy = useReadOnlyWhy()
   const undoKey = useShortcutHint('undo')
   const serialized = useMemo(() => serializeCollection(collection), [collection])
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -128,7 +130,7 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
         </ul>
       )}
       {!live?.error && !live?.warnings.length && (
-        <p className="yaml-help">{blocked ? `${BLOCKED}.` : readOnly ? 'Read only: this file is from a newer version.' : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
+        <p className="yaml-help">{blocked ? `${BLOCKED}.` : roWhy ? (roWhy === READ_ONLY ? READ_ONLY_REASON : `${roWhy}.`) : `Valid edits apply after a short pause. ${undoKey} outside the editor undoes them.`}</p>
       )}
       <p id="yaml-keys" className="yaml-help yaml-keys">Comments are not kept in the saved file. Tab indents, Shift+Tab outdents. Press Esc, then Tab, to leave the editor.</p>
     </section>
