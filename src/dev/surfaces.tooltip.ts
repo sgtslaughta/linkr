@@ -1,5 +1,5 @@
 import { BOTH, G, def, fakeSource, fresh, lib, show } from './state'
-import { press, tick, until } from './dom'
+import { press, tick, topBar, until } from './dom'
 
 /** Focus a control the way Tab does (tooltips open on keyboard focus only), so its tooltip is on screen. */
 const focused = (...sels: string[]) => async () => {
@@ -19,5 +19,5 @@ export const tooltips = [
   // a disabled control keeps focus, so its tooltip says why
   def('tooltip-disabled', BOTH, async () => (fakeSource('saved'), lib().load(fresh(), true), show(G.dev), await focused('[aria-label="Add group"]')())),
   // a disabled menu item shows its reason on the row
-  def('menu-disabled', BOTH, async () => (fakeSource('saved'), lib().load(fresh(), true), show(G.dev), void (await press('Library')))),
+  def('menu-disabled', BOTH, async () => (fakeSource('saved'), lib().load(fresh(), true), show(G.dev), void (await press('Library', topBar())))),
 ]

@@ -100,6 +100,9 @@ export async function keyUntil<T>(k: string, what: string, done: () => T | null 
   throw new Error(`not found: ${what}`)
 }
 
+/** The top bar: its Library menu, not the sidebar's Library row (P3-046), which has the same name. */
+export const topBar = (): ParentNode => document.querySelector('header.top') ?? document
+
 /** Bring an element into view (its scroll parent moves, not the page). */
 export function reveal(el: Element): void {
   el.scrollIntoView?.({ block: 'start' })

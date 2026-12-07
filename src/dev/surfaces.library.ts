@@ -7,7 +7,7 @@ import { useSources } from '../storage/connect'
 import { requestWelcome } from '../ui/welcomeRequest'
 import { moveTo } from './surfaces.edit'
 import { BOTH, MOBILE, G, L, def, edit, fakeSource, fresh, lib, show } from './state'
-import { find, press, reveal, tick, type as typeInto, until } from './dom'
+import { find, press, reveal, tick, topBar, type as typeInto, until } from './dom'
 
 const view = (v: ViewId) => edit((d) => rememberView(d, v))
 const layout = (l: Record<string, string>) => edit((d) => void (d.settings.theme = { ...d.settings.theme, layout: l }))
@@ -123,7 +123,7 @@ export const library = [
   }),
   def('trash', BOTH, async () => {
     edit((d) => (trashItem(d, L.github), trashItem(d, 'g_00000005')))
-    await press('Library').then(() => press('Trash'))
+    await press('Library', topBar()).then(() => press('Trash'))
   }),
-  def('trash-empty', BOTH, async () => void (await press('Library').then(() => press('Trash')))),
+  def('trash-empty', BOTH, async () => void (await press('Library', topBar()).then(() => press('Trash')))),
 ]
