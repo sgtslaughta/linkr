@@ -83,9 +83,10 @@ export function Odometer({ value, from }: { value: number; from: number | null }
 }
 
 /** 'type': the count ticks from the previous one over the real number (CSS counter on an @property), visual only.
-    Only below 1000 on both ends: a CSS counter has no grouping, and the tick must read like the final text. */
+    Only below 1000 on both ends (a CSS counter has no grouping, and the tick must read like the final text), and only
+    when the word after it ('links') fits every value the tick passes: both ends 2 or more, so no "1 links" / "6 link". */
 export function Ticker({ value, from }: { value: number; from: number | null }) {
-  const tick = from !== null && from < 1000 && value < 1000
+  const tick = from !== null && from >= 2 && value >= 2 && from < 1000 && value < 1000
   return (
     <span className="tm-tick" data-tm={tick || undefined} style={{ '--to': value, ...(tick && { '--from': from }) } as CSSProperties}>
       <span className="tm-n">{value.toLocaleString()}</span>

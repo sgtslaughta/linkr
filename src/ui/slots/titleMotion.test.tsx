@@ -122,6 +122,21 @@ describe('frequent switching', () => {
     rerender(header(twin))
     expect(tick()).not.toHaveAttribute('data-tm')
   })
+  test('TY: the count never ticks across 1, so the word after it always matches ("1 links" / "6 link" never shown)', () => {
+    vi.useFakeTimers()
+    boot('terminal-yellow')
+    const games = findGroup(useLibrary.getState().collection, SAMPLE.groups.find((g) => g.name === 'Games')!.id)!
+    const { rerender, container } = render(header(dev()))
+    const tick = () => container.querySelector<HTMLElement>('.tm-tick')!
+    for (const g of [games, dev()]) {
+      vi.advanceTimersByTime(RAPID_MS + 50)
+      rerender(header(g))
+      expect(container.querySelector('.mh')).toHaveClass('tm-play')
+      expect(tick()).not.toHaveAttribute('data-tm')
+      const n = collectLinks(g, true).length
+      expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${n} ${n === 1 ? 'link' : 'links'}\\b`))
+    }
+  })
   test('odometer: only changed digits roll, by the distance from the previous digit', () => {
     vi.useFakeTimers()
     boot('index-grid')

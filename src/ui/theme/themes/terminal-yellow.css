@@ -152,7 +152,8 @@
 /* Title motion 'type' (slots.titleMotion, src/ui/slots/TitleMotion.tsx): the title types on one character a step
    (--ty-step: at most 45ms, all of it within 300ms) under a block caret that holds one beat (180ms) and goes; the arrow
    lands as the caret leaves. A changed count ticks from the previous group's count in mono over the real number
-   (240ms), which shows once it lands; only below 1000, as a CSS counter has no grouping separators. */
+   (240ms), which shows once it lands; only from 2 to 999 at both ends, so the word after it stays 'links' throughout
+   and no grouping separator is needed (a CSS counter has none). */
 @property --tm-tick { syntax: '<integer>'; inherits: false; initial-value: 0; }
 [data-title-motion='type'] .tm-tick { position: relative; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) {
