@@ -221,6 +221,27 @@ describe('Tooltip', () => {
     expect(screen.queryByRole('dialog')).toBeNull() // one Esc: tooltip and dialog
   })
 
+  it('P3-041: a hover tooltip in a dialog takes one Esc, the dialog the next (WCAG 1.4.13)', async () => {
+    const user = setup()
+    function Harness() {
+      const [open, setOpen] = useState(true)
+      return (
+        <Dialog open={open} title="Welcome" onClose={() => setOpen(false)}>
+          <button>Generate</button>
+        </Dialog>
+      )
+    }
+    render(<Harness />)
+    await user.hover(screen.getByRole('button', { name: 'Close', hidden: true }))
+    act(() => void vi.advanceTimersByTime(500))
+    expect(tipOf()).toBeVisible()
+    await user.keyboard('{Escape}')
+    expect(tipOf()).not.toBeVisible()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('P3-052: Close is the first stop in a dialog', () => {
     render(
       <Dialog open title="Group links" onClose={() => {}} footer={<button>Apply</button>}>
