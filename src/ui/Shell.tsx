@@ -401,6 +401,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
             onEditLook={plainGroup && !readOnly ? () => setForm({ kind: 'group', groupId: plainGroup.id }) : undefined}
             filters={<FilterChips query={query} onQuery={onQuery} errors={sv.errors} entry={smartEntry} />}
             total={searching ? sv.total : undefined}
+            search={searching ? query.trim() : undefined}
             empty={
               searching ? (
                 smart ? <SmartEmpty query={smart.query} onEdit={() => document.getElementById('search')?.focus()} /> : <NoMatch query={query} onClear={() => runQuery('')} />

@@ -33,6 +33,8 @@ interface Props {
   blocked?: ReactNode
   /** Miller: add a link to the group of an empty column. */
   onAddTo?: (id: Id) => void
+  /** the search the list shows (undefined when it shows a group): a new one starts at the top */
+  search?: string
   /** Shows the library's archived links (the footer's Show archived button). */
   onShowArchived?: () => void
   title: string
@@ -92,7 +94,7 @@ interface Props {
   onEditLook?: () => void
 }
 
-export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total: totalProp, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, blocked, onAddTo, onShowArchived, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk, onEditLook }: Props) {
+export function LinkList({ title, links, hidden, settings, selectedId, openCount, openTitle, canDrag, onOpenAll, onSelect, onMove, actions, onAddLink, filters, total: totalProp, empty, dropGroupId = null, group = null, onSelectGroup = noop, onAutoGroup, buckets, activeBucket = -1, tools, blocked, onAddTo, onShowArchived, search, view = 'cards', collection, onHome, onPath, lens, onOrder, shown, order = [], bulk, onEditLook }: Props) {
   // only a search (or smart collection) passes `total`: the header says "matching", the library root "in this library"
   const kind = group ? 'group' : totalProp !== undefined ? 'search' : 'library'
   const total = totalProp ?? links.length
@@ -122,13 +124,21 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
   const active = activeOption(links, buckets, selectedId, activeBucket)
   // the last link (End) shows the very bottom, even of a card taller than the view
   const atEnd = !buckets && !!selectedId && selectedId === links.at(-1)?.id
+  // a new search starts at the top: the old selection (say the last link, still a match) is not scrolled to
+  const mainRef = useRef<HTMLElement>(null)
+  const lastSearch = useRef(search)
   useEffect(() => {
+    const fresh = search !== undefined && search !== lastSearch.current
+    lastSearch.current = search
+    if (fresh) {
+      for (const el of mainRef.current?.querySelectorAll<HTMLElement>('.cards') ?? []) el.scrollTop = 0
+      return
+    }
     // the table reveals its own rows (under its sticky header)
     if (active && view !== 'table') document.getElementById(active)?.scrollIntoView?.({ block: atEnd ? 'end' : 'nearest' })
-  }, [active, view, atEnd])
+  }, [active, view, atEnd, search])
   // the row menu; closing it with the keyboard (or a choice) puts focus back on the list, which keeps the row selected
   const [menu, setMenu] = useState<{ l: Link; x: number; y: number } | null>(null)
-  const mainRef = useRef<HTMLElement>(null)
   const onMenu: RowMenuAt = useCallback((l, x, y) => setMenu({ l, x, y }), [])
   const closeMenu = useCallback((refocus: boolean) => {
     setMenu(null)
