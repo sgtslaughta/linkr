@@ -137,11 +137,11 @@ describe('frequent switching', () => {
       expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${n} ${n === 1 ? 'link' : 'links'}\\b`))
     }
   })
-  test('odometer: only changed digits roll, by the distance from the previous digit', () => {
+  test('odometer: every digit rolls up from blank on first entry; on a switch only changed digits roll, by the distance', () => {
     vi.useFakeTimers()
     boot('index-grid')
     const { rerender, container } = render(header(dev()))
-    expect(container.querySelector('.od-roll')).toBeNull()
+    expect(container.querySelectorAll('.od-roll')).toHaveLength(String(total()).length)
     vi.advanceTimersByTime(RAPID_MS + 50)
     const b = dev().groups[0]
     rerender(header(b))

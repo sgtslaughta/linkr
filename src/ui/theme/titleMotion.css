@@ -1,0 +1,12 @@
+/* Title entry motion timing (slots.titleMotion, src/ui/slots/TitleMotion.tsx), shared by every motion so they read
+   alike: the title lands in --tm-title, the count follows --tm-stagger later and lands in --tm-count. Ease-out, but a
+   gentle one (cubic): about half the travel is still to come at 100ms, so the motion is seen, not just a pop.
+   Each theme's file draws its own motion under [data-title-motion] .tm-play, with transform and opacity only. */
+:root {
+  --tm-title: 500ms;
+  --tm-count: 400ms;
+  --tm-stagger: 80ms;
+  --tm-ease: cubic-bezier(0.33, 1, 0.68, 1);
+}
+/* a count with nothing to roll or tick rises in quietly */
+@keyframes tm-up { from { opacity: 0; transform: translateY(0.25em); } }

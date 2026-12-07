@@ -149,17 +149,18 @@
 /* the media slot: the pictogram square as the sign's symbol, on the chip tint */
 [data-theme='terminal-yellow'] .tile-ph .fav.picto { border-radius: 6px; }
 
-/* Title motion 'type' (slots.titleMotion, src/ui/slots/TitleMotion.tsx): the title types on one character a step
-   (--ty-step: at most 45ms, all of it within 300ms) under a block caret that holds one beat (180ms) and goes; the arrow
-   lands as the caret leaves. A changed count ticks from the previous group's count in mono over the real number
-   (240ms), which shows once it lands; only from 2 to 999 at both ends, so the word after it stays 'links' throughout
-   and no grouping separator is needed (a CSS counter has none). */
+/* Title motion 'type' (slots.titleMotion, src/ui/slots/TitleMotion.tsx; timing tokens in titleMotion.css): the title
+   types on one character a step (--ty-step: at most 90ms, all of it within 360ms) under a block caret that holds one
+   beat (160ms) and goes; the arrow lands as the caret leaves. --tm-stagger later a changed count ticks from the
+   previous group's count in mono over the real number (--tm-count), which shows once it lands; only from 2 to 999
+   at both ends, so the word after it stays 'links' throughout and no grouping separator is needed (a CSS counter has
+   none). A count that doesn't tick rises in. */
 @property --tm-tick { syntax: '<integer>'; inherits: false; initial-value: 0; }
-[data-title-motion='type'] .tm-tick { position: relative; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+[data-title-motion='type'] .tm-tick { position: relative; display: inline-block; font-family: var(--mono); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-title-motion='type'] .tm-play .gh-h1 { --ty-step: min(45ms, calc(300ms / var(--n, 1))); }
+  [data-title-motion='type'] .tm-play .gh-h1 { --ty-step: min(90ms, calc(360ms / var(--n, 1))); }
   [data-title-motion='type'] .tm-play .ty { position: relative; animation: tm-hide calc(var(--i) * var(--ty-step)); }
-  [data-title-motion='type'] .tm-play .gh-arrow { animation: tm-hide calc((var(--n, 1) - 1) * var(--ty-step) + 180ms); }
+  [data-title-motion='type'] .tm-play .gh-arrow { animation: tm-hide calc((var(--n, 1) - 1) * var(--ty-step) + 160ms); }
   [data-title-motion='type'] .tm-play .ty::after {
     content: '' / '';
     position: absolute;
@@ -172,8 +173,9 @@
     pointer-events: none;
     animation: tm-show var(--ty-step) calc(var(--i) * var(--ty-step));
   }
-  [data-title-motion='type'] .tm-play .ty-end::after { animation-duration: 180ms; }
-  [data-title-motion='type'] .tm-play .tm-tick[data-tm] .tm-n { animation: tm-hide 240ms; }
+  [data-title-motion='type'] .tm-play .ty-end::after { animation-duration: 160ms; }
+  [data-title-motion='type'] .tm-play .tm-tick:not([data-tm]) { animation: tm-up var(--tm-count) var(--tm-ease) var(--tm-stagger) backwards; }
+  [data-title-motion='type'] .tm-play .tm-tick[data-tm] .tm-n { animation: tm-hide calc(var(--tm-stagger) + var(--tm-count)); }
   [data-title-motion='type'] .tm-play .tm-tick[data-tm]::before {
     content: counter(tm-n) / '';
     counter-reset: tm-n var(--tm-tick);
@@ -181,7 +183,7 @@
     inset: 0;
     text-align: right;
     opacity: 0;
-    animation: tm-count 240ms steps(4, jump-none);
+    animation: tm-count var(--tm-count) steps(6, jump-none) var(--tm-stagger) backwards;
   }
 }
 @keyframes tm-hide { from, to { opacity: 0; } }

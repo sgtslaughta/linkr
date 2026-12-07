@@ -143,7 +143,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <div className="gh-tally" role="status">
-            <span key={mk} className="gh-count" aria-hidden>{motion === 'rise' ? <Odometer value={sum} from={from} /> : sum}</span>
+            <span key={mk} className="gh-count" aria-hidden>{motion === 'rise' ? <Odometer value={sum} from={play ? from : sum} /> : sum}</span>
             <span className="gh-cap" aria-hidden>{here ? `LINKS · ${own} HERE · ${sum - own} BELOW` : 'LINKS'}</span>
             <span className="sr-only">{here ? `${plural(sum, 'link')}, ${own} here, ${sum - own} below` : plural(sum, 'link')}</span>
           </div>
@@ -188,7 +188,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
         <div className="gh-plane">
           {h1}
           <div className="gh-tally" role="status">
-            <GridNumeral key={mk} value={sum} moved={from !== null} />
+            <GridNumeral key={mk} value={sum} />
             <p className="gh-note">
               <span>{here ? 'links in this group' : 'matching links'}</span>
               {subs.length > 0 && <span>{subgroups}</span>}

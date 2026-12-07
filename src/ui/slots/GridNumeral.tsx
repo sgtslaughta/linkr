@@ -7,13 +7,13 @@ export const DIGITS: Record<string, string> = {
 }
 
 /** A count drawn on the grid: each digit is 3×5 cells of --gn-cell (the theme's grid cell).
-    --cols: its width in cells (3 a digit, 1 between), the steps of the 'stamp' title motion; data-tm: it moves. */
-export function GridNumeral({ value, moved = false }: { value: number; moved?: boolean }) {
+    --i on each digit: its place, which staggers the 'stamp' title motion digit by digit. */
+export function GridNumeral({ value }: { value: number }) {
   const s = String(Math.max(0, Math.trunc(value)))
   return (
-    <span className="gn" role="img" aria-label={s} data-tm={moved || undefined} style={{ '--cols': s.length * 4 - 1 } as CSSProperties}>
+    <span className="gn" role="img" aria-label={s}>
       {[...s].map((d, i) => (
-        <span className="gn-d" key={i}>
+        <span className="gn-d" key={i} style={{ '--i': i } as CSSProperties}>
           {[...DIGITS[d]].map((c, j) => <i key={j} data-on={c === '1' || undefined} />)}
         </span>
       ))}

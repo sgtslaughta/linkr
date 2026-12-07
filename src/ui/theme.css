@@ -25,6 +25,7 @@
 @import './theme/slots.css';
 @import './theme/tiles.css';
 @import './theme/header.css';
+@import './theme/titleMotion.css';
 @import './theme/keys.css';
 @import './theme/appearance.css';
 @import './theme/settings.css';

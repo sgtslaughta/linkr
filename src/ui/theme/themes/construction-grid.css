@@ -180,13 +180,13 @@
   [data-theme='construction-grid'] .tiles { padding: 16px var(--main-x); }
 }
 
-/* Title motion 'stamp' (slots.titleMotion, src/ui/slots/TitleMotion.tsx): a red marker rule is drawn under the title
-   (on its wrapper, .tm-hw, outside the title's clip) while the title wipes in left to right with it, then the rule
-   lifts; a changed count lands column by column, one grid cell a step (--cols from GridNumeral), like a measurement
-   stamped on the sheet. Quick for frequent switching: the title reads by ~150ms, everything settles by ~420ms. */
+/* Title motion 'stamp' (slots.titleMotion, src/ui/slots/TitleMotion.tsx; timing tokens in titleMotion.css): a red
+   marker rule is drawn under the title (on its wrapper, .tm-hw, outside the title's clip) while the title slides in
+   from the left with it, then the rule lifts; --tm-stagger later the count is stamped on the sheet digit by digit
+   (--i from GridNumeral), each pressed down from a touch larger. Transform and opacity only. */
 .tm-hw { position: relative; min-width: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-title-motion='stamp'] .tm-play .gh-h1 { animation: tm-wipe 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-title-motion='stamp'] .tm-play .gh-h1 { animation: tm-wipe var(--tm-title) var(--tm-ease); }
   [data-title-motion='stamp'] .tm-play .tm-hw::after {
     content: '' / '';
     position: absolute;
@@ -198,14 +198,16 @@
     transform-origin: left;
     opacity: 0;
     pointer-events: none;
-    animation: tm-rule 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: tm-rule calc(var(--tm-title) + 50ms) var(--tm-ease);
   }
-  [data-title-motion='stamp'] .tm-play .gn[data-tm] { animation: tm-stamp 240ms steps(var(--cols, 3)) 60ms backwards; }
+  [data-title-motion='stamp'] .tm-play .gn-d {
+    animation: tm-stamp calc(var(--tm-count) - 40ms) var(--tm-ease) calc(var(--tm-stagger) + var(--i, 0) * 40ms) backwards;
+  }
 }
-@keyframes tm-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes tm-wipe { from { transform: translateX(-0.3em); opacity: 0; } }
 @keyframes tm-rule {
   0% { transform: scaleX(0); opacity: 1; }
-  45%, 70% { transform: none; opacity: 1; }
+  50%, 75% { transform: none; opacity: 1; }
   100% { transform: none; opacity: 0; }
 }
-@keyframes tm-stamp { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes tm-stamp { from { transform: scale(1.25); opacity: 0; } }
