@@ -98,6 +98,16 @@ describe('openSource', () => {
     await openSource(cfg)
     expect(useLibrary.getState().status).toBe('locked')
   })
+
+  it('P2-040: a locked open clears the previous library: nothing renders behind Unlock', async () => {
+    useLibrary.getState().load(coll(link('l_previou1', 'Previous library link')))
+    cfg = { ...cfg, encrypted: true }
+    await writeCache(cfg.id, await encrypt(yaml(coll()), 'pw'), 'v1')
+    adapter().load.mockReturnValue(new Promise(() => {}))
+    await openSource(cfg)
+    expect(useLibrary.getState().status).toBe('locked')
+    expect(useLibrary.getState().collection.groups).toEqual([])
+  })
 })
 
 describe('saveNow', () => {
