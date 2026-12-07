@@ -96,11 +96,13 @@ export function TrashView() {
                         <small>{isGroup(e.item) ? `Group · ${plural(linkCount(e.item), 'link')}` : hostOf(e.item.url as string)}</small>
                       </span>
                     </th>
-                    <td className="tr-from" data-cap="From">{fromLabel(c, e.from)}</td>
+                    {/* .tr-lbl: the column names, shown when the narrow card hides the header (P2-030) */}
+                    <td className="tr-from" data-cap="From"><span className="tr-lbl">From </span>{fromLabel(c, e.from)}</td>
                     <td data-cap="Deleted">
+                      <span className="tr-lbl">deleted </span>
                       <time dateTime={e.deleted} title={fullDate(e.deleted)}>{rtf.format(-ageDays(e.deleted, now), 'day')}</time>
                     </td>
-                    <td data-cap="Removed" className={days <= 3 ? 'tr-soon' : undefined}>{removedIn(days)}</td>
+                    <td data-cap="Removed" className={days <= 3 ? 'tr-soon' : undefined}><span className="tr-lbl">removed </span>{removedIn(days)}</td>
                     <td className="tr-acts">
                       <Tooltip label={ro(`Restore to ${to}`)}>
                         <button

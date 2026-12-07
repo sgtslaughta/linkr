@@ -44,6 +44,7 @@
 .trash-t .tr-acts { white-space: nowrap; text-align: right; padding-right: 0; }
 .tr-acts .btn { height: 28px; padding: 0 10px; vertical-align: middle; }
 .tr-acts .btn + .btn { margin-left: 8px; }
+.tr-lbl { display: none; }
 
 /* Narrow: each entry becomes a stacked card */
 @container (max-width: 640px) {
@@ -57,6 +58,7 @@
   .trash-t tbody tr:first-child { border-top: 0; }
   .trash-t tbody th.tr-item { display: flex; min-height: 0; margin-bottom: 6px; }
   .trash-t td[data-cap] { display: inline; font-size: 12px; }
+  .tr-lbl { display: inline; font-family: var(--sans); font-weight: 400; color: var(--fg-3); }
   .trash-t td[data-cap] + td[data-cap]::before { content: ' · '; color: var(--fg-3); }
   .trash-t .tr-acts { display: flex; gap: 8px; margin-top: 10px; text-align: left; }
   .tr-acts .btn { height: 32px; }
