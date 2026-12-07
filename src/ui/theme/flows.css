@@ -139,6 +139,7 @@ button.sync[data-demo]:hover { border-color: var(--fg); }
   background: #ffc72c; /* the sign stays yellow in both modes (#111 on it is 12:1); --warn darkens in light for marks */
   padding: 5px 7px;
 }
+.banner-tag.bad { color: var(--on-bad); background: var(--bad); } /* the chip's error red (P2-079): 4.8:1 */
 
 @media (max-width: 767px) {
   .field-row,

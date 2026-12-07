@@ -45,6 +45,7 @@ test('a failed save says why and what to do in the banner text, not only in a to
   expect(alert).toHaveTextContent("Couldn't save: The source refused the write")
   expect(alert.closest(`#${TIP_ID}`)).toBeNull()
   expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  expect(alert.querySelector('.banner-tag')).toHaveClass('bad') // red like the chip, not the yellow sign (P2-079)
   await userEvent.click(within(alert).getByRole('button', { name: 'Open Sources' }))
   expect(f.onSources).toHaveBeenCalledOnce()
 })
