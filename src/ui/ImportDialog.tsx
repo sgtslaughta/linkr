@@ -105,7 +105,9 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
   const footer = (
     <>
       <HelpLink topic="import-export" />
-      <button type="button" className="btn" onClick={onClose}>Cancel</button>
+      <Tooltip label="Close without importing">
+        <button type="button" className="btn" onClick={onClose}>Cancel</button>
+      </Tooltip>
       <Tooltip label={blocked ?? (!plan ? 'Choose a valid file first' : nothing ? 'Everything in this file is already in your library' : `Add these links. One Undo (${undoKey}) removes the whole import.`)}>
         <button
           type="button"

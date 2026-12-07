@@ -58,6 +58,7 @@ describe('import, export and trash', { timeout: 60_000 }, () => {
     await user.click(screen.getByRole('menuitem', { name: 'Export…' }))
     const ex = screen.getByRole('dialog', { name: /Export/ })
     await expectNoA11yViolations(ex)
+    await user.click(within(ex).getByRole('radio', { name: 'Browser bookmarks (HTML)' })) // YAML is the default
     await user.click(within(ex).getByRole('button', { name: 'Download' }))
     const html = await blobs[0].text()
     expect(html).toMatch(/<DT><A HREF="https:\/\/github\.com\/?"/)

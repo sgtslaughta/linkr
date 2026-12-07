@@ -177,7 +177,7 @@ export function GroupList({ groups, groupId, onGroup, onMove, menuActions, onSea
       {index.length === 0 && (
         <div className="nav-none nav-status">
           <p>No groups yet. Groups hold your links.</p>
-          {menuActions.newGroup && <button type="button" className="nav-link" onClick={menuActions.newGroup}>New group</button>}
+          {menuActions.newGroup && <Tooltip label="Make your first group"><button type="button" className="nav-link" onClick={menuActions.newGroup}>New group</button></Tooltip>}
         </div>
       )}
       <div className="nav-scroll nav-groups" ref={box} onScroll={measure} {...menu.handlers}>
