@@ -122,9 +122,9 @@ test('the palette has Take the tour', async () => {
 test('a missing target centers the card', async () => {
   withLayout()
   const user = await shellTour()
-  document.querySelector('[data-tour=detail]')?.removeAttribute('data-tour')
-  for (let i = 0; i < 4; i++) await user.click(within(card()!).getByRole('button', { name: 'Next' }))
-  expect(title()).toBe('Shortnames')
+  document.querySelector('[data-tour=views]')?.removeAttribute('data-tour')
+  for (let i = 0; i < 5; i++) await user.click(within(card()!).getByRole('button', { name: 'Next' }))
+  expect(title()).toBe('Views')
   expect(card()).toHaveClass('centered')
   expect(document.querySelector('[data-tour-active]')).toBeNull()
 })

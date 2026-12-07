@@ -1,14 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { tipFor } from '../../help/tips'
 import { useLibrary } from '../../store/library'
 import { useModalStack } from '../kit/modalStack'
 import { Tooltip } from '../tooltip/Tooltip'
 import { placeCard } from './tourPlace'
 import { endTour, goTo, useTour } from './tourStore'
-import { TOUR_STEPS } from './tourSteps'
+import { TOUR_STEPS, resolveStep } from './tourSteps'
 
 const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const find = (target: string | null) => (target ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null)
 /** Laid out (display: none and missing targets have no boxes). */
 const laid = (el: HTMLElement | null): el is HTMLElement => !!el && el.getClientRects().length > 0
 const onScreen = (r: DOMRect) => r.right > 0 && r.bottom > 0 && r.left < window.innerWidth && r.top < window.innerHeight
@@ -30,6 +29,8 @@ function Card({ step }: { step: number }) {
   const heading = useRef<HTMLHeadingElement>(null)
   const shortcuts = useLibrary((x) => x.collection.settings.shortcuts)
   const search = tipFor('search', shortcuts).shortcut ?? ''
+  // the target, or an alt that is on screen (phone overflow menu, demo chip…) with copy that fits it (R20)
+  const at = useMemo(() => resolveStep(s), [s])
 
   // Each step: announce by focusing the heading; mark and scroll to the target; park the card beside it
   // (centered when there is no target or no room) and keep it there while the page scrolls, resizes or settles.
@@ -37,7 +38,7 @@ function Card({ step }: { step: number }) {
   useEffect(() => heading.current?.focus(), [step])
   useLayoutEffect(() => {
     const c = card.current!
-    let el = find(s.target)
+    let el = at.el
     let drawer: HTMLElement | null = null
     if (s.target === 'nav' && el) {
       const t = drawerToggle()
@@ -86,7 +87,7 @@ function Card({ step }: { step: number }) {
       if (open) queueMicrotask(() => open.getAttribute('aria-expanded') === 'true' && open.click())
       el = null
     }
-  }, [s.target, step])
+  }, [at.el, s.target, step])
 
   const next = () => (last ? endTour('done') : goTo(step + 1))
   const onKey = (e: KeyboardEvent) => {
@@ -111,8 +112,8 @@ function Card({ step }: { step: number }) {
       onKeyDown={onKey}
     >
       <p className="tour-n">{step + 1} of {TOUR_STEPS.length}</p>
-      <h2 id={id} ref={heading} tabIndex={-1}>{s.title}</h2>
-      <p className="tour-body">{s.body.replace('{search}', search)}</p>
+      <h2 id={id} ref={heading} tabIndex={-1}>{at.title}</h2>
+      <p className="tour-body">{at.body.replace('{search}', search).replace('{count}', String(TOUR_STEPS.length))}</p>
       <div className="tour-acts">
         <Tooltip label="Close the tour; replay it from Help">
           <button type="button" className="btn" onClick={() => endTour('skipped')}>Skip tour</button>
