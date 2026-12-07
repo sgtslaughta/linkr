@@ -27,7 +27,7 @@ test('titleFromUrl: host plus last meaningful segment', () => {
 test('fetchSiteMeta reads title and description, collapsing whitespace', async () => {
   const f = stub(page('<title> Hello\n  world </title><meta name="description" content=" A  big\nthing ">'))
   expect(await fetchSiteMeta('https://a.example/x', sig())).toEqual({ title: 'Hello world', description: 'A big thing' })
-  expect(f).toHaveBeenCalledWith('https://a.example/x', expect.objectContaining({ mode: 'cors', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer' }))
+  expect(f).toHaveBeenCalledWith('https://a.example/x', expect.objectContaining({ method: 'GET', cache: 'no-store', mode: 'cors', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer' }))
 })
 
 test('falls back to og tags and caps lengths', async () => {

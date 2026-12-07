@@ -6,5 +6,6 @@
 .fm-list li + li { border-top: 1px solid var(--line-2); }
 .fm-list label { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; padding: 8px 12px; cursor: pointer; }
 .fm-list input { grid-row: span 3; margin-top: 3px; }
+.fm-host { font: 13px/1.4 var(--mono); overflow-wrap: anywhere; }
 .fm-url { font: 12px/1.4 var(--mono); color: var(--fg-3); overflow-wrap: anywhere; }
 .fm-chg { overflow-wrap: anywhere; line-height: 1.4; }

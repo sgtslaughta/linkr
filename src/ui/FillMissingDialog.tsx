@@ -25,23 +25,56 @@ export function FillMissingDialog() {
   return open ? <Run ids={ids} /> : null
 }
 
+/** What a lookup would visit: one row per host, with links that carry a query string split out (a GET with a query may trigger an action). */
+interface Target {
+  key: string
+  host: string
+  query: boolean
+  links: Link[]
+}
+const targets = (links: Link[]): Target[] => {
+  const m = new Map<string, Target>()
+  for (const l of links) {
+    let u: URL
+    try {
+      u = new URL(l.url.trim())
+    } catch {
+      continue
+    }
+    if (!/^https?:$/.test(u.protocol)) continue
+    const query = u.search !== ''
+    const key = `${u.host}${query ? '?' : ''}`
+    const t = m.get(key) ?? { key, host: u.host, query, links: [] }
+    t.links.push(l)
+    m.set(key, t)
+  }
+  return [...m.values()].sort((a, b) => a.host.localeCompare(b.host) || Number(a.query) - Number(b.query))
+}
+
 function Run({ ids }: { ids?: Id[] }) {
   const readOnly = useLibrary((s) => s.readOnly)
   const [links] = useState(() => candidates(ids))
+  const [sites] = useState(() => targets(links))
+  const [skip, setSkip] = useState<Set<string>>(() => new Set(sites.filter((t) => t.query).map((t) => t.key)))
+  const [phase, setPhase] = useState<'choose' | 'running' | 'done' | 'cancelled'>('choose')
+  const [todo, setTodo] = useState(0)
   const [checked, setChecked] = useState(0)
-  const [state, setState] = useState<'running' | 'done' | 'cancelled'>(links.length ? 'running' : 'done')
   const [found, setFound] = useState<Proposal[]>([])
   const [off, setOff] = useState<Set<string>>(new Set())
   const [ac] = useState(() => new AbortController())
+  useEffect(() => () => ac.abort(), [ac])
 
-  useEffect(() => {
-    if (!links.length) return
-    void lookupAll(links, ac.signal, setChecked).then((r) => {
+  const chosen = sites.filter((t) => !skip.has(t.key)).flatMap((t) => t.links)
+  // security: nothing is requested until the user confirms which hosts to visit (a shared file may hold hostile URLs)
+  const start = () => {
+    setTodo(chosen.length)
+    setPhase('running')
+    void lookupAll(chosen, ac.signal, setChecked).then((r) => {
       setFound(r)
-      setState(ac.signal.aborted ? 'cancelled' : 'done')
+      setPhase(ac.signal.aborted ? 'cancelled' : 'done')
     })
-    return () => ac.abort()
-  }, [links, ac])
+  }
+  const flip = (set: Set<string>, id: string) => new Set(set.has(id) ? [...set].filter((x) => x !== id) : [...set, id])
 
   const picked = found.filter((p) => !off.has(p.id))
   const apply = () => {
@@ -63,33 +96,60 @@ function Run({ ids }: { ids?: Id[] }) {
     if (n) toast.success(`Filled ${plural(n, 'link')}`, { label: 'Undo', run: () => useLibrary.getState().undo() })
     close()
   }
-  const toggle = (id: string) => setOff((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]))
 
-  const status =
-    state === 'running' ? `Checked ${checked} of ${links.length}` : state === 'cancelled' ? `Cancelled after ${checked} of ${links.length}` : links.length ? `Checked ${links.length} of ${links.length}` : 'Every link already has a title and description.'
-  const footer = (
-    <>
-      {state === 'running' && (
-        <button type="button" className="btn" onClick={() => ac.abort()} title="Stop looking; keep what was found so far">
-          Cancel lookup
-        </button>
-      )}
-      <button type="button" className="btn pri" disabled={readOnly || state === 'running' || !picked.length} onClick={apply} title={readOnly ? 'Read-only library: nothing can be saved' : undefined}>
-        Apply{picked.length ? ` ${picked.length}` : ''}
+  const status = phase === 'running' ? `Checked ${checked} of ${todo}` : phase === 'cancelled' ? `Cancelled after ${checked} of ${todo}` : `Checked ${todo} of ${todo}`
+  const footer =
+    phase === 'choose' ? (
+      <button type="button" className="btn pri" disabled={readOnly || !chosen.length} onClick={start} title={readOnly ? 'Read-only library: nothing can be saved' : 'Visit the ticked sites and read their titles and descriptions'}>
+        Look up {plural(chosen.length, 'link')}
       </button>
-    </>
-  )
+    ) : (
+      <>
+        {phase === 'running' && (
+          <button type="button" className="btn" onClick={() => ac.abort()} title="Stop looking; keep what was found so far">
+            Cancel lookup
+          </button>
+        )}
+        <button type="button" className="btn pri" disabled={readOnly || phase === 'running' || !picked.length} onClick={apply} title={readOnly ? 'Read-only library: nothing can be saved' : undefined}>
+          Apply{picked.length ? ` ${picked.length}` : ''}
+        </button>
+      </>
+    )
   return (
     <Dialog open title="Fill in missing titles & descriptions" onClose={close} footer={footer} wide>
       <div className="fm">
-        <p className="fm-note">Linkr asks each link’s own site for its title and description (no cookies, no referrer, no other service). Sites that block this are skipped.</p>
-        <p role="status" aria-live="polite" className="fm-status">{status}</p>
+        {phase === 'choose' &&
+          (sites.length ? (
+            <>
+              <p className="fm-note">
+                Looking up a link visits its site with a plain GET: no cookies, no referrer. Only the ticked sites are contacted, and only after you press the button. A link with a query string may trigger an action on its site, so those start unticked.
+              </p>
+              <ul className="fm-list" aria-label="Sites to visit">
+                {sites.map((t) => (
+                  <li key={t.key}>
+                    <label>
+                      <input type="checkbox" checked={!skip.has(t.key)} onChange={() => setSkip((s) => flip(s, t.key))} />
+                      <span className="fm-host">{t.host} · {plural(t.links.length, 'link')}</span>
+                      {t.query && <span className="fm-chg">With a query string: may trigger an action</span>}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>Every link already has a title and description, or has no web address to look up.</p>
+          ))}
+        {phase !== 'choose' && (
+          <p role="status" aria-live="polite" className="fm-status">
+            {status}
+          </p>
+        )}
         {found.length > 0 && (
           <ul className="fm-list" aria-label="Proposed changes">
             {found.map((p) => (
               <li key={p.id}>
                 <label>
-                  <input type="checkbox" checked={!off.has(p.id)} onChange={() => toggle(p.id)} />
+                  <input type="checkbox" checked={!off.has(p.id)} onChange={() => setOff((s) => flip(s, p.id))} />
                   <span className="fm-url">{p.url}</span>
                   {p.title && <span className="fm-chg">Title: {p.oldTitle || '(empty)'} → {p.title}</span>}
                   {p.desc && <span className="fm-chg">Description: {p.oldDesc || '(empty)'} → {p.desc}</span>}
@@ -98,7 +158,7 @@ function Run({ ids }: { ids?: Id[] }) {
             ))}
           </ul>
         )}
-        {state !== 'running' && links.length > 0 && !found.length && <p>No titles or descriptions could be found. Sites usually block this; the Save to Linkr bookmarklet works on any page.</p>}
+        {(phase === 'done' || phase === 'cancelled') && !found.length && <p>No titles or descriptions could be found. Sites usually block this; the Save to Linkr bookmarklet works on any page.</p>}
       </div>
     </Dialog>
   )

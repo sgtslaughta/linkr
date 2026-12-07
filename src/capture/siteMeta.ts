@@ -49,7 +49,9 @@ export async function fetchSiteMeta(url: string, signal: AbortSignal): Promise<S
   signal.addEventListener('abort', stop)
   const timer = setTimeout(stop, TIMEOUT_MS)
   try {
-    const res = await fetch(url.trim(), { mode: 'cors', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer', signal: ac.signal })
+    const res = // security: a link's URL may come from a shared file, so this stays a plain, header-less GET with no cookies,
+    // no referrer and no cache; callers must have the user's consent (Add: their own URL; bulk: confirmed hosts).
+    await fetch(url.trim(), { method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit', redirect: 'follow', referrerPolicy: 'no-referrer', signal: ac.signal })
     if (!res.ok || !/^text\/html\b/i.test(res.headers.get('content-type') ?? '')) return null
     const doc = new DOMParser().parseFromString(await readText(res), 'text/html')
     const meta = (key: string) => doc.querySelector(`meta[name="${key}" i], meta[property="${key}" i]`)?.getAttribute('content')
