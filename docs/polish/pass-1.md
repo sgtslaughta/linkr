@@ -15,8 +15,8 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | id | surface | theme-mode-viewport | criterion | finding | severity | fix commit |
 |---|---|---|---|---|---|---|
 | P1-001 | every library-backed surface (cards-*, view-*, columns-sections, lens-*, detail-*, title-flap, mobile-*, demo-chip, bulk-bar, link-*, group-*, yaml-*, palette*, keyboard-map, import*, export, autogroup*, sources, add-page, help-*, appearance-*, go-miss, status-*, read-only, group-override, tooltip-*), tour-start, tour-mid | all · 390 | WCAG 1.4.10 reflow | `.mh-tools` is `flex-wrap: nowrap` (views.css:2), so the view switcher `.vs` ends at x=440–448. The page scrolls sideways (90–98px in table views), and the last view buttons are clipped. "Group by" wraps onto 2 lines. Tour step 6 scrolls the page 51px left, and the page stays shifted through step 10. Search views and Trash are fine. | P0 | |
-| P1-002 | move-to, undo-toast, mobile-move-to | all · 1440/390 | broken surface (harness) | The shots capture the wrong state. `moveTo()` waits for `[role=tree]`, which the sidebar tree already matches, so the Move dialog never opens. undo-toast waits for the text "to Trash", which the detail panel already shows, so Delete is never pressed. Both work when checked live. | P0 | |
-| P1-003 | css-consent | all · 1440/390 | broken surface (harness) | With `?demo=1` and no active source, `kind=null` passes `cssAllowed`. The CSS applies at once and the consent UI ("Allow on this device") never renders, so the shot matches appearance-css. The fixture's `.shell` outline is also drawn off-screen. | P0 | |
+| P1-002 | move-to, undo-toast, mobile-move-to | all · 1440/390 | broken surface (harness) | The shots capture the wrong state. `moveTo()` waits for `[role=tree]`, which the sidebar tree already matches, so the Move dialog never opens. undo-toast waits for the text "to Trash", which the detail panel already shows, so Delete is never pressed. Both work when checked live. | P0 | da60017 |
+| P1-003 | css-consent | all · 1440/390 | broken surface (harness) | With `?demo=1` and no active source, `kind=null` passes `cssAllowed`. The CSS applies at once and the consent UI ("Allow on this device") never renders, so the shot matches appearance-css. The fixture's `.shell` outline is also drawn off-screen. | P0 | da60017 |
 | P1-004 | help-github, help-gitlab, all help topics with links; keyboard-map footer; welcome footer "How Linkr works" | all · both | WCAG 1.4.1 link distinguishable | Tailwind preflight sets `text-decoration: inherit`, and `.help-body a` (help.css:105) only sets `text-underline-offset`. The links show no underline and differ from the body text by only 1.19–1.50:1. The footer links in keyboard-map and welcome have the same problem. | P0 || cb07862 |
 | P1-005 | status-saving, status-offline, passphrase (locked) | all light · 390 (<1020) | WCAG 1.4.11 | The compact sync chip is glyph/dot only, drawn in `--warn` #FFC72C in both modes. On light grounds that is 1.38:1 (IG), 1.45:1 (CN) and 1.56:1 (CG/TY). The WifiOff glyph is barely visible. | P0 || 3aba612 |
 | P1-006 | every surface with the top bar | TY light+dark · 1440 | 1.4.10 / layout | The top bar is 3px wider than the viewport. `button.sync` (Demo →) ends at x=1443, so its arrow is clipped and the page scrolls sideways. | P1 | |
@@ -80,13 +80,13 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | P1-064 | link-add, add-page | all · both | layout | There is about 40px of empty reserved space under the URL hint, a blank glyph slot in the Icon select, and the jargon hint "Image URLs (YAML)…". | P2 | |
 | P1-065 | link-errors | all · both | copy (errors say how to fix) | For "htp:/not a url" the error reads "Only http, https, ftp, mailto and file links are allowed": wrong for a typo, and it offers no fix. | P1 | |
 | P1-066 | link-errors | all | copy | The shortname-taken error suggests no alternative. | P2 | |
-| P1-067 | link-errors | all | shot setup | The tag error shows only on blur, and the fixture leaves Tags focused, so the error is never captured. | P2 | |
+| P1-067 | link-errors | all | shot setup | The tag error shows only on blur, and the fixture leaves Tags focused, so the error is never captured. | P2 | da60017, 7da2ad8 |
 | P1-068 | group-edit | all · both | copy / clarity | The "Color" placeholder #00A3E0 looks like a real value, and the field doesn't say what it colours. It clashes with "Accent" under Group appearance. | P1 | |
 | P1-069 | group-edit | all | clarity | The title "Edit group" doesn't name the group. | P2 | |
-| P1-070 | group-edit, group-appearance | all · both | broken surface (harness) | The form shows Name "Pinned" while Dev is on screen, because `e` fires before `plainGroup` updates. | P1 | |
+| P1-070 | group-edit, group-appearance | all · both | broken surface (harness) | The form shows Name "Pinned" while Dev is on screen, because `e` fires before `plainGroup` updates. | P1 | da60017 |
 | P1-071 | group-appearance | all · both | commit model **(ruling R7)** | "Changes apply now, without Save", yet the sheet has Save and Cancel, and Cancel doesn't revert. | P1 | |
 | P1-072 | group-appearance | all | copy | It says "Saved with the collection" (not a product term), and the section toggle is a lone +/−. | P2 | |
-| P1-073 | group-appearance, appearance-colors | TY light · 1440 | alarming warning **(ruling R8)** | The built-in default accent #FFCE00 shows a red "Contrast 1.4:1 — below AA (3:1)" before the user has changed anything. | P1 | |
+| P1-073 | group-appearance, appearance-colors | TY light · 1440 | alarming warning **(ruling R8)** | The built-in default accent #FFCE00 shows a red "Contrast 1.4:1 — below AA (3:1)" before the user has changed anything. | P1 | 832b04e, 07ce0eb |
 | P1-074 | yaml-editor | CN dark · 390; desktop | focus | On open, focus lands on "More" (mobile) or stays on body (desktop), not in the editor. | P2 | |
 | P1-075 | yaml-error | all · both | copy (error) | The raw parser message is shown, with no plain summary and no reassurance that the library is safe. | P1 | |
 | P1-076 | yaml-error | all | states | There is no gutter marker or line tint on the failing line. | P2 | |
@@ -94,7 +94,7 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | P1-078 | palette | TY dark · 390 | layout | The palette doesn't reach the bottom, and the page footer shows through. | P2 | |
 | P1-079 | search-results | all | layout | "Add filter" and "Save search" sit above the "Search: rust" heading. | P2 | |
 | P1-080 | search-empty, go-miss | all; CN/IG · 1440 | copy fidelity | `.cap` upper-cases the user's query ("ZZZZQQ"). "Remove a filter" is shown when no filter is applied. | P2 | |
-| P1-081 | appearance-*, tour, tips, validate.ts, settings-types | all | copy / spelling **(ruling R9)** | US and UK spellings are mixed ("Colors", "Solid color" vs "Colour strip", "Every colour", "Use a hex colour"). | P1 | |
+| P1-081 | appearance-*, tour, tips, validate.ts, settings-types | all | copy / spelling **(ruling R9)** | US and UK spellings are mixed ("Colors", "Solid color" vs "Colour strip", "Every colour", "Use a hex colour"). | P1 | 832b04e (E: panel, settings) |
 | P1-082 | filter-chips | CG light+dark · 1440 | layout / mockup | The CG header plane renders the search as a 2-line display title plus a 130px cell "3". It takes about 410 of 900px, leaving one row of results. | P1 || 7861122 |
 | P1-083 | filter-chips | all | clarity | Clicking the chip body removes the filter, and the chips show raw syntax ("type:docs"). | P2 | |
 | P1-084 | smart-collection | all · both | confusing **(ruling R18)** | "Save search" is offered on a saved collection, which would create a duplicate. There is no Update, Rename or Delete in the header. | P1 | |
@@ -130,32 +130,32 @@ Viewport shorthand: `all` = 4 themes × light/dark. `TY` terminal-yellow · `CN`
 | P1-114 | help-index | all · both | findability **(ruling R19)** | 31 topics in one flat list with no sections or search. The storage topics are below the fold. | P1 | |
 | P1-115 | help-yaml-schema | all | accuracy | `version` is documented as "default 1 · version: 1", but `FORMAT_VERSION = 2` (schema.ts:8, types.ts:90). Verified. | P1 | |
 | P1-116 | help-yaml-schema, help-gitlab | all · both | navigation | "Back to results" shows without a search. At 390 the panel footer takes about 95px. | P2 | |
-| P1-117 | appearance-theme | TY dark (all) · 390 | WCAG 2.4.11 | The initial focus target "Help: About themes" is hidden under the sticky panel header. | P1 | |
-| P1-118 | appearance-theme, all appearance-* | all non-default themes · both | never confused | With `?theme=` or `?mode=` in the URL, the picker shows Catalog Number and System as checked. "Set by the page address" gives no remedy. | P1 | |
-| P1-119 | appearance-theme | all · 1440 | layout | The "About themes" button sits flush on the section header. | P2 | |
-| P1-120 | appearance-colors | all · 1440 | clarity | No row says what the colour paints (Background vs Surface, Secondary vs Muted, Tag 1–4…). | P1 | |
-| P1-121 | appearance-colors | CN · 1440, IG dark · 390 | WCAG 1.4.3 | The panel chrome uses the live `--fg-2`, so a bad Secondary text value makes its own labels 1.5–1.6:1. | P1 | |
-| P1-122 | appearance-colors | all · 1440 | copy | "Contrast 1.6:1 — below AA (4.5:1)" is jargon and doesn't name what the colour is checked against. | P1 | |
-| P1-123 | appearance-colors, appearance-* | all | consistency / a11y / keyboard | Hex case is mixed. The persistent hint is not tied to the input with `aria-describedby`. "Enter applies" is wrong (blur also applies). Reset buttons already at default stay in the tab order. | P2 | |
-| P1-124 | appearance-colors | all · 1440 | clarity | "Both modes (editing dark)" is explained only in a tooltip. | P1 | |
-| P1-125 | appearance-type | all · both | clarity **(ruling R22)** | The font fields show raw, truncated CSS font stacks. | P1 | |
-| P1-126 | appearance-type, -shape, -background, -slots | TY light · both | WCAG 1.4.11 | The range thumb uses `accent-color: var(--accent)` (appearance.css:57) and is 1.36:1. The unfilled track is 1.07:1 (P2). | P1 | |
-| P1-127 | appearance-shape | all · 1440 | clarity | Spacing, Row height, Card width and Icon size don't say where they apply. Card width is a minimum, so the slider seems to do nothing. | P1 | |
-| P1-128 | appearance-background | all · both | broken effect **(ruling R11)** | A solid background is invisible because panels at Surface opacity 1 cover it. | P1 | |
-| P1-129 | appearance-background | all · 1440 | clarity | Value has no swatch, Tint has no placeholder, Dim and opacity have no units, and the image-only controls show for a solid colour. | P1 | |
-| P1-130 | appearance-slots | all · both | clarity | "Slots" is jargon, and the labels are ambiguous. Grid cell stays enabled when Grid is None. | P1 | |
-| P1-131 | appearance-presets | all · 1440 | clarity **(ruling R12)** | The built-in themes are repeated as presets, with no explanation and no active marker. | P1 | |
-| P1-132 | appearance-presets, appearance-css | CN/IG/TY light · 1440 | WCAG 1.4.3 | `.tp` inputs have no `::placeholder` rule (forms.css covers only `.field`), so placeholders are 3.5:1. The paste-YAML box has no visible label. | P1 | |
-| P1-133 | appearance-css | all · 1440 | clarity | Nothing says which classes can be targeted, and the warning is jargon-heavy. | P1 | |
-| P1-134 | appearance-presets | all · 1440 | alignment | The user preset's Apply button is out of line, and the YAML placeholder is in sans. | P2 | |
-| P1-135 | appearance-* (docked) | all · 1440 | live preview **(ruling R21)** | The 420px docked panel covers the app (header count, right column, footer) instead of narrowing it. | P1 | |
-| P1-136 | appearance-layout | all · both | layout / clarity | The "Card shows" reset floats on its own. The stats toggle uses a different pattern. The Sidebar position does nothing on mobile. | P2 | |
-| P1-137 | appearance-* | all · 390 | live preview | The full-screen sheet hides the app, so changes can't be seen while editing. | P2 | |
-| P1-138 | group-override | all · 1440 | clarity **(ruling R14)** | Nothing shows that Dev has its own look, so global accent and card changes seem not to apply there. | P1 | |
+| P1-117 | appearance-theme | TY dark (all) · 390 | WCAG 2.4.11 | The initial focus target "Help: About themes" is hidden under the sticky panel header. | P1 | 0d4ed29 |
+| P1-118 | appearance-theme, all appearance-* | all non-default themes · both | never confused | With `?theme=` or `?mode=` in the URL, the picker shows Catalog Number and System as checked. "Set by the page address" gives no remedy. | P1 | 832b04e |
+| P1-119 | appearance-theme | all · 1440 | layout | The "About themes" button sits flush on the section header. | P2 | 0d4ed29 |
+| P1-120 | appearance-colors | all · 1440 | clarity | No row says what the colour paints (Background vs Surface, Secondary vs Muted, Tag 1–4…). | P1 | 832b04e |
+| P1-121 | appearance-colors | CN · 1440, IG dark · 390 | WCAG 1.4.3 | The panel chrome uses the live `--fg-2`, so a bad Secondary text value makes its own labels 1.5–1.6:1. | P1 | 0d4ed29 |
+| P1-122 | appearance-colors | all · 1440 | copy | "Contrast 1.6:1 — below AA (4.5:1)" is jargon and doesn't name what the colour is checked against. | P1 | 832b04e |
+| P1-123 | appearance-colors, appearance-* | all | consistency / a11y / keyboard | Hex case is mixed. The persistent hint is not tied to the input with `aria-describedby`. "Enter applies" is wrong (blur also applies). Reset buttons already at default stay in the tab order. | P2 | 832b04e |
+| P1-124 | appearance-colors | all · 1440 | clarity | "Both modes (editing dark)" is explained only in a tooltip. | P1 | 832b04e |
+| P1-125 | appearance-type | all · both | clarity **(ruling R22)** | The font fields show raw, truncated CSS font stacks. | P1 | 832b04e, 25c8e91 |
+| P1-126 | appearance-type, -shape, -background, -slots | TY light · both | WCAG 1.4.11 | The range thumb uses `accent-color: var(--accent)` (appearance.css:57) and is 1.36:1. The unfilled track is 1.07:1 (P2). | P1 | 0d4ed29 |
+| P1-127 | appearance-shape | all · 1440 | clarity | Spacing, Row height, Card width and Icon size don't say where they apply. Card width is a minimum, so the slider seems to do nothing. | P1 | 832b04e, 25c8e91 (Spacing, Row height, Icon size, Border width hidden until wired) |
+| P1-128 | appearance-background | all · both | broken effect **(ruling R11)** | A solid background is invisible because panels at Surface opacity 1 cover it. | P1 | 832b04e |
+| P1-129 | appearance-background | all · 1440 | clarity | Value has no swatch, Tint has no placeholder, Dim and opacity have no units, and the image-only controls show for a solid colour. | P1 | 832b04e |
+| P1-130 | appearance-slots | all · both | clarity | "Slots" is jargon, and the labels are ambiguous. Grid cell stays enabled when Grid is None. | P1 | 832b04e |
+| P1-131 | appearance-presets | all · 1440 | clarity **(ruling R12)** | The built-in themes are repeated as presets, with no explanation and no active marker. | P1 | 832b04e |
+| P1-132 | appearance-presets, appearance-css | CN/IG/TY light · 1440 | WCAG 1.4.3 | `.tp` inputs have no `::placeholder` rule (forms.css covers only `.field`), so placeholders are 3.5:1. The paste-YAML box has no visible label. | P1 | 0d4ed29, 832b04e |
+| P1-133 | appearance-css | all · 1440 | clarity | Nothing says which classes can be targeted, and the warning is jargon-heavy. | P1 | 832b04e |
+| P1-134 | appearance-presets | all · 1440 | alignment | The user preset's Apply button is out of line, and the YAML placeholder is in sans. | P2 | 0d4ed29 |
+| P1-135 | appearance-* (docked) | all · 1440 | live preview **(ruling R21)** | The 420px docked panel covers the app (header count, right column, footer) instead of narrowing it. | P1 | 0d4ed29, dfbdff8 |
+| P1-136 | appearance-layout | all · both | layout / clarity | The "Card shows" reset floats on its own. The stats toggle uses a different pattern. The Sidebar position does nothing on mobile. | P2 | 832b04e (partial: sidebar hint) |
+| P1-137 | appearance-* | all · 390 | live preview | The full-screen sheet hides the app, so changes can't be seen while editing. | P2 | deferred (E) |
+| P1-138 | group-override | all · 1440 | clarity **(ruling R14)** | Nothing shows that Dev has its own look, so global accent and card changes seem not to apply there. | P1 | 832b04e (E: panel note) |
 | P1-139 | group-override | IG dark/light · 1440 | visual defect | In the icon-card style, "Excalidraw" breaks mid-word ("Excalidra/w"). | P1 | |
-| P1-140 | settings-general | all · both | clarity | The tab limit is split across two sections (number in General, toggle in This device). | P1 | |
-| P1-141 | settings-general | all | copy | Two hints are hard to parse (title lookup, Open all limit). | P1 | |
-| P1-142 | settings-types | all · both | clarity | Nothing explains what a Type is. "Id" should read "ID". Icon needs typed names, although GlyphPicker exists. There is no colour swatch, and required fields are not marked (P2). | P1 | |
+| P1-140 | settings-general | all · both | clarity | The tab limit is split across two sections (number in General, toggle in This device). | P1 | 6fb9dd0 |
+| P1-141 | settings-general | all | copy | Two hints are hard to parse (title lookup, Open all limit). | P1 | 6fb9dd0 |
+| P1-142 | settings-types | all · both | clarity | Nothing explains what a Type is. "Id" should read "ID". Icon needs typed names, although GlyphPicker exists. There is no colour swatch, and required fields are not marked (P2). | P1 | 6fb9dd0, 25c8e91 |
 | P1-143 | tour-mid (step 5) | all · 1440 | tour target | "Shortnames" highlights the whole detail pane, which shows "No link selected". The go-links prerequisite is not mentioned. | P1 | |
 | P1-144 | tour-mid (step 8) | all · 1440 | tour target / copy | "Saving and sync" has no target in the demo, and "Changes save automatically" contradicts the demo banner. | P1 | |
 | P1-145 | tour-start, tour-mid | all · 390 **(ruling R20)** | tour target | Steps 5 and 7–10 have no visible target on mobile, and step 10 says "Press ?" on a touch device. | P1 | |
