@@ -150,3 +150,4 @@ button.sync[data-demo]:hover { border-color: var(--fg); }
   .welcome-acts .btn { width: 100%; justify-content: center; }
 }
 
+.welcome-open { margin-top: 12px; display: flex; justify-content: center; }

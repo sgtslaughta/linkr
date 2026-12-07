@@ -8,12 +8,13 @@ import type { Scope } from './sources/kinds'
 import { useDiscard } from './sources/useDiscard'
 import { Wizard } from './sources/Wizard'
 import { HowItWorks } from './welcome/HowItWorks'
+import { OpenExisting } from './welcome/OpenExisting'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const BIG = { size: 24, strokeWidth: 1.5 } as const
 
 const WHERE: { scope: Scope; title: string; desc: string; icon: typeof HardDrive }[] = [
-  { scope: 'local', title: 'Local', desc: 'This browser, or a linkr.yaml on this computer or a shared drive.', icon: HardDrive },
+  { scope: 'local', title: 'Local', desc: 'This browser, or a linkr.yaml on this computer or a shared drive. Start fresh or open a linkr.yaml.', icon: HardDrive },
   { scope: 'remote', title: 'Remote', desc: 'GitHub, GitLab, S3 or a web address. Open it from any device.', icon: Cloud },
 ]
 
@@ -90,6 +91,7 @@ export function Welcome({ onClose, onImport }: { onClose(): void; /** After the 
                 </button>
               ))}
             </div>
+            <OpenExisting busy={busy} onBusy={setBusy} onError={setError} onOpened={onClose} />
             <details className="welcome-bm">
               <summary title="Save any page into Linkr with one click">Save from any page</summary>
               <BookmarkletSteps />

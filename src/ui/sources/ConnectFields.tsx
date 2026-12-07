@@ -8,6 +8,7 @@ import { MAX_IMPORT_BYTES, TOO_BIG } from '../importPreview'
 import { Field } from '../Sheet'
 import { canEncrypt, GIST_WARNING, MIN_PASS, TOKEN_HINT, type AddKind, type FormErrors, type SourceForm } from '../sourceForm'
 import { MEMORY_PASS } from './CheckRows'
+import { showYamlPicker } from './pickFile'
 
 export interface Props {
   f: SourceForm
@@ -63,9 +64,6 @@ export interface Picked {
   text?: string
   created?: boolean
 }
-type Picker = (o: object) => Promise<FileHandle | FileHandle[]>
-const TYPES = [{ description: 'Linkr YAML', accept: { 'text/yaml': ['.yaml', '.yml'] } }]
-
 /** "Choose file…" / "Create new file…" (File System Access when the browser has it), showing the picked name. */
 export function FilePick({ picked, onPick, error }: { picked: Picked | null; onPick(p: Picked): void; error?: string }) {
   const input = useRef<HTMLInputElement>(null)
@@ -75,12 +73,10 @@ export function FilePick({ picked, onPick, error }: { picked: Picked | null; onP
   const call = async (name: 'showOpenFilePicker' | 'showSaveFilePicker', created: boolean) => {
     setErr('')
     try {
-      const pick = (window as unknown as Record<string, Picker>)[name]
-      const out = await pick(created ? { suggestedName: 'linkr.yaml', types: TYPES } : { types: TYPES })
-      const h = Array.isArray(out) ? out[0] : out
-      onPick({ name: h.name, handle: h, created })
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setErr('Could not use that file. Try again, or choose another.')
+      const h = await showYamlPicker(name, created)
+      if (h) onPick({ name: h.name, handle: h, created })
+    } catch {
+      setErr('Could not use that file. Try again, or choose another.')
     }
   }
   const read = async (file: File) => {
