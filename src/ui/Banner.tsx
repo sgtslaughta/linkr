@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { FORMAT_VERSION } from '../model/types'
 import { keepSampleCopy, useSources } from '../storage/connect'
 import { AT_RISK } from '../storage/messages'
-import { grantFileAccess } from '../storage/sync'
+import { grantFileAccess, hasUnsaved } from '../storage/sync'
 import { useLibrary } from '../store/library'
 import { toast } from './kit/toast'
 import { Tooltip } from './tooltip/Tooltip'
@@ -34,10 +34,17 @@ const btn = (label: string, tip: string, run: () => void, pri = false) => (
   </Tooltip>
 )
 
-/** Why a save failed and what to do, in words that stay on screen (touch has no tooltips). */
-function trouble(status: 'error' | 'offline', message: string): string {
+/** One sentence: no trailing period doubled. */
+const sentence = (m: string) => (m.trim() ? `${m.trim().replace(/\.+$/, '')}.` : '')
+
+/**
+ * Why a save failed (or what else went wrong) and what to do, in words that stay on screen (touch has no tooltips).
+ * "Couldn't save" and "kept in this tab" only while edits really are unsaved; other errors show as they are.
+ */
+function trouble(status: 'error' | 'offline', message: string, unsaved: boolean): string {
   if (status === 'offline') return message.includes(AT_RISK) ? `You're offline. ${AT_RISK}` : "You're offline. Linkr saves again when you're back online."
-  return `Couldn't save: ${message || 'the source did not answer'}. Your edits are kept in this tab.`
+  if (!unsaved) return sentence(message) || 'Something went wrong with this source.'
+  return `Couldn't save: ${sentence(message) || 'the source did not answer.'} Your edits are kept in this tab.`
 }
 
 /** The notice under the top bar, or null: the demo, an opening or locked source, a failed save, or a read-only library. */
@@ -60,15 +67,17 @@ export function Banner({ demo, onUnlock, onSources, onSaveCopy }: Props) {
     )
   }
   if (status === 'locked') return <Bar tag="Locked" text="Your library is locked. Enter its passphrase to open it.">{btn('Unlock', 'Enter the passphrase', onUnlock, true)}</Bar>
-  if ((status === 'error' || status === 'offline') && !openFailed && !sample)
+  if ((status === 'error' || status === 'offline') && !openFailed && !sample) {
+    const unsaved = hasUnsaved()
     return (
       <div className="banner" role="alert">
-        <span className="banner-tag">{status === 'offline' ? 'Offline' : 'Not saved'}</span>
-        <span>{trouble(status, message)}</span>
+        <span className="banner-tag">{status === 'offline' ? 'Offline' : unsaved ? 'Not saved' : 'Error'}</span>
+        <span>{trouble(status, message, unsaved)}</span>
         {btn('Try again', 'Save now', () => void grantFileAccess())}
         {btn('Open Sources', 'Check the connection', onSources)}
       </div>
     )
+  }
   if (!readOnly) return null
   // a chosen source has not loaded: the list shows skeletons (Shell), never the sample as if it were the library
   if (sample)

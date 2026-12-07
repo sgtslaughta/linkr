@@ -9,6 +9,10 @@ import { useSources } from '../storage/connect'
 import { AT_RISK } from '../storage/messages'
 import { TIP_ID } from './tooltip/tipNode'
 
+const sync = vi.hoisted(() => ({ unsaved: true }))
+vi.mock('../storage/sync', async (orig) => ({ ...(await orig<typeof import('../storage/sync')>()), hasUnsaved: () => sync.unsaved }))
+beforeEach(() => void (sync.unsaved = true))
+
 const fns = () => ({ onUnlock: vi.fn(), onSources: vi.fn(), onSaveCopy: vi.fn() })
 const source = (sample = false) => act(() => useSources.setState({ ready: true, sources: [{ id: 's', name: 'Home' } as never], activeId: 's', sample }))
 const state = (status: Status, message = '', readOnly = false) =>
@@ -43,6 +47,24 @@ test('a failed save says why and what to do in the banner text, not only in a to
   expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   await userEvent.click(within(alert).getByRole('button', { name: 'Open Sources' }))
   expect(f.onSources).toHaveBeenCalledOnce()
+})
+
+test('an error that is not a failed save is shown as is: no save prefix, no doubled period', () => {
+  sync.unsaved = false
+  source()
+  state('error', 'Unsaved edits to Home on this device were set aside.')
+  render(<Banner demo={false} {...fns()} />)
+  const alert = screen.getByRole('alert')
+  expect(alert).toHaveTextContent('Unsaved edits to Home on this device were set aside.')
+  expect(alert).not.toHaveTextContent(/Couldn't save|kept in this tab|\.\./)
+})
+
+test('a failed save whose message ends in a period is not doubled', () => {
+  source()
+  state('error', 'Linkr can’t save to this file. Select Allow saving.')
+  render(<Banner demo={false} {...fns()} />)
+  expect(screen.getByRole('alert')).toHaveTextContent("Couldn't save: Linkr can’t save to this file. Select Allow saving. Your edits are kept in this tab.")
+  expect(screen.getByRole('alert')).not.toHaveTextContent('..')
 })
 
 test('offline with edits at risk says not to close the tab', () => {
