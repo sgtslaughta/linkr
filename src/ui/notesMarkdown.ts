@@ -4,7 +4,7 @@ import { isSafeUrl } from '../model/url'
  * A small, linear markdown subset for link notes (§8): paragraphs, line breaks, `code`, **bold**, *em*,
  * bullet/numbered lists, [text](url) and bare http(s) URLs (links only when isSafeUrl). Everything else,
  * html included, stays literal text. Output is data for <Markdown>, which builds React elements: no innerHTML.
- * Each delimiter search is memoised and every position is scanned a bounded number of times, so
+ * Each delimiter search is memoised, link URLs scan at most MAX_URL chars, and every position is scanned a bounded number of times, so
  * pathological input (thousands of unclosed markers) stays linear.
  */
 export type Inline = string | { t: 'code'; text: string } | { t: 'b'; c: Inline[] } | { t: 'em'; c: Inline[] } | { t: 'a'; href: string; text: string }
@@ -46,6 +46,19 @@ function trimUrl(u: string): string {
     } else break
   }
   return u.slice(0, end)
+}
+
+const MAX_URL = 1000
+/** The `)` closing a link URL starting at `from`, allowing balanced `(…)` inside; -1 past MAX_URL or a newline. */
+function urlEnd(s: string, from: number): number {
+  let depth = 0
+  for (let j = from, stop = Math.min(s.length, from + MAX_URL); j < stop; j++) {
+    const c = s[j]
+    if (c === '(') depth++
+    else if (c === ')' && !depth--) return j
+    else if (c === '\n') return -1
+  }
+  return -1
 }
 
 const blank = (c: string | undefined) => c === undefined || /\s/.test(c)
@@ -90,7 +103,7 @@ export function parseInline(s: string): Inline[] {
     } else if (c === '[') {
       const close = find(']', i + 1)
       if (close > i && s[close + 1] === '(') {
-        const end = find(')', close + 2)
+        const end = urlEnd(s, close + 2)
         const href = end > 0 ? s.slice(close + 2, end).trim() : ''
         // The innermost [ wins: `[a [b](u)` links "b".
         const inner = find('[', i + 1)

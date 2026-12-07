@@ -6,7 +6,8 @@ import { emptyCollection, type Collection, type Group, type Link } from '../mode
 import { useLibrary } from '../store/library'
 import { activate, boot, encryptActive, forget, navCollapseKey, repoRisk, saveDraftHere, UNKNOWN_REPO, useSources } from './connect'
 import { getActive, listSources, saveSource, setActive, setToken } from './sources'
-import { encryptSession, flush, openSource, saveNow, saveTo } from './sync'
+import { closeSession, encryptSession, flush, openSource, saveNow, saveTo } from './sync'
+import { parse } from 'yaml'
 import { StorageError, type Loaded, type SourceConfig, type StorageAdapter } from './types'
 
 const fake = vi.hoisted(() => ({ byId: {} as Record<string, StorageAdapter>, failCache: false }))
@@ -199,16 +200,40 @@ describe('encryption', () => {
     expect(isEncrypted((await get<string>('token:a'))!)).toBe(true)
   })
 
-  it('removing a source forgets its cached key', async () => {
+  it('removing a source that is not in use forgets its cached key only', async () => {
     await saveSource(src('a'))
+    await saveSource(src('b'))
+    useSources.setState({ activeId: 'b' })
     await encrypt('x', 'pw', 'a')
+    await encrypt('x', 'pw', 'b')
     const derive = vi.spyOn(crypto.subtle, 'deriveKey')
-    await encrypt('x', 'pw', 'a')
-    expect(derive).not.toHaveBeenCalled()
     await forget('a')
+    await encrypt('x', 'pw', 'b')
+    expect(derive).not.toHaveBeenCalled() // b kept: no closeSession
     await encrypt('x', 'pw', 'a')
     expect(derive).toHaveBeenCalledTimes(1)
     derive.mockRestore()
+  })
+
+  it('closing the session forgets every cached key', async () => {
+    await encrypt('x', 'pw', 'a')
+    const derive = vi.spyOn(crypto.subtle, 'deriveKey')
+    await closeSession()
+    await encrypt('x', 'pw', 'a')
+    expect(derive).toHaveBeenCalledTimes(1)
+    derive.mockRestore()
+  })
+
+  it('encrypting the active source starts a new salt, whatever was cached', async () => {
+    const a = adapter('a')
+    await saveSource(src('a'))
+    await setActive('a')
+    a.load.mockResolvedValue({ text: yaml(base), version: 'v1' })
+    await boot()
+    const old = parse(await encrypt('x', 'passphrase1', 'a')) as { salt: string }
+    a.save.mockResolvedValue({ version: 'v2' })
+    await encryptActive('passphrase1')
+    expect((parse(a.save.mock.calls[0][0]) as { salt: string }).salt).not.toBe(old.salt)
   })
 
   it('encryptActive records nothing when the write fails', async () => {

@@ -24,7 +24,7 @@ describe('set-aside copies', () => {
 
   it('reads a plain copy as its text (the unsaved edits when it held some)', async () => {
     await set(k('s1', 1), { text: LIB, version: 'v1', dirty: true, base: 'old' })
-    expect(await readAside(k('s1', 1))).toBe(LIB)
+    expect(await readAside('s1', k('s1', 1))).toBe(LIB)
   })
 
   it('a sealed copy needs the passphrase; a wrong one says so and reveals nothing', async () => {
@@ -33,34 +33,38 @@ describe('set-aside copies', () => {
     const [c] = await listAside('s1')
     expect(c).toMatchObject({ sealed: true, locked: true, dirty: null })
     expect(JSON.stringify(await get(k('s1', 1)))).not.toContain('groups')
-    await expect(readAside(c.key)).rejects.toThrow('Passphrase needed')
-    const err = await readAside(c.key, 'wrong horse').catch((e: Error) => e)
+    await expect(readAside('s1', c.key)).rejects.toThrow('Passphrase needed')
+    const err = await readAside('s1', c.key, 'wrong horse').catch((e: Error) => e)
     expect(err).toBeInstanceOf(Error)
     expect((err as Error).message).toBe('Wrong passphrase')
     expect((err as Error).message).not.toContain('wrong horse')
-    expect(await readAside(c.key, 'right horse')).toBe(LIB)
+    expect(await readAside('s1', c.key, 'right horse')).toBe(LIB)
   })
 
   it('a copy of an encrypted file is locked too, and opens with the passphrase', async () => {
     await set(k('s1', 1), { text: await encrypt(LIB, 'pw-123456'), version: 'v1' })
     const [c] = await listAside('s1')
     expect(c).toMatchObject({ sealed: false, locked: true })
-    await expect(readAside(c.key)).rejects.toThrow('Passphrase needed')
-    expect(await readAside(c.key, 'pw-123456')).toBe(LIB)
+    await expect(readAside('s1', c.key)).rejects.toThrow('Passphrase needed')
+    expect(await readAside('s1', c.key, 'pw-123456')).toBe(LIB)
   })
 
   it('delete removes only that copy; other keys are refused', async () => {
     await set(k('s1', 1), { text: 'a', version: null })
     await set(k('s1', 2), { text: 'b', version: null })
     await set('token:s1', 'secret')
-    expect(await deleteAside(k('s1', 1))).toBe(true)
+    expect(await deleteAside('s1', k('s1', 1))).toBe(true)
     expect((await listAside('s1')).map((c) => c.at)).toEqual([2])
-    expect(await deleteAside('token:s1')).toBe(false)
-    await expect(readAside('token:s1')).rejects.toThrow('Not a set-aside copy')
+    expect(await deleteAside('s1', 'token:s1')).toBe(false)
+    await expect(readAside('s1', 'token:s1')).rejects.toThrow('Not a set-aside copy')
+    await set(k('s2', 3), { text: 'theirs', version: null })
+    await expect(readAside('s1', k('s2', 3))).rejects.toThrow('Not a set-aside copy')
+    expect(await deleteAside('s1', k('s2', 3))).toBe(false)
+    expect(await get(k('s2', 3))).toBeTruthy()
     expect(await get('token:s1')).toBe('secret')
   })
 
   it('a missing copy says so', async () => {
-    await expect(readAside(k('s1', 9))).rejects.toThrow('no longer on this device')
+    await expect(readAside('s1', k('s1', 9))).rejects.toThrow('no longer on this device')
   })
 })

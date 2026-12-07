@@ -63,6 +63,17 @@ describe('derived-key cache (per source, in memory)', () => {
     await encrypt('x', 'pw', 's2')
     expect(derive).toHaveBeenCalledTimes(4)
   })
+  it('a cached key never opens an envelope for a wrong passphrase', async () => {
+    const env = await encrypt('x', 'pw', 's1')
+    await expect(decrypt(env, 'wrong', 's1')).rejects.toThrow('Wrong passphrase')
+  })
+  it('an envelope with a new salt (another device saved) re-derives and opens', async () => {
+    await encrypt('x', 'pw', 's1')
+    const other = await encrypt('from elsewhere', 'pw')
+    derive.mockClear()
+    expect(await decrypt(other, 'pw', 's1')).toBe('from elsewhere')
+    expect(derive).toHaveBeenCalledTimes(1)
+  })
   it('cached keys are not extractable', async () => {
     await encrypt('x', 'pw', 's1')
     expect((await derive.mock.results[0].value).extractable).toBe(false)

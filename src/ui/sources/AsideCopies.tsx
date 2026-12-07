@@ -7,7 +7,8 @@ import { parseCollection } from '../../model/yaml'
 import { deleteAside, listAside, readAside, type AsideCopy } from '../../storage/aside'
 import { useSources } from '../../storage/connect'
 import { NEED_PASSPHRASE } from '../../storage/sources'
-import { useLibrary } from '../../store/library'
+import { purgeExpired } from '../../model/trash'
+import { BLOCKED, useLibrary, type LibraryState } from '../../store/library'
 import { Confirm } from '../kit/Confirm'
 import { SecretField } from '../kit/SecretField'
 import { toast } from '../kit/toast'
@@ -23,11 +24,27 @@ const why = (c: AsideCopy) =>
 /** Messages only: never the passphrase or a token. */
 const said = (e: unknown) => (e instanceof Error && e.message === 'Wrong passphrase' ? 'That passphrase doesn’t open this copy.' : e instanceof Error ? e.message : 'Couldn’t open this copy.')
 
-function replaceLibrary(c: Collection) {
-  useLibrary.getState().edit((d) => {
+/** Why Restore can't run now ('' when it can): the edit would be refused, or lost on the next open. */
+const restoreBlocked = (s: Pick<LibraryState, 'readOnly' | 'loading' | 'openFailed' | 'status'>) =>
+  s.readOnly
+    ? 'This library is read-only'
+    : s.loading || s.openFailed
+      ? BLOCKED
+      : s.status === 'locked'
+        ? 'Unlock this source before restoring'
+        : s.status === 'conflict'
+          ? 'Resolve the conflict before restoring'
+          : ''
+
+/** One undo step; expired Trash goes as on load. True when the library changed. */
+function replaceLibrary(copy: Collection): boolean {
+  const c = purgeExpired(copy, new Date())
+  const { rev, edit } = useLibrary.getState()
+  edit((d) => {
     for (const k of Object.keys(d)) if (!(k in c)) delete (d as Record<string, unknown>)[k]
     Object.assign(d, c)
   })
+  return useLibrary.getState().rev !== rev
 }
 
 /**
@@ -37,7 +54,7 @@ function replaceLibrary(c: Collection) {
 export function AsideCopies() {
   const { sources, activeId } = useSources()
   const src = sources.find((s) => s.id === activeId)
-  const readOnly = useLibrary((s) => s.readOnly)
+  const blockedWhy = useLibrary(restoreBlocked)
   const undoKey = useShortcutHint('undo')
   const [list, setList] = useState<{ id: string; copies: AsideCopy[] } | null>(null)
   const [gen, setGen] = useState(0)
@@ -60,12 +77,13 @@ export function AsideCopies() {
     setError(null)
     let text: string
     try {
-      text = await readAside(c.key, passphrase)
+      text = await readAside(src.id, c.key, passphrase)
     } catch (e) {
       if (e instanceof Error && e.message === NEED_PASSPHRASE) return setAsk({ key: c.key, act })
       return setError({ key: c.key, msg: said(e) })
     }
     setAsk(null)
+    setPass('')
     if (act === 'download') {
       downloadText(`linkr-set-aside-${new Date(c.at).toISOString().slice(0, 10)}.yaml`, text, 'application/yaml')
       return toast('Downloaded the copy as plain YAML.')
@@ -80,10 +98,12 @@ export function AsideCopies() {
   }
   const confirmed = async (p: Pending) => {
     if (p.kind === 'restore') {
-      replaceLibrary(p.collection)
+      const why = restoreBlocked(useLibrary.getState())
+      if (why) return toast.error(`Not restored. ${why}.`)
+      if (!replaceLibrary(p.collection)) return toast('Nothing to restore: the library already matches this copy.')
       return toast.success('Restored the set-aside copy.', { label: 'Undo', run: () => useLibrary.getState().undo() })
     }
-    if (await deleteAside(p.copy.key)) toast('Deleted the set-aside copy.')
+    if (await deleteAside(src.id, p.copy.key)) toast('Deleted the set-aside copy.')
     else toast.error('Couldn’t delete the copy on this device.')
     setGen((g) => g + 1)
   }
@@ -108,7 +128,7 @@ export function AsideCopies() {
               </span>
             </div>
             <div className="src-a">
-              <button type="button" className="btn" disabled={readOnly} title={readOnly ? 'This library is read-only' : 'Replace the open library with this copy (asks first; undo brings it back)'} onClick={() => void run(c, 'restore')}>
+              <button type="button" className="btn" disabled={!!blockedWhy} title={blockedWhy || 'Replace the open library with this copy (asks first; undo brings it back)'} onClick={() => void run(c, 'restore')}>
                 Restore
               </button>
               <button type="button" className="btn" title="Save this copy as a plain, unencrypted .yaml file" onClick={() => void run(c, 'download')}>
@@ -125,7 +145,7 @@ export function AsideCopies() {
                   <button type="submit" className="btn pri" title="Open the copy with this passphrase (Enter)">
                     {ask.act === 'restore' ? 'Open and restore' : 'Open and download'}
                   </button>
-                  <button type="button" className="btn" title="Leave the copy locked" onClick={() => (setAsk(null), setError(null))}>
+                  <button type="button" className="btn" title="Leave the copy locked" onClick={() => (setAsk(null), setPass(''), setError(null))}>
                     Cancel
                   </button>
                 </div>

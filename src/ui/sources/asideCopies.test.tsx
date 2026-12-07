@@ -9,6 +9,7 @@ import { sealAside } from '../../storage/sources'
 import { coll, link, yaml } from '../../storage/testkit'
 import type { SourceConfig } from '../../storage/types'
 import { useLibrary } from '../../store/library'
+import { useToasts } from '../kit/toastStore'
 import { AsideCopies } from './AsideCopies'
 
 vi.mock('../../export/download', async (orig) => ({ ...(await orig<typeof import('../../export/download')>()), downloadText: vi.fn() }))
@@ -23,6 +24,8 @@ beforeEach(async () => {
   vi.mocked(downloadText).mockClear()
   act(() => {
     useLibrary.getState().load(coll(link('l_aaaaaaa1', 'current')))
+    useLibrary.getState().setStatus('saved')
+    useToasts.setState({ items: [] })
     useSources.setState({ ready: true, sources: [SRC], activeId: SRC.id, sample: false })
   })
 })
@@ -98,6 +101,44 @@ describe('Set-aside copies', () => {
     expect(await within(r).findByRole('alert')).toHaveTextContent(/can’t be opened as a library .* Download it to repair it by hand/)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(titles()).toEqual(['current'])
+  })
+
+  it.each([
+    ['read-only', () => useLibrary.getState().load(coll(link('l_aaaaaaa1', 'current')), true), 'This library is read-only'],
+    ['locked', () => useLibrary.getState().setStatus('locked'), 'Unlock this source before restoring'],
+    ['in conflict', () => useLibrary.getState().setStatus('conflict'), 'Resolve the conflict before restoring'],
+    ['still opening', () => useLibrary.getState().setLoading(true), 'Available once your library has opened'],
+  ])('Restore is off, with the reason, while the library is %s', async (_, make, why) => {
+    await set(KEY, { text: yaml(coll(link('l_bbbbbbb1', 'x'))), version: 'v1' })
+    act(make)
+    render(<AsideCopies />)
+    const b = within(await row()).getByRole('button', { name: 'Restore' })
+    expect(b).toBeDisabled()
+    expect(b).toHaveAttribute('title', why)
+  })
+
+  it('a lock arriving while the confirm is open stops the restore', async () => {
+    await set(KEY, { text: yaml(coll(link('l_bbbbbbb1', 'copy'))), version: 'v1' })
+    const user = userEvent.setup()
+    render(<AsideCopies />)
+    await user.click(within(await row()).getByRole('button', { name: 'Restore' }))
+    const dlg = await screen.findByRole('dialog', { name: 'Restore this copy?' })
+    act(() => useLibrary.getState().setStatus('locked'))
+    await user.click(within(dlg).getByRole('button', { name: 'Replace library' }))
+    expect(titles()).toEqual(['current'])
+    expect(useToasts.getState().items.map((t) => t.message)).not.toContain('Restored the set-aside copy.')
+  })
+
+  it('restoring drops Trash entries past 30 days, like opening a file', async () => {
+    const c = coll(link('l_bbbbbbb1', 'copy'))
+    c.trash = [{ item: link('l_ccccccc1', 'old'), from: c.groups[0].id, deleted: '2020-01-01T00:00:00.000Z' }]
+    await set(KEY, { text: yaml(c), version: 'v1' })
+    const user = userEvent.setup()
+    render(<AsideCopies />)
+    await user.click(within(await row()).getByRole('button', { name: 'Restore' }))
+    await user.click(within(await screen.findByRole('dialog', { name: 'Restore this copy?' })).getByRole('button', { name: 'Replace library' }))
+    expect(titles()).toEqual(['copy'])
+    expect(useLibrary.getState().collection.trash).toEqual([])
   })
 
   it('Delete asks, then removes the copy', async () => {

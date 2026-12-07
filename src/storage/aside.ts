@@ -22,7 +22,8 @@ export interface AsideCopy {
   locked: boolean
 }
 
-const PREFIX = 'cache-corrupt:'
+/** Only keys of source `id` are read or deleted. */
+const mine = (id: string, key: string) => key.startsWith(`cache-corrupt:${id}:`)
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
 
 /** A source's set-aside copies, newest first. */
@@ -48,8 +49,8 @@ export async function listAside(id: string): Promise<AsideCopy[]> {
  * The copy's library as plain YAML text (its unsaved edits when it held some). Throws NEED_PASSPHRASE
  * when locked and none is given, 'Wrong passphrase' on a bad one. Never returns or logs the passphrase.
  */
-export async function readAside(key: string, passphrase?: string): Promise<string> {
-  if (!key.startsWith(PREFIX)) throw new Error('Not a set-aside copy')
+export async function readAside(id: string, key: string, passphrase?: string): Promise<string> {
+  if (!mine(id, key)) throw new Error('Not a set-aside copy')
   let v = await get<unknown>(key)
   if (!isObj(v)) throw new Error('This copy is no longer on this device.')
   const open = async (text: string) => {
@@ -70,7 +71,7 @@ export async function readAside(key: string, passphrase?: string): Promise<strin
 }
 
 /** Delete one copy (queued behind cache writes, so a seal in flight cannot bring it back). */
-export function deleteAside(key: string): Promise<boolean> {
-  if (!key.startsWith(PREFIX)) return Promise.resolve(false)
+export function deleteAside(id: string, key: string): Promise<boolean> {
+  if (!mine(id, key)) return Promise.resolve(false)
   return cacheTask(() => del(key))
 }
