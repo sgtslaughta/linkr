@@ -8,6 +8,17 @@ export function isSafeUrl(url: string): boolean {
   }
 }
 
+/** https, or plain http only for localhost; never with a user name or password (tokens go to the real host). */
+export function secureHost(host: string): boolean {
+  try {
+    const u = new URL(host)
+    if (u.username || u.password) return false
+    return u.protocol === 'https:' || (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'))
+  } catch {
+    return false
+  }
+}
+
 export function hostOf(url: string): string {
   try {
     return new URL(url.trim()).hostname.toLowerCase().replace(/^www\./, '')

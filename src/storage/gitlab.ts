@@ -1,4 +1,5 @@
 import { StorageError, type StorageAdapter } from "./types";
+import { secureHost } from "../model/url";
 
 const FILE = "linkr.yaml";
 
@@ -23,10 +24,7 @@ const json = async (res: Response) => {
   }
 };
 
-/** https, or plain http only for localhost. Tokens never go over cleartext to a remote host. */
-export const secureHost = (host: string): boolean =>
-  /^https:\/\//.test(host) ||
-  /^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(host);
+export { secureHost };
 
 function api(host: string, token: string) {
   if (!secureHost(host)) {
