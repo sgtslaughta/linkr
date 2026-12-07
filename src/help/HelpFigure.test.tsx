@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HelpBody } from './HelpBody'
 import type { HelpMediaInfo } from './types'
@@ -95,5 +96,43 @@ describe('HelpBody images', () => {
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(open).toHaveFocus()
+  })
+
+  it('Pause holds the frame showing (a canvas copy), not the poster, where the canvas can draw', async () => {
+    motion(false)
+    const draw = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: draw } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    r('![Adding a link](help/add-link.gif "Add a link")')
+    await userEvent.click(screen.getByRole('button', { name: 'Pause animation' }))
+    const still = screen.getByRole('img', { name: 'Adding a link' })
+    expect(still.tagName).toBe('CANVAS')
+    expect(draw).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole('button', { name: 'Play animation' }))
+    expect(screen.getByRole('img', { name: 'Adding a link' }).getAttribute('src')).toMatch(/help\/add-link\.gif$/)
+    vi.restoreAllMocks()
+  })
+
+  it('the caption sits right under the picture, before the controls', () => {
+    motion(false)
+    const c = r('![Adding a link](help/add-link.gif "Add a link")')
+    const kids = [...c.querySelector('figure')!.children].map((e) => e.tagName)
+    expect(kids.indexOf('FIGCAPTION')).toBeLessThan(kids.indexOf('SPAN'))
+  })
+
+  it('the lightbox has its own Pause/Play and shows the GIF at its native size (never scaled down)', async () => {
+    motion(false)
+    const user = userEvent.setup()
+    r('![Adding a link](help/add-link.gif "Add a link")')
+    await user.click(screen.getByRole('button', { name: 'Open full size' }))
+    const dlg = screen.getByRole('dialog', { name: 'Add a link' })
+    const img = within(dlg).getByRole('img', { name: 'Adding a link' })
+    expect(img).toHaveAttribute('width', '720')
+    expect(img.parentElement).toHaveClass('help-lightbox-pic')
+    await user.click(within(dlg).getByRole('button', { name: 'Pause animation' }))
+    expect(within(dlg).getByRole('button', { name: 'Play animation' })).toBeInTheDocument()
+    const css = readFileSync('src/ui/theme/help.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(css).toMatch(/\.help-lightbox-pic > :is\(img, canvas\) \{[^}]*max-width: none/)
+    expect(css).toMatch(/\.help-lightbox-pic \{[^}]*overflow-x: auto/)
   })
 })

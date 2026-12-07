@@ -12,6 +12,9 @@
 @media (max-width: 767px) {
   .modal.help-panel { width: 100vw; max-width: 100vw; border: 0; }
 }
+/* Footer: its three buttons stay on one row; at phone width a long label wraps inside its button (P2-087) */
+.help-panel .modal-f { flex-wrap: nowrap; padding-inline: 16px; }
+.help-panel .modal-f .btn { flex: 1 1 auto; justify-content: center; height: auto; min-height: 32px; padding: 4px 8px; white-space: normal; text-align: center; line-height: 1.2; }
 
 .help-search {
   display: flex;
@@ -107,10 +110,26 @@
 .help-fig { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 4px 0; }
 .help-fig img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-2); }
 .help-fig-acts { display: flex; flex-wrap: wrap; gap: var(--space); }
-/* full size: the media's own width (880 px at most), scrolled when the window is smaller */
+/* Paused: the frame that was showing, copied to a canvas the same size */
+.help-fig canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-2); }
+.help-fig :is(img, canvas)[hidden],
+.help-lightbox :is(img, canvas)[hidden] { display: none; }
+/* The caption belongs to the picture: right under it, the controls after (P2-088) */
+.help-fig figcaption { margin-top: -4px; font-size: 12px; color: var(--fg-2); }
+/* Full size: the media's own pixels, never scaled down; a narrow window scrolls it sideways (P2-032) */
 .modal.help-lightbox { width: min(940px, calc(100vw - 32px)); }
-.help-lightbox img { display: block; max-width: 100%; height: auto; margin-inline: auto; border: 1px solid var(--line-2); }
-.help-fig figcaption { font-size: 12px; color: var(--fg-2); }
+.help-lightbox-pic { overflow-x: auto; }
+.help-lightbox-pic > :is(img, canvas) { display: block; max-width: none; margin-inline: auto; border: 1px solid var(--line-2); }
+
+/* The full help page reading one topic (#/help/<id>?page): the prose at a reading measure, pictures at their own size */
+.help-topic-page { display: flex; flex-direction: column; gap: 16px; }
+.help-topic-page > h1:focus,
+.help-page h1:focus { outline: none; box-shadow: none; } /* focused to announce the page, not a control */
+.help-topic-page .help-body { font-size: 15px; }
+.help-topic-page .help-body > :is(p, ul, ol, h2, h3) { max-width: 70ch; }
+.help-topic-page .help-body :is(h2, h4) { margin-top: 16px; font-size: 18px; }
+.help-topic-page .help-body :is(h3, h5) { font-size: 15px; }
+.help-topic-page > section h2 { margin: 16px 0 8px; color: var(--fg-2); font-size: 13px; font-weight: 600; }
 /* Prose links: underlined, so they never rely on colour alone (WCAG 1.4.1; preflight resets text-decoration) */
 .help-body a,
 .modal-f a:not(.btn),
