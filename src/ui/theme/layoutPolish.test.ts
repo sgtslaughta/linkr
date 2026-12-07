@@ -9,9 +9,8 @@ const css = (f: string) => fs.readFileSync(`${cwd}/src/ui/theme/${f}`, 'utf8').r
 
 describe('cards', () => {
   const t = css('tiles.css')
-  test('grid themes: comfortable and compact cards are 7 cells wide, 4 a row in the mockup column (P1-012)', () => {
-    expect(t).toMatch(/\.tiles:not\(\.tiles-icon\)\s*\{[^}]*--cols:\s*7;/)
-    expect(t).toMatch(/\.tiles\[data-density='compact'\]\s*\{\s*--cols:\s*7;/)
+  test('Construction Grid: comfortable and compact cards are 7 cells wide, 4 a row in the mockup column (P1-012)', () => {
+    expect(t).toMatch(/\[data-grid='visible'\] \.tiles:not\(\.tiles-icon, \[data-density='spacious'\]\)\s*\{\s*--cols:\s*7;/)
   })
   test('icon cards: small tiles at every density, the glyph scales, whole words (P1-029, P1-139)', () => {
     const at = (re: RegExp) => t.search(re)

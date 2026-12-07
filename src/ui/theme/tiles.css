@@ -149,13 +149,15 @@
    number of cells tall (content is clamped to fit; spacious rows size to content). Narrow lists fall back to fluid columns. */
 :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
   --cell: var(--grid-cell, 24px);
-  --cols: 7; /* the CG mockup: 168px cards, 4 a row in the 792px column (P1-012) */
+  --cols: 11;
   --rows: 7;
   grid-template-columns: repeat(auto-fill, calc(var(--cols) * var(--cell)));
   grid-auto-rows: calc(var(--rows) * var(--cell));
   gap: var(--cell);
 }
-:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --cols: 7; --rows: 4; }
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --cols: 8; --rows: 4; }
+/* Construction Grid (grid: visible): the mockup's 168px cards, 4 a row in the 792px column, no dead band (P1-012) */
+[data-grid='visible'] .tiles:not(.tiles-icon, [data-density='spacious']) { --cols: 7; }
 /* spacious: previews come and go, so rows take their content's height */
 :is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; grid-auto-rows: auto; }
 :is([data-grid='faint'], [data-grid='visible']) .tiles-subs:not(.tiles-icon) { --rows: 4; grid-template-rows: var(--cell); }
