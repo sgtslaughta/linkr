@@ -87,7 +87,8 @@ test('sidebar hidden: no nav landmark until Show groups is clicked; Esc closes i
   expect(toggle).toHaveAttribute('aria-controls', 'nav')
   expect(tipText(toggle)).toBeTruthy()
   await user.click(toggle)
-  expect(screen.getByRole('navigation', { name: 'Library' })).toBeInTheDocument()
+  // open, it is a modal drawer over the list (useDrawer): a dialog named Library
+  expect(screen.getByRole('dialog', { name: 'Library' })).toBeInTheDocument()
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('navigation')).toBeNull()

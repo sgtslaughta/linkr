@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clear } from 'idb-keyval'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import App from '../../App'
 import { SAMPLE } from '../../sample'
 import { emptyCollection } from '../../model/types'
@@ -223,6 +223,9 @@ test('the tour starts once for an existing library, not in the plain demo, and n
 
 test('a hidden nav drawer is opened for step 2 and closed after it', async () => {
   withLayout()
+  // a phone: the open nav would be a modal drawer
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('767px'), media: q, addEventListener() {}, removeEventListener() {} }))
+  onTestFinished(() => void vi.unstubAllGlobals())
   const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect')
   rect.mockImplementation(function (this: Element) {
     const off = this.id === 'nav' && document.querySelector('.top .menu')?.getAttribute('aria-expanded') !== 'true'
@@ -232,6 +235,9 @@ test('a hidden nav drawer is opened for step 2 and closed after it', async () =>
   const menu = () => document.querySelector('.top .menu')!
   await user.keyboard('{ArrowRight}')
   expect(menu()).toHaveAttribute('aria-expanded', 'true')
+  // the tour keeps the keys and focus: the drawer is not made modal under it (useDrawer)
+  expect(document.getElementById('nav')).not.toHaveAttribute('aria-modal')
+  expect(document.querySelectorAll('[inert]')).toHaveLength(0)
   await user.keyboard('{ArrowRight}')
   await waitFor(() => expect(menu()).toHaveAttribute('aria-expanded', 'false'))
 })
