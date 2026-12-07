@@ -53,7 +53,10 @@ export const library = [
   def('welcome-url', BOTH, () => welcomeConnect(/^URL/)),
   def('welcome-open-existing', BOTH, async () => {
     requestWelcome()
-    reveal(await until('the open-existing row', () => document.querySelector('.welcome-open')))
+    // the row's button has focus: the surface is about opening a file you already have
+    const btn = await until('the open-existing button', () => document.querySelector<HTMLElement>('.welcome-open .btn'))
+    reveal(btn)
+    btn.focus()
   }),
   // cards-list: the default Cards view; cards-tiles: icon-style cards at spacious density
   def('cards-list', BOTH, () => show(G.dev)),
@@ -66,7 +69,8 @@ export const library = [
   def('lens-domain', BOTH, async () => (show(G.dev), await typeInto('Group by', 'domain'))),
   def('lens-tag', BOTH, async () => (show(G.dev), await typeInto('Group by', 'tag'))),
   def('detail-link', BOTH, () => show(G.dev, L.rustStd)),
-  def('detail-group', BOTH, () => show(G.dev)),
+  // a subgroup selected: the group panel (stats of that group), not the library's
+  def('detail-group', BOTH, () => show(G.rust)),
   def('empty-library', BOTH, () => lib().load(emptyCollection())),
   def('empty-group', BOTH, () => {
     const c = fresh()
@@ -74,7 +78,13 @@ export const library = [
     lib().load(c)
     show(id)
   }),
-  def('archived-hidden', BOTH, () => show(G.dev)),
+  // Dev holds an archived link the list hides: the footer's Show archived is the subject
+  def('archived-hidden', BOTH, async () => {
+    show(G.dev)
+    const btn = await until('Show archived', () => find('Show archived'))
+    reveal(btn)
+    btn.focus()
+  }),
   def('loading', BOTH, () => {
     fakeSource('idle')
     lib().load(fresh(), true)
@@ -90,7 +100,17 @@ export const library = [
     lib().load(bigLibrary('cards'))
     await until('cards', () => document.querySelector('.tile'))
   }),
-  def('title-flap', BOTH, () => show(G.dev)),
+  // Opening a group plays the title's flap; the shot is taken mid-flight (needs motion on: scripts/shots.mjs)
+  def('title-flap', BOTH, async () => {
+    show(G.pinned)
+    await tick(700) // a switch within RAPID_MS of the last lands still
+    show(G.dev)
+    await tick(60)
+    for (const a of document.getAnimations?.() ?? []) {
+      a.pause()
+      a.currentTime = 260
+    }
+  }),
   def('demo-chip', BOTH, () => show(G.dev)),
   def('bulk-bar', BOTH, async () => {
     show(G.dev)

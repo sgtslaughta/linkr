@@ -64,12 +64,14 @@ update-available desktop,mobile
 setup-page desktop,mobile
 go-miss desktop,mobile  # go-link with no match: the palette with the query typed in
 add-page desktop,mobile
+add-page-bookmarklet desktop,mobile
 help-index desktop,mobile
 help-yaml-schema desktop,mobile
 help-github desktop,mobile
 help-gitlab desktop,mobile
 appearance-theme desktop,mobile
 appearance-colors desktop,mobile
+appearance-colors-default desktop,mobile
 appearance-type desktop,mobile
 appearance-shape desktop,mobile
 appearance-layout desktop,mobile

@@ -9,6 +9,9 @@ import { showUpdate } from '../ui/updateNotice'
 import { BOTH, G, L, def, edit, fakeSource, fresh, lib, show } from './state'
 import { dialog, press, until } from './dom'
 
+/** A 16 px grey square standing for the page's icon. */
+const ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAMAAAAoLQ9TAAAAA1BMVEVrcoATSYFPAAAADUlEQVQY02NgGAXIAAABEAAB7JfjegAAAABJRU5ErkJggg=='
+
 const sources = async (kind?: RegExp) => {
   await press('Sources')
   if (!kind) return
@@ -66,6 +69,12 @@ export const sync = [
   def('add-page', BOTH, async () => {
     fakeSource('saved')
     navigate('#/add?url=https%3A%2F%2Fexample.com%2Farticle&title=An%20article%20worth%20keeping')
+    await dialog()
+  }),
+  // the bookmarklet sends desc and icon too: the Save this page form
+  def('add-page-bookmarklet', BOTH, async () => {
+    fakeSource('saved')
+    navigate(`#/add?url=https%3A%2F%2Fexample.com%2Farticle&title=An%20article%20worth%20keeping&desc=A%20short%20description%20from%20the%20page&icon=${encodeURIComponent(ICON)}`)
     await dialog()
   }),
   def('tour-start', BOTH, async () => (startTour(), void (await until('the tour card', () => document.querySelector('[data-tour-card]'))))),

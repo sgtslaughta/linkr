@@ -76,7 +76,7 @@ export const edits = [
     await keyUntil('Delete', 'the Trash toast', () => [...document.querySelectorAll('.toast')].some((t) => t.textContent?.includes('to Trash')))
   }),
   def('palette', BOTH, () => openPalette('')),
-  def('palette-commands', BOTH, () => openPalette('new')),
+  def('palette-commands', BOTH, () => openPalette('add')),
   def('search-results', BOTH, search('rust')),
   def('search-empty', BOTH, search('zzzzqq')),
   def('filter-chips', BOTH, search('tag:dev/rust type:docs')),

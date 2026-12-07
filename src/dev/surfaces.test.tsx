@@ -110,6 +110,33 @@ describe('surface registry', () => {
     expect(screen.getByRole('textbox', { name: /^Tags/ })).toHaveAttribute('aria-invalid', 'true')
   })
 
+  // P3-082: these shots were byte-identical to welcome / cards-list; each now carries a marker of its own state
+  it('welcome-open-existing focuses the Open existing button', async () => {
+    await open('welcome-open-existing')
+    expect(document.activeElement).toHaveTextContent(/Open an existing/)
+  })
+
+  it('title-flap plays the flap board on the title', async () => {
+    await open('title-flap')
+    expect(document.querySelector('.flap-h')).not.toBeNull()
+  })
+
+  it('detail-group selects a subgroup, so the panel is that group\'s', async () => {
+    await open('detail-group')
+    expect(useLibrary.getState().selection.groupId).toBe('g_00000003')
+    expect(document.querySelector('#list-title')).toHaveTextContent('Rust')
+  })
+
+  it('archived-hidden focuses Show archived under a list that hides an archived link', async () => {
+    await open('archived-hidden')
+    expect(document.activeElement).toHaveTextContent('Show archived')
+  })
+
+  it('palette-commands lists commands for its query', async () => {
+    await open('palette-commands')
+    expect(screen.getAllByRole('option').some((o) => /Add link/.test(o.textContent ?? ''))).toBe(true)
+  })
+
   it('a setup that throws shows the banner and flags failed:', async () => {
     await runSurface('boom', { boom: { id: 'boom', viewports: ['desktop'], setup: () => { throw new Error('no such button') } } })
     expect(document.body.dataset.surfaceReady).toBe('failed:no such button')

@@ -8,6 +8,8 @@ const args = process.argv.slice(2)
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 const url = args[0]
 const sizes = (opt('--viewport') ?? '1440x900').split(',')
+// surfaces that show a motion mid-flight need it on (the default is no animation)
+const MOTION = /surface=title-flap\b/.test(url ?? '') ? { reducedMotion: 'no-preference' } : {}
 const out = opt('--out') ?? '.impeccable/shots/one'
 if (!url || url.startsWith('--')) {
   console.error('usage: shots.mjs <url> [--viewport WxH[,WxH]] [--out dir] [--full]')
@@ -20,7 +22,7 @@ const browser = await launch()
 let failed = ''
 try {
   for (const size of sizes) {
-    const ctx = await stableContext(browser, size)
+    const ctx = await stableContext(browser, size, MOTION)
     const page = await ctx.newPage()
     try {
       await page.goto(url)

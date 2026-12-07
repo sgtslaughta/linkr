@@ -18,6 +18,8 @@ export const look = [
   def('appearance-theme', BOTH, panel('Theme & mode')),
   // fg2 fails against the background in both modes: the field shows its contrast hint
   def('appearance-colors', BOTH, panel('Colors', () => theme({ light: { fg2: '#c8c8c8' }, dark: { fg2: '#303030' } }))),
+  // the theme's own colors, nothing flagged: what the help shows (appearance-colors above shows the warning)
+  def('appearance-colors-default', BOTH, panel('Colors')),
   def('appearance-type', BOTH, panel('Type')),
   def('appearance-shape', BOTH, panel('Shape')),
   def('appearance-layout', BOTH, panel('Layout')),
