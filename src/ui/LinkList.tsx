@@ -143,7 +143,7 @@ export function LinkList({ title, links, hidden, settings, selectedId, openCount
           )}
         </EmptyState>)
       ) : table ? (
-        <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} />
+        <TableView links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} label={`${title} links`} lens={lens} buckets={buckets} onOrder={onOrder} canDrag={canDrag} />
       ) : (
         <div className="cards">
           <LinkTiles links={links} settings={settings} selectedId={selectedId} onSelect={onSelect} onMenu={onMenu} onMove={onMove} canDrag={canDrag} style={cards} fields={layout.cardFields} label={`${title} links`} buckets={buckets} activeBucket={activeBucket} />

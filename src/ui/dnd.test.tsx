@@ -193,7 +193,7 @@ test('read-only libraries disable Move to and dragging', async () => {
   await user.click(within(screen.getByRole('navigation', { name: 'Library' })).getByRole('treeitem', { name: /^Dev\b/ }))
   await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /GitHub/ }))
   expect(screen.getByRole('button', { name: 'Move to…' })).toBeDisabled()
-  expect(screen.queryByRole('button', { name: /^Drag / })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: /^Drag / }).length).toBeGreaterThan(0) // the grip stays and explains why it can't drag
   expect(screen.queryByRole('button', { name: /^Move (GitHub|group Games)/ })).not.toBeInTheDocument()
 })
 

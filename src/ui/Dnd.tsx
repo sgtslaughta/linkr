@@ -8,6 +8,9 @@ import { useLibrary } from '../store/library'
 import { findGroup, findLink, moveGroup, moveLink, parentOf } from '../model/tree'
 import type { Id } from '../model/types'
 import { toast } from './kit/toast'
+import { bulk } from './selection/bulk'
+import { useSelection } from './selection/store'
+import { readOnlyWhy } from './useExternalDrop'
 
 let dragActive = false
 /** True while a drag is in progress: global shortcuts stay quiet. */
@@ -31,22 +34,33 @@ export function moveItem(id: Id, to: Id | null, index?: number) {
   }
 }
 
+/** The selection a drag of `id` carries: the whole multi-selection when `id` is in it, else just the one item. */
+export function carried(id: UniqueIdentifier): Id[] | null {
+  const { ids } = useSelection.getState()
+  return !isGroup(id) && ids.size > 1 && ids.has(String(id)) ? [...ids] : null
+}
+
 type End = { active: { id: UniqueIdentifier }; over: { id: UniqueIdentifier } | null }
 
 /** Link on group: move to its end. Link on link: take its place. Group on sibling: reorder; else nest. */
 export function onDragEnd({ active, over }: End) {
   if (!over || active.id === over.id) return
+  if (useLibrary.getState().readOnly) return void toast(readOnlyWhy())
   const c = useLibrary.getState().collection
   const id = bare(active.id)
   const target = bare(over.id)
+  const many = carried(active.id)
   if (isGroup(over.id)) {
-    if (!isGroup(active.id)) return moveItem(id, target)
+    if (!isGroup(active.id)) return many ? bulk.move(many, target) : moveItem(id, target)
     const parent = parentOf(c, target)
     if (parentOf(c, id)?.id !== parent?.id) return moveItem(id, target)
     return moveItem(id, parent?.id ?? null, (parent ? parent.groups : c.groups).findIndex((g) => g.id === target))
   }
   const f = !isGroup(active.id) && findLink(c, target)
-  if (f) moveItem(id, f.group.id, f.group.links.indexOf(f.link))
+  if (!f) return
+  // a selection dropped on a link in another group joins that group; within one group only the dragged link reorders
+  if (many && findLink(c, id)?.group.id !== f.group.id) return bulk.move(many, f.group.id)
+  moveItem(id, f.group.id, f.group.links.indexOf(f.link))
 }
 
 function nameOf(id: UniqueIdentifier) {
@@ -76,6 +90,7 @@ const keyboardCodes = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'En
 /** Shared drag context for the nav tree and the link list. Touch uses long-press Move to instead. */
 export function DndShell({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<UniqueIdentifier | null>(null)
+  const n = useSelection((s) => (active !== null && s.ids.size > 1 && s.ids.has(String(active)) ? s.ids.size : 0))
   // never leave shortcuts dead if the shell unmounts mid-drag
   useEffect(() => () => {
     dragActive = false
@@ -104,7 +119,7 @@ export function DndShell({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <DragOverlay dropAnimation={null}>{active !== null && <div className="drag-chip">{nameOf(active)}</div>}</DragOverlay>
+      <DragOverlay dropAnimation={null}>{active !== null && <div className="drag-chip">{nameOf(active)}{n > 1 && <b className="drag-count" aria-label={`${n} links`}>{n}</b>}</div>}</DragOverlay>
     </DndContext>
   )
 }

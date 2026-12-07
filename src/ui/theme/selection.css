@@ -5,7 +5,7 @@
 .sel-box input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Table: a leading checkbox column */
-.dt .dt-c-sel { width: 36px; padding: 0; text-align: center; }
+.dt .dt-c-sel { width: 60px; padding: 0; text-align: center; }
 
 /* Cards: top left, shown on hover and focus, and on every card once any is ticked (the header then makes room) */
 .tile-sel { position: absolute; top: 0; left: 0; z-index: 1; width: 32px; height: 32px; background: var(--surface); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); opacity: 0; pointer-events: none; } /* hidden: no stray taps */

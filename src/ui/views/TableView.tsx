@@ -1,5 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, GripVertical } from 'lucide-react'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
 import { useLayout } from '../../theme/useTheme'
@@ -17,7 +19,10 @@ import { windowRange } from './windowRange'
 import { TABLE_ROW_H } from './density'
 import { EmptyState } from '../kit/EmptyState'
 import { clearFilters, TableHead, type Col } from './TableHead'
-import { filterRows, tagOptions, typeOptions } from './tableFilter'
+import { activeFilters, filterRows, tagOptions, typeOptions } from './tableFilter'
+import { useLibrary } from '../../store/library'
+import { readOnlyWhy } from '../useExternalDrop'
+import { readOnlyGrip } from './grip'
 import { commitTable, useTable, useTableUi } from './tableState'
 import { HeaderCheck, SelectBox, useSelected } from '../selection/SelectBox'
 
@@ -35,6 +40,8 @@ interface Props {
   buckets?: Bucket[] | null
   /** the rows in table order, for j/k and arrows (Shell walks them) */
   onOrder?: (rows: Link[] | null) => void
+  /** the list is one group in manual order: rows may be reordered (when also unsorted and unfiltered) */
+  canDrag?: boolean
 }
 
 const COLS: Col[] = [
@@ -80,23 +87,56 @@ function Cell({ col, l, settings, lensLabel, title, desc }: { col: Col['key']; l
   }
 }
 
-type RowProps = { l: Link; index: number; hdr: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; desc: boolean; onSelect(id: Id): void; onMenu?: RowMenuAt }
+type RowProps = { l: Link; index: number; hdr: number; selected: boolean; cols: Col[]; settings: Settings; lensLabel?: string; desc: boolean; onSelect(id: Id): void; onMenu?: RowMenuAt; reorder: boolean; why: string }
 
 /** `selected`: the cursor (the detail pane's link); with a multi-selection, aria-selected follows that instead. */
-const Row = memo(function Row({ l, index, hdr, selected, cols, settings, lensLabel, desc, onSelect, onMenu }: RowProps) {
+const Row = memo(function Row({ l, index, hdr, selected, cols, settings, lensLabel, desc, onSelect, onMenu, reorder, why }: RowProps) {
   const pick = () => onSelect(l.id)
   const rp = useRowPointer(l, pick, onMenu)
   const sel = useSelected(l.id)
+  const ro = useLibrary((s) => s.readOnly)
+  // Always draggable onto a group; other rows are drop targets only while reordering makes sense.
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: l.id, disabled: { draggable: ro, droppable: !reorder } })
   return (
-    <tr id={optionId(l.id)} role="row" aria-rowindex={index + hdr + 1} aria-selected={sel.any ? sel.on : selected} data-cur={sel.any && selected ? '' : undefined} className="dt-row" {...rp.row}>
-      <td className="dt-c-sel"><SelectBox l={l} on={sel.on} onCursor={pick} /></td>
+    <tr
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      id={optionId(l.id)}
+      role="row"
+      aria-rowindex={index + hdr + 1}
+      aria-selected={sel.any ? sel.on : selected}
+      data-cur={sel.any && selected ? '' : undefined}
+      className={`dt-row${isDragging ? ' dragging' : ''}`}
+      {...listeners}
+      {...rp.row}
+      // both: dnd-kit's MouseSensor activates on mousedown; the row's guards Shift+click text selection
+      onMouseDown={(e) => (listeners?.onMouseDown?.(e), rp.row.onMouseDown(e))}
+    >
+      <td className="dt-c-sel">
+        <span className="dt-sel-in">
+          <SelectBox l={l} on={sel.on} onCursor={pick} />
+          <button
+            ref={setActivatorNodeRef}
+            type="button"
+            {...attributes}
+            {...(ro ? readOnlyGrip : {})}
+            tabIndex={selected ? 0 : -1}
+            className="btn icon grip"
+            aria-label={`Drag ${l.title}`}
+            title={ro ? readOnlyWhy() : why}
+            onClick={(e) => (e.stopPropagation(), pick())}
+          >
+            <GripVertical size={16} strokeWidth={1.5} aria-hidden />
+          </button>
+        </span>
+      </td>
       {cols.map((c) => <Cell key={c.key} col={c.key} l={l} settings={settings} lensLabel={lensLabel} title={rp.title} desc={desc} />)}
     </tr>
   )
 })
 
 /** View D: a dense, sortable table with row selection (grid, aria-activedescendant) and windowing. */
-export function TableView({ links, settings, selectedId, onSelect, onMenu, label = 'Links', lens = 'tree', buckets, onOrder }: Props) {
+export function TableView({ links, settings, selectedId, onSelect, onMenu, label = 'Links', lens = 'tree', buckets, onOrder, canDrag = false }: Props) {
   const density = useLayout().density
   const rowH = TABLE_ROW_H[density] ?? TABLE_ROW_H.comfortable
   const desc = density === 'spacious'
@@ -115,6 +155,13 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
     () => sortRows(filtered, state.sort ?? null, settings, lensOn ? (l) => bucketOf.get(l.id) ?? 0 : undefined),
     [filtered, state.sort, settings, lensOn, bucketOf],
   )
+  const filtering = activeFilters(state.filters) > 0
+  const reorder = canDrag && !lensOn && !state.sort && !filtering
+  const why = reorder
+    ? 'Drag to reorder, or onto a group to move it there · Space picks up with the keyboard'
+    : canDrag && !lensOn && !filtering
+      ? 'Drag onto a group to move it there. Clear sort to reorder.'
+      : 'Drag onto a group to move it there'
   const options = useMemo(() => ({ type: typeOptions(links, settings), tags: tagOptions(links) }), [links, settings])
   useEffect(() => onOrder?.(rows), [rows, onOrder])
   useEffect(() => () => onOrder?.(null), [onOrder]) // unmounted (e.g. an empty list): no stale rows for j/k
@@ -159,7 +206,7 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
   const row = (i: number) => {
     const l = rows[i]
     const lensLabel = lensOn ? buckets![bucketOf.get(l.id) ?? 0]?.label : undefined
-    return <Row key={l.id} l={l} index={i} hdr={hdr} selected={l.id === selectedId} cols={cols} settings={settings} lensLabel={lensLabel} desc={desc} onSelect={onSelect} onMenu={onMenu} />
+    return <Row key={l.id} l={l} index={i} hdr={hdr} selected={l.id === selectedId} cols={cols} settings={settings} lensLabel={lensLabel} desc={desc} onSelect={onSelect} onMenu={onMenu} reorder={reorder} why={why} />
   }
   const range = (a: number, b: number) => Array.from({ length: b - a }, (_, j) => row(a + j))
   // the active row outside the window still renders, between split spacers: aria-activedescendant never dangles
@@ -187,7 +234,9 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
         style={{ '--dt-h': `${rowH}px` } as CSSProperties}
       >
         <TableHead select={<HeaderCheck rows={rows} />} cols={cols} state={state} options={options} lensCol={lensOn ? COLS.find((c) => c.key === lens) as { key: ColKey; label: string } | undefined : undefined} />
-        <tbody>{body}</tbody>
+        <SortableContext items={rows.map((l) => l.id)} strategy={verticalListSortingStrategy}>
+          <tbody>{body}</tbody>
+        </SortableContext>
       </table>
       {rows.length === 0 && (
         <EmptyState title="No links match these filters" helper="Change or clear the column filters to see links again." level={3}>

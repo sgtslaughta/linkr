@@ -51,7 +51,7 @@ test('150 links render every row; grid semantics', () => {
   expect(sel).toHaveAttribute('aria-selected', 'true')
   expect(sel).toHaveAttribute('aria-rowindex', '5')
   // title links are no Tab stops either
-  expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]), tbody a:not([tabindex="-1"])')).toHaveLength(0)
+  expect(grid.querySelectorAll('tbody [tabindex]:not([tabindex="-1"]):not(.grip), tbody a:not([tabindex="-1"])')).toHaveLength(0)
   expect(within(grid).getByRole('columnheader', { name: /Added/ })).toBeInTheDocument()
   expect(sel.textContent).toContain('2026-01-02')
 })
@@ -211,7 +211,7 @@ test('each row has a launch button: no tab stop, keeps grid focus, opens without
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const onSelect = vi.fn()
   render(<TableView links={mk(3)} settings={s} selectedId="l_1" onSelect={onSelect} />)
-  const btns = within(screen.getByRole('grid').querySelector('tbody')!).getAllByRole('button')
+  const btns = within(screen.getByRole('grid').querySelector('tbody')!).getAllByRole('button').filter((b) => !b.classList.contains('grip'))
   expect(btns).toHaveLength(3)
   expect(btns[1]).toHaveAccessibleName('Open Link 1')
   expect(btns[1]).toHaveAttribute('tabindex', '-1')

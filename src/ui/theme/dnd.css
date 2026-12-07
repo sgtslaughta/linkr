@@ -119,3 +119,21 @@
   .nav-row .count { visibility: visible; }
   .nav-row:has(.nav-move) .nav-item { padding-right: 52px; }
 }
+
+/* Count badge on the drag chip when the whole selection moves */
+.drag-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 10px;
+  padding: 1px 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 700 12px/1.4 var(--mono);
+  text-align: center;
+}
+/* Table rows: the grip lives beside the checkbox */
+.dt-sel-in { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.dt-row .grip { width: 20px; height: 24px; }
+.dt-row:is(:hover, [aria-selected='true']) .grip, .dt-row .grip:focus-visible { opacity: 1; }
+.dt-row.dragging { opacity: 0.4; }
+@media (pointer: coarse) { .dt-row .grip { display: none; } }

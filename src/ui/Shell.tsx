@@ -241,7 +241,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
         move: setMoveId,
         trash: askTrash,
       }
-  const canDrag = !readOnly && !flat && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
+  const canDrag = !flat && !!plainGroup && (plainGroup.sort ?? 'manual') === 'manual'
   const pickTag = (t: string) => runQuery(t === tag ? '' : addToken('', 'tag', t))
 
   return (

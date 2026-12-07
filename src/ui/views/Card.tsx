@@ -15,6 +15,9 @@ import type { Density } from './density'
 import { launch, useRowPointer, type RowMenuAt } from './rowPointer'
 import { TitleLink } from './TitleLink'
 import { SelectBox, useSelected } from '../selection/SelectBox'
+import { useLibrary } from '../../store/library'
+import { readOnlyWhy } from '../useExternalDrop'
+import { readOnlyGrip } from './grip'
 
 export type CardStyle = Layout['cardStyle']
 
@@ -81,8 +84,9 @@ export interface CardProps {
  */
 export function Card({ l, settings, selected, style, density, has, canDrag, bucket, onSelect, onMenu, onMove }: CardProps) {
   const id = optionId(l.id, bucket)
+  const ro = useLibrary((s) => s.readOnly)
   // a lens can show a link twice: its sortable id must stay unique (drag is off there)
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag })
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: bucket === undefined ? l.id : id, disabled: !canDrag || ro })
   const select = () => onSelect(l.id, bucket)
   const rp = useRowPointer(l, select, onMenu)
   const sel = useSelected(l.id)
@@ -137,10 +141,11 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
             <button
               ref={setActivatorNodeRef}
               {...attributes}
+              {...(ro ? readOnlyGrip : {})}
               tabIndex={selected ? 0 : -1}
               className="btn icon grip"
               aria-label={`Drag ${l.title}`}
-              title="Drag to reorder, or onto a group to move it there · Space picks up with the keyboard"
+              title={ro ? readOnlyWhy() : 'Drag to reorder, or onto a group to move it there · Space picks up with the keyboard'}
               onClick={(e) => (e.stopPropagation(), select())}
             >
               <GripVertical size={16} strokeWidth={1.5} aria-hidden />
