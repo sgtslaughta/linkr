@@ -35,6 +35,15 @@ describe('nav', () => {
   })
 })
 
+describe('CG count plane (P2-008, review p2T minor 1)', () => {
+  const h = css('header.css')
+  test('4+ digit counts: the title keeps 9ch before it truncates, the tally never shrinks, both scoped to 4+ digits', () => {
+    expect(h).toMatch(/\.gh-plane:has\([^)]*data-digits='4'[^{]*:is\(\.gh-h1, \.tm-hw\)\s*\{\s*flex: 1 1 9ch;\s*min-width: 0/)
+    expect(h).toMatch(/\.gh-plane:has\([^)]*data-digits='4'[^{]*\.gh-tally\s*\{\s*flex: none/)
+    expect(h).not.toMatch(/(^|\n)\s*\.gh-plane \.gh-tally\s*\{\s*flex: none/)
+  })
+})
+
 describe('views', () => {
   test('table: small phones fold Type, so the title keeps its room (P1-032)', () => {
     expect(css('table.css')).toMatch(/@media \(max-width: 599px\)\s*\{\s*\.dt :is\(\.dt-c-type, \.dt-type\)\s*\{\s*display:\s*none/)

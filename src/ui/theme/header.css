@@ -120,17 +120,16 @@
 .gn .gn-sep { grid-template: repeat(6, var(--gn-cell, 24px)) / var(--gn-cell, 24px); margin: 0 calc(var(--gn-cell, 24px) * -0.5) calc(-1 * var(--gn-cell, 24px)); }
 /* four digits and up: half-size cells, so "10,000" stays on the title's line and the plane stays 7 cells tall (P2-008) */
 .gh-plane:where(:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7'])) { --gn-cell: calc(var(--grid-cell, 24px) / 2); }
-/* ...and the title steps down beside it, ending in "…" (its tooltip has it all) if still too long (P2-008); phones may wrap */
-@container (min-width: 561px) {
-  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) { flex-wrap: nowrap; }
-  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) :is(.gh-h1, .tm-hw) { flex: 0 1 auto; min-width: 0; }
-  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) .gh-h1 {
-    overflow: hidden;
-    font-size: clamp(40px, 8cqi, 80px);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .gh-plane .gh-tally { flex: none; }
+/* ...and the title steps down beside it. It keeps at least 9ch (a short title like "Everything" is never cut),
+   grows into the room left and ends in "…" past that (its tooltip has it all); with less room it wraps (P2-008) */
+@container (min-width: 481px) {
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) :is(.gh-h1, .tm-hw) { flex: 1 1 9ch; min-width: 0; font-size: clamp(32px, 6cqi, 80px); }
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) .gh-h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) .gh-tally { flex: none; }
+}
+/* a narrow list (1280 beside the detail pane, or a docked panel): third-size cells, so the title keeps its row */
+@container (min-width: 481px) and (max-width: 899px) {
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) { --gn-cell: calc(var(--grid-cell, 24px) / 3); }
 }
 .gh-note { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; }
 .gh-note span { display: block; }
