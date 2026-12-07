@@ -111,15 +111,25 @@ function Run({ ids }: { ids?: Id[] }) {
   }
 
   const status = phase === 'running' ? `Checked ${checked} of ${todo}` : phase === 'cancelled' ? `Cancelled after ${checked} of ${todo}` : `Checked ${todo} of ${todo}`
+  // closes without filling anything (P2-076); while looking, Cancel lookup stops first
+  const cancel = phase !== 'running' && (
+    <Tooltip label="Close without filling anything">
+      <button type="button" className="btn" onClick={close}>Cancel</button>
+    </Tooltip>
+  )
   const footer =
     phase === 'choose' ? (
-      <Tooltip label={readOnly ? READ_ONLY : 'Visit ticked sites to read their titles and descriptions'}>
-        <button type="button" className="btn pri" {...gate(readOnly || !chosen.length, start)} >
-          Look up {plural(chosen.length, 'link')}
-        </button>
-      </Tooltip>
+      <>
+        {cancel}
+        <Tooltip label={readOnly ? READ_ONLY : 'Visit ticked sites to read their titles and descriptions'}>
+          <button type="button" className="btn pri" {...gate(readOnly || !chosen.length, start)} >
+            Look up {plural(chosen.length, 'link')}
+          </button>
+        </Tooltip>
+      </>
     ) : (
       <>
+        {cancel}
         {phase === 'running' && (
           <Tooltip label="Stop looking; keep what was found so far">
             <button type="button" className="btn" onClick={() => ac.abort()}>

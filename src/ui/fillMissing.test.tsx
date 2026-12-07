@@ -95,6 +95,17 @@ test('read-only: Look up is off and says the canonical read-only reason', async 
   act(() => useLibrary.setState({ readOnly: false }))
 })
 
+test('P2-076: Cancel in the footer closes without a lookup', async () => {
+  const fetchSpy = vi.fn()
+  vi.stubGlobal('fetch', fetchSpy)
+  render(<FillMissingDialog />)
+  act(() => openFillMissing())
+  await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+  expect(useFillMissing.getState().open).toBe(false)
+  expect(fetchSpy).not.toHaveBeenCalled()
+  vi.unstubAllGlobals()
+})
+
 test('opening makes no request; only ticked hosts are fetched; query-string links start unticked', async () => {
   const c = structuredClone(SAMPLE)
   const [a, b] = c.groups[0].links
