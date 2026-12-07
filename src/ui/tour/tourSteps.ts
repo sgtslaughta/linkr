@@ -17,6 +17,6 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'views', target: 'views', title: 'Views', body: 'Cards, Table, Columns and Start. Switch views any time.' },
   { id: 'yaml', target: 'yaml', title: 'Edit as YAML', body: 'The visual editor and the YAML stay in sync. Invalid YAML is never applied.' },
   { id: 'status', target: 'status', title: 'Saving and sync', body: 'Changes save automatically. Connect GitHub or GitLab in Sources to use the same library on every device.' },
-  { id: 'appearance', target: 'appearance', title: 'Make it yours', body: 'Four built-in themes in light and dark. Every colour, font and layout value can be changed.' },
+  { id: 'appearance', target: 'appearance', title: 'Make it yours', body: 'Four built-in themes in light and dark. Every color, font and layout value can be changed.' },
   { id: 'help', target: 'help', title: 'Help is one key away', body: 'Press ? any time. You can replay this tour from Help.' },
 ]

@@ -3,6 +3,7 @@ import { HELP_TOPICS } from './topics'
 import { SCHEMA_FIELDS, schemaMarkdown } from './schema'
 import { searchHelp } from './search'
 import { parseCollection } from '../model/yaml'
+import { FORMAT_VERSION } from '../model/types'
 
 const IDS = [
   'getting-started', 'tour', 'keyboard-shortcuts', 'groups-and-links', 'views', 'search-operators',
@@ -43,6 +44,18 @@ describe('help topics', () => {
     ]) expect(paths).toContain(p)
     expect(new Set(paths).size).toBe(paths.length)
     expect(byId('yaml-schema').body).toContain(schemaMarkdown())
+  })
+
+  it('115: the documented version is the current file format', () => {
+    const v = SCHEMA_FIELDS.find((f) => f.path === 'version')!
+    expect(v.default).toBe(String(FORMAT_VERSION))
+    expect(v.example).toBe(`version: ${FORMAT_VERSION}`)
+  })
+
+  it('035: settings.view documents all four views with their labels', () => {
+    const v = SCHEMA_FIELDS.find((f) => f.path === 'settings.view')!
+    expect(v.type).toBe('cards | table | start | miller')
+    for (const s of ['`cards` (Cards', '`table` (Table', '`start` (Columns', '`miller` (Start']) expect(v.desc).toContain(s)
   })
 
   it('yaml-schema example parses cleanly', () => {

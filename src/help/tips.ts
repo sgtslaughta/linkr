@@ -1,5 +1,6 @@
 import { formatCombo, isMac, resolveShortcuts, type Action } from '../keys/keymap'
 import { useLibrary } from '../store/library'
+import { viewTip } from '../views/registry'
 
 /** action = keyboard-map action id; help = HELP_TOPICS id. */
 export interface Tip {
@@ -19,10 +20,10 @@ export const TIPS: Record<string, Tip> = {
   addLink: { label: 'Add a link to this group' },
   addGroup: { label: 'Add a top-level group' },
   autoGroup: { label: 'Sort links into subgroups by domain or type' },
-  'view.cards': { label: 'Cards view' },
-  'view.table': { label: 'Table view' },
-  'view.start': { label: 'Columns view' },
-  'view.miller': { label: 'Start view' },
+  'view.cards': { label: viewTip('cards') },
+  'view.table': { label: viewTip('table') },
+  'view.start': { label: viewTip('start') },
+  'view.miller': { label: viewTip('miller') },
   density: { label: 'Row density' },
   'density.compact': { label: 'Compact density: small cards, 28px rows' },
   'density.comfortable': { label: 'Comfortable density: medium cards, 32px rows' },
@@ -30,7 +31,7 @@ export const TIPS: Record<string, Tip> = {
   yaml: { label: 'Edit this library as YAML' },
   sources: { label: 'Choose where your library is saved' },
   status: { label: 'Save status — select for details' },
-  appearance: { label: 'Change theme, colours and layout' },
+  appearance: { label: 'Change theme, colors and layout' },
   help: { label: 'Help and keyboard shortcuts', action: 'help' },
   undo: { label: 'Undo', action: 'undo' },
   redo: { label: 'Redo', action: 'redo' },

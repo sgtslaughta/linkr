@@ -1,13 +1,15 @@
+import { FORMAT_VERSION } from '../model/types'
+import { VIEWS } from '../views/registry'
 import type { SchemaField } from './types'
 
-const ICON = 'Emoji, a bundled icon (`lucide:name`; `simple:name` brand in its colour or `mono:name` in the text colour; `logos:name` full-colour logo; `fun:name` Fluent emoji; brand logos are trademarks of their owners), an http or https image URL on the link\'s own site (same scheme, host and port; other sites are ignored), or a base64 `data:image/…` URI (PNG, JPEG, GIF, WebP or AVIF; never SVG). Group and type icons cannot be http(s) URLs.'
+const ICON = 'Emoji, a bundled icon (`lucide:name`; `simple:name` brand in its color or `mono:name` in the text color; `logos:name` full-color logo; `fun:name` Fluent emoji; brand logos are trademarks of their owners), an http or https image URL on the link\'s own site (same scheme, host and port; other sites are ignored), or a base64 `data:image/…` URI (PNG, JPEG, GIF, WebP or AVIF; never SVG). Group and type icons cannot be http(s) URLs.'
 const DATE = 'ISO 8601 date-time'
 
 /** Every key of linkr.yaml. Source for the yaml-schema help topic. */
 export const SCHEMA_FIELDS: SchemaField[] = [
-  { path: 'version', type: 'number', default: '1', desc: 'File format version. A file newer than this app opens read-only.', example: 'version: 1' },
+  { path: 'version', type: 'number', default: String(FORMAT_VERSION), desc: 'File format version. A file newer than this app opens read-only.', example: `version: ${FORMAT_VERSION}` },
 
-  { path: 'settings.view', type: 'string', default: 'cards', desc: 'View for every group, set by the view switcher: `cards` (sidebar tree and card grid) or `table` (dense table with detail panel).' },
+  { path: 'settings.view', type: VIEWS.map((v) => v.id).join(' | '), default: 'cards', desc: `View for every group, set by the view switcher: ${VIEWS.map((v) => `\`${v.id}\` (${v.label}: ${v.desc})`).join(', ')}. Any other value shows Cards.` },
   { path: 'settings.openTabsConfirmAbove', type: 'number', default: '3', desc: 'Ask before opening more than this many tabs at once.', example: 'openTabsConfirmAbove: 25' },
   { path: 'settings.autosave', type: 'boolean', default: 'true', desc: 'Save to the source 2 seconds after each change.' },
   { path: 'settings.iconService', type: 'direct | duckduckgo | google | none', default: 'direct', desc: 'Where link icons come from when a link has none. `direct` loads each site\'s own `/favicon.ico` (same scheme and port), so it works on an offline or airgapped network. `none` makes no icon requests: links show a letter, a bundled brand icon or an icon stored in the file. `duckduckgo` and `google` also ask that service, so the site\'s address leaves your network. Only settings you change are saved, and files from before version 2 that said `duckduckgo` are moved to `direct`. Any other value falls back to `direct`.' },

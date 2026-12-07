@@ -31,8 +31,11 @@ describe('TIPS', () => {
   })
   it('has the required labels', () => {
     expect(TIPS.search.label).toBe('Search links, groups and commands')
-    expect(TIPS['view.start'].label).toBe('Columns view')
-    expect(TIPS['view.miller'].label).toBe('Start view')
+    // R4: the spec's names stay; each switch says what its view shows
+    expect(TIPS['view.cards'].label).toBe('Cards view: links as cards, one group at a time')
+    expect(TIPS['view.table'].label).toBe('Table view: sortable rows with a detail panel')
+    expect(TIPS['view.start'].label).toBe('Columns view: groups side by side, each a column of links')
+    expect(TIPS['view.miller'].label).toBe('Start view: walk from the library down, column by column')
     expect(TIPS.delete.label).toBe('Move to Trash (kept for 30 days)')
   })
 })
