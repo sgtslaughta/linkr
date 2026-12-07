@@ -76,7 +76,18 @@ function SavePages() {
 /** The `#/setup` page: capture tools (bookmarklet) and address-bar go-links. */
 export function SetupPage() {
   const h1 = useRef<HTMLHeadingElement>(null)
-  useEffect(() => h1.current?.focus(), []) // arriving from "Set up": focus the page, not <body>
+  // arriving from "Set up": focus the page, not <body>. Welcome closes as this opens and hands focus back to its
+  // opener, so wait for open dialogs to go first (a few frames at most)
+  useEffect(() => {
+    let raf = 0
+    let n = 0
+    const go = () => {
+      if (document.querySelector('dialog[open]') && n++ < 60) raf = requestAnimationFrame(go)
+      else h1.current?.focus()
+    }
+    go()
+    return () => cancelAnimationFrame(raf)
+  }, [])
   return (
     <main className="setup">
       <div className="setup-h">

@@ -20,6 +20,8 @@ import { SEEN_KEY, reloadTips } from './bookmarkletTips'
 import { readOnlyWhy } from './useExternalDrop'
 import { SetupPage } from './SetupPage'
 import { search } from '../search/engine'
+import { useState } from 'react'
+import { useRoute } from '../app/route'
 import { buildCommands } from './commands'
 import { paletteResults } from './paletteResults'
 import { tipText } from './tooltip/testkit'
@@ -253,6 +255,27 @@ test('P3-062: the tip counts as seen only while at least half of it is in view',
 test('P3-018: the Setup page takes focus on its heading', () => {
   render(<SetupPage />)
   expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+})
+
+test('T9: Welcome -> Set up lands focus on the Setup heading, after Welcome has closed and returned focus', async () => {
+  function App() {
+    const route = useRoute()
+    const [welcome, setWelcome] = useState(false)
+    return (
+      <>
+        <button type="button" onClick={() => setWelcome(true)}>Welcome</button>
+        {route.kind === 'setup' && <SetupPage />}
+        {welcome && <Welcome onClose={() => setWelcome(false)} />}
+      </>
+    )
+  }
+  render(<App />)
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: 'Welcome' })) // the opener Welcome hands focus back to
+  await user.click(screen.getByRole('link', { name: 'Set up' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Capture and go-links' })).toHaveFocus())
+  act(() => void (location.hash = ''))
 })
 
 test('P3-073: the Allow saving chip is neutral, not the error glyph', () => {
