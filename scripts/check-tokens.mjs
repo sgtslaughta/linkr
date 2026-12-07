@@ -1,6 +1,6 @@
 // Browser check (P1-127): Spacing, Row height, Icon size and Border width change every view.
 // Usage: node scripts/check-tokens.mjs <base url> [--shots dir]
-// Needs a running build. For each view surface, in two themes, sets each token to its slider's min and max
+// Needs a running build. For each view surface, in all 4 themes, sets each token to its slider's min and max
 // (inline on <html>, as the Appearance panel does) and compares a representative computed style per view.
 // Prints one FAIL line per token/view pair that doesn't move; --shots also saves min/max screenshots.
 import { mkdirSync } from 'node:fs'
@@ -28,12 +28,19 @@ const VIEWS = {
 }
 // the sidebar shows on every library surface: measure it on the cards one
 const surfaceOf = (v) => (v === 'sidebar' ? 'cards-list' : v)
-// --row-h reaches the views through --row-d (apply.ts): set both, as applyTheme does
-const set = (name, v, rowBase) => (name === '--row-h' ? { [name]: v, '--row-d': `${Number.parseFloat(v) - rowBase}px` } : { [name]: v })
+// --row-h and --border-w also reach the views through --row-d / --border-d (apply.ts): set both, as applyTheme does
+const set = (name, v, theme) => {
+  const ty = theme === 'terminal-yellow'
+  if (name === '--row-h') return { [name]: v, '--row-d': `${Number.parseFloat(v) - (ty ? 64 : 48)}px` }
+  if (name === '--border-w') return { [name]: v, '--border-d': `${Number.parseFloat(v) - (ty ? 1.5 : 1)}px` }
+  return { [name]: v }
+}
+// Index Grid draws card lines as inset shadows (border: 0)
+const PROBE = { 'index-grid': { 'cards-list': { '--border-w': [".tile:not([aria-selected='true'])", 'box-shadow'] } } }
 
 const browser = await launch()
 let bad = 0
-for (const theme of ['catalog-number', 'terminal-yellow']) {
+for (const theme of ['catalog-number', 'index-grid', 'construction-grid', 'terminal-yellow']) {
   const ctx = await stableContext(browser, '1440x900')
   for (const [view, probes] of Object.entries(VIEWS)) {
     const page = await ctx.newPage()
@@ -43,12 +50,11 @@ for (const theme of ['catalog-number', 'terminal-yellow']) {
       bad++
       continue
     }
-    const rowBase = theme === 'terminal-yellow' ? 64 : 48
-    for (const [token, [sel, prop, open]] of Object.entries(probes)) {
+    for (const [token, [sel, prop, open]] of Object.entries({ ...probes, ...PROBE[theme]?.[view] })) {
       if (open) await page.click(open) // a group's links show once it is chosen
       const out = []
       for (const [i, v] of TOKENS[token].entries()) {
-        const vars = set(token, v, rowBase)
+        const vars = set(token, v, theme)
         out.push(await page.evaluate(([vars, sel, prop]) => {
           const root = document.documentElement
           const was = Object.fromEntries(Object.keys(vars).map((k) => [k, root.style.getPropertyValue(k)]))

@@ -50,7 +50,7 @@
 /* Cards: index cells on the dot grid (tiles.css snaps them to whole cells). Veiled like rows so the dots
    read faintly through; a heavy rule on top like an index tab; the catalog number leads in mono. */
 [data-theme='index-grid'] .tile { border: 0; border-top: 3px solid var(--fg); background-color: var(--row-veil); color: var(--fg); }
-[data-theme='index-grid'] .tile:not([aria-selected='true']) { box-shadow: inset 0 -1px 0 var(--line-2), inset 1px 0 0 var(--line-2), inset -1px 0 0 var(--line-2); }
+[data-theme='index-grid'] .tile:not([aria-selected='true']) { box-shadow: inset 0 calc(-1 * var(--border-w)) 0 var(--line-2), inset var(--border-w) 0 0 var(--line-2), inset calc(-1 * var(--border-w)) 0 0 var(--line-2); }
 [data-theme='index-grid'] .tile[aria-selected='true'] { border-top-color: var(--on-sel); background: var(--sel); }
 /* colour-strip tags are 17px tall: a 24px row gap keeps the hidden second line (tiles.css) fully out of the 24px row */
 [data-theme='index-grid'] .tile .tags { row-gap: 24px; }

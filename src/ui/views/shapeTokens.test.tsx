@@ -20,6 +20,7 @@ function shell(theme: ThemeSettings, view?: 'table' | 'miller' | 'start') {
   render(<Shell />)
 }
 const rowD = () => document.documentElement.style.getPropertyValue('--row-d')
+const borderD = () => document.documentElement.style.getPropertyValue('--border-d')
 const dtH = () => screen.getByRole('grid').style.getPropertyValue('--dt-h')
 const px = (el: Element) => Number(el.getAttribute('width') ?? Number.parseFloat((el as HTMLElement).style.width))
 
@@ -55,6 +56,19 @@ describe('table rows are never shorter than their content (review I1: windowing 
   ] as [string, ThemeSettings, string][])('%s', (_, theme, h) => {
     shell(theme, 'table')
     expect(dtH()).toBe(h)
+  })
+})
+
+describe('Border width', () => {
+  test('--border-d is the difference from the theme default (TY 1.5px, others 1px)', () => {
+    shell({ base: 'terminal-yellow' })
+    expect(borderD()).toBe('0px')
+    cleanup()
+    shell({ base: 'terminal-yellow', tokens: { borderW: '3px' } })
+    expect(borderD()).toBe('1.5px')
+    cleanup()
+    shell({ tokens: { borderW: '0px' } })
+    expect(borderD()).toBe('-1px')
   })
 })
 
@@ -96,6 +110,8 @@ describe('the CSS reads the tokens in every view', () => {
     ['start.css', '.start-link', /min-height:\s*max\(24px, calc\(32px \+ var\(--row-d\)\)\)/],
     ['start.css', '.start-link', /gap:\s*calc\(var\(--space\)/],
     ['start.css', '.start-h', /var\(--border-w\) solid/],
+    // a 2px rule in every theme at its default (TY's 1.5px border would make it 3px): it moves by the difference
+    ['start.css', '.start-col', /border-top:\s*max\(0px, calc\(2px \+ var\(--border-d\) \* 2\)\) solid/],
     // columns
     ['miller.css', '.miller-item', /min-height:\s*max\(24px, calc\(32px \+ var\(--row-d\)\)\)/],
     ['miller.css', '.miller-item', /padding:\s*3px var\(--space\)/],
@@ -112,6 +128,8 @@ describe('the CSS reads the tokens in every view', () => {
     ['themes/index-grid.css', "[data-theme='index-grid'] .nav-item", /max\(24px, calc\(32px \+ var\(--row-d\)\)\)/],
     ['themes/terminal-yellow.css', "[data-theme='terminal-yellow'] .tile-h .fav.picto", /var\(--icon-size\)/],
     ['themes/construction-grid.css', "[data-theme='construction-grid'] .tile-h .fav", /var\(--icon-size\)/],
+    // Index Grid draws card lines as inset shadows (border: 0)
+    ['themes/index-grid.css', "[data-theme='index-grid'] .tile:not([aria-selected='true'])", /inset var\(--border-w\) 0 0/],
   ]
   test.each(wired)('%s %s', (file, sel, re) => expect(rule(css(file), sel)).toMatch(re))
 })

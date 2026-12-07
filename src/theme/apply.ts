@@ -5,14 +5,16 @@ import type { ResolvedTheme } from './types'
 
 const ATTR_VALUE = /^[a-z0-9-]{1,40}$/
 /** Token vars, plus the background vars BackgroundLayer owns. */
-const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS, '--row-d', '--mono-code'])
+const TOKEN_VARS = new Set<string>([...TOKEN_KEYS.map(tokenVar), ...BG_VARS, '--row-d', '--border-d', '--mono-code'])
 
 const pxOf = (v: string) => (/^-?\d+(\.\d+)?px$/.test(v.trim()) ? Number.parseFloat(v) : Number.NaN)
-/** Row height minus the theme's own (px). Views add it to their row heights (--row-d), so the default changes nothing. */
-export function rowDelta(t: ResolvedTheme): number {
-  const d = pxOf(t.tokens.rowH) - pxOf(BUILTINS[t.id]?.[t.mode].rowH ?? '')
+/** A px token minus the theme's own (px); 0 when either isn't px. */
+function delta(t: ResolvedTheme, k: 'rowH' | 'borderW'): number {
+  const d = pxOf(t.tokens[k]) - pxOf(BUILTINS[t.id]?.[t.mode][k] ?? '')
   return Number.isFinite(d) ? d : 0
 }
+/** Row height minus the theme's own (px). Views add it to their row heights (--row-d), so the default changes nothing. */
+export const rowDelta = (t: ResolvedTheme): number => delta(t, 'rowH')
 
 /** ':root{--bg:#000000;…}', one declaration per token. Only safe values (normalize already enforced it). */
 export function themeCss(t: ResolvedTheme): string {
@@ -41,6 +43,8 @@ function setVars(root: HTMLElement, t: ResolvedTheme) {
     else root.style.removeProperty(tokenVar(k))
   }
   root.style.setProperty('--row-d', `${rowDelta(t)}px`)
+  // Border width minus the theme's own: for lines that are not 1× the border (the Columns 2px rule)
+  root.style.setProperty('--border-d', `${delta(t, 'borderW')}px`)
   // a mono font that is not the theme's own: themes that swap code to JetBrains Mono use it instead (CG, TY)
   const mono = t.tokens.mono
   if (mono !== BUILTINS[t.id]?.[t.mode].mono && isSafeTokenValue(mono)) root.style.setProperty('--mono-code', mono)

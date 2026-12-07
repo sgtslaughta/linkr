@@ -20,7 +20,7 @@
     animation-timeline: scroll(self);
   }
 }
-.start-col { min-width: 0; border-top: calc(var(--border-w) * 2) solid var(--fg); }
+.start-col { min-width: 0; border-top: max(0px, calc(2px + var(--border-d) * 2)) solid var(--fg); } /* 2px at every theme's default */
 .start-h { display: flex; align-items: center; gap: calc(var(--space) * 0.75); min-height: 40px; border-bottom: var(--border-w) solid var(--line); }
 .start-h h2 { margin: 0; font-size: 14px; font-weight: 700; flex: 1; min-width: 0; }
 .start-pick {
