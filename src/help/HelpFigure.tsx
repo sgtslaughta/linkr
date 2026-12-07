@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { useId, useState } from 'react'
+import { Maximize2, Pause, Play } from 'lucide-react'
+import { Dialog } from '../ui/kit/Dialog'
 import type { HelpMediaInfo } from './types'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
@@ -16,21 +17,35 @@ export function mediaFile(src: string, media: Record<string, HelpMediaInfo>): st
 
 /**
  * A help screenshot or walkthrough. A GIF plays with a Pause animation button (WCAG 2.2.2); under
- * prefers-reduced-motion it starts as its still poster with Play animation instead.
+ * prefers-reduced-motion it starts as its still poster with Play animation instead. Open full size
+ * shows it at its own size in a dialog (the docked panel shrinks it to about half).
  */
 export function HelpFigure({ file, info, alt, caption }: { file: string; info: HelpMediaInfo; alt: string; caption?: string }) {
   const anim = file.endsWith('.gif') && !!info.poster
   const [play, setPlay] = useState(() => !still())
+  const [big, setBig] = useState(false)
+  const capId = useId()
+  const src = url(anim && !play ? info.poster! : file)
+  const about = caption ? capId : undefined
   return (
     <figure className="help-fig">
-      <img src={url(anim && !play ? info.poster! : file)} alt={alt} width={info.width} height={info.height} loading="lazy" decoding="async" />
-      {anim && (
-        <button type="button" data-tip="none" className="btn" onClick={() => setPlay(!play)}>
-          {play ? <Pause {...I} /> : <Play {...I} />}
-          {play ? 'Pause animation' : 'Play animation'}
+      <img src={src} alt={alt} width={info.width} height={info.height} loading="lazy" decoding="async" />
+      <span className="help-fig-acts">
+        {anim && (
+          <button type="button" data-tip="none" className="btn" aria-describedby={about} onClick={() => setPlay(!play)}>
+            {play ? <Pause {...I} /> : <Play {...I} />}
+            {play ? 'Pause animation' : 'Play animation'}
+          </button>
+        )}
+        <button type="button" data-tip="none" className="btn" aria-describedby={about} onClick={() => setBig(true)}>
+          <Maximize2 {...I} />
+          Open full size
         </button>
-      )}
-      {caption && <figcaption>{caption}</figcaption>}
+      </span>
+      {caption && <figcaption id={capId}>{caption}</figcaption>}
+      <Dialog open={big} title={caption ?? alt} onClose={() => setBig(false)} wide className="help-lightbox">
+        <img src={src} alt={alt} width={info.width} height={info.height} />
+      </Dialog>
     </figure>
   )
 }

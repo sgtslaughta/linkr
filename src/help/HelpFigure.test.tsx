@@ -34,7 +34,7 @@ describe('HelpBody images', () => {
   })
 
   it('rejects other origins, paths, schemes and unknown files: the line shows as text', () => {
-    for (const src of ['https://example.org/x.png', '//example.org/help/views.png', '/help/views.png', 'help/../views.png', 'help/sub/views.png', 'data:image/png;base64,AAAA', 'javascript:alert(1)', 'help/missing.png', 'help/views.svg']) {
+    for (const src of ['https://example.org/x.png', '//example.org/help/views.png', '/help/views.png', 'help/../views.png', 'help/sub/views.png', 'data:image/png;base64,AAAA', 'javascript:alert(1)', 'help/missing.png', 'help/views.svg', 'help/views.png?x', 'help%2Fviews.png', 'HELP/views.png', 'help/VIEWS.png', 'help/__proto__.png', 'help/constructor.png', 'help/views.png#f']) {
       const c = r(`![Alt](${src})`)
       expect(c.querySelector('img'), src).toBeNull()
       expect(c.textContent, src).toContain('![Alt]')
@@ -70,6 +70,30 @@ describe('HelpBody images', () => {
 
   it('a PNG has no play button', () => {
     r('![The table view](help/views.png)')
-    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: /animation/ })).toBeNull()
+  })
+
+  it('names the figure each control acts on: the buttons are described by the caption', () => {
+    motion(false)
+    r('![Adding a link](help/add-link.gif "Add a link")')
+    const cap = document.querySelector('figcaption')!
+    expect(cap.id).not.toBe('')
+    expect(screen.getByRole('button', { name: 'Pause animation' })).toHaveAttribute('aria-describedby', cap.id)
+    expect(screen.getByRole('button', { name: 'Open full size' })).toHaveAttribute('aria-describedby', cap.id)
+  })
+
+  it('Open full size shows the image at its own size in a dialog; Esc closes it and focus returns', async () => {
+    const user = userEvent.setup()
+    r('![The table view](help/views.png "Table view")')
+    const open = screen.getByRole('button', { name: 'Open full size' })
+    await user.click(open)
+    const dlg = screen.getByRole('dialog', { name: 'Table view' })
+    const big = dlg.querySelector('img')!
+    expect(big).toHaveAttribute('alt', 'The table view')
+    expect(big).toHaveAttribute('width', '880')
+    expect(big.getAttribute('src')).toMatch(/help\/views\.png$/)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(open).toHaveFocus()
   })
 })
