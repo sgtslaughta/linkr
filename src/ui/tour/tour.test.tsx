@@ -19,7 +19,7 @@ import { TOUR_STEPS } from './tourSteps'
 const useSourcesReady = () => useSources.getState().ready && !!useSources.getState().activeId
 const card = () => document.querySelector<HTMLElement>('[data-tour-card]')
 const saved = () => JSON.parse(localStorage.getItem('linkr:tour') ?? 'null')?.status
-const title = () => within(card()!).getByRole('heading').textContent
+const title = () => within(card()!).getByRole('heading', { level: 2 }).textContent
 
 beforeEach(async () => {
   localStorage.clear()
@@ -75,7 +75,7 @@ test('Welcome → Start fresh opens the tour once; a remount does not repeat it'
 test('Next ×2 shows Find anything with the search box highlighted; Esc skips', async () => {
   withLayout()
   const user = await shellTour()
-  expect(within(card()!).getByRole('heading')).toHaveFocus()
+  expect(within(card()!).getByRole('heading', { level: 2 })).toHaveFocus()
   await user.click(within(card()!).getByRole('button', { name: 'Next' }))
   await user.click(within(card()!).getByRole('button', { name: 'Next' }))
   expect(title()).toBe('Find anything')
@@ -87,6 +87,19 @@ test('Next ×2 shows Find anything with the search box highlighted; Esc skips', 
   expect(card()).toBeNull()
   expect(document.querySelector('[data-tour-active]')).toBeNull()
   expect(saved()).toBe('skipped')
+})
+
+test('only step 1 shows the How Linkr works stepper; it keeps its pause control', async () => {
+  const user = await shellTour()
+  const fig = () => within(card()!).queryByRole('figure', { name: 'How Linkr works, in four steps' })
+  expect(fig()).not.toBeNull()
+  expect(within(fig()!).getByRole('button', { name: 'Pause animation' })).toBeInTheDocument()
+  expect(card()).toHaveClass('wide')
+  await user.click(within(card()!).getByRole('button', { name: 'Next' }))
+  expect(fig()).toBeNull()
+  expect(card()).not.toHaveClass('wide')
+  await user.click(within(card()!).getByRole('button', { name: 'Back' }))
+  expect(fig()).not.toBeNull()
 })
 
 test('arrow keys step; Enter on the heading advances; j/k and ? stay inert inside the card', async () => {

@@ -16,6 +16,8 @@ export interface TourStep {
   alts?: TourAlt[]
   /** The body on a touch screen, where there is no keyboard shortcut to press. */
   touch?: string
+  /** Shows the animated "How Linkr works" figure above the body and widens the card. */
+  intro?: boolean
 }
 
 /** The phone top bar's overflow (⋯) and the Library menu: where folded tools live. */
@@ -23,7 +25,7 @@ const MORE = '.top button[aria-label="More"]'
 const LIBRARY = '.top button[aria-label="Library"]'
 
 export const TOUR_STEPS: TourStep[] = [
-  { id: 'welcome', target: null, title: 'Welcome to Linkr', body: 'Your links live in one YAML file that you own. These {count} quick steps show the essentials.' },
+  { id: 'welcome', intro: true, target: null, title: 'Welcome to Linkr', body: 'Your links live in one YAML file that you own. These {count} quick steps show the essentials.' },
   { id: 'nav', target: 'nav', title: 'Groups', body: 'Nest groups as deep as you like. Drag links onto a group, or use Move to… from the keyboard.' },
   { id: 'search', target: 'search', title: 'Find anything', body: 'Press {search} to search links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.', touch: 'Tap Search to find links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.' },
   { id: 'add', target: 'add', title: 'Add links', body: 'Add a link here, or capture any page with the bookmarklet.' },

@@ -3,6 +3,7 @@ import { tipFor } from '../../help/tips'
 import { useLibrary } from '../../store/library'
 import { useModalStack } from '../kit/modalStack'
 import { Tooltip } from '../tooltip/Tooltip'
+import { HowItWorks } from '../welcome/HowItWorks'
 import { codeText } from '../kit/codeText'
 import { placeCard, revealTarget } from './tourPlace'
 import { endTour, goTo, onTourEnd, useTour } from './tourStore'
@@ -125,7 +126,7 @@ function Card({ step }: { step: number }) {
       <div ref={spot} className="tour-spot" aria-hidden="true" />
       <div
         ref={card}
-        className="tour-card centered"
+        className={`tour-card centered${s.intro ? ' wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={id}
@@ -134,6 +135,7 @@ function Card({ step }: { step: number }) {
       >
         <p className="tour-n">{step + 1} of {TOUR_STEPS.length}</p>
         <h2 id={id} ref={heading} tabIndex={-1}>{at.title}</h2>
+        {s.intro && <HowItWorks />}
         <p className="tour-body">{codeText(at.body.replace('{search}', search).replace('{count}', String(TOUR_STEPS.length)))}</p>
         <div className="tour-acts">
           <Tooltip label="Close the tour; replay it from Help">
