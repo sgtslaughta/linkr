@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Collection, Group, Id, Link } from '../../model/types'
 import { collectLinks, findGroup } from '../../model/tree'
-import { isSectionOpen } from './startSections'
+import { isSectionOpen, type SectionState } from './startSections'
 
 /** Links shown per column before "Show n more". */
 export const SHOWN = 12
@@ -49,7 +49,7 @@ export const isOpen = (c: Col, more: ReadonlySet<string>, selectedId: Id | null)
   more.has(c.key) || c.links.findIndex((l) => l.id === selectedId) >= SHOWN
 
 /** A column's links on screen: its own (up to SHOWN unless opened), then each open section's, depth first. */
-export function columnLinks(c: Col, more: ReadonlySet<string>, selectedId: Id | null, open: ReadonlyMap<Id, boolean>): Link[] {
+export function columnLinks(c: Col, more: ReadonlySet<string>, selectedId: Id | null, open: SectionState): Link[] {
   const walk = (gs: Group[], depth: number): Link[] =>
     gs.flatMap((g) => (isSectionOpen(open, g, depth) ? [...collectLinks(g, false), ...walk(g.groups, depth + 1)] : []))
   return [...(isOpen(c, more, selectedId) ? c.links : c.links.slice(0, SHOWN)), ...walk(c.groups, 1)]
@@ -59,7 +59,7 @@ export function columnLinks(c: Col, more: ReadonlySet<string>, selectedId: Id | 
  * The links on screen, column by column, each once: what j/k walk and Shift ranges, Ctrl+A and block drops
  * order by. Links behind "Show n more", in shut sections and in shut columns are left out.
  */
-export function visibleStartLinks(cols: Col[], fold: { more: ReadonlySet<string>; shut: ReadonlySet<string> }, selectedId: Id | null, open: ReadonlyMap<Id, boolean>): Link[] {
+export function visibleStartLinks(cols: Col[], fold: { more: ReadonlySet<string>; shut: ReadonlySet<string> }, selectedId: Id | null, open: SectionState): Link[] {
   const seen = new Set<Id>()
   return cols
     .filter((c) => !fold.shut.has(c.key))

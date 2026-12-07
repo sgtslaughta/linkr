@@ -9,7 +9,7 @@ import { useResolvedTheme } from '../../theme/useTheme'
 import { useLibrary } from '../../store/library'
 import { copyId, GROUP } from '../Dnd'
 import type { RowMenuAt } from './rowPointer'
-import { isSectionOpen, setSections, useSections } from './startSections'
+import { isSectionOpen, openForDrag, setSections, useSections } from './startSections'
 import { StartLink } from './StartLink'
 
 /** A shut section opens after the drag rests on its header this long. */
@@ -33,17 +33,17 @@ interface Props {
 /**
  * A subgroup inside a Columns-view column: a header (a button: click, Enter or Space toggles, ←/→ shut and
  * open) with its name and link count, then its links and its own subgroups under a rail in the group's colour.
- * The header is the subgroup's drop target; a drag resting on a shut header opens it.
+ * The header is the subgroup's drop target; a drag resting on a shut header opens it until the drag ends.
  */
 export function StartSection({ g, depth, selectedId, onSelect, onMenu }: Props) {
   const body = useId()
   const ro = useLibrary((s) => s.readOnly)
-  const open = useSections((s) => isSectionOpen(s.open, g, depth))
+  const open = useSections((s) => isSectionOpen(s, g, depth))
   const ground = useResolvedTheme().tokens.bg
   const { setNodeRef, isOver } = useDroppable({ id: copyId(GROUP + g.id, 'start'), disabled: ro })
   useEffect(() => {
     if (!isOver || open) return
-    const t = setTimeout(() => setSections([g.id], true), HOVER_OPEN_MS)
+    const t = setTimeout(() => openForDrag(g.id), HOVER_OPEN_MS)
     return () => clearTimeout(t)
   }, [isOver, open, g.id])
   const links = collectLinks(g, false)

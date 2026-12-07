@@ -29,10 +29,22 @@ const load = () => {
   }
 }
 
-export const useSections = create<{ open: ReadonlyMap<Id, boolean> }>(() => ({ open: load() }))
+/** `open`: the device's choices; `dragOpen`: sections a drag opened, for that drag only (never saved). */
+export interface SectionState {
+  open: ReadonlyMap<Id, boolean>
+  dragOpen: ReadonlySet<Id>
+}
+
+export const useSections = create<SectionState>(() => ({ open: load(), dragOpen: new Set() }))
 
 /** Re-read the device's choices (tests, another library). */
-export const reloadSections = () => useSections.setState({ open: load() })
+export const reloadSections = () => useSections.setState({ open: load(), dragOpen: new Set() })
+
+/** A drag rested on a shut section: open it until the drag ends. */
+export const openForDrag = (id: Id) => useSections.setState((s) => ({ dragOpen: new Set([...s.dragOpen, id]) }))
+
+/** The drag ended: what it opened shuts again. */
+export const endDragOpens = () => useSections.getState().dragOpen.size && useSections.setState({ dragOpen: new Set() })
 
 /** Open or shut sections, remembered on this device. */
 export function setSections(ids: Id[], open: boolean) {
@@ -42,7 +54,8 @@ export function setSections(ids: Id[], open: boolean) {
     next.set(id, open)
   }
   const kept = new Map([...next].slice(-SECTIONS_MAX))
-  useSections.setState({ open: kept })
+  const dragOpen = new Set([...useSections.getState().dragOpen].filter((id) => !ids.includes(id)))
+  useSections.setState({ open: kept, dragOpen })
   try {
     localStorage.setItem(SECTIONS_KEY, JSON.stringify(Object.fromEntries(kept)))
   } catch {
@@ -53,7 +66,7 @@ export function setSections(ids: Id[], open: boolean) {
 /** Deep sections (depth ≥ 2) and big ones (over 8 links) start shut. `depth`: 1 for a column's own subgroups. */
 export const opensByDefault = (g: Group, depth: number) => depth < 2 && collectLinks(g, true).length <= 8
 
-export const isSectionOpen = (open: ReadonlyMap<Id, boolean>, g: Group, depth: number) => open.get(g.id) ?? opensByDefault(g, depth)
+export const isSectionOpen = (s: SectionState, g: Group, depth: number) => s.dragOpen.has(g.id) || (s.open.get(g.id) ?? opensByDefault(g, depth))
 
 /** Every section under `groups`, with its depth. */
 export function sectionsUnder(groups: Group[], depth = 1): { g: Group; depth: number }[] {

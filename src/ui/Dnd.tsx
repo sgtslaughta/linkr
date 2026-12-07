@@ -13,6 +13,7 @@ import { bulk } from './selection/bulk'
 import { shown, useSelection } from './selection/store'
 import { plural } from './trashFormat'
 import { readOnlyWhy } from './useExternalDrop'
+import { endDragOpens } from './views/startSections'
 
 let dragActive = false
 /** True while a drag is in progress: global shortcuts stay quiet. */
@@ -206,11 +207,13 @@ export function DndShell({ children }: { children: ReactNode }) {
         dragActive = false
         endedAt = Date.now()
         setActive(null)
+        endDragOpens() // sections a drag opened shut again (the user's own toggles are kept)
       }}
       onDragEnd={(e) => {
         dragActive = false
         endedAt = Date.now()
         setActive(null)
+        endDragOpens() // sections a drag opened shut again (the user's own toggles are kept)
         onDragEnd(e)
       }}
     >

@@ -9,7 +9,7 @@ import { useViewPrefs } from '../../views/viewPrefs'
 import { onDragEnd } from '../Dnd'
 import { useSelection } from '../selection/store'
 import { Shell } from '../Shell'
-import { parseSections, reloadSections, SECTIONS_KEY, SECTIONS_MAX } from './startSections'
+import { parseSections, reloadSections, SECTIONS_KEY, SECTIONS_MAX, setSections, useSections } from './startSections'
 import { railColor } from './StartSection'
 
 const l = (n: number) => `l_${n.toString(36).padStart(8, '0')}`
@@ -150,8 +150,42 @@ test('mouse: dropped on a section header, a link moves into it; a shut header op
   move(at.left + 20, at.top + 10)
   await act(() => new Promise((r) => setTimeout(r, 700)))
   expect(head('Frontend')).toHaveAttribute('aria-expanded', 'true')
+  // the drag's opening is for the drag only: not saved, and shut again once it ends
+  expect(JSON.parse(localStorage.getItem(SECTIONS_KEY)!)).toEqual({ [g(4)]: false })
   act(() => void fireEvent.mouseUp(document, { clientX: at.left + 20, clientY: at.top + 10 }))
   expect(groupOf(l(1))).toBe('Frontend')
+  expect(head('Frontend')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('saving keeps the newest SECTIONS_MAX choices', () => {
+  setSections(Array.from({ length: SECTIONS_MAX + 10 }, (_, i) => `g${i}`), true)
+  const saved = Object.keys(JSON.parse(localStorage.getItem(SECTIONS_KEY)!))
+  expect(saved).toHaveLength(SECTIONS_MAX)
+  expect(saved[0]).toBe('g10')
+  expect(useSections.getState().open.size).toBe(SECTIONS_MAX)
+})
+
+test('a column folded in the phone layout is off screen there, and back once the list is wide again', async () => {
+  let report: (w: number) => void = () => {}
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(private cb: ResizeObserverCallback) {
+      report = (w) => this.cb([{ contentRect: { width: w } } as ResizeObserverEntry], this as never)
+    }
+    observe() {}
+    disconnect() {}
+    unobserve() {}
+  })
+  const user = open()
+  act(() => report(390))
+  await user.click(within(dev()).getByRole('button', { name: 'Collapse Dev' }))
+  screen.getByRole('main').focus()
+  await user.keyboard('{Control>}a{/Control}')
+  expect(useSelection.getState().ids.has(l(1))).toBe(false)
+  act(() => useSelection.setState({ ids: new Set(), anchor: null }))
+  act(() => report(900))
+  await user.keyboard('{Control>}a{/Control}')
+  expect(useSelection.getState().ids.has(l(1))).toBe(true)
+  vi.unstubAllGlobals()
 })
 
 test("the depth rail takes the group's colour when it reads on the ground (3:1), else a neutral token", () => {

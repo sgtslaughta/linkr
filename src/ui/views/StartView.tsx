@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, type CSSProperties } from 'react'
-import { ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, type CSSProperties } from 'react'
+import { ChevronDown, ChevronsUpDown, ExternalLink, ListCollapse } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Collection, Id, Settings } from '../../model/types'
@@ -29,6 +29,8 @@ interface Props {
 }
 
 const selectLink = (id: Id) => useLibrary.getState().select({ linkId: id })
+/** the phone layout's width (start.css @container max-width: 559px) */
+const PHONE = 560
 
 /**
  * Start page: one column of links per group, a launchpad. Click opens in a new tab; Ctrl/Shift+click
@@ -40,6 +42,17 @@ export function StartView({ collection, groupId, settings, selectedId = null, on
   const { more, shut } = useStartFold()
   // a fresh Start opens with every column folded as designed
   useEffect(() => () => useStartFold.setState({ more: new Set(), shut: new Set() }), [])
+  // column folds exist in the phone layout only (start.css): wider, every column shows, so none stay off screen
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = root.current?.closest('.main') ?? root.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver((es) => {
+      if (es[es.length - 1].contentRect.width >= PHONE && useStartFold.getState().shut.size) useStartFold.setState({ shut: new Set() })
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const [, guide, openList] = useOpenTabs([], settings.openTabsConfirmAbove)
   useEffect(() => {
     if (selectedId) document.querySelector('.start [aria-current=true]')?.scrollIntoView?.({ block: 'nearest' })
@@ -47,7 +60,7 @@ export function StartView({ collection, groupId, settings, selectedId = null, on
   const pick = onSelectGroup ?? ((id: Id) => useLibrary.getState().select({ groupId: id, linkId: null }))
   const template = layout.columns === 'auto' ? 'repeat(auto-fill, minmax(220px, 1fr))' : `repeat(${layout.columns}, minmax(0, 1fr))`
   return (
-    <div className="start" style={{ '--start-cols': template } as CSSProperties}>
+    <div ref={root} className="start" style={{ '--start-cols': template } as CSSProperties}>
       {cols.map((c) => {
         const open = isOpen(c, more, selectedId)
         const hidden = open ? 0 : Math.max(0, c.links.length - SHOWN)
@@ -87,7 +100,7 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
   const shown = open ? col.links : col.links.slice(0, SHOWN)
   const safe = col.all.filter((l) => isSafeUrl(l.url)).length
   const subs = sectionsUnder(col.groups)
-  const anyShut = useSections((s) => subs.some(({ g, depth }) => !isSectionOpen(s.open, g, depth)))
+  const anyShut = useSections((s) => subs.some(({ g, depth }) => !isSectionOpen(s, g, depth)))
   const items = shown.map((l) => (pinned ? copyId(l.id, 'pin') : l.id))
   return (
     <section ref={setNodeRef} className={`start-col${isOver && !pinned ? ' drop' : ''}`} aria-labelledby={hid} data-shut={shut || undefined}>
@@ -101,8 +114,8 @@ function Column({ col, selectedId, shut, hidden, open, onPick, onMore, onShut, o
         <span className="start-n">{col.all.length}</span>
         {subs.length > 0 && (
           <button type="button" className="start-all" onClick={() => setSections(subs.map(({ g }) => g.id), anyShut)}
-            aria-label={`${anyShut ? 'Expand' : 'Collapse'} all in ${col.name}`} title={anyShut ? 'Show every subgroup' : 'Hide every subgroup'}>
-            {anyShut ? <ChevronsUpDown size={14} aria-hidden /> : <ChevronsDownUp size={14} aria-hidden />}
+            aria-label={`${anyShut ? 'Expand' : 'Collapse'} all in ${col.name}`} title={anyShut ? 'Expand all subgroups' : 'Collapse all subgroups'}>
+            {anyShut ? <ChevronsUpDown size={16} aria-hidden /> : <ListCollapse size={16} aria-hidden />}
           </button>
         )}
         <button type="button" className="start-all" onClick={onOpenAll} disabled={!safe} aria-label={`Open all ${safe} in ${col.name}`} title={`Open all ${safe} links in new tabs`}>

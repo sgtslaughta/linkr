@@ -33,7 +33,7 @@ export function LayoutSection() {
     <Section title="Layout">
       <ChoiceField label="Sidebar" path="layout.sidebar" options={opts(['left', 'Left'], ['right', 'Right'], ['floating', 'Floating'], ['hidden', 'Hidden'])} />
       <ChoiceField
-        label="Columns"
+        label="Column count"
         path="layout.columns"
         options={opts(['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'])}
         encode={(v) => (v === 'auto' ? v : Number(v))}

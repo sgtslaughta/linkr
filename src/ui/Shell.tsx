@@ -145,7 +145,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   )
   const startIds = useMemo(() => startCols && idsOf(startCols), [startCols])
   const fold = useStartFold()
-  const sections = useSections((s) => s.open)
+  const sections = useSections()
   const startRows = useMemo(() => startCols && visibleStartLinks(startCols, fold, linkId, sections), [startCols, fold, linkId, sections])
   const keyList = startRows ?? keyRows
   const order = useMemo(() => (keyList ?? links).map((l) => l.id), [keyList, links])
