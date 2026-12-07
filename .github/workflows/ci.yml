@@ -1,13 +1,18 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
 permissions:
   contents: read
+# a newer push to the same branch or PR cancels the run in progress
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,11 +20,24 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
-      - run: npm run build
+      - run: mkdir -p logs
+      # bash runs steps with -e -o pipefail: a failing command fails the step through tee
+      - name: Check (offline, types, lint, unit tests)
+        run: npm run check 2>&1 | tee logs/check.log
+      - name: End-to-end flows
+        run: npm run e2e 2>&1 | tee logs/e2e.log
+      - name: Build
+        run: npm run build 2>&1 | tee logs/build.log
         env:
           LINKR_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-      - run: npm run check:offline:dist
+      - name: Offline check of the build
+        run: npm run check:offline:dist 2>&1 | tee logs/offline.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: logs/
+          retention-days: 14
       - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: actions/upload-pages-artifact@v3
         with:
@@ -28,6 +46,7 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

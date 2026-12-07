@@ -6,10 +6,11 @@ Linkr is a client-only bookmark manager: a static React site that loads a `linkr
 
 - `npm run dev` start the dev server
 - `npm run build` typecheck and build to `dist/`
-- `npm test` run tests
+- `npm test` run unit tests (not the end-to-end flows)
+- `npm run e2e` run the end-to-end flows in `src/e2e`
 - `npm run lint` lint
 - `npm run typecheck` typecheck
-- `npm run check` typecheck, lint and test
+- `npm run check` offline check, typecheck, lint and unit tests (CI also runs `npm run e2e`)
 
 ## Self-hosting
 

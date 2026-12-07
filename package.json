@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "vitest run",
+    "test": "vitest run --exclude 'src/e2e/**'",
     "test:perf": "PERF=1 vitest run",
     "e2e": "vitest run src/e2e",
     "lint": "eslint .",
