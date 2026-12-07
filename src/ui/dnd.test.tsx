@@ -140,7 +140,7 @@ test('MoveToMenu: disabled rows carry a visible tag; a status line names the act
   const tree = screen.getByRole('tree')
   const item = (name: string) => within(tree).getByRole('treeitem', { name })
   expect(item('Games')).toHaveTextContent(/current/i)
-  expect(item('Top level')).toHaveTextContent(/can't move here/i)
+  expect(item('Top level')).toHaveTextContent(/links need a group/i)
   expect(item('Reading').textContent).toBe('Reading')
   const why = screen.getByRole('status')
   expect(why).toHaveTextContent('Already in this group')

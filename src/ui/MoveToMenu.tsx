@@ -162,7 +162,7 @@ export function MoveToMenu({ itemId, itemIds, onClose, onTrash }: { itemId: Id; 
                 </span>
                 <Icon size={16} strokeWidth={1.5} aria-hidden />
                 <span className="name">{n.name}</span>
-                {n.reason && <small aria-hidden>{n.id === here ? 'Current' : "Can't move here"}</small>}
+                {n.reason && <small aria-hidden>{n.id === here ? 'Current' : n.id === null ? 'Links need a group' : n.id === itemId ? 'This group' : 'Inside it'}</small>}
               </li>
             )
           })}
