@@ -115,7 +115,7 @@ export function useThemeController(): ResolvedTheme {
   useEffect(() => void loadThemeFonts(resolved.id), [resolved.id])
   // Font tokens naming another theme's bundled family (e.g. set in the Appearance panel).
   const { sans, display, mono } = resolved.tokens
-  useEffect(() => familyThemes(`${sans} ${display} ${mono}`).forEach((id) => void loadThemeFonts(id)), [sans, display, mono])
+  useEffect(() => void familyThemes(`${sans} ${display} ${mono}`).forEach((id) => void loadThemeFonts(id)), [sans, display, mono])
   useEffect(() => {
     // ?demo=1 shows the sample: it must not become this device's cached theme.
     if (!pending && live !== undefined && !demo) writeThemeCache({ settings: lib, device: live })

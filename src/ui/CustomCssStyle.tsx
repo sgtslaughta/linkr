@@ -123,7 +123,7 @@ export function CustomCssStyle() {
     void getCssAllowed().then((l) => live && useAllowed.setState({ list: l }))
     return () => void (live = false)
   }, [])
-  useEffect(() => useProblems.setState({ problems }), [problems])
+  useEffect(() => void useProblems.setState({ problems }), [problems])
 
   const hash = hashed?.css === css ? hashed.hash : null
   const ok = cssAllowed(kind, hash ?? '', hash ? (allowed ?? []) : [])
@@ -131,7 +131,7 @@ export function CustomCssStyle() {
   // Gated on the raw text: CSS that sanitizes to nothing (unbalanced, too long) is still someone else's text.
   const waiting = !!raw.trim() && !ok
   const empty = !css
-  useEffect(() => useGate.setState({ waiting, hash, empty }), [waiting, hash, empty])
+  useEffect(() => void useGate.setState({ waiting, hash, empty }), [waiting, hash, empty])
   useLayoutEffect(() => adopt(on && sheet ? { sheet, text: css } : null), [on, sheet, css])
   useEffect(() => () => adopt(null), [])
 

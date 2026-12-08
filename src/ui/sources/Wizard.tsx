@@ -58,7 +58,7 @@ export function Wizard({ onDone, touchedRef, onExit, ...opts }: Props) {
     if (touchedRef) touchedRef.current = w.touched
   })
   // a new step: focus its heading, so screen readers hear where they are
-  useEffect(() => body.current?.querySelector<HTMLElement>('h3')?.focus(), [w.at])
+  useEffect(() => void body.current?.querySelector<HTMLElement>('h3')?.focus(), [w.at])
   const { guard, dialog } = useSwitchGuard()
   const finish = async (plainOk?: boolean, leave?: boolean) => {
     const name = w.f.name.trim() || w.picked?.name || toDraft(w.f).cfg.name

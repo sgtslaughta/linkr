@@ -3,6 +3,8 @@
 // the drawer (390), the link sheet, a modal dialog (Export) and the overlaid Appearance panel (390, 1280, 1440).
 // Appearance (I2): Tab and Shift+Tab never leave the panel (it covers app controls), and Esc closes it with focus
 // back on its opener (the Appearance button where the bar shows it).
+// Help: after focus lands, change topic twice and close; the app must still render with no page error (a concise
+// effect returning scrollIntoView's Promise once blanked it, C1).
 // The shots and the other checks run with reduced motion, which hides focus lost to a running transition.
 // Usage: node scripts/check-focus-motion.mjs <base url>. Needs a running build. Exit 1 on any miss.
 // a non-literal import: tsc (tsconfig.node.json checks scripts/) doesn't follow it into the untyped scripts/lib
@@ -14,7 +16,7 @@ if (!base || base.startsWith('--')) {
   process.exit(2)
 }
 
-/** name, viewports, how to open it, the surface focus must land in */
+/** name, viewports, how to open it, the surface focus must land in, then (optional) what to do with it */
 const CASES = [
   ['drawer (click)', ['390x844'], (p) => p.getByRole('button', { name: 'Show groups' }).click(), '#nav'],
   ['drawer (Enter)', ['390x844'], async (p) => (await p.getByRole('button', { name: 'Show groups' }).focus(), p.keyboard.press('Enter')), '#nav'],
@@ -29,6 +31,21 @@ const CASES = [
     await p.getByRole('button', { name: 'More' }).click()
     await p.getByRole('menuitem', { name: /^Appearance/ }).click()
   }, 'dialog.theme-panel[open]', true],
+  ['help (topic twice, close)', ['390x844', '1440x900'], async (p) => {
+    await p.evaluate(() => document.activeElement?.blur())
+    await p.keyboard.press('?')
+  }, 'dialog.help-panel[open]', false, async (p) => {
+    const nav = p.getByRole('navigation', { name: 'Help topics' })
+    for (const t of ['Themes', 'Custom CSS']) {
+      if (!(await nav.getByRole('link', { name: t }).isVisible())) await nav.getByRole('button', { name: 'Topics' }).click()
+      await nav.getByRole('link', { name: t }).click()
+      await p.getByRole('heading', { level: 3, name: t }).waitFor({ timeout: 2000 })
+    }
+    await p.keyboard.press('Escape')
+    await p.waitForTimeout(300)
+    const alive = await p.evaluate(() => !document.querySelector('dialog.help-panel[open]') && !!document.querySelector('.top') && document.body.innerText.length > 50)
+    if (!alive) throw new Error('the app is gone after changing help topics and closing')
+  }],
 ]
 
 /** Tab 60 times each way inside `sel`, then Esc: a message on the first miss, '' when it held. */
@@ -48,10 +65,12 @@ async function trapped(p, sel) {
 
 const browser = await launch()
 let bad = 0
-for (const [name, sizes, open, sel, trap] of CASES) {
+for (const [name, sizes, open, sel, trap, after] of CASES) {
   for (const size of sizes) {
     const ctx = await stableContext(browser, size, { motion: true })
     const page = await ctx.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(String(e).split('\n')[0]))
     await page.goto(`${base}/?demo=1&surface=cards-list`)
     const fail = await surfaceState(page)
     let msg = fail && `surface did not load: ${fail}`
@@ -66,9 +85,11 @@ for (const [name, sizes, open, sel, trap] of CASES) {
         msg = `ok in ${Date.now() - t0}ms`
         const miss = trap && (await trapped(page, sel))
         if (miss) msg = `FAIL ${miss}`
+        if (!msg.startsWith('FAIL') && after) await after(page)
+        if (errors.length) throw new Error(`page error: ${errors[0]}`)
       } catch (e) {
         const at = await page.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName.toLowerCase()}${a.id ? '#' + a.id : ''}.${a.className}` : 'none' })
-        msg = /Timeout/.test(String(e)) ? `FAIL focus on ${at} after 400ms` : `FAIL ${String(e).split('\n')[0]}`
+        msg = /Timeout/.test(String(e)) && !msg ? `FAIL focus on ${at} after 400ms` : `FAIL ${String(e).split('\n')[0]}`
       }
     }
     if (msg.startsWith('FAIL') || fail) bad++
