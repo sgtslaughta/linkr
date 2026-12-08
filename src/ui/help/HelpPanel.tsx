@@ -1,6 +1,7 @@
 import { useEffect, useRef, type MouseEvent } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { navigate } from '../../app/route'
+import { pageUrl } from '../../app/pageUrl'
 import { HelpBody } from '../../help/HelpBody'
 import { HELP_SECTIONS, HELP_TOPICS } from '../../help/topics'
 import { useUi } from '../../store/ui'
@@ -31,7 +32,7 @@ export function HelpPanel({ onTour }: { onTour?(): void }) {
 
 /** Pushes the full page; first records the panel topic as this entry's hash so Back returns to it (P3-078). */
 function openFull(topicId: string | null) {
-  if (topicId && !new URLSearchParams(location.search).has('go')) history.replaceState(null, '', `${location.pathname}${location.search}#/help/${topicId}`)
+  if (topicId && !new URLSearchParams(location.search).has('go')) history.replaceState(null, '', pageUrl(`#/help/${topicId}`))
   navigate(topicId ? `#/help/${topicId}?page` : '#/help')
 }
 

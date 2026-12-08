@@ -1,8 +1,9 @@
+import { pageUrl } from './pageUrl'
 // The panel shows `#/help/<id>` while a topic is open (replaceState: no history entry) and puts the
 // previous hash back when it closes. `prev` is the hash to restore; null when the panel is not holding the URL.
 let prev: string | null = null
 
-const url = (hash: string) => location.pathname + location.search + hash
+const url = (hash: string) => pageUrl(hash)
 
 /** Reflect the open topic in the address bar; a null id restores what was there before. */
 export function syncHelpHash(topicId: string | null): void {

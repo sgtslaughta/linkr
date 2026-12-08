@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { isSafeIcon } from '../model/iconUrl'
 import { isSafeUrl, trimTrail } from '../model/url'
+import { pageUrl } from './pageUrl'
 
 export interface AddDraft {
   url: string
@@ -85,7 +86,7 @@ export function parseRoute(loc: { search: string; hash: string }): Route {
 /** After a share-target launch (`?title=…#/add`), move the fields into the hash so reloads and Back stay on one URL form. */
 export function cleanShareUrl(): void {
   if (location.search && location.hash === '#/add' && !new URLSearchParams(location.search).has('go'))
-    history.replaceState(null, '', `${location.pathname}#/add?${location.search.slice(1)}`)
+    history.replaceState(null, '', pageUrl(`#/add?${location.search.slice(1)}`, ''))
 }
 
 const key = () => location.search + location.hash
@@ -111,7 +112,7 @@ export function navigate(hash: string, opts: { replace?: boolean } = {}): void {
   if (opts.replace || new URLSearchParams(location.search).has('go')) {
     // A ?go= param outranks the hash, so it must go. Other search params are
     // dropped deliberately.
-    history.replaceState(null, '', location.pathname + hash)
+    history.replaceState(null, '', pageUrl(hash, ''))
     window.dispatchEvent(new HashChangeEvent('hashchange'))
     return
   }

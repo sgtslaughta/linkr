@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { useLibrary } from '../store/library'
+import { pageUrl } from '../app/pageUrl'
 import { parseUrlParams } from '../urlParams'
 import { applyTheme, rowDelta } from './apply'
 import { readThemeCache, replayTheme, systemDark, writeThemeCache } from './cache'
@@ -23,7 +24,7 @@ export function dropUrlTheme(): void {
   q.delete('theme')
   q.delete('mode')
   const rest = q.toString()
-  window.history.replaceState(window.history.state, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`)
+  window.history.replaceState(window.history.state, '', pageUrl(window.location.hash, rest ? `?${rest}` : ''))
   useUrlTheme.setState({ dropped: true })
 }
 
