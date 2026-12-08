@@ -123,12 +123,10 @@ export async function record(page, spec, { base, dir, theme, mode }) {
     if (!b?.layer && hadLayer) cam = { ...home }
     hadLayer = !!b?.layer
     seenRect = b?.layer ? [b.x, b.y, b.width, b.height].map(Math.round).join() : ''
-    if (b?.layer) layerMax = { width: Math.max(layerMax.width, b.width), height: Math.max(layerMax.height, b.height) }
     if (b) show(b)
   }
   let hadLayer = false
   let seenRect = ''
-  let layerMax = { width: 0, height: 0 } // the biggest dialog or menu seen: the crop must be at least this + 2 * MARGIN
   let pin = false // a `show` step: the window stays where it put it until the next step that does something
   let skipped = 0 // ms spent in quiet steps: left out of the timeline
   const t0 = Date.now()
@@ -301,7 +299,6 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   const hit = external.find((u) => STORAGE_API.test(u))
   if (hit) throw new Error(`the walkthrough reached a storage API (${hit}): stop before the request`)
   const w = cam?.width ?? spec.clip?.width ?? vp.width
-  if (process.env.WT_MEASURE) console.log(`layer max ${layerMax.width}x${layerMax.height}`)
   return { frames, bands: await bands(page, [spec.title ?? '', ...spec.steps.flatMap((s) => s.say ?? [])], dir, w) }
 }
 

@@ -10,6 +10,8 @@
     { "say": "Under Go-links, choose Copy URL.", "hover": { "role": "button", "name": "Copy URL" } },
     { "click": { "role": "button", "name": "Copy URL" }, "quiet": true },
     { "show": { "css": ".toast" } },
+    { "wait": 800 },
+    { "click": { "role": "button", "name": "Dismiss", "scope": ".toast" }, "quiet": true },
     { "say": "In browser settings, add a site search: this URL, keyword `lr`.", "hover": { "label": "Search URL" } },
     { "wait": 1500 },
     { "say": "Choose Back to library, then right-click a link and choose Edit.", "click": { "role": "button", "name": "Back to library" } },

@@ -5,7 +5,7 @@
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
-    { "say": "Open the menu beside Add (▾, or ⋯ on phones) and choose Import bookmarks…", "click": { "role": "button", "name": "More ways to add", "exact": true } },
+    { "say": "Open the ▾ beside the + button (or ⋯ on phones) and choose Import bookmarks…", "click": { "role": "button", "name": "More ways to add", "exact": true } },
     { "click": { "role": "menuitem", "name": "Import bookmarks…" } },
     { "say": "Choose file… and pick the bookmarks HTML file your browser exported.", "choose": { "click": { "role": "button", "name": "Choose file…", "scope": "dialog" }, "file": "scripts/walkthroughs/fixtures/bookmarks.html" } },
     { "wait": 2500 },

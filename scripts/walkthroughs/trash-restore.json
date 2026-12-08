@@ -1,7 +1,7 @@
 {
   "title": "Undo a delete, or restore from Trash",
   "viewport": "1440x900",
-  "crop": { "width": 800, "height": 560 },
+  "crop": { "width": 850, "height": 560 },
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
@@ -9,10 +9,12 @@
     { "click": { "role": "menuitem", "name": "Delete", "exact": true } },
     { "show": { "css": ".toast" } },
     { "say": "To take it back right away, choose Undo or press Ctrl+Z.", "click": { "role": "button", "name": "Undo", "scope": ".toast", "exact": true } },
+    { "show": { "role": "link", "name": "Rust Playground" } },
+    { "wait": 1000 },
     { "say": "Later: delete a link, such as Linear, then choose Trash.", "click": { "role": "link", "name": "Linear", "button": "right" } },
     { "click": { "role": "menuitem", "name": "Delete", "exact": true } },
     { "click": { "role": "button", "name": "Trash" } },
-    { "hover": { "role": "heading", "name": "Trash", "exact": true } },
+    { "show": { "css": ".trash-t" } },
     { "say": "Choose Restore. The link goes back to its group.", "click": { "role": "button", "name": "Restore" } },
     { "click": { "role": "treeitem", "name": "Daily" } },
     { "wait": 800 }

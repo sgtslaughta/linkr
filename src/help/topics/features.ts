@@ -127,11 +127,11 @@ You choose the group to import into. Before anything changes, Linkr looks for du
 
 ### Import bookmarks
 
-The Add ▾ menu beside Add lists Add link…, Add group…, Import bookmarks… and Save to Linkr bookmarklet….
+The ▾ beside the + button opens a menu that lists Add link…, Add group…, Import bookmarks… and Save to Linkr bookmarklet….
 
 ![The Add menu open in the top bar: Add link…, Add group…, Import bookmarks… and Save to Linkr bookmarklet…](help/add-menu.png "The Add ▾ menu")
 
-1. Open the menu beside Add (▾, or ⋯ on phones) and choose Import bookmarks…
+1. Open the ▾ beside the + button (or ⋯ on phones) and choose Import bookmarks…
 2. Choose file… and pick the bookmarks HTML file your browser exported.
 3. Check where the links go and what happens to links you already have.
 4. Choose Import. One undo removes the whole import.
@@ -165,7 +165,7 @@ Deleting a link or group moves it to Trash. Items stay there for 30 days, then a
 3. Later: delete a link, such as Linear, then choose Trash.
 4. Choose Restore. The link goes back to its group.
 
-![Delete in the Rust Playground link's menu, then Undo in the message brings it back; Linear is deleted, the Trash list shows it with Restore, and Restore puts it back](help/trash-restore.gif "Undo a delete, or restore from Trash")
+![Delete in the Rust Playground link's menu, then Undo in the message brings it back; Linear is deleted, the Trash list shows its row (From, Deleted, Removed) with Restore and Delete forever, and Restore empties Trash and puts Linear back in Daily beside Rust Playground](help/trash-restore.gif "Undo a delete, or restore from Trash")
 
 - On a Mac, press ⌘Z to undo.
 - Trashed items never show up in searches, views or tabs.

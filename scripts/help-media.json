@@ -20,7 +20,7 @@
     { "id": "import-bookmarks", "kind": "gif", "walkthrough": "import-bookmarks" },
     { "id": "import-dedup", "kind": "png", "surface": "import-dedup", "crop": "dialog[open]" },
     { "id": "export", "kind": "png", "surface": "export", "crop": "dialog[open]" },
-    { "id": "trash-restore", "kind": "gif", "walkthrough": "trash-restore" },
+    { "id": "trash-restore", "kind": "gif", "walkthrough": "trash-restore", "viewport": "1100x900" },
     { "id": "archived", "kind": "png", "surface": "archived-hidden", "crop": { "x": 248, "y": 440, "width": 690, "height": 280 } },
     { "id": "auto-group", "kind": "png", "surface": "autogroup", "crop": "dialog[open]" },
     { "id": "themes", "kind": "gif", "walkthrough": "themes", "theme": "", "mode": "" },

@@ -10,9 +10,9 @@
     { "click": { "role": "button", "name": "Open an existing linkr.yaml…", "scope": "dialog" } },
     { "say": "Pick the file. Linkr opens it and saves changes back to it.", "wait": 1200 },
     { "say": "After a reload, the top bar shows Allow saving. Choose it.", "url": "/", "quiet": true },
-    { "show": { "role": "button", "name": "Allow saving" } },
+    { "show": { "role": "button", "name": "Allow saving", "scope": ".banner" } },
     { "wait": 800 },
-    { "click": { "role": "button", "name": "Allow saving" } },
+    { "click": { "role": "button", "name": "Allow saving", "scope": ".banner" } },
     { "say": "Allow it in the browser prompt. The top bar shows Saved.", "hover": { "role": "button", "name": "Sync:" } },
     { "wait": 1500 }
   ]
