@@ -21,8 +21,8 @@
   /* layout.columns 'auto'; a number writes repeat(n, minmax(0,1fr)) inline */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
   gap: var(--tile-gap);
-  /* each card is as tall as its own content, not its row's tallest (P3-030); grid themes' fixed rows still fill */
-  align-items: start;
+  /* cards in a row share its tallest card's height (footers pinned by margin-top:auto line up); overrides P3-030 */
+  align-items: stretch;
   margin: 0;
   padding: 16px 0 24px;
   list-style: none;
@@ -196,7 +196,7 @@
 /* Construction Grid (grid: visible): the mockup's 168px cards, 4 a row in the 792px column, no dead band (P1-012) */
 [data-grid='visible'] .tiles:not(.tiles-icon, [data-density='spacious']) { --cols: 7; }
 /* spacious: previews come and go, so rows take their content's height */
-:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; grid-auto-rows: auto; align-items: start; }
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; grid-auto-rows: auto; align-items: stretch; }
 :is([data-grid='faint'], [data-grid='visible']) .tiles-subs:not(.tiles-icon) { --rows: 4; grid-template-rows: var(--cell); }
 /* Card width (P2-036, Q5): a card spans --card-span card columns (1-3, written by apply.ts from the Card width
    control), never more than the row holds: --span-fit drops with the column's width (container queries below). */
