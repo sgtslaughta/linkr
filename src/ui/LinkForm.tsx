@@ -12,6 +12,7 @@ import { useShowNudge } from './bookmarkletTips'
 import { LinkIcon } from '../icons/LinkIcon'
 import { Tooltip } from './tooltip/Tooltip'
 import { TriedContext } from './kit/CheckNote'
+import { useRevealEdited } from './revealCard'
 
 interface Props {
   linkId?: Id
@@ -56,6 +57,7 @@ export function LinkForm({ linkId, groupId, initial, groupPicker, notice, onSave
   const collection = useLibrary((s) => s.collection)
   const { edit, select } = useLibrary.getState()
   const link = linkId ? findLink(collection, linkId)?.link : initial
+  useRevealEdited(linkId)
   const [gid, setGid] = useState(groupId ?? '')
   // a new link always shows (and can change) where it goes; an edited one stays put (Move to… moves it)
   const picker = groupPicker || !linkId
