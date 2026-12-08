@@ -220,6 +220,8 @@ test('P3-044: while loading the header is the themed one with a placeholder coun
   expect(head).toHaveClass('gh')
   expect(head).toHaveAttribute('data-kind', 'library')
   expect(within(head as HTMLElement).getByRole('status')).toHaveTextContent('Loading links…')
+  // no count yet: at most a skeleton bar in its place, never a numeral-size glyph (Minor 3)
+  expect(head.querySelector('.gh-count')).toBeNull()
 })
 
 describe('a source that could not be opened', () => {

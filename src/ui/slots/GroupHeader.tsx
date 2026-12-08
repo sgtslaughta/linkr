@@ -192,7 +192,7 @@ export function GroupHeader({ group, title, links, total = links.length, shown, 
             )}
           </div>
           <div className="gh-tally" role="status">
-            {hold ? <>{loading && <span className="gh-count" aria-hidden>–</span>}<span className="gh-cap">{hold}</span></> : <>
+            {hold ? <>{loading && <i className="gh-wait" aria-hidden />}<span className="gh-cap">{hold}</span></> : <>
             <span key={mk} className="gh-count" aria-hidden style={{ '--gh-chars': formatCount(n).length } as CSSProperties}>{motion === 'rise' && n < 1000 ? <Odometer value={n} from={play ? from : n} /> : formatCount(n)}</span>
             <span className="gh-cap" aria-hidden>{`${n === 1 ? 'LINK' : 'LINKS'}${split.toUpperCase()}`}</span>
             <span className="sr-only">{plural(n, 'link') + split}</span>
