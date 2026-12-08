@@ -105,8 +105,9 @@
 /* Media slot (spacious, preview style): a fixed 2:1 box, so every card in a row has the same anatomy and
    height. The preview fills it; with none, the link's icon sits centred on the chip tint (themes restyle it). */
 .tile-media {
-  display: grid;
-  place-items: center;
+  display: flex; /* not grid: a 100px glyph in a shorter box overflows its track from the start, not the centre */
+  align-items: center;
+  justify-content: center;
   width: calc(100% + 2 * var(--tile-pad));
   max-width: none;
   margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 4px;
@@ -116,6 +117,8 @@
   background: var(--chip);
   border-bottom: 1px solid var(--line-2);
 }
+/* comfortable: a shorter banner, same edge-to-edge slot */
+.tiles[data-density='comfortable'] .tile-media { aspect-ratio: 4 / 1; }
 .tile-preview { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* the placeholder glyph is drawn 100px square, then scaled (vector, so crisp) to 130% of the media height:
    it overfills and the box crops it, as if zoomed in too far. tan(atan2()) turns the length ratio into a number. */
@@ -193,6 +196,8 @@
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='spacious']) .tile-desc > span { display: none; }
 }
 :is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --cols: 8; --rows: 3; } /* the 2-line row: 62-71px at default tokens */
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='comfortable'][data-previews] { --rows: 9; } /* + the 4:1 banner (two cells) */
+[data-grid='faint'] .tiles[data-density='comfortable'][data-previews] { --rows: 10; } /* 240px cards: a 60px banner */
 /* Construction Grid (grid: visible): the mockup's 168px cards, 4 a row in the 792px column, no dead band (P1-012) */
 [data-grid='visible'] .tiles:not(.tiles-icon, [data-density='spacious']) { --cols: 7; }
 /* spacious: previews come and go, so rows take their content's height */
@@ -245,6 +250,12 @@
 .tiles[data-density='compact'] .tile-dom { min-width: 4ch; }
 .tiles[data-density='compact'] .tile-f { position: relative; gap: calc(var(--space) * 0.75); min-width: 0; min-height: 24px; margin: 0; }
 .tiles[data-density='compact'] .tile-dots { flex: 0 1 auto; min-width: 0; overflow: hidden; } /* a narrow card: the dots give way, the domain keeps 4ch */
+/* The preview band (Card.tsx): down the card's left edge over both lines, full height, cropped; with none, the icon
+   on the chip tint. Out of flow (no grid cell), so the columns below only gain its width as left padding. */
+.tiles[data-density='compact'] .tile-has-band { padding-left: calc(var(--tile-pad) + var(--band-w)); }
+.tiles[data-density='compact'] { --band-w: max(44px, calc(var(--icon-size) * 2.5)); }
+.tiles[data-density='compact'] .tile > .row-cell > .tile-band { position: absolute; inset: 0 auto 0 0; grid-area: auto; width: var(--band-w); height: auto; margin: 0; aspect-ratio: auto; border-bottom: 0; border-right: 1px solid var(--line-2); }
+.tiles[data-density='compact'] .tile-band .tile-ph { scale: tan(atan2(70cqw, 100px)); } /* the glyph fits the band's width */
 /* The actions overlay the end of line 2 (grip, Move, Open from the right edge), on the card's own ground, so the
    domain keeps its width under them; shown on hover, selection or focus within (always on touch, below). The card is
    an inline-size container so the overlay never reaches past line 2 into the icon column, however narrow the card. */

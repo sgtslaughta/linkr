@@ -35,17 +35,17 @@ export const typeLabel = (l: Link, s: Settings) => {
 }
 
 /**
- * The 2:1 media slot (spacious, and the preview style): the preview when it is a data: raster within the cap,
+ * The media slot (a 2:1 banner when spacious, 4:1 comfortable, a left-edge band in compact; also the preview style): the preview when it is a data: raster within the cap,
  * on the link's own origin, or (the device setting, on by default) any http(s) URL; lazy, no
  * referrer. Every card keeps the slot (sizes stay consistent). With no usable preview, or when it fails, a placeholder: the link's icon on a tinted ground, drawn 100px and scaled by CSS to overfill the box.
  */
 const usablePreview = (l: Link, remote: boolean) => (l.preview && isSafePreview(l.preview, l.url, remote, DATA_IMAGE_MAX) ? l.preview : null)
 
-function Media({ l, iconSize }: { l: Link; iconSize: number }) {
+function Media({ l, iconSize, band }: { l: Link; iconSize: number; band?: boolean }) {
   const src = usablePreview(l, useTips((s) => s.remotePreviews))
   const [failed, setFailed] = useState<string | null>(null)
   return (
-    <div className="tile-media">
+    <div className={band ? 'tile-media tile-band' : 'tile-media'}>
       {src && failed !== src ? (
         <img className="tile-preview" src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(src)} />
       ) : (
@@ -133,8 +133,9 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const sel = useSelected(l.id)
   const icon = style === 'icon'
   const ty = !icon && has('type') ? typeLabel(l, settings) : ''
-  // no media in a compact card: a 2:1 box over a 2-line row would triple it (and its grid rows)
-  const media = !icon && density !== 'compact' && (style === 'preview' || has('preview'))
+  // media: a banner on top (spacious 2:1, comfortable 4:1), a narrow band down the left edge in compact; never in the icon style
+  const media = !icon && (style === 'preview' || has('preview'))
+  const band = media && density === 'compact'
   const notes = !icon && has('notes') ? notesSnippet(l.notes) : ''
   const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
   const dates = !icon && (has('added') || has('updated'))
@@ -152,12 +153,12 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
       aria-rowindex={pos && pos.i + 1}
       aria-describedby={describedBy}
       data-cur={sel.any && selected ? '' : undefined}
-      className={`tile${isDragging ? ' dragging' : ''}`}
+      className={`tile${band ? ' tile-has-band' : ''}${isDragging ? ' dragging' : ''}`}
     >
       {/* one cell holding the card: a row of a grid may hold links and buttons, an option may not (layout ignores it) */}
       <div role="gridcell" className="row-cell">
         {icon && <SelectBox l={l} on={sel.on} onCursor={select} className="sel-box tile-sel" />}
-        {media && <Media l={l} iconSize={100} />}
+        {media && <Media l={l} iconSize={100} band={band} />}
         <div className="tile-h">
           {icon && <LinkGlyph link={l} size={32} />}
           {/* the checkbox takes the icon's place when it shows (hover, focus, any ticked), so the header never moves (P3-008) */}

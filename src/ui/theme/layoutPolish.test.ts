@@ -19,6 +19,13 @@ describe('cards', () => {
     expect(t).toMatch(/\.tiles-icon \.tile \.fav\s*\{\s*width:\s*36%/)
     expect(t).toMatch(/\.tiles-icon \.tile-t\s*\{[^}]*overflow-wrap:\s*normal;\s*text-wrap:\s*balance/)
   })
+  test('comfortable media: a 4:1 banner; band in compact; grid rows grow for the banner', () => {
+    const t = css('tiles.css')
+    expect(t).toMatch(/\.tiles\[data-density='comfortable'\] \.tile-media \{ aspect-ratio: 4 \/ 1; \}/)
+    expect(t).toMatch(/\.tile > \.row-cell > \.tile-band \{ position: absolute; inset: 0 auto 0 0; grid-area: auto;/)
+    expect(t).toMatch(/\.tiles\[data-density='comfortable'\]\[data-previews\] \{ --rows: 9; \}/)
+  })
+
   test('grid rows: the description takes the room the row leaves, in whole lines; the footer is never cut', () => {
     const g = String.raw`:is\(\[data-grid='faint'\], \[data-grid='visible'\]\) \.tiles:not\(\.tiles-icon, \[data-density='spacious'\]\) \.tile-desc`
     // rows grow past their cells only when the rest of a card can't fit

@@ -172,6 +172,7 @@
 /* with the background grid on, the header (the gate code under the yellow rule) needs a cell more than the grid themes' 7: rows of 8 keep
    a two-line title, the domain and the footer whole on the grid (tiles.css) */
 [data-theme='terminal-yellow']:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact'], [data-density='spacious']) { --rows: 8; }
+[data-theme='terminal-yellow']:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='comfortable'][data-previews] { --rows: 10; } /* + the 4:1 banner */
 [data-theme='terminal-yellow'] .tile[aria-selected='true'] .fav.picto { background: var(--picto-bg); color: var(--picto-fg); box-shadow: none; }
 [data-theme='terminal-yellow'] .tile-acts .btn.row-open { width: auto; padding: 0 10px; opacity: 1; }
 [data-theme='terminal-yellow'] .tile[aria-selected='true'] .row-open { border-color: var(--on-sel); background: var(--on-sel); color: var(--sel); }
