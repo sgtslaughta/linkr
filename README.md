@@ -21,7 +21,7 @@ Help images and animations ship in `public/help/` (for example `public/help/gett
 ## Quick start
 
 1. Open your Linkr site (or run it locally, see Development). `?demo=1` loads a sample library.
-2. Pick where your library lives in the Welcome dialog, or start with browser storage and change it later from the sources menu.
+2. Pick where your library lives in the Welcome dialog, or start with browser storage and change it later from Sources in the top bar or Settings ▸ Storage.
 3. Add links, group them, and press Help for the walkthroughs.
 
 ### Deploying
