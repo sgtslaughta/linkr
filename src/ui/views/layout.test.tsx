@@ -1,11 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest'
 import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { setThemeField } from '../../theme/edit'
 import type { Layout, ThemeSettings } from '../../theme/types'
 import { Shell } from '../Shell'
+import { setRemotePreviews } from '../bookmarkletTips'
 import { tipText } from '../tooltip/testkit'
 
 const dev = SAMPLE.groups.find((g) => g.name === 'Dev')!
@@ -51,6 +52,8 @@ test('icon style: glyph and title only', () => {
 })
 
 test('preview style: own-origin and data: previews as lazy decorative images; others and failed ones show none', () => {
+  act(() => setRemotePreviews(false))
+  onTestFinished(() => act(() => setRemotePreviews(true)))
   const c = structuredClone(dev)
   c.links[0].preview = 'https://github.com/shot.png'
   c.links[3].preview = 'https://example.com/shot.png' // off-origin

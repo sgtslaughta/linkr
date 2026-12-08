@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ICON_DATA_MAX, isSafeIcon } from './iconUrl'
+import { ICON_DATA_MAX, isSafeIcon, isSafePreview } from './iconUrl'
 
 describe('isSafeIcon', () => {
   const png = (n: number) => 'data:image/png;base64,' + 'A'.repeat(n)
@@ -22,5 +22,25 @@ describe('isSafeIcon', () => {
   })
   it('maxData lifts the size cap for stored icons', () => {
     expect(isSafeIcon(png(ICON_DATA_MAX), LINK, Infinity)).toBe(true)
+  })
+})
+
+describe('isSafePreview', () => {
+  const LINK = 'https://x.test/page'
+  const png = 'data:image/png;base64,AAAA'
+  it('shows other origins only when remote is on', () => {
+    expect(isSafePreview('https://cdn.test/og.png', LINK, true)).toBe(true)
+    expect(isSafePreview('https://cdn.test/og.png', LINK, false)).toBe(false)
+  })
+  it('always allows same-origin and raster data:', () => {
+    for (const r of [true, false]) {
+      expect(isSafePreview('https://x.test/og.png', LINK, r)).toBe(true)
+      expect(isSafePreview(png, LINK, r)).toBe(true)
+    }
+  })
+  it('always refuses javascript:, svg data:, breakouts', () => {
+    for (const r of [true, false])
+      for (const v of ['javascript:alert(1)', 'data:image/svg+xml;base64,PHN2Zz4=', 'https://c.test/a"b', 'ftp://c.test/a.png', ''])
+        expect(isSafePreview(v, LINK, r), v).toBe(false)
   })
 })

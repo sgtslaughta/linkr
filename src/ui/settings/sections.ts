@@ -6,7 +6,7 @@ export const SECTIONS = [
   { id: 'shortcuts', label: 'Shortcuts', tip: 'See and change every shortcut' },
   { id: 'tags', label: 'Tags', tip: 'Tag colors' },
   { id: 'types', label: 'Types', tip: 'Link types and the sites that make them' },
-  { id: 'device', label: 'This device', tip: 'Bookmarklet tips, page title lookup and the tour' },
+  { id: 'device', label: 'This device', tip: 'Bookmarklet tips, page title lookup, preview images and the tour' },
   { id: 'import-export', label: 'Import & export', tip: 'Bring links in, or download a copy of the library' },
 ] as const
 

@@ -21,6 +21,10 @@ export function originOf(url: string): string {
 /** A well-formed http(s) icon URL, whatever its origin: kept in the file even where it is not shown. */
 export const isRemoteIcon = (u: string): boolean => isSafeIcon(u, u)
 
+/** A card preview: an icon-safe image, or (when `remote`) any well-formed http(s) URL. */
+export const isSafePreview = (u: string, linkUrl: string, remote: boolean, maxData = DATA_IMAGE_MAX): boolean =>
+  isSafeIcon(u, linkUrl, maxData) || (remote && !/^data:/i.test(u) && isRemoteIcon(u))
+
 /**
  * The one icon-image check (add route, YAML, renderer): a base64 raster data: URL shorter than maxData,
  * or an http(s) URL on the link's own origin (scheme, host and port). Icons come from untrusted input, so
