@@ -64,13 +64,20 @@ it('a menu wider than the room either side of its button stays 8px inside a phon
   const rect = (left: number, width: number) => ({ left, right: left + width, width, top: 40, bottom: 72, height: 32, x: left, y: 40, toJSON: () => ({}) }) as DOMRect
   const w = innerWidth
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
+  // where the menu lands: right-aligned to the button (182) once placed 'end', or 8px in when the CSS fixes it there
+  let fixed = false
   const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    return this.getAttribute('role') === 'menu' ? rect(0, 300) : rect(150, 32) // button at 150-182: 300px fits neither side
+    if (this.getAttribute('role') !== 'menu') return rect(150, 32) // button at 150-182: 300px fits neither side
+    return fixed ? rect(8, 300) : this.getAttribute('data-x') === 'end' ? rect(182 - 300, 300) : rect(0, 300)
   })
-  await open(mixed())
+  const user = await open(mixed())
   const menu = screen.getByRole('menu')
-  expect(menu).toHaveAttribute('data-x', 'end') // its left edge would be at 182 - 300 = -118
+  expect(menu).toHaveAttribute('data-x', 'end') // its left edge lands at 182 - 300 = -118
   expect(menu.style.translate).toBe('126px 0') // to 8
+  await user.keyboard('{Escape}')
+  fixed = true // the top bar's menus on phones: placed 8px in by the CSS
+  await user.click(screen.getByRole('button', { name: 'More' }))
+  expect(screen.getByRole('menu').style.translate).toBe('')
   spy.mockRestore()
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w })
 })

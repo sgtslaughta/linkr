@@ -1,6 +1,8 @@
 // @ts-nocheck (a dev script: page.evaluate bodies run in the browser)
 // Browser check: the top bar never overflows, and every tool stays reachable, at 320-1920px in every theme and mode,
 // and untouched (no control moves or resizes) when the Appearance or Help panel opens over the app.
+// Its menus (and a card's row menu) stay 8px inside the screen on phones (320, 390). One-press checks under the
+// Appearance panel close it with Esc first, so a covered target is still pressed.
 // Usage: PW_CORE=<path to playwright-core> CHROME=<chromium binary> node scripts/check-topbar.mjs <base url> [shot dir]
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)(process.env.PW_CORE ?? 'playwright-core')
@@ -93,7 +95,7 @@ for (const theme of themes) for (const mode of ['light', 'dark']) for (const [pa
 }
 
 // One press is enough beside an open Appearance (P2-019): + Link opens its form in front (focused, panel closed),
-// and More opens its menu, when the panel leaves them uncovered.
+// and More opens its menu. A target the overlaid panel covers is pressed after Esc closes the panel, as a user would.
 for (const theme of themes) for (const w of [1280, 1440, 1559]) for (const target of ['Add link', 'More']) {
   const p = await b.newPage({ viewport: { width: w, height: 800 } })
   await p.goto(`${base}/?demo=1&theme=${theme}&mode=light`)
@@ -107,8 +109,8 @@ for (const theme of themes) for (const w of [1280, 1440, 1559]) for (const targe
     return !btn || btn.getBoundingClientRect().right > edge
   }, target)
   if (covered) {
-    await p.close()
-    continue
+    await p.keyboard.press('Escape')
+    await p.waitForSelector('.modal.theme-panel[open]', { state: 'detached' }).catch(() => {})
   }
   await p.click(`header.top button[aria-label="${target}"]`)
   await p.waitForTimeout(150)
@@ -125,6 +127,45 @@ for (const theme of themes) for (const w of [1280, 1440, 1559]) for (const targe
   if (!ok) {
     bad++
     console.log('FAIL one press', target, theme, w, JSON.stringify(r))
+  }
+  await p.close()
+}
+
+// Menus on phones (review I1): every top-bar menu and a card's row menu stay 8px inside the screen at 320 and 390.
+for (const theme of themes) for (const w of [320, 390]) {
+  const p = await b.newPage({ viewport: { width: w, height: 800 } })
+  await p.goto(`${base}/?demo=1&theme=${theme}&mode=light`)
+  await p.waitForSelector('header.top')
+  await p.waitForTimeout(80)
+  const out = []
+  const edges = (what) =>
+    p.evaluate(([what, w]) => {
+      const m = [...document.querySelectorAll('[role=menu]')].at(-1)
+      if (!m) return `${what}: no menu`
+      const r = m.getBoundingClientRect()
+      return r.left < 7.5 || r.right > w - 7.5 ? `${what}: ${Math.round(r.left)}-${Math.round(r.right)}` : ''
+    }, [what, w])
+  const menus = p.locator('header.top button[aria-haspopup=menu]:visible')
+  for (let i = 0; i < (await menus.count()); i++) {
+    const m = menus.nth(i)
+    const label = (await m.getAttribute('aria-label')) ?? (await m.textContent()).trim()
+    await m.click()
+    await p.waitForTimeout(60)
+    out.push(await edges(label))
+    await p.keyboard.press('Escape')
+    await p.waitForTimeout(40)
+  }
+  // a card's row menu, from the keyboard (Shift+F10 on the focused list)
+  const list = p.locator('[role=grid], [role=listbox]').first()
+  await list.focus()
+  await p.keyboard.press('j')
+  await p.keyboard.press('Shift+F10')
+  await p.waitForTimeout(80)
+  out.push(await edges('row menu'))
+  await p.keyboard.press('Escape')
+  for (const o of out.filter(Boolean)) {
+    bad++
+    console.log('FAIL menu edge', theme, w, o)
   }
   await p.close()
 }

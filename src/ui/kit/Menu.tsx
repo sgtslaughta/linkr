@@ -61,18 +61,19 @@ export function MenuButton({ label, title, items, icon, lead, text }: MenuButton
   }, [open, active])
 
   // Open towards the side with room: flip left/up when the default (below, right-aligned) would overflow.
-  // Neither side has room (a wide menu on a phone): shift it to stay 8px inside the viewport.
+  // Neither side has room (a wide menu on a phone): shift it by its real overflow to stay 8px inside the viewport.
+  // Measured where it lands, so a menu the CSS already places (the top bar's, fixed 8px in on phones) never moves.
   useLayoutEffect(() => {
     const m = menu.current
     const b = button.current?.getBoundingClientRect()
     if (!open || !m || !b) return
+    m.style.translate = ''
     const { width, height } = m.getBoundingClientRect()
-    const start = b.right - width < 8 && b.left + width <= innerWidth - 8
-    m.dataset.x = start ? 'start' : 'end'
+    m.dataset.x = b.right - width < 8 && b.left + width <= innerWidth - 8 ? 'start' : 'end'
     m.dataset.y = b.bottom + 4 + height > innerHeight - 8 && b.top - 4 - height >= 8 ? 'up' : 'down'
-    const left = start ? b.left : b.right - width
-    const shift = left < 8 ? 8 - left : Math.min(0, innerWidth - 8 - (left + width))
-    m.style.translate = shift ? `${Math.round(shift)}px 0` : ''
+    const r = m.getBoundingClientRect()
+    const shift = r.left < 8 ? 8 - r.left : Math.min(0, innerWidth - 8 - r.right)
+    if (shift) m.style.translate = `${Math.round(shift)}px 0`
   }, [open])
 
   // A click anywhere else closes the menu without stealing focus back.
