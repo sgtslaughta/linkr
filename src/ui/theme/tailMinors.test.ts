@@ -27,6 +27,6 @@ describe('review B minors', () => {
   })
   test('the "?" help button is a bordered .btn.icon like the other help/info buttons, not a borderless 24px target', () => {
     expect(css('help.css')).not.toMatch(/^\.help-link \{[^}]*(min-width|min-height|border-color: transparent)/m)
-    expect(css('help.css')).toMatch(/\.top > \.help-link:not\(:hover, :focus-visible\) \{ border-color: transparent; \}/)
+    expect(css('help.css')).toMatch(/\.top > \.help-link \{ border-color: transparent; \}/)
   })
 })

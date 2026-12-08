@@ -138,4 +138,4 @@
   .top > .help-link { display: none; }
 }
 /* The top-bar "?" is quiet like its Undo / Redo / Settings neighbours; in dialogs it keeps the border */
-.top > .help-link:not(:hover, :focus-visible) { border-color: transparent; }
+.top > .help-link { border-color: transparent; }
