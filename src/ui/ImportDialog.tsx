@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { applyImport, defaultImportName, type DupStrategy, type ImportSummary, type ImportTarget } from '../import/apply'
+import { Path } from './kit/Path'
 import { groupPaths } from '../model/tree'
 import type { Id } from '../model/types'
 import { useLibrary } from '../store/library'
@@ -29,10 +30,10 @@ const STRATEGIES: { id: DupStrategy; label: string; desc: string }[] = [
   { id: 'merge', label: 'Merge', desc: 'Add the file’s tags and missing details to the link you have' },
   { id: 'keep', label: 'Keep both', desc: 'Add the file’s link as a second copy' },
 ]
-const BROWSERS = [
-  'Chrome, Edge, Brave: Bookmark manager ▸ ⋮ ▸ Export bookmarks',
-  'Firefox: Bookmarks ▸ Manage bookmarks ▸ Import and Backup ▸ Export Bookmarks to HTML',
-  'Safari: File ▸ Export ▸ Bookmarks',
+const BROWSERS: [string, string[]][] = [
+  ['Chrome, Edge, Brave', ['Bookmark manager', '⋮', 'Export bookmarks']],
+  ['Firefox', ['Bookmarks', 'Manage bookmarks', 'Import and Backup', 'Export Bookmarks to HTML']],
+  ['Safari', ['File', 'Export', 'Bookmarks']],
 ]
 
 export function ImportDialog(p: Props) {
@@ -146,8 +147,10 @@ function ImportBody({ onClose, initialFile, targetGroupId, fromWelcome }: Props)
         {!file && !error && (
           <EmptyState level={3} title="No file chosen" helper="Choose a bookmarks HTML file exported from your browser, or a Linkr .yaml or .json file.">
             <ul className="imp-how">
-              {BROWSERS.map((b) => (
-                <li key={b}>{b}</li>
+              {BROWSERS.map(([who, steps]) => (
+                <li key={who}>
+                  {who}: <Path steps={steps} />
+                </li>
               ))}
             </ul>
           </EmptyState>

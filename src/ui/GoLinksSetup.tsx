@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Copy } from 'lucide-react'
+import { Path } from './kit/Path'
 import { appUrl } from '../capture/bookmarklet'
 import { HelpBody } from '../help/HelpBody'
 import { HELP_TOPICS } from '../help/topics'
@@ -27,14 +28,6 @@ function shortnames(c: Collection): { short: string; title: string; url: string 
 }
 
 /** A menu path: "Settings → Search", the arrow for the eye only (a screen reader hears a comma). */
-function Path({ steps }: { steps: string[] }) {
-  return steps.map((t, i) => (
-    <span key={t}>
-      {i > 0 && <><span aria-hidden> → </span><span className="sr-only">, </span></>}
-      {t}
-    </span>
-  ))
-}
 
 /** "Go-links": the search URL to add to the browser, per-browser steps and the user's shortnames. */
 export function GoLinksSetup() {

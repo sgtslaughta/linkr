@@ -1,6 +1,13 @@
+import { readFileSync } from 'node:fs'
 import { render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { GoLinksSetup } from './GoLinksSetup'
+
+test('the Import dialog writes its browser paths the same way (one convention)', () => {
+  const src = readFileSync('src/ui/ImportDialog.tsx', 'utf8')
+  expect(src).not.toContain('▸')
+  expect(src).toContain('<Path steps={steps} />')
+})
 
 afterEach(() => vi.restoreAllMocks())
 
