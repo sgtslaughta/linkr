@@ -5,6 +5,7 @@ import { BUILTINS } from '../../theme/builtins'
 import { setThemeField } from '../../theme/edit'
 import type { Background, CardField } from '../../theme/types'
 import { DENSITIES } from '../views/density'
+import { ColorPicker } from '../kit/ColorPicker'
 import { ChoiceField, CommitText, RangeField, ResetButton, Section, shownColor, usePanel, useSet } from './fields'
 import { Tooltip } from '../tooltip/Tooltip'
 
@@ -190,7 +191,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
         <div className="tp-row">
           <label htmlFor={`${id}-v`}>{kind === 'image' ? 'Image URL' : 'Value'}</label>
           <div className="tp-ctl">
-            {kind === 'solid' && <span className="tp-chip" style={{ background: bg.kind === 'solid' ? bg.value : undefined }} aria-hidden />}
+            {kind === 'solid' && <ColorPicker label="Background" value={bg.kind === 'solid' ? (bg.value ?? '') : ''} onCommit={(value) => set('background', { ...extras, kind, value })} />}
             <CommitText
               id={`${id}-v`}
               className="mono"

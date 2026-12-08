@@ -86,7 +86,7 @@ test('Background: solid hides image controls, shows a swatch; Dim reads in %', a
   const sec = await section(user, panel, 'Background')
   expect(within(sec).queryByRole('slider', { name: /^Dim/ })).toBeNull()
   expect(within(sec).queryByRole('textbox', { name: 'Tint' })).toBeNull()
-  expect(sec.querySelector('.tp-chip')).not.toBeNull()
+  expect(within(sec).getByRole('button', { name: 'Background color picker' })).toBeInTheDocument()
   expect(within(sec).getByText('100%')).toBeInTheDocument() // Surface opacity
   act(() => useLibrary.getState().edit((d) => void (d.settings.theme.background = { kind: 'image', value: 'https://example.com/a.png', dim: 0.2 })))
   expect(await within(sec).findByText('20%')).toBeInTheDocument()

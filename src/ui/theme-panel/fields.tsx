@@ -9,6 +9,7 @@ import type { Background, Preset, ResolvedTheme, ThemeId, ThemeSettings } from '
 import { Tip } from '../tooltip/Tip'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
+import { ColorPicker } from '../kit/ColorPicker'
 
 export type Scope = 'synced' | 'device'
 
@@ -162,8 +163,8 @@ export function CommitText(p: { id?: string; value: string; label: string; title
   )
 }
 
-/** The native `change` event: fired once when a slider drag or color pick ends (React's onChange fires per input). */
-function useNativeChange<T extends HTMLInputElement>(onChange: (v: string) => void, sync?: string) {
+/** The native `change` event: fired once when a slider drag ends (React's onChange fires per input). */
+function useNativeChange<T extends HTMLInputElement>(onChange: (v: string) => void) {
   const ref = useRef<T>(null)
   const latest = useRef(onChange)
   useEffect(() => {
@@ -175,16 +176,10 @@ function useNativeChange<T extends HTMLInputElement>(onChange: (v: string) => vo
     el?.addEventListener('change', on)
     return () => el?.removeEventListener('change', on)
   }, [])
-  // Uncontrolled (so a picker isn't reset mid-pick): follow outside changes.
-  useEffect(() => {
-    if (sync !== undefined && ref.current) ref.current.value = sync
-  }, [sync])
   return ref
 }
 
 const isColor = (v: string) => isSafeTokenValue(v) && (globalThis.CSS?.supports?.('color', v) ?? true)
-const HEX6 = /^#[0-9a-f]{6}$/i
-const toHex = (v: string) => (HEX6.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + [...v.slice(1)].map((c) => c + c).join('') : '#000000')
 /** Hex reads uppercase; other color syntax as written. */
 export const shownColor = (v: string) => (/^#[0-9a-f]{3,8}$/i.test(v) ? v.toUpperCase() : v)
 const AGAINST: Record<string, string> = { bg: 'Background', accent: 'Accent', surface: 'Surface' }
@@ -201,7 +196,6 @@ export function ColorField({ label, path, against, min = 4.5, desc }: { label: s
   const value = resolved.tokens[key] ?? ''
   // R8: the theme's own default never warns; a value any layer changed (library, device, group) is checked.
   const custom = value.toLowerCase() !== String(BUILTINS[resolved.id]?.[resolved.mode][key] ?? '').toLowerCase()
-  const pick = useNativeChange<HTMLInputElement>((v) => v.toLowerCase() !== value.toLowerCase() && set(target, v), toHex(value))
   const ratio = against ? contrast(value, resolved.tokens[against as TokenKey] ?? '') : 0
   const failing = custom && ratio > 0 && ratio < min
   const [badAt, setBadAt] = useState({ at: value, msg: '' })
@@ -215,9 +209,8 @@ export function ColorField({ label, path, against, min = 4.5, desc }: { label: s
   )
   return (
     <Row label={label} path={target} id={id} hint={hint} desc={desc}>
-      <Tooltip label={`Pick ${label.toLowerCase()}`}>
-        <input ref={pick} type="color" className="tp-swatch" defaultValue={toHex(value)} aria-label={`${label} picker`} />
-      </Tooltip>
+      {/* one commit per pick (one undo step); the picker only emits opaque #RRGGBB */}
+      <ColorPicker label={label} value={value} onCommit={(v) => v.toLowerCase() !== value.toLowerCase() && set(target, v)} />
       <CommitText id={id} className="mono" value={shownColor(value)} label={label} title={`${label}: a hex or rgb() color · Enter or leave the field to apply`} valid={ok} explain={explain} describedBy={ids(desc && `${id}-d`, `${id}-n`)} onError={(msg) => setBadAt({ at: value, msg })} onCommit={(v) => set(target, v)} />
     </Row>
   )

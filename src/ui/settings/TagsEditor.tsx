@@ -5,6 +5,7 @@ import { Section, useLockedWhy } from './Section'
 import { useDraft } from './useDraft'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
+import { ColorPicker } from '../kit/ColorPicker'
 
 const HEX = /^#[0-9a-f]{6}$/i
 export const COLOR_ERROR = 'Use a hex color like #E4002B'
@@ -13,10 +14,11 @@ function TagRow({ tag, color, why, whyId }: { tag: string; color: string; why: s
   const locked = !!why
   const edit = useLibrary((s) => s.edit)
   const id = useId()
-  const f = useDraft(color, (v) => HEX.test(v), (v) => edit((d) => void (d.settings.tags[tag] = { ...d.settings.tags[tag], color: v })), true)
+  const write = (v: string) => edit((d) => void (v ? (d.settings.tags[tag] = { ...d.settings.tags[tag], color: v }) : delete d.settings.tags[tag]))
+  const f = useDraft(color, (v) => HEX.test(v), write, true)
   return (
     <li className="st-row">
-      <i className="swatch st-sw" style={{ background: color || undefined }} aria-hidden />
+      <ColorPicker label={tag} value={color} onCommit={(v) => v !== color && write(v)} allowNone={!!color} disabled={why} />
       <label htmlFor={id} className="st-tag">
         {tag}
       </label>

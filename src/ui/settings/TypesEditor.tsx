@@ -6,6 +6,7 @@ import { Section, useLockedWhy } from './Section'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
 import { IconField } from '../GlyphPicker'
+import { ColorPicker } from '../kit/ColorPicker'
 
 const ID = /^[a-z0-9-]+$/
 const HEX = /^#[0-9a-f]{6}$/i
@@ -71,10 +72,7 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
           aria-describedby={[opts.hint && `${uid}-${k}-h`, err(k) && `${uid}-${k}-e`].filter(Boolean).join(' ') || undefined}
           onChange={(e) => setD({ ...d, [k]: e.target.value })}
         />
-        {opts.swatch && (
-          // no color yet: the native picker can't be empty, so it reads as "none" instead of a solid black choice (P2-028)
-          <input type="color" className={HEX.test(d[k]) ? 'st-sw-pick' : 'st-sw-pick st-sw-none'} aria-label="Color picker" value={HEX.test(d[k]) ? d[k].toLowerCase() : '#000000'} disabled={locked} onChange={(e) => setD({ ...d, [k]: e.target.value.toUpperCase() })} />
-        )}
+        {opts.swatch && <ColorPicker label={text} value={HEX.test(d[k]) ? d[k] : ''} onChange={(v) => setD((p) => ({ ...p, [k]: v }))} allowNone disabled={locked} />}
       </div>
       {opts.hint && <small id={`${uid}-${k}-h`}>{opts.hint}</small>}
       {err(k) && (

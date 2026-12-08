@@ -161,21 +161,21 @@ test('Types: an intro, ID with its hint, required marks, the glyph picker for Ic
   expect(within(form).getByText(/can't be changed later/)).toBeInTheDocument()
   for (const small of form.querySelectorAll('small')) expect(small.textContent, 'short hints end without a period').not.toMatch(/\.$/)
   expect(within(form).getByRole('button', { name: /^Icon/ })).toHaveAttribute('aria-haspopup', 'dialog')
-  expect(within(form).getByLabelText('Color picker')).toHaveAttribute('type', 'color')
+  expect(within(form).getByRole('button', { name: 'Color picker' })).toHaveAttribute('aria-haspopup', 'dialog')
 })
 
 test('P2-028/P2-102: Types fields have example placeholders, no color reads as none, the * is explained', async () => {
   open(false, false, 'types')
   const form = screen.getByRole('form', { name: 'Add a type' })
-  for (const el of form.querySelectorAll<HTMLInputElement>('input:not([type=color])')) {
+  for (const el of form.querySelectorAll<HTMLInputElement>('input')) {
     expect(el.placeholder, el.id).toBeTruthy()
     expect(el.placeholder).not.toBe(el.labels?.[0]?.textContent?.replace(' *', ''))
   }
   expect(form).toHaveTextContent('Fields marked * are required')
-  const pick = within(form).getByLabelText('Color picker')
-  expect(pick).toHaveClass('st-sw-none')
-  await user().type(within(form).getByLabelText(/^Color/, { selector: 'input:not([type=color])' }), '#E4002B')
-  expect(pick).not.toHaveClass('st-sw-none')
+  const pick = within(form).getByRole('button', { name: 'Color picker' })
+  expect(pick.querySelector('.cp-none')).not.toBeNull()
+  await user().type(within(form).getByRole('textbox', { name: /^Color/ }), '#E4002B')
+  expect(pick.querySelector('.cp-none')).toBeNull()
 })
 
 test('tab limit: its switch sits beside the number, which is off while the switch is off', async () => {
