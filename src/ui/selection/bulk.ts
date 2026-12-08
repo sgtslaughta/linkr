@@ -7,7 +7,7 @@ import { toast } from '../kit/toast'
 import { plural } from '../../text/plural'
 import { readOnlyWhy } from '../useExternalDrop'
 import { shown } from './store'
-import { undoKeepingFocus } from '../undoFocus'
+import { refocusList, undoKeepingFocus } from '../undoFocus'
 
 const lib = () => useLibrary.getState()
 const undo = { label: 'Undo', run: undoKeepingFocus }
@@ -83,7 +83,12 @@ export const bulk = {
     const n = linksOf(lib().collection, list).length
     const seen = new Set(shown.order)
     const away = list.filter((id) => !seen.has(id)).length
+    // the link that takes the trashed ones' place in the list: the next shown after the first, else the one before
+    const gone = new Set(list)
+    const at0 = shown.order.findIndex((id) => gone.has(id))
+    const next = at0 < 0 ? undefined : (shown.order.slice(at0).find((id) => !gone.has(id)) ?? shown.order.slice(0, at0).findLast((id) => !gone.has(id)))
     lib().edit((d) => list.forEach((id) => findLink(d, id) && trashItem(d, id, at)))
+    refocusList(next)
     if (n) toast(`Moved ${plural(n, 'link')} to Trash${away ? ` (${away.toLocaleString()} not shown)` : ''}`, undo)
   },
   copy(ids: Iterable<Id>) {
