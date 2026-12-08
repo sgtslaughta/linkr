@@ -19,6 +19,14 @@ describe('cards', () => {
     expect(t).toMatch(/\.tiles-icon \.tile \.fav\s*\{\s*width:\s*36%/)
     expect(t).toMatch(/\.tiles-icon \.tile-t\s*\{[^}]*overflow-wrap:\s*normal;\s*text-wrap:\s*balance/)
   })
+  test('grid rows: the description takes the room the row leaves, in whole lines; the footer is never cut', () => {
+    const g = String.raw`:is\(\[data-grid='faint'\], \[data-grid='visible'\]\) \.tiles:not\(\.tiles-icon, \[data-density='spacious'\]\) \.tile-desc`
+    // rows grow past their cells only when the rest of a card can't fit
+    expect(t).toMatch(/grid-auto-rows: minmax\(calc\(var\(--rows\) \* var\(--cell\)\), auto\);/)
+    expect(t).toMatch(new RegExp(`${g} \\{[^}]*flex: 1 1 0;[^}]*min-height: 0;[^}]*container-type: size;`))
+    expect(t).toMatch(new RegExp(`${g} > span \\{[^}]*max-height: round\\(down, 100cqh, 18px\\);`))
+    expect(t).toMatch(new RegExp(`@container \\(max-height: 17\\.98px\\) \\{\\s*${g} > span \\{ display: none; \\}`))
+  })
   test('a chip wider than its card or cell ends in an ellipsis, never mid-word (P1-031)', () => {
     expect(t).toMatch(/:is\(\.tile, \.dt-tags\) \.tags > \.chip\s*\{\s*display:\s*inline-block;\s*overflow:\s*hidden;\s*text-overflow:\s*ellipsis/)
     expect(t).toMatch(/:is\(\.tile, \.dt-tags\) \.tags > \.tag\s*\{\s*display:\s*inline-block;\s*overflow:\s*hidden;\s*text-overflow:\s*ellipsis/)

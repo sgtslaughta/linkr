@@ -178,7 +178,8 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
         </div>
         <TitleLink link={l} className="tile-t" handlers={rp.title} />
         {!icon && has('domain') && <small className="tile-dom">{hostOf(l.url)}</small>}
-        {!icon && has('desc') && l.desc && <p className="tile-desc">{l.desc}</p>}
+        {/* the inner span clamps: on grid rows it takes the room the row leaves, in whole lines (tiles.css) */}
+        {!icon && has('desc') && l.desc && <p className="tile-desc"><span>{l.desc}</span></p>}
         {notes && <p className="tile-notes">{notes}</p>}
         {dates && (
           <p className="tile-dates">

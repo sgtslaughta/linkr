@@ -155,15 +155,43 @@
 }
 
 /* Grid themes (Index Grid, Construction Grid): cards snap to whole grid cells, a cell apart, rows a fixed
-   number of cells tall (content is clamped to fit; spacious rows size to content). Narrow lists fall back to fluid columns. */
+   number of cells tall (the description clamps to fit, below; spacious rows size to content). A row grows past its
+   cells only when the rest of a card can't fit (big tokens, small cells): the footer is never cut. Narrow lists fall
+   back to fluid columns. */
 :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
   --cell: var(--grid-cell, 24px);
   --cols: 10; /* Index Grid: 240px cards, 3 a row in the 776px column at 1440 (P2-007) */
   --rows: 7;
   grid-template-columns: repeat(auto-fill, calc(var(--cols) * var(--cell)));
-  grid-auto-rows: calc(var(--rows) * var(--cell));
+  grid-auto-rows: minmax(calc(var(--rows) * var(--cell)), auto);
   gap: var(--cell);
   align-items: stretch;
+}
+/* the description takes the room the row leaves (flex-basis 0, size-contained: it never makes the row taller) and
+   shows the whole lines that fit there, at most --desc-lines */
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='spacious']) .tile-desc {
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  -webkit-line-clamp: none;
+}
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='spacious']) .tile-desc > span {
+  display: -webkit-box;
+  max-height: round(down, 100cqh, 18px);
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--desc-lines);
+}
+/* no whole line fits: none shows (the clamp keeps at least one) */
+@container (max-height: 17.98px) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='spacious']) .tile-desc > span { display: none; }
+}
+/* where calc divides lengths, the clamp is the lines that fit, so the last one shown ends in "…" */
+@supports (width: calc(1px * (2px / 1px))) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='spacious']) .tile-desc > span {
+    -webkit-line-clamp: max(1, min(var(--desc-lines), round(down, 100cqh / 18px, 1)));
+  }
 }
 :is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --cols: 8; --rows: 4; }
 /* Construction Grid (grid: visible): the mockup's 168px cards, 4 a row in the 792px column, no dead band (P1-012) */
@@ -190,6 +218,8 @@
     align-items: start;
   }
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) .tile { grid-column: auto; }
+  /* fluid rows: the description sizes to its lines again (its span clamps them; 100cqh is the viewport's here) */
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='spacious']) .tile-desc { flex: none; container-type: normal; }
 }
 
 /* Grid-theme cells are narrow: with a mouse, hidden actions leave the footer to the tags (out of flow, no hits);

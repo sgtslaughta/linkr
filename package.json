@@ -17,7 +17,8 @@
     "check": "npm run check:offline && npm run typecheck && npm run lint && npm run test",
     "check:focus-motion": "node scripts/check-focus-motion.mjs",
     "check:control-states": "node scripts/check-control-states.mjs",
-    "check:overscroll": "node scripts/check-overscroll.mjs"
+    "check:overscroll": "node scripts/check-overscroll.mjs",
+    "check:tile-footer": "node scripts/check-tile-footer.mjs"
   },
   "dependencies": {
     "@codemirror/lang-yaml": "^6.1.3",

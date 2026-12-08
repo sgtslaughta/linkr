@@ -1,4 +1,4 @@
-import { addGroup } from '../model/tree'
+import { addGroup, findGroup } from '../model/tree'
 import { emptyCollection, type Collection, type Link } from '../model/types'
 import { trashItem } from '../model/trash'
 import { rememberView, type ViewId } from '../views/registry'
@@ -60,6 +60,19 @@ export const library = [
   }),
   // cards-list: the default Cards view; cards-tiles: icon-style cards at spacious density
   def('cards-list', BOTH, () => show(G.dev)),
+  // cards-long: every other card has a title and description longer than the card holds, some without tags (the
+  // footer and its actions must stay whole: scripts/check-tile-footer.mjs)
+  def('cards-long', BOTH, () => {
+    edit((d) => {
+      findGroup(d, G.dev)?.links.forEach((l, i) => {
+        if (i % 2) return
+        l.title = '21st MCP — UI Components for AI Agents, a title long enough to wrap past two lines of a card'
+        l.desc = 'Connect Cursor, Claude Code, Windsurf, or any MCP client to the registry: a description long enough to clamp at every density.'
+        if (i % 4) l.tags = undefined
+      })
+    })
+    show(G.dev)
+  }),
   def('cards-tiles', BOTH, () => (show(G.dev), layout({ cardStyle: 'icon', density: 'spacious' }))),
   def('view-table', BOTH, () => (show(G.dev), view('table'))),
   // view ids are swapped from their labels: `start` is labelled "Columns", `miller` is labelled "Start"
