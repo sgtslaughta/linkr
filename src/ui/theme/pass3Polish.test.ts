@@ -46,10 +46,10 @@ test('P3-040: phone menus never touch the screen edge', () => {
   expect(k).toMatch(/\.mb-list:not\(\.ctx-menu\) \{ max-width: calc\(100vw - 16px\); \}/)
 })
 
-test('P3-029 / P3-030: letter tiles fill the icon box; fluid cards size to their own content', () => {
+test('P3-029 / P3-030: letter tiles fill the icon box; cards in a row share its height (user override of P3-030)', () => {
   const t = css('tiles.css')
   expect(t).toMatch(/\.tiles-icon \.tile \.fav > \.ico-letter \{ width: 100% !important; height: 100% !important;/)
-  expect(t).toMatch(/\.tiles \{[^}]*align-items: start;/)
+  expect(t).toMatch(/\.tiles \{[^}]*align-items: stretch;/)
   expect(t).toMatch(/grid-auto-rows: minmax\(calc\(var\(--rows\) \* var\(--cell\)\), auto\);[^}]*align-items: stretch;/)
 })
 

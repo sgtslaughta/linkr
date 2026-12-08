@@ -135,15 +135,20 @@ describe('density drives what a card shows', () => {
     expect(document.querySelectorAll('img[src*="cdn.example.com"], img[src^="javascript"], img[src*="svg+xml"]')).toHaveLength(0)
   })
 
-  test('spacious: a card with no usable preview has no hero (P1-030); the icon stays in the header', () => {
+  test('spacious: every card keeps the media slot; with no usable preview it shows the icon placeholder', () => {
     act(() => setRemotePreviews(false))
     shell((c) => {
       withLayout({ density: 'spacious' })(c)
       c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png' // off-origin: not usable
+      c.groups[1].links[1].preview = 'data:image/png;base64,AAAA'
     })
     const cards = [...screen.getByRole('grid').querySelectorAll('.tile')]
-    for (const c of cards) expect(c.querySelector('.tile-media')).toBeNull()
-    expect(card(GH).querySelector('.tile-h .fav')).not.toBeNull()
+    for (const c of cards) expect(c.querySelector(':scope > .row-cell > .tile-media')).not.toBeNull()
+    expect(card(GH).querySelector('.tile-media .tile-ph')).not.toBeNull()
+    expect(card(GH).querySelector('img.tile-preview')).toBeNull()
+    expect(card(RS).querySelector('.tile-media img.tile-preview')).not.toBeNull()
+    expect(card(RS).querySelector('.tile-ph')).toBeNull()
+    expect(card(GH).querySelector('.tile-h .fav')).not.toBeNull() // the header icon stays
   })
 
   test('preview style: every card reserves the media slot; with no usable preview it shows the icon placeholder', () => {

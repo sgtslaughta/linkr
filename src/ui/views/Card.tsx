@@ -37,8 +37,7 @@ export const typeLabel = (l: Link, s: Settings) => {
 /**
  * The 2:1 media slot (spacious, and the preview style): the preview when it is a data: raster within the cap,
  * on the link's own origin, or (the device setting, on by default) any http(s) URL; lazy, no
- * referrer. Spacious cards show it only when there is one (P1-030: no letter-tile hero); the preview style
- * keeps the slot on every card. With none, or when it fails, a placeholder: the link's icon on a tinted ground, drawn 100px and scaled by CSS to overfill the box.
+ * referrer. Every card keeps the slot (sizes stay consistent). With no usable preview, or when it fails, a placeholder: the link's icon on a tinted ground, drawn 100px and scaled by CSS to overfill the box.
  */
 const usablePreview = (l: Link, remote: boolean) => (l.preview && isSafePreview(l.preview, l.url, remote, DATA_IMAGE_MAX) ? l.preview : null)
 
@@ -132,11 +131,10 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const select = () => onSelect(l.id, bucket)
   const rp = useRowPointer(l, select, onMenu)
   const sel = useSelected(l.id)
-  const remote = useTips((s) => s.remotePreviews)
   const icon = style === 'icon'
   const ty = !icon && has('type') ? typeLabel(l, settings) : ''
   // no media in a compact card: a 2:1 box over a 2-line row would triple it (and its grid rows)
-  const media = !icon && density !== 'compact' && (style === 'preview' || (has('preview') && !!usablePreview(l, remote)))
+  const media = !icon && density !== 'compact' && (style === 'preview' || has('preview'))
   const notes = !icon && has('notes') ? notesSnippet(l.notes) : ''
   const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
   const dates = !icon && (has('added') || has('updated'))
