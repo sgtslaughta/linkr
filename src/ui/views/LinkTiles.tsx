@@ -85,12 +85,13 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
     <Card key={l.id} l={l} settings={settings} selected={l.id === selectedId} style={style} density={density} has={has} canDrag={canDrag && bucket === undefined} onSelect={onSelect} onMenu={onMenu} onMove={onMove} bucket={bucket} describedBy={bucket === undefined ? undefined : bucketLabel(bucket)} pos={pos} measure={pos ? observe : undefined} />
   )
   const cls = `tiles tiles-${style}`
+  const previews = style !== 'icon' && (style === 'preview' || has('preview')) ? '' : undefined // grid themes size comfortable rows for the banner
   if (buckets) {
     return (
       <div className="tiles-lens" data-density={density} role="grid" aria-multiselectable="true" aria-label={label} tabIndex={0} aria-activedescendant={active}>
         {buckets.map((b, i) => (
           <BucketGroup key={b.key} b={b} labelId={bucketLabel(i)} as="div">
-            <div ref={forgetOnUnmount} role="none" className={cls} data-density={density} style={cols}>{b.links.map((l) => card(l, i))}</div>
+            <div ref={forgetOnUnmount} role="none" className={cls} data-density={density} data-previews={previews} style={cols}>{b.links.map((l) => card(l, i))}</div>
           </BucketGroup>
         ))}
       </div>
@@ -98,7 +99,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
   }
   return (
     <>
-    <div ref={ref} className={cls} data-density={density} role="grid" aria-multiselectable="true" aria-label={label} aria-rowcount={tileSlots ? links.length : undefined} tabIndex={0} aria-activedescendant={active} {...ulProps} style={cols}>
+    <div ref={ref} className={cls} data-density={density} data-previews={previews} role="grid" aria-multiselectable="true" aria-label={label} aria-rowcount={tileSlots ? links.length : undefined} tabIndex={0} aria-activedescendant={active} {...ulProps} style={cols}>
       <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
         {tileSlots
           ? tileSlots.map((s, k) => ('px' in s ? <div key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={{ height: s.px }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))

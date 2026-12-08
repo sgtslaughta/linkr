@@ -146,7 +146,7 @@ for (const [theme, own] of Object.entries(THEMES)) {
     await ctx.close()
   }
 }
-// Preview card style (a media box above comfortable cards, none in compact), and touch (actions always shown, line 2
+// Preview card style (a media box: banner above comfortable cards, band in compact), and touch (actions always shown, line 2
 // padded clear of them: no overlay exemption), compact and comfortable, grid visible
 for (const theme of Object.keys(THEMES)) {
   for (const touch of [false, true]) {
@@ -178,7 +178,7 @@ for (const theme of Object.keys(THEMES)) {
         const media = await page.evaluate(() => document.querySelectorAll('.tile-media').length)
         const res = await page.evaluate(probe, { touch })
         if (touch && !(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) res.clipped.push('not a coarse pointer')
-        if (!touch && (density === 'Compact') !== !media) res.clipped.push(`${media} media boxes`)
+        if (!touch && !media) res.clipped.push('no media boxes')
         report(`${theme} ${touch ? 'touch' : 'preview'} ${density} grid visible ${w}`, res)
       }
       await page.close()

@@ -75,9 +75,40 @@ describe('density drives what a card shows', () => {
     expect(sel).toMatch(/\.tile:is\(:hover, :focus-within\) \.tile-ic > :not\(\.tile-sel\),\s*:is\(\.tiles, \.tiles-lens\):has\(\.tile-sel input:checked\) \.tile-ic > :not\(\.tile-sel\) \{ visibility: hidden; \}/)
   })
 
-  test.each([['compact', 0], ['comfortable', 1]] as const)('Preview card style at %s: the media box shows only above compact', (density, n) => {
+  test.each(['compact', 'comfortable'] as const)('Preview card style at %s: the media box shows', (density) => {
     shell(withLayout({ density, cardStyle: 'preview' }))
-    expect(card().querySelectorAll('.tile-media')).toHaveLength(n)
+    expect(card().querySelectorAll('.tile-media')).toHaveLength(1)
+  })
+
+  test.each(['compact', 'comfortable'] as const)('%s: usable preview shows a cropped image, else the icon placeholder; the icon slot stays', (density) => {
+    act(() => setRemotePreviews(false))
+    shell((c) => {
+      withLayout({ density })(c)
+      c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png' // off-origin: not usable
+      c.groups[1].links[1].preview = 'data:image/png;base64,AAAA'
+    })
+    const cls = density === 'compact' ? '.tile-media.tile-band' : '.tile-media'
+    for (const c of document.querySelectorAll('.tiles > .tile[role="row"]')) expect(c.querySelector(`:scope > .row-cell > ${cls}`)).not.toBeNull()
+    expect(card(GH).querySelector(`${cls} .tile-ph`)).not.toBeNull()
+    expect(card(GH).querySelector('img.tile-preview')).toBeNull()
+    const img = card(RS).querySelector(`${cls} img.tile-preview`)!
+    expect(img).toHaveAttribute('alt', '')
+    expect(img).toHaveAttribute('loading', 'lazy')
+    expect(card(RS).querySelector('.tile-ph')).toBeNull()
+    expect(card(RS).querySelector('.tile-h > .tile-ic > .fav')).not.toBeNull()
+    expect(card(RS).classList.contains('tile-has-band')).toBe(density === 'compact')
+    fireEvent.error(img)
+    expect(card(RS).querySelector('img.tile-preview')).toBeNull()
+    expect(card(RS).querySelector(`${cls} .tile-ph`)).not.toBeNull()
+  })
+
+  test('the icon card style never shows media; turning the Preview image field off hides it', () => {
+    shell(withLayout({ cardStyle: 'icon' }))
+    expect(document.querySelector('.tile-media')).toBeNull()
+  })
+  test.each(['compact', 'comfortable'] as const)('%s: without the preview field there is no media', (density) => {
+    shell(withLayout({ density, cardFields: ['icon', 'domain', 'tags'] }))
+    expect(document.querySelector('.tile-media')).toBeNull()
   })
 
   test('comfortable (default): + description, type, tag chips or strips, short name', () => {
@@ -88,7 +119,8 @@ describe('density drives what a card shows', () => {
     expect(c.querySelector('.tile-ty')).toHaveTextContent(/docs/i)
     expect(c.querySelector('.tile-sh')).toHaveTextContent('RS')
     expect(c).toHaveTextContent('dev/rust')
-    expect(c.querySelector('.tile-dots, .tile-notes, .tile-dates, img.tile-preview')).toBeNull()
+    expect(c.querySelector('.tile-dots, .tile-notes, .tile-dates')).toBeNull()
+    expect(c.querySelector(':scope > .row-cell > .tile-media')).not.toBeNull() // the 4:1 banner (placeholder without a preview)
   })
 
   test('comfortable: a pinned link carries a labelled pin mark', () => {
@@ -183,11 +215,6 @@ describe('density drives what a card shows', () => {
     const dates = card().querySelector('.tile-dates')!
     expect(dates).toHaveTextContent('Added 2026-03-02')
     expect(dates).toHaveTextContent('Updated 2026-11-18')
-  })
-
-  test('comfortable: no media slot', () => {
-    shell()
-    expect(document.querySelector('.tile-media')).toBeNull()
   })
 
   test('the theme cardFields filter what the density allows', () => {

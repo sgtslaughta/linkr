@@ -205,7 +205,7 @@ The view you choose applies to every group and is remembered in \`settings.view\
 
 ## Arrange by
 
-Show links as a tree, by domain, by tag, by type, or as one flat list. Density can be compact, comfortable or spacious: it sets card size and detail, and table row height.
+Show links as a tree, by domain, by tag, by type, or as one flat list. Density can be compact, comfortable or spacious: it sets card size and detail, and table row height. Cards show a link's preview image at every density: a band down the left of compact cards, a banner across the top of comfortable and spacious ones. Turn it off with Preview image in the theme panel's Layout section.
 
 ## Sort
 

@@ -21,7 +21,7 @@ export function tableRowH(density: Density, delta: number, iconSize: number, bor
 
 /** What a card shows at each density; the theme's cardFields then filter it (the title always shows). */
 export const DENSITY_FIELDS: Record<Density, CardField[]> = {
-  compact: ['icon', 'domain', 'tags'],
-  comfortable: ['icon', 'domain', 'tags', 'short', 'type', 'desc', 'pinned'],
+  compact: ['icon', 'domain', 'tags', 'preview'],
+  comfortable: ['icon', 'domain', 'tags', 'short', 'type', 'desc', 'pinned', 'preview'],
   spacious: ['icon', 'domain', 'tags', 'short', 'type', 'desc', 'pinned', 'preview', 'notes', 'added', 'updated'],
 }
