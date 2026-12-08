@@ -6,6 +6,8 @@ import { Section, useLockedWhy } from './Section'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
 import { IconField } from '../GlyphPicker'
+import { ColorPicker } from '../kit/ColorPicker'
+import { useColorSuggestions } from '../useColorSuggestions'
 
 const ID = /^[a-z0-9-]+$/
 const HEX = /^#[0-9a-f]{6}$/i
@@ -32,7 +34,9 @@ export function typeErrors(d: Draft, taken: string[]): Partial<Record<keyof Draf
   return e
 }
 
-function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial: Draft; taken: string[]; locked: boolean; onSave(t: TypeDef): void; onCancel?(): void; label: string }) {
+function TypeForm({ initial, taken, why, onSave, onCancel, label }: { initial: Draft; taken: string[]; /** Why the form is locked ('' = editable). */ why: string; onSave(t: TypeDef): void; onCancel?(): void; label: string }) {
+  const locked = !!why
+  const suggestions = useColorSuggestions()
   const [d, setD] = useState(initial)
   const [shown, setShown] = useState(false)
   const uid = useId()
@@ -71,10 +75,7 @@ function TypeForm({ initial, taken, locked, onSave, onCancel, label }: { initial
           aria-describedby={[opts.hint && `${uid}-${k}-h`, err(k) && `${uid}-${k}-e`].filter(Boolean).join(' ') || undefined}
           onChange={(e) => setD({ ...d, [k]: e.target.value })}
         />
-        {opts.swatch && (
-          // no color yet: the native picker can't be empty, so it reads as "none" instead of a solid black choice (P2-028)
-          <input type="color" className={HEX.test(d[k]) ? 'st-sw-pick' : 'st-sw-pick st-sw-none'} aria-label="Color picker" value={HEX.test(d[k]) ? d[k].toLowerCase() : '#000000'} disabled={locked} onChange={(e) => setD({ ...d, [k]: e.target.value.toUpperCase() })} />
-        )}
+        {opts.swatch && <ColorPicker label={text} value={HEX.test(d[k]) ? d[k] : ''} onChange={(v) => setD((p) => ({ ...p, [k]: v }))} allowNone disabled={why} suggestions={suggestions} />}
       </div>
       {opts.hint && <small id={`${uid}-${k}-h`}>{opts.hint}</small>}
       {err(k) && (
@@ -150,7 +151,7 @@ export function TypesEditor() {
                 label={`Edit type ${t.name}`}
                 initial={toDraft(t)}
                 taken={used(t.id)}
-                locked={!!why}
+                why={why}
                 onCancel={() => setEditing(null)}
                 onSave={(n) => {
                   edit((d) => void (d.settings.types = d.settings.types.map((x) => (x.id === t.id ? n : x))))
@@ -191,7 +192,7 @@ export function TypesEditor() {
           ),
         )}
       </ul>
-      <TypeForm label="Add a type" initial={blank} taken={used()} locked={!!why} onSave={(t) => edit((d) => void d.settings.types.push(t))} />
+      <TypeForm label="Add a type" initial={blank} taken={used()} why={why} onSave={(t) => edit((d) => void d.settings.types.push(t))} />
     </Section>
   )
 }

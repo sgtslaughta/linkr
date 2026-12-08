@@ -141,7 +141,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .modal,
-  .mb-list { animation: none; }
+  .mb-list,
+  .cp-pop { animation: none; }
 }
 
 /* External drops (urls, bookmark files): dashed fg outline reads 3:1+ in both modes. */

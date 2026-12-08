@@ -45,7 +45,7 @@ On smaller screens the button reads Start.
 
 ## Settings
 
-Choose the gear in the top bar, or press \`Ctrl+,\` (Mac: \`⌘,\`), to open Settings. A side nav lists its sections: General, Appearance, Storage, Shortcuts, Tags, Types, This device and Import & export. To open one directly, use \`#/settings/<section>\` in the address, for example \`#/settings/storage\`.
+Choose the gear in the top bar, or press \`Ctrl+,\` (Mac: \`⌘,\`), to open Settings. A side nav lists its sections: General, Appearance, Storage, Shortcuts, Tags, Types, This device and Import & export. To open one directly, use \`#/settings/<section>\` in the address, for example \`#/settings/storage\`. In Tags and Types, the swatch beside a color opens the same color picker as Appearance.
 
 ![The Settings dialog open on Storage: a side nav with General, Appearance, Storage, Shortcuts, Tags, Types, This device and Import & export, and, beside it, the Storage section: where the library is saved, with Add a source](help/settings.png "Settings, Storage section")
 

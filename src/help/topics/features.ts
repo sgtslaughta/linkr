@@ -227,7 +227,7 @@ On smaller screens, Appearance… is in the More (⋯) menu.
 Every part of a theme can be changed: background (color, gradient, image, blur, dim, tint), surfaces, colors, fonts, corner radius, spacing, row height, icon size, border width, card width, sidebar position, card style and which card fields show. Each group can have its own background, accent, view and layout.
 
 1. Choose Appearance in the top bar.
-2. Open a section, such as Colors, and change a value. The library updates as you go.
+2. Open a section, such as Colors, and change a value. The library updates as you go. Choose a color's swatch to open the color picker: drag in the square, set the hue, type a hex value or choose a suggested color.
 3. For one group, right-click it in the sidebar, choose Edit, and open Group appearance.
 
 ![The Appearance panel's Colors section: background, surface, text and accent colors, each with a swatch and a value](help/theme-colors.png "Appearance, Colors")

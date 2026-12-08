@@ -5,6 +5,8 @@ import { BUILTINS } from '../../theme/builtins'
 import { setThemeField } from '../../theme/edit'
 import type { Background, CardField } from '../../theme/types'
 import { DENSITIES } from '../views/density'
+import { ColorPicker } from '../kit/ColorPicker'
+import { useColorSuggestions } from '../useColorSuggestions'
 import { ChoiceField, CommitText, RangeField, ResetButton, Section, shownColor, usePanel, useSet } from './fields'
 import { Tooltip } from '../tooltip/Tooltip'
 
@@ -138,6 +140,7 @@ export function BackgroundSection() {
 
 /** Background kind, value, blur, dim, tint. `group`: a synced group override, so no device-only images. */
 export function BackgroundFields({ group = false }: { group?: boolean }) {
+  const suggestions = useColorSuggestions()
   const { resolved } = usePanel()
   const set = useSet()
   const id = useId()
@@ -190,7 +193,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
         <div className="tp-row">
           <label htmlFor={`${id}-v`}>{kind === 'image' ? 'Image URL' : 'Value'}</label>
           <div className="tp-ctl">
-            {kind === 'solid' && <span className="tp-chip" style={{ background: bg.kind === 'solid' ? bg.value : undefined }} aria-hidden />}
+            {kind === 'solid' && <ColorPicker label="Background" value={bg.kind === 'solid' ? (bg.value ?? '') : ''} onCommit={(value) => set('background', { ...extras, kind, value })} suggestions={suggestions} />}
             <CommitText
               id={`${id}-v`}
               className="mono"
@@ -228,6 +231,7 @@ export function BackgroundFields({ group = false }: { group?: boolean }) {
           <div className="tp-row">
             <label htmlFor={`${id}-t`}>Tint</label>
             <div className="tp-ctl">
+              <ColorPicker label="Tint" value={bg.tint ?? ''} alpha suggestions={suggestions} onCommit={(v) => set('background.tint', v)} />
               <CommitText id={`${id}-t`} className="mono" value={bg.tint ?? ''} label="Tint" placeholder="rgba(0,0,0,0.2)" describedBy={`${id}-td`} title={'A see-through color over the background' + APPLY} onCommit={(v) => set('background.tint', v)} />
             </div>
             <ResetButton label="Tint" path="background.tint" />

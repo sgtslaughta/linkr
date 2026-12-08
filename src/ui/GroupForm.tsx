@@ -6,13 +6,18 @@ import { Field, RESTORED, Sheet, undoNote, useDraft } from './Sheet'
 import { IconField } from './GlyphPicker'
 import { GroupAppearance } from './GroupAppearance'
 import { validateColor } from '../model/validate'
+import { ColorPicker } from './kit/ColorPicker'
+import { useColorSuggestions } from './useColorSuggestions'
 
-/** The label color field with a swatch of the value beside it (nothing while it is empty or invalid). */
-function ColorDot({ color, children }: { color: string; children: ReactNode }) {
+/** The label color field with the color picker beside it (its swatch reads as none while the field is empty or invalid). */
+function ColorDot({ color, onPick, children }: { color: string; onPick(v: string): void; children: ReactNode }) {
+  const suggestions = useColorSuggestions()
   return (
     <div className="gf-color">
       {children}
-      <span className="gf-swatch" style={color ? { background: color } : undefined} aria-hidden />
+      <div className="gf-swatch">
+        <ColorPicker label="Label color" value={color} onChange={onPick} allowNone suggestions={suggestions} />
+      </div>
     </div>
   )
 }
@@ -60,7 +65,7 @@ export function GroupForm({ groupId, parentId, onClose }: { groupId?: Id; parent
     >
       <Field label="Name" value={f.name} onChange={set('name')} placeholder="Reading list" check={checks.name} />
       <IconField label="Icon" value={f.icon} onChange={set('icon')} />
-      <ColorDot color={checks.color.error ? '' : color}>
+      <ColorDot color={checks.color.error ? '' : color} onPick={set('color')}>
         <Field label="Label color" value={f.color} onChange={set('color')} mono placeholder="#RRGGBB" check={checks.color} hint="Dot beside the group in the sidebar." />
       </ColorDot>
       <Field label="Description" value={f.desc} onChange={set('desc')} multiline placeholder="What this group is for" />
