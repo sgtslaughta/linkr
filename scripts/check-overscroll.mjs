@@ -1,7 +1,8 @@
 // @ts-nocheck (a dev script: page.evaluate bodies run in the browser)
 // Browser check: the page never scrolls past the app. On load, and after opening and closing Appearance, the link
 // sheet and Help, document.scrollingElement is no taller or wider than the viewport, in all 4 themes at 1440x900 and
-// 390x844, with motion on (title motions run) and reduced.
+// 390x844, with motion on (title motions run) and reduced. Setup and Help, which do scroll the page, keep the theme's
+// ground to the bottom.
 // Usage: node scripts/check-overscroll.mjs <base url>. Needs a running build. Exit 1 on any miss.
 const { launch, stableContext } = await import(new URL('./lib/pw.mjs', import.meta.url).href)
 
@@ -63,6 +64,46 @@ for (const motion of [true, false]) for (const theme of THEMES) for (const size 
   bad += fails.length
   await ctx.close()
 }
+// The full pages (Setup, Help) do scroll the document: scrolled to the bottom, the last rows of the screen are the
+// theme's ground, never the browser's canvas (white or #121212), in each theme and mode (review I3).
+const pixels = await browser.newPage() // about:blank, no CSP: decodes the screenshot and resolves the colour
+for (const theme of THEMES) for (const mode of ['light', 'dark']) for (const route of ['#/setup', '#/help']) {
+  const ctx = await stableContext(browser, '1440x900')
+  const p = await ctx.newPage()
+  await p.goto(`${base}/?demo=1&theme=${theme}&mode=${mode}${route}`)
+  await p.waitForSelector('main, .setup, .help-page', { timeout: 10000 }).catch(() => {})
+  await p.waitForTimeout(400)
+  const { bg, scrolled } = await p.evaluate(() => {
+    const se = document.scrollingElement
+    se.scrollTo(0, se.scrollHeight)
+    return { bg: getComputedStyle(document.body).backgroundColor, scrolled: se.scrollHeight > innerHeight }
+  })
+  await p.waitForTimeout(100)
+  const shot = (await p.screenshot({ clip: { x: 0, y: 900 - 4, width: 1440, height: 4 } })).toString('base64')
+  const share = await pixels.evaluate(async ([png, bg]) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${png}`
+    await img.decode()
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+    const g = c.getContext('2d')
+    g.fillStyle = bg
+    g.fillRect(0, 0, 1, 1)
+    const want = g.getImageData(0, 0, 1, 1).data
+    g.drawImage(img, 0, 0)
+    const d = g.getImageData(0, 0, c.width, c.height).data
+    let hit = 0
+    for (let i = 0; i < d.length; i += 4) if ([0, 1, 2].every((k) => Math.abs(d[i + k] - want[k]) <= 2)) hit++
+    return hit / (d.length / 4)
+  }, [shot, bg])
+  const what = `${theme} ${mode} ${route}`
+  if (!scrolled) console.log('note', what, 'fits the screen (nothing to scroll)')
+  if (share < 0.5) {
+    bad++
+    console.log('FAIL bottom band', what, `${Math.round(share * 100)}% theme ground (${bg})`)
+  }
+  await ctx.close()
+}
+
 await browser.close()
 console.log(bad ? `${bad} failures` : 'overscroll ok: the page never scrolls past the app')
 process.exit(bad ? 1 : 0)

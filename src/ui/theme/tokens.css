@@ -81,6 +81,9 @@
 html,
 body,
 #root { height: 100%; margin: 0; }
+/* the ground under a page that scrolls the document (Setup, Help): body's `container` stops its background
+   spreading to the canvas, so the canvas is painted directly (S20, review I3) */
+html { background: var(--bg); }
 body {
   font: 500 13px/1.4 var(--sans);
   font-weight: var(--weight);
