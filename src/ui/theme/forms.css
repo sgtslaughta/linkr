@@ -229,3 +229,5 @@
 .sheet.attn.pulse { animation: sheet-in 160ms ease-out, attn-ring 600ms ease-out 1; }
 @keyframes attn-ring { from { outline-width: 8px; outline-offset: -8px; } }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet.attn.pulse { animation: none; } }
+/* The ▾ beside Add link: a split button, the pair read as one control (tooltip + menu name: More ways to add). */
+.tg[data-tour='add'] > .mb > .btn.icon { margin-left: -2px; width: 24px; padding: 0; }

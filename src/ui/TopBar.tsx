@@ -1,4 +1,4 @@
-import { Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Search, Settings, Undo2 } from 'lucide-react'
+import { ChevronDown, Code, Database, FolderPlus, Menu, Palette, Plus, Redo2, Search, Settings, Undo2 } from 'lucide-react'
 import { BLOCKED, useBlocked, useLibrary, type SaveStatus as Status } from '../store/library'
 import { LogoMark } from './LogoMark'
 import { SaveStatus } from './SaveStatus'
@@ -8,7 +8,10 @@ import { DensityControl } from './DensityControl'
 import { TopMore } from './TopMore'
 import { useFolded } from './topFold'
 import { HelpLink } from './help/HelpLink'
-import { NEED_GROUP, READ_ONLY, useReadOnlyWhy } from './readOnly'
+import { NEED_GROUP, READ_ONLY, useImportBlocked, useReadOnlyWhy } from './readOnly'
+import { navigate } from '../app/route'
+import { MenuButton } from './kit/Menu'
+import { TIPS } from '../help/tips'
 import { useSources } from '../storage/connect'
 import { useUi } from '../store/ui'
 
@@ -45,6 +48,7 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
   const why = blocked ? BLOCKED : (roWhy ?? READ_ONLY)
   const folded = useFolded()
   const demo = useSources((s) => !s.sources.some((x) => x.id === s.activeId)) // as SaveStatus: no source, the demo chip
+  const importWhy = useImportBlocked()
   const linkWhy = readOnly ? why : onAddLink ? null : NEED_GROUP
   return (
     <header className="top">
@@ -102,6 +106,22 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
               <span className="lbl">Link</span>
             </button>
           </Tip>
+          <MenuButton
+            label="More ways to add"
+            title={TIPS.addMore.label}
+            icon={<ChevronDown size={14} strokeWidth={1.5} aria-hidden />}
+            items={[
+              { label: 'Add link…', title: linkWhy ?? TIPS.addLink.label, onSelect: () => onAddLink?.(), disabled: !!linkWhy },
+              { label: 'Add group…', title: readOnly ? why : TIPS.addGroup.label, onSelect: onAddGroup, disabled: readOnly },
+              {
+                label: 'Import bookmarks…',
+                title: importWhy ?? 'Bring in a browser bookmarks HTML file, or a Linkr YAML or JSON file',
+                onSelect: menu.onImport,
+                disabled: !!importWhy,
+              },
+              { label: 'Save to Linkr bookmarklet…', title: 'Install the Save to Linkr button in your bookmarks bar to save any page in one click', onSelect: () => navigate('#/setup') },
+            ]}
+          />
           <Tip id="addGroup" label={readOnly ? why : undefined}>
             <button className="btn" onClick={readOnly ? undefined : onAddGroup} aria-disabled={readOnly || undefined} aria-label="Add group">
               <FolderPlus {...I} />

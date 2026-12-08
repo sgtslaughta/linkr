@@ -46,6 +46,7 @@ On smaller screens the button reads Start.
 ## Next steps
 
 - Create groups and add links. See [Groups and links](#/help/groups-and-links).
+- Import your browser bookmarks: Add ▾ › Import bookmarks…. See [Import and export](#/help/import-export). The Save to Linkr bookmarklet is under Add ▾ too.
 - Press \`?\` at any time to open help.
 - Find any link from the keyboard. See [Search operators](#/help/search-operators).`,
   },

@@ -28,7 +28,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: 'welcome', intro: true, target: null, title: 'Welcome to Linkr', body: 'Your links live in one YAML file that you own. These {count} quick steps show the essentials.' },
   { id: 'nav', target: 'nav', title: 'Groups', body: 'Nest groups as deep as you like. Drag links onto a group, or use Move to… from the keyboard.' },
   { id: 'search', target: 'search', title: 'Find anything', body: 'Press {search} to search links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.', touch: 'Tap Search to find links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.' },
-  { id: 'add', target: 'add', title: 'Add links', body: 'Add a link here, or save any page faster: drag ▣ Save to Linkr to your bookmarks bar from Library ▸ Capture and go-links. It fills in the title and description.', touch: 'Add a link here, or save any page faster: copy the Save to Linkr code from Library ▸ Capture and go-links and paste it as a bookmark’s address.' },
+  { id: 'add', target: 'add', title: 'Add links', body: 'Add a link here, or save any page faster: drag ▣ Save to Linkr to your bookmarks bar from Library ▸ Capture and go-links. It fills in the title and description. Bring in your browser’s bookmarks from the ▾ beside Add, which also has the bookmarklet.', touch: 'Add a link here, or save any page faster: copy the Save to Linkr code from Library ▸ Capture and go-links and paste it as a bookmark’s address. Bring in your browser’s bookmarks from the ▾ beside Add, which also has the bookmarklet.' },
   {
     id: 'detail',
     target: null,
