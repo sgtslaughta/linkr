@@ -1,0 +1,141 @@
+/* Help panel: a modal Dialog at the right, over the app (so a "?" inside another dialog can open it on top), wide
+   enough for the side nav and a topic (helpnav.css); a full-screen sheet on phones. */
+.modal.help-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 50;
+  width: min(900px, calc(100vw - 48px));
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+}
+@media (max-width: 599px) {
+  .modal.help-panel { width: 100vw; max-width: 100vw; border: 0; }
+}
+/* Footer: three buttons on one row; where they do not fit the row wraps whole buttons, never a label inside one (P3-076) */
+.help-panel .modal-f { flex-wrap: wrap; padding-inline: 16px; }
+.help-panel .modal-f .btn { flex: 1 1 auto; justify-content: center; padding-inline: 8px; white-space: nowrap; }
+
+.help-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  min-height: 40px;
+  border: 1px solid var(--line-3);
+  color: var(--fg-2);
+}
+.help-search input::-webkit-search-cancel-button { appearance: none; display: none; } /* the native clear is browser-blue; Esc and select-all clear it */
+.help-search:focus-within { border-color: var(--fg); }
+.help-search svg { flex: none; }
+.help-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+.help-search input:focus-visible { outline: none; box-shadow: none; }
+.help-search:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.help-count { margin: 0 0 8px; font-size: 12px; color: var(--fg-2); }
+.help-count:empty { display: none; }
+
+.help-topic { display: flex; flex-direction: column; gap: 12px; }
+.help-topic > .btn { align-self: flex-start; }
+.help-topic > h3 { margin: 4px 0 0; font-size: 20px; line-height: 1.25; }
+.help-topic > h3:focus { outline: none; box-shadow: none; } /* focused to announce it, not a control */
+.help-topic > h4 {
+  margin: 8px 0 0;
+  font: 600 11px/1.4 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+.help-topic .btn:not(:first-child) { align-self: flex-start; }
+.help-related { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.help-related li { border-bottom: 1px solid var(--line); }
+.help-result {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.help-result:hover { background: var(--hover); }
+
+.help-keys { width: 100%; border-collapse: collapse; }
+.help-keys th,
+.help-keys td { padding: 6px 0; border-top: 1px solid var(--line-2); text-align: left; font-weight: 500; }
+.help-keys kbd {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line-3);
+  font: 500 12px var(--mono);
+}
+
+/* The article text, same look in the panel */
+.help-body { display: flex; flex-direction: column; gap: 10px; line-height: 1.55; color: var(--fg-2); }
+.help-body > * { margin: 0; }
+.help-body :is(h2, h4) { margin-top: 8px; font-size: 15px; color: var(--fg); }
+.help-body :is(h3, h5) { margin-top: 4px; font-size: 13px; color: var(--fg); }
+.help-body ul,
+.help-body ol { padding-inline-start: 22px; }
+.help-body ul { list-style: disc; }
+.help-body ol { list-style: decimal; }
+.help-body li + li { margin-top: 4px; }
+.help-body code { font: 500 12px var(--mono); color: var(--fg); }
+.help-body pre { overflow-x: auto; padding: 10px; border: 1px solid var(--line-2); background: var(--hover); }
+.help-body a { color: var(--fg); }
+/* Screenshots and walkthroughs: scale to the column, keep their aspect (width/height attributes reserve the space) */
+.help-fig { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 4px 0; }
+.help-fig img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-2); }
+.help-fig-acts { display: flex; flex-wrap: wrap; gap: var(--space); }
+/* Buttons inside a figure (page, lightbox, panel) are the same size as every .btn, not the 15px prose (P3-022) */
+.help-fig .btn,
+.help-lightbox .btn { font-size: var(--font-size); }
+/* The caption belongs to the picture: right under it, the controls after (P2-088) */
+.help-fig figcaption { margin-top: -4px; font-size: 12px; color: var(--fg-2); }
+/* Full size: the media's own pixels, never scaled down (the border sits outside them); a narrow window scrolls it sideways (P2-032) */
+.modal.help-lightbox { width: min(940px, calc(100vw - 32px)); }
+.help-lightbox-pic { overflow-x: auto; }
+.help-lightbox-pic:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.help-lightbox-pic > img { display: block; max-width: none; box-sizing: content-box; margin-inline: auto; border: 1px solid var(--line-2); }
+
+/* The full help page reading one topic (#/help/<id>?page): the prose at a reading measure, pictures at their own size */
+.help-topic-page { display: flex; flex-direction: column; gap: 16px; }
+.help-topic-page > h1:focus,
+.help-page h1:focus { outline: none; box-shadow: none; } /* focused to announce the page, not a control */
+.help-topic-page .help-body { font-size: 15px; }
+.help-topic-page .help-body > :is(p, ul, ol, h2, h3) { max-width: 70ch; }
+.help-topic-page .help-body :is(h2, h4) { margin-top: 16px; font-size: 18px; }
+.help-topic-page .help-body :is(h3, h5) { font-size: 15px; }
+.help-topic-page > section h2 { margin: 16px 0 8px; color: var(--fg-2); font-size: 13px; font-weight: 600; }
+/* Prose links: underlined, so they never rely on colour alone (WCAG 1.4.1; preflight resets text-decoration) */
+.help-body a,
+.modal-f a:not(.btn),
+.note a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Inline "?" buttons: a bordered .btn.icon (32×32), like the other help/info buttons */
+.help-link { color: var(--fg-2); }
+.help-link:hover { color: var(--fg); }
+.modal-f > .help-link:first-child,
+.exp-f > .help-link:first-child { margin-inline-end: auto; }
+.wz-hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Phones: the search field collapses to its icon and the tools need the room; Library > Help and ? still open it */
+@media (max-width: 767px) {
+  .top > .help-link { display: none; }
+}
+/* The top-bar "?" is quiet like its Undo / Redo / Settings neighbours; in dialogs it keeps the border */
+.top > .help-link { border-color: transparent; }

@@ -214,6 +214,8 @@ Only the dark (Index Grid, Catalog Number) or light (Construction Grid, Terminal
 
 Rule for the builder: across built-in themes, no two may share ground + accent + link layout; the other mode of each theme keeps its grid, accent rule and header style.
 
+**Default view vs theme (decided 2026-12-07, polish ruling R3).** The view (Cards / Table / Columns / Start) is the user's preference, stored in `settings.view`; a theme never changes it, and Cards stays the default in every theme. The "Links shown as" row above describes each theme's signature on the cards it draws (catalog numbers, tiles snapped to cells), not a different default view.
+
 ## 14. Security
 
 Strict CSP (no third-party scripts; `img-src` allows `https:` + `data:` for favicons/backgrounds; `connect-src` limited to known storage APIs + user-configured URL/S3 origins *(builder: CSP is static; use `connect-src https:` if per-user origins can't be enumerated)*). Reject `javascript:`/`data:`/`vbscript:` link URLs on import/load/edit. Markdown notes rendered sanitized (no raw HTML). Custom CSS from non-own sources disabled until allowed. Tokens never leave the device except to their API.

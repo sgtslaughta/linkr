@@ -1,0 +1,77 @@
+/* Settings dialog: sections of fields, lists of rows. Tokens only. */
+.st { display: flex; flex-direction: column; gap: 24px; }
+.st-sec { display: flex; flex-direction: column; gap: 12px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.st-sec:last-child { border-bottom: 0; }
+.st-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-h > h3 { margin: 0; font: 600 11px/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-2); }
+.st-note { margin: 0; font-size: 12px; color: var(--fg-2); }
+.st-err { color: var(--bad-fg); font-size: 12px; }
+.st .field small { font-size: 12px; color: var(--fg-2); }
+.st .field small.st-err { color: var(--bad-fg); }
+.st select,
+.st input {
+  box-sizing: border-box;
+  min-height: 32px;
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  padding: 0 8px;
+}
+.st input.mono { font: 400 12px var(--mono); }
+.st :is(select, input):not(:disabled, :focus, [type='color']):hover { border-color: var(--fg-2); background-color: var(--hover); }
+.st :is(select, input):focus { border-color: var(--fg); }
+.st :is(input, select)[aria-invalid='true'] { border-color: var(--bad-fg); }
+.st :is(input, select):disabled { opacity: 0.6; }
+.st-num { width: 8ch; }
+.st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.st-row > :first-child:not(.btn):not(.swatch) { flex: 1; min-width: 0; }
+.st-dim { color: var(--fg-2); font-size: 12px; }
+.st-tag { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.st-hex { width: 11ch; }
+.st-form { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 1px solid var(--line-3); border-radius: var(--radius); }
+.st-sw { width: 16px; height: 16px; }
+.st-sub { margin: 4px 0 0; font: 600 12px/1.4 var(--sans, inherit); color: var(--fg-2); }
+.st-sec > .btn { align-self: flex-start; }
+.st input.st-sw-pick { flex: none; width: 32px; height: 32px; padding: 2px; cursor: pointer; }
+.st-req { color: var(--fg-2); }
+/* no color chosen: an empty, struck-through swatch instead of the native picker's solid black (P2-028) */
+.st input.st-sw-none { border-style: dashed; background: linear-gradient(to top right, transparent calc(50% - 1px), var(--fg-2) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)); }
+.st input.st-sw-none::-webkit-color-swatch { opacity: 0; }
+.st input.st-sw-none::-moz-color-swatch { opacity: 0; }
+
+/* Settings modal: a section nav (vertical tabs) beside one section. A fixed height, so switching sections never
+   resizes the dialog; the body scrolls and the nav stays put. Phones: the nav is a list, a chosen section replaces it. */
+.modal.settings-modal { width: min(920px, calc(100vw - 32px)); height: min(760px, calc(100dvh - 32px)); }
+.stx { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 24px; align-items: start; }
+.st-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-tab {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--fg-2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.st-tab:hover:not([aria-selected='true']) { color: var(--fg); box-shadow: inset 2px 0 0 var(--line-3); } /* hover: a faint bar, never the selected tab's ground */
+.st-tab:active { background: var(--chip); color: var(--fg); }
+.st-tab[aria-selected='true'] { background: var(--sel); color: var(--on-sel); box-shadow: inset 2px 0 0 var(--on-sel); font-weight: 600; }
+.st-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.stx .st-back { display: none; }
+.st-lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.st-src { display: flex; flex-direction: column; }
+@media (max-width: 767px) {
+  .stx { grid-template-columns: minmax(0, 1fr); }
+  .st-nav { position: static; gap: 0; }
+  .st-tab { min-height: 44px; border-bottom: 1px solid var(--line-2); }
+  .stx.in .st-nav,
+  .stx:not(.in) .st-panel { display: none; }
+  .stx.in .st-back { display: inline-flex; margin: 0; }
+}

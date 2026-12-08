@@ -1,0 +1,226 @@
+/* View D: dense table (TableView). Own classes (.dt*), so card rules never reach it.
+   Rows are a fixed --dt-h, written inline by TableView from TABLE_ROW_H (src/ui/views/density.ts), which it windows on. */
+.dt-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  margin-inline: calc(-1 * var(--main-x));
+  padding-inline: var(--main-x);
+}
+.dt {
+  --dt-h: 32px;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  outline: none;
+}
+.dt th,
+.dt td {
+  height: var(--dt-h);
+  padding: 0 var(--space);
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.2;
+}
+.dt td { border-bottom: var(--border-w) solid var(--line-2); }
+.dt thead { position: sticky; top: 0; z-index: 1; }
+.dt th {
+  position: relative;
+  padding: 0;
+  border-bottom: var(--border-w) solid var(--line);
+  background: var(--bg);
+}
+:root[data-bg] .dt th { background: var(--surface); }
+.dt-pad td { padding: 0; border: 0; }
+
+/* Columns (table-layout: fixed sizes them from the header row). --w: a resized width (settings.table.widths,
+   set inline by TableHead); the fallbacks match DEFAULT_W. The title has no width: it takes the rest. */
+.dt-c-lens { width: 128px; }
+.dt-c-short { width: var(--w, 96px); }
+.dt-c-domain { width: var(--w, 140px); }
+.dt-c-type { width: var(--w, 88px); }
+.dt-c-tags { width: var(--w, 124px); }
+.dt-c-added,
+.dt-c-updated { width: var(--w, 96px); }
+/* Narrower main (detail panel open): fold the second date and tags before the title gets cramped */
+@container (max-width: 960px) {
+  .dt :is(.dt-c-updated, .dt-updated) { display: none; }
+}
+/* A lens adds its key column: fold the dates sooner */
+@container (max-width: 1100px) {
+  .dt-lensed :is(.dt-c-updated, .dt-updated) { display: none; }
+}
+@container (max-width: 900px) {
+  .dt-lensed :is(.dt-c-added, .dt-added) { display: none; }
+}
+/* keep the title at least ~200px wide: fold type and the first date, then the domain, then the tags (tableFold.test) */
+@container (max-width: 880px) {
+  .dt :is(.dt-c-type, .dt-type, .dt-c-added, .dt-added) { display: none; }
+}
+/* the domain holds to about 700 (P2-108) */
+@container (max-width: 699px) {
+  .dt :is(.dt-c-domain, .dt-domain) { display: none; }
+}
+@container (max-width: 640px) {
+  .dt :is(.dt-c-tags, .dt-tags) { display: none; }
+}
+
+/* Header: sort buttons fill the cell; the arrow shows only on the sorted column */
+.dt-sort {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: var(--dt-h);
+  padding: 0 var(--space);
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  font: 600 11px var(--sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+.dt th.dt-c-lens { padding: 0 var(--space); color: var(--fg); font: 700 11px var(--sans); letter-spacing: 0.1em; text-transform: uppercase; }
+.dt-sort:hover { background: var(--hover); color: var(--fg); }
+.dt-sort svg { flex: none; opacity: 0; }
+.dt-sort svg.on { opacity: 1; }
+[aria-sort='ascending'] .dt-sort,
+[aria-sort='descending'] .dt-sort { color: var(--fg); }
+.dt-sort:focus-visible { outline-offset: -2px; }
+
+/* Resize handle: the header cell's right edge; a hairline on hover, focus and drag */
+.dt-rs {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.dt-rs::after { content: ''; position: absolute; top: 6px; bottom: 6px; right: 0; width: 2px; background: var(--line); opacity: 0; }
+.dt th:hover .dt-rs::after { opacity: 1; }
+.dt-rs:is(:hover, :active, :focus-visible)::after { top: 0; bottom: 0; background: var(--focus); opacity: 1; }
+@media (pointer: coarse) {
+  .dt-rs { width: 16px; }
+}
+
+/* Filter row (toggled by the funnel in the header tools) */
+.dt-filters td { height: 34px; padding: 0 4px 4px; border-bottom: 1px solid var(--line); background: var(--bg); }
+:root[data-bg] .dt-filters td { background: var(--surface); }
+.dt-fi {
+  width: 100%;
+  height: 26px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  font: 400 12px var(--sans);
+}
+.dt-fi:focus-visible { outline: 2px solid var(--focus); outline-offset: -1px; }
+.dt-ft { display: inline-flex; align-items: center; gap: 2px; }
+.dt-funnel { position: relative; }
+.dt-funnel .dt-fl { font-size: 12px; } /* a visible name beside the funnel (P1-033); icon only on phones */
+@media (max-width: 520px) {
+  .dt-funnel { width: var(--btn-h, 32px); padding: 0; justify-content: center; }
+  .dt-funnel .dt-fl { display: none; }
+}
+.dt-funnel[aria-pressed='true'] { background: var(--hover); color: var(--fg); }
+.dt-fn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 10px/14px var(--sans);
+  text-align: center;
+}
+.dt-wrap > .empty-state { margin-top: 24px; }
+
+/* Body */
+.dt-row { height: var(--dt-h); color: var(--fg-2); cursor: default; /* a click selects; the title link opens */ }
+.dt-row:not([aria-selected='true']):hover { background-image: linear-gradient(var(--hover), var(--hover)); }
+.dt-row[aria-selected='true'] { background: var(--sel); }
+/* Grid themes: rows keep a solid ground over the list's grid layer (as list rows do, slots.css) */
+:is([data-grid='faint'], [data-grid='visible']) .dt-row { background-color: var(--surface); }
+:is([data-grid='faint'], [data-grid='visible']) .dt-row[aria-selected='true'] { background: linear-gradient(var(--sel), var(--sel)) var(--surface); }
+:root[data-bg] .dt-row[aria-selected='true'] { background: linear-gradient(var(--sel), var(--sel)) var(--surface); }
+.dt-row[aria-selected='true'] td { border-bottom-color: var(--on-sel); }
+.dt-t { display: flex; align-items: center; gap: var(--space); min-width: 0; }
+.dt-t .fav { width: calc(var(--icon-size) * 1.125); height: calc(var(--icon-size) * 1.125); }
+.dt-title { overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--fg); }
+/* spacious: the description as a muted second line, under the title (past the icon) */
+.dt-desc { display: block; overflow: hidden; padding-left: calc(var(--icon-size) * 1.125 + var(--space)); color: var(--fg-2); font-size: 12px; line-height: 16px; text-overflow: ellipsis; }
+.dt th { height: min(var(--dt-h), 32px); }
+.dt-short .short { font-size: 12px; line-height: 1.2; vertical-align: middle; }
+.dt-date,
+.dt-type,
+.dt-domain { font: 400 12px var(--mono); }
+.dt-lens { font-weight: 600; color: var(--fg); }
+.dt-tags .tags { display: flex; flex-direction: row; align-items: center; gap: 4px; overflow: hidden; }
+.dt-tags .tags > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long tag ends in "…" */
+.dt-tags .tags > .dt-more {
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg-2);
+  font: 400 11px var(--mono);
+  cursor: pointer;
+}
+.dt-tags .dt-more:hover { color: var(--fg); border-color: var(--fg); }
+.dt-tags .dt-more:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+/* Inside a selected row: outlined chips and pills, the gate-code bar in --on-sel (as in list rows) */
+.dt-row[aria-selected='true'] .short-gate-code { border-left-color: var(--on-sel); }
+.dt-row[aria-selected='true'] :is(.short-pill, .chip, .fav.picto) {
+  background: none;
+  color: var(--on-sel);
+  box-shadow: inset 0 0 0 1px var(--on-sel);
+}
+
+/* Focus stays on the table: ring the selected row inset, or the table itself with no selection */
+.dt:focus-visible { outline: none; box-shadow: none; }
+.dt:focus-visible:not(:has([aria-selected='true'])) tbody { outline: 2px solid var(--focus); outline-offset: -2px; }
+.dt:focus-visible .dt-row[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
+
+/* Launch: on hover and on the selected row, always on touch */
+.dt-t .dt-open { display: inline-flex; flex: none; width: 24px; height: 24px; margin-left: auto; background: none; color: inherit; opacity: 0; }
+.dt-row:hover .dt-open,
+.dt-row[aria-selected='true'] .dt-open { opacity: 1; }
+@media (pointer: coarse) {
+  .dt-t .dt-open { opacity: 1; }
+}
+
+/* Phones: Title + short name + Type (and the lens key) only; never a horizontal scroll */
+@media (max-width: 767px) {
+  .dt :is(.dt-c-domain, .dt-domain, .dt-c-added, .dt-c-updated, .dt-date, .dt-c-tags, .dt-tags) { display: none; }
+  .dt-c-short { width: 88px; }
+  .dt-c-lens { width: 96px; }
+  /* the lens key stands in for Type: the title keeps its room */
+  .dt-lensed :is(.dt-c-type, .dt-type) { display: none; }
+}
+/* Small phones: Type folds too (the detail shows it), so the title keeps over 40% of the row (P1-032) */
+@media (max-width: 599px) {
+  .dt :is(.dt-c-type, .dt-type) { display: none; }
+  .dt-lensed :is(.dt-c-short, .dt-short) { display: none; }
+}

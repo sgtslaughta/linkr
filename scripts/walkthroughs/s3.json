@@ -1,0 +1,27 @@
+{
+  "title": "Connect S3 storage",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 900 },
+  "mock": "scripts/walkthroughs/fixtures/s3-mock.mjs",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 400 },
+    { "say": "Choose Get started, then Remote.", "click": { "role": "button", "name": "Get started" } },
+    { "click": { "role": "button", "name": "Remote", "scope": "dialog" } },
+    { "say": "Choose S3, then Continue.", "click": { "role": "radio", "name": "S3", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "say": "Fill in the endpoint, the bucket and the access keys.", "type": { "label": "Endpoint", "text": "https://s3.example.test", "scope": "dialog", "burst": true } },
+    { "type": { "label": "Bucket", "text": "team-links", "scope": "dialog", "burst": true }, "quiet": true },
+    { "type": { "label": "Access key ID", "text": "EXAMPLEKEYID", "scope": "dialog", "burst": true }, "quiet": true },
+    { "type": { "label": "Secret access key", "text": "example-secret-not-real", "scope": "dialog", "burst": true } },
+    { "say": "Choose Continue. Linkr checks that it can read and write.", "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "wait": 1200 },
+    { "say": "Choose Continue, keep the sync settings, and choose Continue again.", "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "wait": 800 },
+    { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "say": "Choose Save library here. The top bar shows Saved.", "click": { "role": "button", "name": "Save library here", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Hide this tip", "exact": true }, "quiet": true },
+    { "hover": { "role": "button", "name": "Sync:" } },
+    { "wait": 1500 }
+  ]
+}

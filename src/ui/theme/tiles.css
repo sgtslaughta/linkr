@@ -1,0 +1,279 @@
+/* Cards (LinkTiles / Card: layout.cardStyle tile | icon | preview). The Cards view always draws cards;
+   density (data-density on .tiles) sets size and detail. Each theme skins the same anatomy in its own file:
+   .tile-h (icon, short, pin, type) · .tile-t · .tile-dom · .tile-desc · .tile-notes · .tile-dates · .tile-f (tags, acts). */
+.cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--main-x));
+  padding-inline: var(--main-x);
+  /* the grid's own padding: a card scrolled into view keeps it, so End reaches the very bottom (and Home the top) */
+  scroll-padding-block: 16px 24px;
+}
+.tiles {
+  /* the Card width token scales every density: 168px gives 180 / 260 / 340 */
+  --tile-w: calc(var(--card-w, 168px) * 1.548);
+  --tile-gap: calc(var(--space) * 2);
+  --tile-pad: calc(var(--space) * 1.75);
+  --desc-lines: 2;
+  display: grid;
+  /* layout.columns 'auto'; a number writes repeat(n, minmax(0,1fr)) inline */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
+  gap: var(--tile-gap);
+  /* each card is as tall as its own content, not its row's tallest (P3-030); grid themes' fixed rows still fill */
+  align-items: start;
+  margin: 0;
+  padding: 16px 0 24px;
+  list-style: none;
+}
+.tiles[data-density='compact'] { --tile-w: calc(var(--card-w, 168px) * 1.072); --tile-gap: calc(var(--space) * 1.25); --tile-pad: calc(var(--space) * 1.25); }
+.tiles[data-density='spacious'] { --tile-w: calc(var(--card-w, 168px) * 2.024); --tile-gap: calc(var(--space) * 2.5); --tile-pad: calc(var(--space) * 2); --desc-lines: 4; }
+.tiles-subs { padding-top: 0; }
+/* phones: two compact cards a row */
+@container (max-width: 440px) {
+  .tiles[data-density='compact'] { --tile-w: 140px; }
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 0.75);
+  min-width: 0;
+  padding: var(--tile-pad);
+  border: var(--border-w) solid var(--line);
+  border-radius: var(--radius, 0);
+  background: var(--surface);
+  color: var(--fg-2);
+  font: inherit;
+  text-align: left;
+  cursor: default; /* a click selects; the title link opens */
+  overflow: hidden;
+  -webkit-touch-callout: none;
+}
+.tile > .row-cell { display: contents; } /* the grid cell holding the card: no box of its own */
+.tile > .row-cell > * { flex-shrink: 0; }
+.tile:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
+.tile[aria-selected='true'] {
+  color: var(--fg);
+  background: var(--sel);
+  border-color: var(--fg);
+}
+.tile.dragging { opacity: 0.4; }
+:is([data-grid='faint'], [data-grid='visible']) .tile[aria-selected='true'] {
+  background: linear-gradient(var(--sel), var(--sel)) var(--surface);
+}
+/* Focus: like rows, the ring sits on the selected card, inset in --on-sel. */
+.tiles:focus-visible:has([aria-selected='true']) { outline: none; box-shadow: none; }
+[data-mode='light'] .tiles:focus-visible .tile[aria-selected='true'] { box-shadow: inset 0 0 0 4px var(--fg); }
+.tiles:focus-visible .tile[aria-selected='true'] { outline: 2px solid var(--on-sel); outline-offset: -2px; }
+
+/* Header: icon, short name; pin and type to the right */
+.tile-h { display: flex; align-items: center; gap: var(--space); min-width: 0; min-height: 24px; }
+.tile-h .fav { width: calc(var(--icon-size) * 1.5); height: calc(var(--icon-size) * 1.5); }
+.tile-sh { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile-pin { display: inline-flex; margin-left: auto; color: var(--fg); }
+.tile-ty { margin-left: auto; overflow: hidden; font: 500 11px var(--mono); font-style: normal; white-space: nowrap; text-overflow: ellipsis; }
+.tile-pin + .tile-ty { margin-left: 0; }
+
+.tile-t {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.tile-dom { overflow: hidden; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+:is(.tile-desc, .tile-notes) {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--desc-lines);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.tile-notes { -webkit-line-clamp: 2; font-size: 12px; line-height: 16px; font-style: italic; }
+.tile-dates { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; font: 500 11px var(--mono); font-variant-numeric: tabular-nums; }
+.tile-dates small { font: inherit; }
+/* Media slot (spacious, preview style): a fixed 2:1 box, so every card in a row has the same anatomy and
+   height. The preview fills it; with none, the link's icon sits centred on the chip tint (themes restyle it). */
+.tile-media {
+  display: grid;
+  place-items: center;
+  width: calc(100% + 2 * var(--tile-pad));
+  max-width: none;
+  margin: calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad)) 4px;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  container-type: size; /* cqw: the placeholder glyph scales to the box */
+  background: var(--chip);
+  border-bottom: 1px solid var(--line-2);
+}
+.tile-preview { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the placeholder glyph is drawn 100px square, then scaled (vector, so crisp) to 130% of the media height:
+   it overfills and the box crops it, as if zoomed in too far. tan(atan2()) turns the length ratio into a number. */
+.tile-ph { display: grid; place-items: center; flex: none; width: 100px; height: 100px; color: var(--fg-2); scale: tan(atan2(130cqh, 100px)); }
+.tile-ph .fav { width: 100%; height: 100%; }
+.tile-ph .fav > :is(img, svg) { width: 100%; height: 100%; }
+
+/* Footer: tags left, actions right, pinned to the bottom so a row of cards lines up */
+.tile-f { display: flex; align-items: center; gap: var(--space); min-height: 28px; margin-top: auto; }
+/* one line of whole chips: the ones that don't fit wrap onto a hidden second line (never cut mid-word) */
+.tile .tags { display: flex; flex: 1; flex-flow: row wrap; align-items: center; align-content: flex-start; gap: 4px 10px; min-width: 0; max-height: 24px; overflow: hidden; }
+.tile .tags > * { flex-shrink: 0; max-width: 100%; }
+/* a chip wider than the card ends in "…" (inline-block: text-overflow needs a block, not a flex box) */
+:is(.tile, .dt-tags) .tags > .chip { display: inline-block; overflow: hidden; text-overflow: ellipsis; line-height: 20px; }
+:is(.tile, .dt-tags) .tags > .chip::before { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+:is(.tile, .dt-tags) .tags > .tag { display: inline-block; overflow: hidden; text-overflow: ellipsis; } /* colour-strip tags too */
+:is(.tile, .dt-tags) .tags > .tag > .swatch { margin-right: 7px; vertical-align: 1px; }
+/* grid themes: the first tag, then "+N" (Card.tsx TagNames); the tag gives way, the count never wraps away */
+.tile .tags:has(> .tile-more) { flex-wrap: nowrap; }
+.tile .tags:has(> .tile-more) > :first-child { flex-shrink: 1; min-width: 0; }
+.tile .tags > .tile-more { white-space: nowrap; padding: 0 4px; border: 1px solid var(--line-3); border-radius: var(--radius); color: var(--fg-2); font: 400 11px/18px var(--mono); }
+.tile[aria-selected='true'] .tags > .tile-more { border-color: currentColor; color: inherit; }
+.tile-dots { display: inline-flex; flex: 1; gap: 4px; }
+.tile-dots i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }
+.tile-acts { display: inline-flex; gap: 4px; margin-left: auto; }
+/* Launch, Move and the drag grip sit in the flow (no layout shift): shown on hover, on the selected card, always on touch */
+.tile-acts .btn { position: static; transform: none; width: 28px; height: 28px; padding: 0; justify-content: center; }
+.tile-acts > * { opacity: 0; }
+.tile:is(:hover, [aria-selected='true']) .tile-acts > *,
+.tile-acts > :focus-visible { opacity: 1; }
+.tile .grip { display: inline-flex; align-items: center; cursor: grab; }
+@media (pointer: coarse) {
+  .tile-acts > * { opacity: 1; }
+}
+/* touch and narrow screens use long-press Move to instead of the grip (dnd.css) */
+@media (max-width: 767px), (pointer: coarse) {
+  .tile .grip { display: none; }
+}
+
+/* Grid themes (Index Grid, Construction Grid): cards snap to whole grid cells, a cell apart, rows a fixed
+   number of cells tall (content is clamped to fit; spacious rows size to content). Narrow lists fall back to fluid columns. */
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
+  --cell: var(--grid-cell, 24px);
+  --cols: 10; /* Index Grid: 240px cards, 3 a row in the 776px column at 1440 (P2-007) */
+  --rows: 7;
+  grid-template-columns: repeat(auto-fill, calc(var(--cols) * var(--cell)));
+  grid-auto-rows: calc(var(--rows) * var(--cell));
+  gap: var(--cell);
+  align-items: stretch;
+}
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --cols: 8; --rows: 4; }
+/* Construction Grid (grid: visible): the mockup's 168px cards, 4 a row in the 792px column, no dead band (P1-012) */
+[data-grid='visible'] .tiles:not(.tiles-icon, [data-density='spacious']) { --cols: 7; }
+/* spacious: previews come and go, so rows take their content's height */
+:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='spacious'] { --cols: 14; grid-auto-rows: auto; align-items: start; }
+:is([data-grid='faint'], [data-grid='visible']) .tiles-subs:not(.tiles-icon) { --rows: 4; grid-template-rows: var(--cell); }
+/* Card width (P2-036, Q5): a card spans --card-span card columns (1-3, written by apply.ts from the Card width
+   control), never more than the row holds: --span-fit drops with the column's width (container queries below). */
+:is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) .tile { grid-column: span min(var(--card-span, 1), var(--span-fit, 3)); }
+@container (max-width: 767px) { [data-grid='faint'] .tiles { --span-fit: 2; } }
+@container (max-width: 535px) { [data-grid='visible'] .tiles { --span-fit: 2; } }
+@container (max-width: 503px) { [data-grid='faint'] .tiles { --span-fit: 1; } }
+@container (max-width: 343px) { [data-grid='visible'] .tiles { --span-fit: 1; } }
+/* where calc divides lengths, the fit is the track count itself, at any density and grid cell (24px-cell queries above otherwise) */
+@supports (width: calc(1px * (2px / 1px))) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) { --span-fit: max(1, round(down, (100cqi + var(--cell)) / ((var(--cols) + 1) * var(--cell)), 1)); }
+}
+@container (max-width: 400px) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-w)), 1fr));
+    grid-auto-rows: auto;
+    gap: calc(var(--space) * 2);
+    align-items: start;
+  }
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon) .tile { grid-column: auto; }
+}
+
+/* Grid-theme cells are narrow: with a mouse, hidden actions leave the footer to the tags (out of flow, no hits);
+   shown (hover, selected, focus within; always on touch) they are back in flow, so the tags and "+N" shrink
+   beside them and are never covered (P2-001) */
+@media (hover: hover) {
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-f { position: relative; }
+  :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { position: absolute; inset-block: 0; right: 0; pointer-events: none; }
+}
+
+/* Compact: icon beside title and domain; dots and actions under them */
+.tiles[data-density='compact'] .tile { display: grid; grid-template-columns: calc(var(--icon-size) * 1.25) minmax(0, 1fr); align-content: start; gap: 2px calc(var(--space) * 1.25); }
+.tiles[data-density='compact'] .tile > .row-cell > * { grid-column: 2; }
+.tiles[data-density='compact'] .tile-h { grid-column: 1; grid-row: 1 / 3; align-self: start; min-height: 20px; padding-top: 0; }
+.tiles[data-density='compact'] .tile-h .fav { width: calc(var(--icon-size) * 1.25); height: calc(var(--icon-size) * 1.25); }
+.tiles[data-density='compact'] .tile-t { -webkit-line-clamp: 1; }
+.tiles[data-density='compact'] .tile-f { min-height: 24px; margin-top: 4px; }
+.tiles[data-density='compact'] .tile-acts .btn { width: 24px; height: 24px; }
+
+/* Icon style: glyph and title only. Small square tiles at every density (P1-029): .tiles.tiles-icon comes after
+   the density widths and beats them on order; 140px auto-fill keeps each tile under 180px and 2 a row at 390px. */
+.tiles.tiles-icon { --tile-w: 140px; }
+.tiles-icon .tile { aspect-ratio: 1; align-items: center; justify-content: center; text-align: center; }
+.tiles-icon .tile-h { align-self: stretch; justify-content: center; }
+.tiles-icon .tile .fav { width: 36%; height: auto; aspect-ratio: 1; } /* the glyph scales with the tile */
+.tiles-icon .tile .fav > :is(img, svg) { width: 100%; height: 100%; }
+/* a letter tile fills the same box as a brand glyph (P3-029); LinkIcon sizes it inline, for rows */
+.tiles-icon .tile .fav { container-type: inline-size; }
+.tiles-icon .tile .fav > .ico-letter { width: 100% !important; height: 100% !important; font-size: 60cqi !important; }
+/* whole words only ("Excalidraw", never "Excalidra/w"), lines balanced (P1-139) */
+.tiles-icon .tile-t { width: 100%; font-size: 12px; -webkit-line-clamp: 2; overflow-wrap: normal; text-wrap: balance; }
+.tiles-icon .tile-f { position: absolute; right: 4px; bottom: 4px; min-height: 0; }
+
+/* Subgroups under the links: a label, then one tile per subgroup that opens it. */
+.tiles .sub {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg-2);
+}
+.tile-group {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 72px;
+  cursor: pointer;
+}
+.tile-n { align-self: flex-end; font-size: 28px; font-weight: 800; line-height: 1; color: var(--fg); }
+.tiles[data-density='compact'] .tile-group { display: flex; min-height: 56px; }
+.tiles[data-density='compact'] .tile-group > * { grid-column: auto; }
+
+/* Density control (TopBar, DensityControl): a label and a three-step segmented radiogroup of icons.
+   The label folds away with the other top-bar labels (forms.css); below 1280px it lives in More (topFold.ts). */
+.density {
+  display: inline-flex;
+  align-items: center;
+  gap: 0; /* no wider than the old range control: the top bar folds at fixed widths */
+  height: 32px; /* in the top bar: var(--btn-h) (forms.css) */
+  padding: 0 1px 0 8px;
+  border: var(--border-w) solid var(--fg);
+  border-radius: var(--radius);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.density .lbl { margin-right: 4px; }
+.density-s {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: max(0px, calc(var(--radius) - 2px)); /* inside the control's own corner */
+  background: none;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.density-s:not(:disabled, [aria-disabled='true'], [aria-checked='true']):hover { background: var(--hover); color: var(--fg); }
+.density-s[aria-checked='true'] { background: var(--fg); color: var(--bg); }
+.density-s:disabled, .density-s[aria-disabled='true'] { cursor: not-allowed; }
+.density-s:is(:disabled, [aria-disabled='true']):not([aria-checked='true']) { color: var(--fg-3); }
+.density-s:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* a windowed grid's stand-in for the rows it doesn't render: spans them, draws nothing */
+.tiles-gap { grid-column: 1 / -1; padding: 0; pointer-events: none; }
+/* a windowed grid keeps its own scroll anchor (tileWindow.ts): the browser's would fight it */
+.cards:has(> .tiles[data-count]) { overflow-anchor: none; }

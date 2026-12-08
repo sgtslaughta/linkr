@@ -1,0 +1,13 @@
+{
+  "title": "Drag a link to another group",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 560 },
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Point at a link to show its drag handle.", "hover": { "role": "link", "name": "Linear" } },
+    { "say": "Drag the handle onto a group in the sidebar, such as Work.", "drag": { "from": { "role": "button", "name": "Drag Linear" }, "to": { "role": "treeitem", "name": "Work" } } },
+    { "say": "Open the group: the link is there. Undo moves it back.", "click": { "role": "treeitem", "name": "Work" } },
+    { "wait": 600 }
+  ]
+}

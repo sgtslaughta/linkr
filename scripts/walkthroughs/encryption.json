@@ -1,0 +1,18 @@
+{
+  "title": "Turn on encryption",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 600 },
+  "steps": [
+    { "url": "/?demo=1", "quiet": true },
+    { "click": { "role": "button", "name": "Keep in this browser" }, "quiet": true },
+    { "wait": 1200, "quiet": true },
+    { "wait": 500 },
+    { "say": "Choose Sources in the top bar.", "click": { "role": "button", "name": "Sources", "exact": true } },
+    { "say": "Choose Options on the source in use, then Encrypt…", "click": { "role": "button", "name": "Options for This browser", "scope": "dialog" } },
+    { "click": { "role": "menuitem", "name": "Encrypt…" } },
+    { "say": "Type a passphrase twice. Keep it in a password manager.", "type": { "label": "Passphrase", "text": "example passphrase 2026", "scope": "dialog", "exact": true, "burst": true } },
+    { "type": { "label": "Repeat passphrase", "text": "example passphrase 2026", "scope": "dialog", "exact": true, "burst": true } },
+    { "say": "Choose Encrypt and save. A lock marks the source.", "click": { "role": "button", "name": "Encrypt and save", "scope": "dialog" } },
+    { "wait": 2000 }
+  ]
+}

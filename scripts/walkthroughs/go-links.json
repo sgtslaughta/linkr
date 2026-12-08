@@ -1,0 +1,24 @@
+{
+  "title": "Set up go-links and a shortname",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 900 },
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Open the Library menu and choose Capture and go-links…", "click": { "role": "button", "name": "Library", "exact": true } },
+    { "click": { "role": "menuitem", "name": "Capture and go-links…" } },
+    { "say": "Under Go-links, choose Copy URL.", "hover": { "role": "button", "name": "Copy URL" } },
+    { "click": { "role": "button", "name": "Copy URL" }, "quiet": true },
+    { "show": { "css": ".toast" } },
+    { "wait": 800 },
+    { "click": { "role": "button", "name": "Dismiss", "scope": ".toast" }, "quiet": true },
+    { "say": "In browser settings, add a site search: this URL, keyword `lr`.", "hover": { "label": "Search URL" } },
+    { "wait": 1500 },
+    { "say": "Choose Back to library, then right-click a link and choose Edit.", "click": { "role": "button", "name": "Back to library" } },
+    { "click": { "role": "link", "name": "Linear", "button": "right" } },
+    { "click": { "role": "menuitem", "name": "Edit" } },
+    { "say": "In Shortname, type a unique name, such as `lin`, and choose Save.", "type": { "label": "Shortname", "text": "lin", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Save", "scope": "dialog", "exact": true } },
+    { "say": "Now type `lr lin` in the address bar to open it.", "wait": 800 }
+  ]
+}

@@ -1,0 +1,307 @@
+/* Catalog Number fallback: first paint before any theme is cached. Resolved themes override these
+   inline on <html> (src/theme/apply.ts). Reference: docs/design/themes/catalog-number.html */
+:root,
+[data-mode='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --fg: #f2f2f2;
+  --fg-2: rgba(242, 242, 242, 0.8);
+  --fg-3: rgba(242, 242, 242, 0.64);
+  --line: rgba(242, 242, 242, 0.2);
+  --line-2: rgba(242, 242, 242, 0.14);
+  --line-3: rgba(242, 242, 242, 0.45);
+  --hover: rgba(242, 242, 242, 0.07);
+  --sel: rgba(242, 242, 242, 0.09);
+  --chip: rgba(242, 242, 242, 0.14);
+  --focus: #00a3e0;
+  --ok: #00b140;
+  --warn: #ffc72c;
+  --bad: #e4002b;
+  --on-bad: #ffffff; /* text on --bad, 4.8:1 */
+  --bad-hover: color-mix(in srgb, var(--bad) 85%, #000000); /* darker: --on-bad keeps its contrast */
+  --scrim: rgba(0, 0, 0, 0.55); /* behind modals, both modes */
+  --sans: 'Manrope', system-ui, sans-serif;
+  --weight: 500;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --surface: #000000;
+  --on-sel: #f2f2f2;
+  --accent: #f2f2f2;
+  --on-accent: #0e0e0e;
+  --marker: #e4002b;
+  --nav: #000000;
+  --on-nav: #f2f2f2;
+  --grid-line: rgba(242, 242, 242, 0.2);
+  --tag-1: #e4002b;
+  --tag-2: #00a3e0;
+  --tag-3: #ffc72c;
+  --tag-4: #00b140;
+  --display: 'Manrope', system-ui, sans-serif;
+  --font-size: 13px;
+  --tracking: 0;
+  --radius: 2px;
+  --row-h: 48px;
+  --border-d: 0px; /* Border width minus the theme's own (apply.ts) */
+  --row-d: 0px; /* Row height minus the theme's own: written by apply.ts; views add it to their rows */
+  --space: 8px;
+  --icon-size: 16px;
+  --card-w: 168px;
+  --border-w: 1px;
+  --shadow: none;
+  --surface-alpha: 1;
+  --surface-blur: 0px;
+}
+/* Control states (T1): --hover is the non-primary hover tint (never --sel), --press the pressed ground. Primary
+   buttons take --pri-hover / --pri-press, mixed on the button itself (.btn below) so a group accent reaches them. */
+/* --press mixes the control's own text colour where it is used (an unregistered property substitutes as written), so it
+   follows local inks such as TY's dark nav and always reads stronger than --hover there */
+:root { --press: color-mix(in srgb, currentColor 20%, transparent); }
+[data-mode='light'] {
+  color-scheme: light;
+  --bg: #f7f7f5;
+  --fg: #111111;
+  --fg-2: rgba(17, 17, 17, 0.8);
+  --fg-3: rgba(17, 17, 17, 0.66);
+  --line: rgba(17, 17, 17, 0.2);
+  --line-2: rgba(17, 17, 17, 0.14);
+  --line-3: rgba(17, 17, 17, 0.45);
+  --hover: rgba(17, 17, 17, 0.05);
+  --sel: rgba(17, 17, 17, 0.07);
+  --chip: rgba(17, 17, 17, 0.08);
+  --surface: #f7f7f5;
+  --on-sel: #111111;
+  --accent: #111111;
+  --on-accent: #f7f7f5;
+  --marker: #c8001f;
+  --nav: #f7f7f5;
+  --on-nav: #111111;
+  --grid-line: rgba(17, 17, 17, 0.2);
+  --warn: #8a5a00; /* #FFC72C is under 1.6:1 on light grounds */
+}
+
+html,
+body,
+#root { height: 100%; margin: 0; }
+/* the ground under a page that scrolls the document (Setup, Help): body's `container` stops its background
+   spreading to the canvas, so the canvas is painted directly (S20, review I3) */
+html { background: var(--bg); }
+body {
+  font: 500 13px/1.4 var(--sans);
+  font-weight: var(--weight);
+  color: var(--fg);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--focus); color: #0e0e0e; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-3) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--line-3); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Primitives */
+.btn {
+  /* primary ink (Construction Grid: the accent) and its states, mixed here so a group's own colours reach them */
+  --pri-bg: var(--fg);
+  --pri-fg: var(--bg);
+  --pri-hover: color-mix(in srgb, var(--pri-bg) 84%, var(--bg));
+  --pri-press: color-mix(in srgb, var(--pri-bg) 70%, var(--bg));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border: var(--border-w) solid var(--fg);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+/* One state system (T1): hover tints, a press darkens further; disabled controls take neither (forms.css styles them) */
+.btn:not(.pri, .danger, .danger-o, [aria-pressed='true'], :disabled, [aria-disabled='true']):hover { background: var(--hover); }
+.btn:not(.pri, .danger, .danger-o, [aria-pressed='true'], :disabled, [aria-disabled='true']):active { background: var(--press); }
+.btn.pri {
+  background: var(--pri-bg);
+  color: var(--pri-fg);
+  font-weight: 700;
+}
+.btn.pri:not(:disabled, [aria-disabled='true']):hover { background: var(--pri-hover); }
+.btn.pri:not(:disabled, [aria-disabled='true']):active { background: var(--pri-press); }
+.btn:is(.danger, .danger-o, [aria-pressed='true']):not(:disabled, [aria-disabled='true']):active { filter: brightness(0.85); }
+.btn.icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.cap {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--fg-3);
+}
+.mono { font-family: var(--mono); }
+/* Native checks and radios take the theme ink, not the UA blue */
+:where(input[type='checkbox'], input[type='radio']) { accent-color: var(--fg); }
+/* Inline code in prose: a tint so it reads as code in every theme */
+:where(p, li, td, dd, small, .note) > code { padding: 0 4px; border-radius: var(--radius); background: var(--chip); }
+.swatch {
+  display: inline-block;
+  width: 20px;
+  height: 8px;
+  flex: none;
+  background: var(--fg-3);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tags {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* #00A3E0 is under 3:1 on the light ground: back it with a dark ring */
+[data-mode='light'] :focus-visible { box-shadow: 0 0 0 6px var(--fg); }
+/* Headings and regions focused by script (to announce them) are not controls: no ring, no halo */
+:is(h1, h2, h3, h4, h5, h6, main, section, p, [role='region'], .trash-empty)[tabindex='-1']:focus-visible { outline: none; box-shadow: none; }
+
+/* On a --sel ground everything reads in --on-sel, children included: some themes paint --sel solid
+   (Terminal Yellow, Index Grid, Construction Grid). Keep in step with every `background: var(--sel)`. */
+.nav-item[aria-current='true'],
+.nav-item[aria-pressed='true'],
+.nav-item.drop,
+.drop-ext,
+.dt-row[aria-selected='true'],
+.tile[aria-selected='true'],
+.start-link[data-cur],
+.miller-item[aria-selected='true'],
+.miller-item.drop,
+.start-link[data-sel],
+.start-col.drop,
+.start-sec-h.drop,
+.move-tree li[aria-selected='true'],
+.pal-o[aria-selected='true'],
+.st-tab[aria-selected='true'],
+.gp-o[aria-selected='true'],
+.c-opt.on,
+.dup-row:has(input:checked),
+.choice-row:has(input:checked),
+.tp-seg label:has(:checked),
+.capture-dup,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn {
+  --fg: var(--on-sel);
+  --fg-2: var(--on-sel);
+  --fg-3: var(--on-sel);
+  color: var(--on-sel);
+}
+/* Rings on a --sel ground: the selected element's own ring is inset (an outset ring would sit on the
+   surrounding ground, where --on-sel can be ~1:1); rings of its children are drawn on --sel. */
+:is(
+      .nav-item[aria-current='true'],
+  .nav-item[aria-pressed='true'],
+  .nav-item.drop,
+  .drop-ext,
+  .dt-row[aria-selected='true'],
+  .tile[aria-selected='true'],
+  .start-link[data-cur],
+  .miller-item[aria-selected='true'],
+  .miller-item.drop,
+  .start-link[data-sel],
+  .start-col.drop,
+  .start-sec-h.drop,
+  .move-tree li[aria-selected='true'],
+  .pal-o[aria-selected='true'],
+  .st-tab[aria-selected='true'],
+  .gp-o[aria-selected='true'],
+  .c-opt.on,
+  .dup-row:has(input:checked),
+  .choice-row:has(input:checked),
+  .tp-seg label:has(:checked),
+  .capture-dup,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
+):focus-visible {
+  outline: 2px solid var(--on-sel);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+:is(
+      .nav-item[aria-current='true'],
+  .nav-item[aria-pressed='true'],
+  .nav-item.drop,
+  .drop-ext,
+  .dt-row[aria-selected='true'],
+  .tile[aria-selected='true'],
+  .start-link[data-cur],
+  .miller-item[aria-selected='true'],
+  .miller-item.drop,
+  .start-link[data-sel],
+  .start-col.drop,
+  .start-sec-h.drop,
+  .move-tree li[aria-selected='true'],
+  .pal-o[aria-selected='true'],
+  .st-tab[aria-selected='true'],
+  .gp-o[aria-selected='true'],
+  .c-opt.on,
+  .dup-row:has(input:checked),
+  .choice-row:has(input:checked),
+  .tp-seg label:has(:checked),
+  .capture-dup,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
+) :focus-visible { outline-color: var(--on-sel); }
+/* Opaque buttons over a selected card / nav item paint that --sel ground, so --on-sel stays on --sel. */
+.tile[aria-selected='true'] .row-open,
+.tile[aria-selected='true'] .row-move,
+.tile[aria-selected='true'] .grip,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+.nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+.nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn {
+  border-color: var(--on-sel);
+  background: linear-gradient(var(--sel), var(--sel)) var(--bg);
+}
+/* …and hovered, an --on-sel tint over that ground: the selected card's or nav row's own buttons still answer the pointer (P3-002) */
+:is(
+  .tile[aria-selected='true'] .row-open,
+  .tile[aria-selected='true'] .row-move,
+  .tile[aria-selected='true'] .grip,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
+):not(:disabled, [aria-disabled='true']):is(:hover, :active) {
+  --on-sel-tint: color-mix(in srgb, var(--on-sel) 16%, transparent);
+  background: linear-gradient(var(--on-sel-tint), var(--on-sel-tint)), linear-gradient(var(--sel), var(--sel)) var(--bg);
+}
+/* pressed: a stronger tint (the selector list is repeated so the specificity matches) */
+:is(
+  .tile[aria-selected='true'] .row-open,
+  .tile[aria-selected='true'] .row-move,
+  .tile[aria-selected='true'] .grip,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-move,
+  .nav-row:has(> .nav-item[aria-current='true']) .nav-opts .btn,
+  .nav-row:has(> .nav-item[aria-pressed='true']) .nav-opts .btn
+):not(:disabled, [aria-disabled='true']):active { --on-sel-tint: color-mix(in srgb, var(--on-sel) 30%, transparent); }

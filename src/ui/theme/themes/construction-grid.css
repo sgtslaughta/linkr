@@ -1,0 +1,281 @@
+/* Construction Grid: hairline grid, 1px --line borders, cobalt plane and selection, red markers.
+   Scoped so nothing leaks into other themes. Reference: docs/design/themes/construction-grid.html */
+
+/* Columns 240 | main | 408. YAML (forms.css) and Trash (trash.css) keep their own columns. */
+@media (min-width: 1100px) {
+  [data-theme='construction-grid'] .shell:not(.with-yaml):not(.no-detail) { grid-template-columns: 240px minmax(0, 1fr) 408px; }
+}
+[data-theme='construction-grid'] .brand { font-size: 20px; font-weight: 800; letter-spacing: 0; }
+/* rings are cobalt (--focus = --accent): the shared --focus ground under #0e0e0e text is under 3:1 */
+[data-theme='construction-grid'] ::selection { background: var(--accent); color: var(--on-accent); }
+
+/* The grid fades in under the list header: a ground-coloured veil hangs off the header's bottom edge (the header's
+   height varies, so it is anchored there, not to the top of .main) and clears over --cg-fade. It sits at z -1 in the
+   isolated .main: over the grid, under every row and tile. The grid itself (slots.css) is untouched, so tiles keep
+   snapping to whole cells. Lines are the --grid-line token, 40% softer than before (construction-grid.ts).
+   Skipped over a background image: the ground there is translucent and a solid veil would show as a band. */
+[data-theme='construction-grid'][data-grid='visible'] .main { position: relative; isolation: isolate; }
+[data-theme='construction-grid'][data-grid='visible'] .main > .mh { position: relative; }
+:root:not([data-bg])[data-theme='construction-grid'][data-grid='visible'] .main > .mh::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--cg-fade, 240px);
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+}
+
+/* Labels: bold sentence case, no tracking. */
+[data-theme='construction-grid'] .cap {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+}
+[data-theme='construction-grid'] .empty-state-t { letter-spacing: 0; text-transform: none; }
+/* code reads as code: this theme's --mono is its sans (labels, counts); a mono you pick reaches code (--mono-code, apply.ts) */
+[data-theme='construction-grid'] :is(code, kbd, samp, pre, .code, .yaml-err, .cm-editor) { --mono: var(--mono-code, 'JetBrains Mono', ui-monospace, monospace); }
+[data-theme='construction-grid'] .nav .cap {
+  display: flex;
+  align-items: center;
+  height: var(--grid-cell, 24px);
+  margin: 24px 24px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+/* Nav: active item in accent text with an 8px marker square, no fill. Dark mode lifts the
+   cobalt toward --fg: #3D5AFF is 3.8:1 on #0A0C1A, the mix ~6.9:1 (themes.test.tsx). */
+[data-theme='construction-grid'] .nav-item[aria-current='true'],
+[data-theme='construction-grid'] .nav-item[aria-pressed='true'] {
+  position: relative;
+  background: none;
+  color: var(--cg-active, var(--accent-text, var(--accent)));
+  font-weight: 800;
+}
+[data-theme='construction-grid'][data-mode='dark'] .nav { --cg-active: var(--accent-text, color-mix(in srgb, var(--accent) 60%, var(--fg))); }
+[data-theme='construction-grid'] .nav-item:is([aria-current='true'], [aria-pressed='true'])::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: var(--marker);
+}
+[data-theme='construction-grid'] .nav-item:is([aria-current='true'], [aria-pressed='true']):hover { background: var(--hover); }
+/* No --sel ground any more: the shared inset --on-sel ring would vanish on --bg. */
+[data-theme='construction-grid'] .nav .nav-row > .nav-item.nav-item:is([aria-current='true'], [aria-pressed='true']):focus-visible {
+  outline-color: var(--focus);
+}
+/* …nor do the row's buttons: plain --bg / --fg (tokens.css paints them --sel); hovered, the shared --hover tint. */
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn) {
+  --fg: inherit;
+  --fg-2: inherit;
+  --fg-3: inherit;
+  border-color: var(--line-3);
+  background: var(--bg);
+  color: var(--fg);
+}
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):hover { background: linear-gradient(var(--hover), var(--hover)) var(--bg); }
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):active { background: linear-gradient(var(--press), var(--press)) var(--bg); }
+[data-theme='construction-grid'] .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true'])) :is(.nav-move, .nav-opts .btn):focus-visible {
+  outline-color: var(--focus);
+}
+
+/* Controls: primary in accent (its hover and press mix toward ink in light: white on a paler cobalt drops under 4.5:1);
+   shortnames and tags as 1px boxes. Disabled ones take the shared 45% ink (forms.css). */
+[data-theme='construction-grid'] .btn { --pri-bg: var(--accent); --pri-fg: var(--on-accent); }
+[data-theme='construction-grid'][data-mode='light'] .btn {
+  --pri-hover: color-mix(in srgb, var(--pri-bg) 82%, var(--fg));
+  --pri-press: color-mix(in srgb, var(--pri-bg) 66%, var(--fg));
+}
+[data-theme='construction-grid'] :is(.short-pill, .detail dd code) {
+  padding: 0 6px;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-size: 11px;
+  line-height: 16px;
+}
+[data-theme='construction-grid'] .short-pill.short-detail { padding: 0 8px; font-size: 22px; line-height: 32px; }
+[data-theme='construction-grid'] .tags .chip { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Footer: one cell tall on a solid ground. */
+[data-theme='construction-grid'] .ft { padding-block: 4px; border-top-color: var(--line); color: var(--fg); }
+
+/* Detail: 96px label column, 48px rows with hairlines. */
+[data-theme='construction-grid'] .detail > dl {
+  grid-template-columns: 96px minmax(0, 1fr);
+  row-gap: 0;
+  border-top: 1px solid var(--line);
+}
+[data-theme='construction-grid'] .detail > dl > :is(dt, dd) {
+  min-height: 48px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+[data-theme='construction-grid'] .detail > dl > dt { color: var(--fg); font-size: 12px; font-weight: 800; }
+
+/* Cards: construction-sheet cards on the grid (tiles.css snaps them to whole cells). A ruled header strip
+   (short name boxed, type right) and a title block along the foot. */
+[data-theme='construction-grid'] .cards { padding-inline: 0; }
+[data-theme='construction-grid'] .tiles { padding: var(--grid-cell, 24px); }
+[data-theme='construction-grid'] .tile { padding: 0 calc(var(--space) * 1.25); gap: calc(var(--space) * 0.5); border-color: var(--line); color: var(--fg-2); }
+[data-theme='construction-grid'] .tile[aria-selected='true'] { background: var(--sel); color: var(--on-sel); }
+[data-theme='construction-grid'] .tile-h {
+  min-height: var(--grid-cell, 24px);
+  margin: 0 calc(var(--space) * -1.25) 4px;
+  padding: 0 calc(var(--space) * 1.25);
+  border-bottom: var(--border-w) solid var(--line);
+}
+[data-theme='construction-grid'] .tile-h .fav { width: calc(var(--icon-size) * 1.125); height: calc(var(--icon-size) * 1.125); }
+[data-theme='construction-grid'] .tile-h .fav > :is(img, svg) { width: 100%; height: 100%; }
+[data-theme='construction-grid'] .tile-ty { font: 800 11px var(--sans); }
+[data-theme='construction-grid'] .tile-t { font-size: 14px; font-weight: 800; }
+/* tag dots on the cobalt card: an --on-sel ring (red on cobalt is 1.35:1) */
+[data-theme='construction-grid'] .tile[aria-selected='true'] .chip::before,
+[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-dots i { box-shadow: 0 0 0 1px var(--on-sel); }
+[data-theme='construction-grid'] .tile-f {
+  min-height: var(--grid-cell, 24px);
+  margin: auto calc(var(--space) * -1.25) 0;
+  padding: 0 0 0 calc(var(--space) * 1.25);
+  border-top: var(--border-w) solid var(--line);
+}
+/* The actions are a run of 28px cells (P3-028) that overlay the card's foot, just above the footer rule, on an opaque
+   ground: the tags keep their resting layout and the card never grows (T5a, P3-009). Compact and icon tiles keep theirs. */
+[data-theme='construction-grid'] .tile-acts { gap: 0; }
+[data-theme='construction-grid'] .tile-acts .btn { width: 28px; height: 28px; border-width: 0 0 0 var(--border-w); border-color: var(--line); }
+[data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-f { position: relative; }
+[data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  border: 0 solid var(--line);
+  border-width: var(--border-w) 0 0 var(--border-w);
+  background: var(--surface);
+}
+[data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts .btn:first-child { border-left-width: 0; }
+[data-theme='construction-grid'] .tile[aria-selected='true'] .tile-acts { border-color: var(--on-sel); background: var(--sel); }
+/* touch: the actions always show (no grip there, dnd.css), so they sit at the footer's right end, over a band the tags
+   leave free, and never over the card's text */
+@media (pointer: coarse) {
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts { top: 0; bottom: 0; border-top-width: 0; }
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile-acts .btn { height: 100%; }
+  /* the tags stop where the box starts: its 28px cells (Open, and Move when editable; no grip on touch) and its left rule */
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile .tags { column-gap: 6px; padding-right: calc(28px + var(--border-w)); }
+  [data-theme='construction-grid'] .tiles:not(.tiles-icon, [data-density='compact']) .tile:has(.row-move) .tags { padding-right: calc(56px + var(--border-w)); }
+}
+/* hidden (a mouse, not hovered, selected or focused within): the opaque box goes too, not only its buttons */
+@media (hover: hover) {
+  [data-theme='construction-grid'] .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { visibility: hidden; }
+}
+[data-theme='construction-grid'] .tile .tags { padding-right: calc(var(--space) * 1.25); }
+/* icon tiles: no header strip or footer rule, the glyph and title centred in the cell (P2-002) */
+[data-theme='construction-grid'] .tiles-icon .tile-h { margin: 0; padding: 0; border: 0; }
+[data-theme='construction-grid'] .tiles-icon .tile-h .fav { width: 36%; height: auto; }
+[data-theme='construction-grid'] .tiles-icon .tile-f { margin: 0; padding: 0; border: 0; }
+/* the media slot is a drawing panel: the sheet's own grid lines behind the icon */
+[data-theme='construction-grid'] .tile-media {
+  margin: 0 -10px;
+  width: calc(100% + 20px);
+  border-bottom-color: var(--line);
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / var(--grid-cell, 24px) var(--grid-cell, 24px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / var(--grid-cell, 24px) var(--grid-cell, 24px),
+    var(--surface);
+}
+/* compact: no header strip; the title block still runs along the foot */
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-top: 8px; }
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-h { margin: 0; padding: 0; border: 0; min-height: 16px; }
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-f { grid-column: 1 / -1; margin: auto -10px 0; }
+[data-theme='construction-grid'] .tiles .sub {
+  align-self: center;
+  justify-self: start;
+  height: var(--grid-cell, 24px);
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 800;
+}
+[data-theme='construction-grid'] .tile-group { padding: 8px 10px; }
+[data-theme='construction-grid'] .tile-group .tile-t { font-size: 16px; }
+[data-theme='construction-grid'] .tile-n { font-size: 40px; line-height: 40px; }
+@container (max-width: 400px) {
+  [data-theme='construction-grid'] .tiles { padding: 16px var(--main-x); }
+}
+
+/* Search views: a short plane (one-line title, small numeral) so results start high. data-kind comes from
+   GroupHeader (batch C); either placement is matched. */
+[data-theme='construction-grid'] :is([data-kind='search'] .gh-plane, .gh-plane[data-kind='search']) {
+  --gn-cell: 6px;
+  flex-wrap: nowrap;
+  min-height: 0;
+  padding-block: 12px;
+}
+[data-theme='construction-grid'] :is([data-kind='search'] .gh-plane, .gh-plane[data-kind='search']) .gh-h1 {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: clamp(28px, 6cqi, 48px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* phones: the query wraps onto a second line rather than end in "…" (P2-069) */
+@container (max-width: 560px) {
+  [data-theme='construction-grid'] :is([data-kind='search'] .gh-plane, .gh-plane[data-kind='search']) .gh-h1 { font-size: 24px; white-space: normal; }
+}
+
+/* Title motion 'stamp' (slots.titleMotion, src/ui/slots/TitleMotion.tsx; timing tokens in titleMotion.css): a red
+   marker rule is drawn under the title (on its wrapper, .tm-hw, outside the title's clip) while the title slides in
+   from the left with it, then the rule lifts; --tm-stagger later the count is stamped on the sheet digit by digit
+   (--i from GridNumeral), each pressed down from a touch larger. Transform and opacity only. */
+.tm-hw { position: relative; min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-title-motion='stamp'] .tm-play .gh-h1 { animation: tm-wipe var(--tm-title) var(--tm-ease); }
+  [data-title-motion='stamp'] .tm-play .tm-hw::after {
+    content: '' / '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px); /* below the box, clear of descenders */
+    height: 3px;
+    background: var(--marker);
+    transform-origin: left;
+    opacity: 0;
+    pointer-events: none;
+    animation: tm-rule calc(var(--tm-title) + 50ms) var(--tm-ease);
+  }
+  [data-title-motion='stamp'] .tm-play .gn-d {
+    animation: tm-stamp calc(var(--tm-count) - 40ms) var(--tm-ease) calc(var(--tm-stagger) + var(--i, 0) * 40ms) backwards;
+  }
+}
+@keyframes tm-wipe { from { transform: translateX(-0.3em); opacity: 0; } }
+@keyframes tm-rule {
+  0% { transform: scaleX(0); opacity: 1; }
+  50%, 75% { transform: none; opacity: 1; }
+  100% { transform: none; opacity: 0; }
+}
+@keyframes tm-stamp { from { transform: scale(1.25); opacity: 0; } }
+
+/* Welcome step indicator (P2-014): --line is solid ink here, so steps differ by weight, not colour: the others a
+   1px hairline, the current one a 5px ink-framed bar with the cobalt progress inside (as in Terminal Yellow). */
+[data-theme='construction-grid'] .hiw .dots button::before { top: 10px; height: 1px; background: var(--fg); }
+[data-theme='construction-grid'] .hiw .dots button[aria-current]::before { top: 8px; height: 5px; background: none; box-shadow: inset 0 0 0 1px var(--fg); }
+[data-theme='construction-grid'] .hiw[data-still] .dots button[aria-current]::before { background: var(--fg); }
+/* hover (P3-002): --line is already ink here, so a step thickens under the pointer, a section toggle tints */
+[data-theme='construction-grid'] .hiw .dots button:not([aria-current]):hover::before { top: 9px; height: 3px; }
+[data-theme='construction-grid'] .nav-toggle:hover { background: var(--hover); }
+
+/* Panel and dialog headings in the library's header style: bold sentence case, no tracking (P2-015) */
+[data-theme='construction-grid'] :is(.tp-sec > summary, .st-h > h3, .tour-n) { font: 800 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+/* …and the sub-labels inside them (Appearance's "Apply changes to", "Theme", "Mode"; dialog field labels) (P3-010) */
+[data-theme='construction-grid'] :is(.tp legend, .tp-active, .ag-l, .c-field, .wz-sum dt, .dup-hint, .dup-cluster legend, .gp-h) { font-family: var(--sans); font-weight: 800; letter-spacing: 0; text-transform: none; }

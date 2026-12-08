@@ -1,0 +1,143 @@
+/* Drag and drop, Move to dialog */
+
+/* The drag grip (cards: in .tile-acts, tiles.css) */
+.grip {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  cursor: grab;
+  opacity: 0;
+}
+.grip:hover { color: var(--fg); }
+.grip:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.nav-item.dragging { opacity: 0.4; }
+.nav-item.drop { background: var(--sel); box-shadow: inset 3px 0 0 var(--on-sel); }
+.drag-chip {
+  display: inline-block;
+  max-width: 280px;
+  padding: 8px 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+  cursor: grabbing;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  /* touch uses long-press Move to instead */
+  .grip { display: none; }
+}
+
+/* Move to dialog (kit .modal): as tall as its groups need (--rows, read once at open) so filtering never makes it jump, and no empty tree below a short list */
+.modal.move { height: fit-content; max-height: min(560px, calc(100dvh - 32px)); }
+.modal.move .modal-b { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+.modal.move .modal-b > * + * { margin-top: 12px; }
+.move-q {
+  flex: none;
+  min-height: var(--btn-h, 36px);
+  padding: 0 10px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.move-q:focus { border-color: var(--fg); }
+.move-q::placeholder { color: var(--fg-3); }
+.move-tree {
+  flex: 0 1 calc(var(--rows, 8) * 36px + 8px);
+  min-height: 72px;
+  margin-inline: -24px;
+  padding: 0 0 8px;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--line-2);
+}
+.move-tree li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 24px 0 calc(12px + var(--d, 0) * 20px);
+  color: var(--fg-2);
+  cursor: pointer;
+  user-select: none;
+}
+.move-tree li:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
+/* inset ring: the list scrolls, so an outset one would be clipped */
+.move-tree li:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; box-shadow: none; }
+.move-tree li[aria-selected='true'] { background: var(--sel); color: var(--fg); font-weight: 700; }
+.move-tree li[aria-disabled='true'] { color: var(--fg-3); cursor: not-allowed; }
+.move-tree li[aria-disabled='true'] > svg { opacity: 0.6; }
+.move-tree li > svg { flex: none; }
+.move-tree .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.move-tree small { flex: none; font: 400 11px var(--mono); color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.04em; }
+/* 28px hit target (44 on touch), pulled in by negative margins so rows stay aligned */
+.mt-chev { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-inline: -4px -8px; color: var(--fg-3); }
+.mt-chev svg { transition: transform 120ms ease-out; }
+.move-tree li[aria-expanded='true'] .mt-chev svg { transform: rotate(90deg); }
+.move-tree small { padding: 1px 6px; border: 1px solid var(--line-3); }
+.modal.move .move-why { flex: none; box-sizing: border-box; min-height: 34px; margin: 0 -24px; padding: 8px 24px; border-top: 1px solid var(--line-2); font-size: 12px; color: var(--fg-2); }
+.modal-b .move-empty { margin-inline: -24px; padding: 24px; color: var(--fg-3); border-top: 1px solid var(--line-2); }
+.move-trash-r { flex: none; display: flex; padding: 12px 24px; border-top: 1px solid var(--line-2); margin-inline: -24px; }
+.move-trash-r .btn { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .mt-chev svg { transition: none; } }
+@media (pointer: coarse) {
+  .move-tree li { min-height: 44px; }
+  .move-tree { flex-basis: calc(var(--rows, 8) * 44px + 8px); }
+  .mt-chev { width: 44px; height: 44px; margin-inline: -12px -16px; }
+}
+@media (max-width: 767px) {
+  .move-tree, .modal-b .move-empty, .modal.move .move-why { margin-inline: -16px; }
+  .modal.move .move-why { padding-inline: 16px; }
+  .move-trash-r { margin-inline: -16px; padding-inline: 16px; }
+  .move-tree li { padding: 0 16px 0 calc(4px + var(--d, 0) * 16px); }
+}
+
+/* Per-group Move to (cards keep theirs in .tile-acts, tiles.css): on hover/focus with a mouse, always on touch */
+.nav-row { position: relative; }
+.nav-move {
+  position: absolute;
+  right: 16px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-color: var(--line-3);
+  background: var(--bg);
+  opacity: 0;
+}
+.nav-row:hover .nav-move,
+.nav-row:focus-within .nav-move { opacity: 1; }
+.nav-row:hover .count,
+.nav-row:focus-within .count { visibility: hidden; }
+/* Phones and touch: no hover to reveal it, and it is aria-hidden (the tree may own only treeitems), so it is
+   dropped there (P1-049); long-press opens the row menu with Move group…, and m moves the focused group. */
+@media (max-width: 767px), (pointer: coarse) {
+  .nav-move { display: none; }
+  .nav-row:is(*, :hover, :focus-within) .count { visibility: visible; } /* nothing takes its place there, focused or not (P2-054) */
+}
+
+/* Count badge on the drag chip when the whole selection moves */
+.drag-count {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 10px;
+  padding: 1px 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 700 12px/1.4 var(--mono);
+  text-align: center;
+}
+/* Table rows: the grip lives beside the checkbox */
+.dt-sel-in { display: inline-flex; align-items: center; justify-content: center; gap: 2px; vertical-align: middle; } /* middle: a baseline box would add the font's descent to a short row */
+.dt-row .grip { width: 20px; height: 24px; }
+.dt-row:is(:hover, [aria-selected='true']) .grip, .dt-row .grip:focus-visible { opacity: 1; }
+.dt-row.dragging { opacity: 0.4; }
+@media (pointer: coarse) { .dt-row .grip { display: none; } }

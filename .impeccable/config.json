@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-05T21:47:49.792Z",
         "reason": "assistant decision: throwaway scaled-down brainstorm wireframe, not shipped UI"
+      },
+      {
+        "rule": "skipped-heading",
+        "value": "*",
+        "files": [
+          "scripts/walkthroughs/fixtures/bookmarks.html"
+        ],
+        "createdAt": "2026-12-07T10:26:11.245Z",
+        "reason": "Claude: test fixture reproducing the Netscape bookmark export format browsers write (H1 then H3 folders); not a rendered page"
       }
     ]
   }

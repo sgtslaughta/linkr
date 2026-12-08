@@ -1,0 +1,27 @@
+{
+  "title": "Get around with the keyboard",
+  "viewport": "1440x900",
+  "crop": { "width": 850, "height": 900 },
+  "init": "scripts/walkthroughs/fixtures/narrow-help.js",
+  "pointer": false,
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Press `j` to select the next link and `k` for the previous one.", "key": "j" },
+    { "wait": 400 },
+    { "key": "j" },
+    { "wait": 400 },
+    { "key": "k" },
+    { "say": "Press `e` to edit the selected link. Esc closes without changes.", "key": "e" },
+    { "wait": 1200 },
+    { "key": "Escape" },
+    { "say": "Press `?` to open help. Esc closes it.", "key": "?" },
+    { "wait": 1200 },
+    { "key": "Escape" },
+    { "say": "Press `/` to search, and type. Esc clears the search.", "key": "/" },
+    { "type": { "text": "rust" } },
+    { "wait": 900 },
+    { "key": "Escape" },
+    { "wait": 600 }
+  ]
+}

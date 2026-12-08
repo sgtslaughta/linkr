@@ -1,0 +1,226 @@
+/* Terminal Yellow: signage. Full-height dark nav, white list with 34px gate codes and pictogram squares,
+   solid yellow selection. Scoped so nothing leaks into other themes. Reference: docs/design/themes/terminal-yellow.html
+   Contrast is asserted in themes.test.tsx. */
+
+[data-theme='terminal-yellow'] ::selection { background: var(--fg); color: var(--bg); } /* the shared --focus ground is ~3.9:1 in light */
+/* controls, fields, menus and dialogs read --radius everywhere (T2); the search field and nav items round here (chips own theirs: slots.css, search.css) */
+[data-theme='terminal-yellow'] :is(.search, .nav-item) { border-radius: var(--radius); }
+[data-theme='terminal-yellow'] .btn { font-weight: 600; }
+[data-theme='terminal-yellow'] :is(.top, .detail) { background: var(--surface); }
+/* code reads as code: this theme's --mono is its sans (labels, counts); a mono you pick reaches code (--mono-code, apply.ts) */
+[data-theme='terminal-yellow'] :is(code, kbd, samp, pre, .code, .yaml-err, .cm-editor) { --mono: var(--mono-code, 'JetBrains Mono', ui-monospace, monospace); }
+
+/* Top bar: a framed search; tools stay borderless (forms.css). Group-header and detail buttons in --line-3 */
+[data-theme='terminal-yellow'] .search { border: var(--border-w) solid var(--fg); background: var(--surface); }
+[data-theme='terminal-yellow'] :is(.gh-acts, .detail) .btn:not(.pri) { border-color: var(--line-3); }
+@media (min-width: 521px) {
+  [data-theme='terminal-yellow'] .search { flex-basis: 520px; height: 38px; }
+  [data-theme='terminal-yellow'] .top { --btn-h: 32px; }
+}
+/* The bar starts after the 240px nav, so the tool labels fold sooner than elsewhere (forms.css: 1439px), at 1800:
+   the search keeps 300px and more from 1100 to 1920, with the save-error chip too (P2-010) */
+@media (max-width: 1799px) {
+  [data-theme='terminal-yellow'] .tools .lbl { display: none; }
+  [data-theme='terminal-yellow'] .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
+}
+
+/* A window under 1100px: the "/" hint and the magnifier go (the framed field and
+   its placeholder say what it is; the tooltip keeps the key) and the bar tightens, so the whole placeholder still
+   shows (P2-010; at 1280 with Appearance the search had 100px of the 184px it needs) */
+@container app (min-width: 768px) and (max-width: 1099px) {
+  [data-theme='terminal-yellow'] .top { gap: 8px; padding-inline: 16px; }
+  [data-theme='terminal-yellow'] .search { padding-inline: 10px; }
+  [data-theme='terminal-yellow'] .search :is(kbd, svg) { display: none; }
+}
+
+/* Nav: --nav ground, every colour re-mapped from --on-nav (>=4.5:1 text, >=3:1 lines). */
+[data-theme='terminal-yellow'] .nav {
+  --bg: var(--nav);
+  --surface: var(--nav); /* translucent panel ground under a background (slots.css) */
+  --fg: var(--on-nav);
+  --fg-2: color-mix(in srgb, var(--on-nav) 85%, var(--nav));
+  --fg-3: color-mix(in srgb, var(--on-nav) 70%, var(--nav));
+  --line: color-mix(in srgb, var(--on-nav) 20%, var(--nav));
+  --line-2: color-mix(in srgb, var(--on-nav) 14%, var(--nav));
+  --line-3: color-mix(in srgb, var(--on-nav) 55%, var(--nav));
+  --hover: color-mix(in srgb, var(--on-nav) 8%, var(--nav));
+  --sel: color-mix(in srgb, var(--on-nav) 12%, var(--nav));
+  --on-sel: var(--on-nav);
+  --chip: color-mix(in srgb, var(--on-nav) 14%, var(--nav));
+  color: var(--fg-2);
+  border-right-color: var(--nav);
+}
+[data-theme='terminal-yellow'] .nav ul { padding: 0 12px; }
+[data-theme='terminal-yellow'] .nav { --nav-x: 12px; }
+[data-theme='terminal-yellow'] .nav-pinned { padding-left: 12px; }
+[data-theme='terminal-yellow'] .nav-item { height: max(24px, calc(34px + var(--row-d))); padding: 0 calc(var(--space) * 1.5) 0 calc(var(--space) * 1.5 + var(--depth, 0) * 26px); font-weight: 500; }
+[data-theme='terminal-yellow'] .nav-item:is([aria-current='true'], [aria-pressed='true']) { box-shadow: inset 0 0 0 1.5px var(--accent-nav, var(--accent)); }
+[data-theme='terminal-yellow'] .nav-item .count { font: 400 12px var(--sans); color: var(--fg-3); }
+[data-theme='terminal-yellow'] .nav .cap { margin: 22px 22px 6px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+/* --focus clears 3:1 on --nav (#8A6D00 on #1E1E1E): no light-mode halo needed */
+[data-theme='terminal-yellow'] .nav :focus-visible { box-shadow: none; }
+
+/* Wide: the nav runs full height and holds the brand; the top bar spans main + detail.
+   Columns stay the shared ones (YAML and Trash layouts keep theirs). */
+@media (min-width: 768px) {
+  [data-theme='terminal-yellow'] .shell { position: relative; }
+  [data-theme='terminal-yellow'] .shell > * { grid-row: -2; }
+  [data-theme='terminal-yellow'] .shell > .top { grid-area: 1 / 2 / 2 / -1; }
+  /* .brand is placed against .shell: a backdrop-filter (slots.css, under a background) would re-anchor it to .top */
+  :root[data-bg][data-theme='terminal-yellow'] .shell > .top { backdrop-filter: none; }
+  [data-theme='terminal-yellow'] .shell > .banner { grid-area: 2 / 2 / 3 / -1; }
+  [data-theme='terminal-yellow'] .shell > .banner ~ .banner { grid-row: 3 / 4; }
+  [data-theme='terminal-yellow'] .shell > .nav { grid-area: 1 / 1 / -1 / 2; padding-top: 64px; }
+  [data-theme='terminal-yellow'] .shell > .top .brand {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 240px;
+    height: 56px;
+    padding: 0 22px;
+    background: var(--nav); /* opaque strip: nav items scroll under it */
+    color: var(--on-nav);
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  /* The mark inverts on the nav strip (its accent can sit too close to --nav) */
+  [data-theme='terminal-yellow'] .brand .logo rect { fill: var(--on-nav); }
+  [data-theme='terminal-yellow'] .brand .logo path { fill: var(--nav); }
+  /* layout.sidebar: the brand strip follows the nav to the right; with no nav column it sits in the bar */
+  :root[data-sidebar='right'][data-theme='terminal-yellow'] .shell > .top .brand { left: auto; right: 0; }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .top .brand { position: static; width: auto; padding: 0; background: none; color: inherit; }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .brand .logo rect { fill: var(--fg); }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .brand .logo path { fill: var(--bg); }
+  :root:is([data-sidebar='hidden'], [data-sidebar='floating'])[data-theme='terminal-yellow'] .shell > .nav { padding-top: 20px; }
+}
+
+/* List: white sheet */
+[data-theme='terminal-yellow'] .main { --main-x: 24px; background: var(--surface); }
+[data-theme='terminal-yellow'] .mh.gh { border-bottom: 0; }
+/* gate codes read as typed (`lr rs`), the DOM keeps the slot's upper case */
+[data-theme='terminal-yellow'] .short-gate-code,
+[data-theme='terminal-yellow'] .short-detail.short-gate-code {
+  padding: 0;
+  border: 0;
+  font: 900 34px/1 var(--sans);
+  letter-spacing: -0.02em;
+  text-transform: lowercase;
+}
+[data-theme='terminal-yellow'] .detail .short { text-decoration: none; }
+/* the dense table keeps the gate code's voice at a size its 32px rows hold */
+[data-theme='terminal-yellow'] .dt .short-gate-code { font-size: 20px; }
+/* the --sel ground is solid yellow: the pictogram stays a black square */
+[data-theme='terminal-yellow'] .dt-row[aria-selected='true'] .fav.picto { background: var(--picto-bg); color: var(--picto-fg); box-shadow: none; }
+
+/* Tag chips: outlined, no fill */
+[data-theme='terminal-yellow'] .tags .chip { height: 22px; padding: 0 6px; border: 1px solid var(--line-3); background: var(--surface); font-weight: 600; }
+[data-theme='terminal-yellow'] :is(.tile, .dt-row)[aria-selected='true'] .chip { border-color: var(--on-sel); background: none; box-shadow: none; }
+
+/* Open is a labelled button (cards: tiles.css places it; compact cards keep the icon below) */
+[data-theme='terminal-yellow'] .row-open {
+  display: inline-flex;
+  justify-content: center;
+  border: var(--border-w) solid var(--fg);
+  background: var(--surface);
+  font-weight: 700;
+}
+[data-theme='terminal-yellow'] .row-open svg { display: none; }
+[data-theme='terminal-yellow'] .row-open::after { content: 'Open'; }
+
+/* Sign band, narrow: channels stack as signboard lines, each ruled off (a wrapped row-start divider read as a stray bar) */
+@container (max-width: 560px) {
+  [data-theme='terminal-yellow'] .gh-chs { flex-direction: column; }
+  [data-theme='terminal-yellow'] .gh-ch,
+  [data-theme='terminal-yellow'] .gh-ch + .gh-ch { border-top: 1.5px solid var(--on-accent); }
+  [data-theme='terminal-yellow'] .gh-ch svg { margin-left: auto; }
+  /* tighter lines, so the first card starts higher on a phone (P2-049) */
+  [data-theme='terminal-yellow'] .gh-band { padding-top: 12px; }
+  [data-theme='terminal-yellow'] .gh-ch { min-height: 36px; }
+  [data-theme='terminal-yellow'] .gh-meta { padding: 8px 0; }
+}
+
+/* Detail */
+[data-theme='terminal-yellow'] .detail h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+
+/* Panel and dialog headings in the library's header style: sentence case, no tracking, like the nav's "Groups" (P2-015) */
+[data-theme='terminal-yellow'] :is(.tp-sec > summary, .st-h > h3, .tour-n) { font: 700 13px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+/* …the sub-labels inside them, and empty-state titles ("Trash is empty"), which took CN's mono caps (P3-010) */
+[data-theme='terminal-yellow'] :is(.tp legend, .tp-active, .ag-l, .c-field, .wz-sum dt, .dup-hint, .dup-cluster legend, .gp-h) { font-family: var(--sans); font-weight: 700; letter-spacing: 0; text-transform: none; }
+[data-theme='terminal-yellow'] .empty-state-t { font: 700 15px/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: var(--fg); }
+[data-theme='terminal-yellow'] .nav .empty-state-t { font-size: 13px; }
+
+/* Yellow indicators pair with ink (R13: yellow is 1.4:1 on the light ground). The current "How Linkr works" step is
+   an --fg frame (light: 17:1 on the ground, 13:1 against the grey segments); the yellow progress runs inside it. */
+[data-theme='terminal-yellow'] .hiw .dots button[aria-current]::before { top: 8px; height: 5px; background: none; box-shadow: inset 0 0 0 1px var(--fg); }
+
+/* Cards: white signboards with a yellow rule across the top, the gate code as the sign's big word,
+   the pictogram square beside it and a labelled Open on every card. */
+[data-theme='terminal-yellow'] .tile { border-top: 6px solid var(--accent); color: var(--fg); }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] { border-color: var(--on-sel); }
+[data-theme='terminal-yellow'] .tile-h { gap: calc(var(--space) * 1.5); }
+[data-theme='terminal-yellow'] .tile-h .fav.picto { width: calc(var(--icon-size) * 2); height: calc(var(--icon-size) * 2); border-radius: 4px; }
+[data-theme='terminal-yellow'] .tile-h .fav.picto svg { width: calc(var(--icon-size) * 1.125); height: calc(var(--icon-size) * 1.125); }
+[data-theme='terminal-yellow'] .tile-sh .short-gate-code { font-size: 28px; }
+[data-theme='terminal-yellow'] .tile-ty { font: 500 12px var(--sans); text-transform: capitalize; }
+[data-theme='terminal-yellow'] .tile-t { font-size: 15.5px; line-height: 20px; }
+[data-theme='terminal-yellow'] .tile-dom { font-size: 13px; }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .fav.picto { background: var(--picto-bg); color: var(--picto-fg); box-shadow: none; }
+[data-theme='terminal-yellow'] .tile-acts .btn.row-open { width: auto; padding: 0 10px; opacity: 1; }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .row-open { border-color: var(--on-sel); background: var(--on-sel); color: var(--sel); }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .tile-acts .row-open:not(:disabled):hover { background: color-mix(in srgb, var(--on-sel) 80%, var(--sel)); }
+[data-theme='terminal-yellow'] .tile[aria-selected='true'] .tile-acts .row-open:not(:disabled):active { background: color-mix(in srgb, var(--on-sel) 68%, var(--sel)); }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile { border-top-width: 4px; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-h .fav.picto { width: calc(var(--icon-size) * 1.25); height: calc(var(--icon-size) * 1.25); border-radius: 3px; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-h .fav.picto svg { width: calc(var(--icon-size) * 0.8125); height: calc(var(--icon-size) * 0.8125); }
+/* compact: the launch icon instead of the label */
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-acts .btn.row-open { width: 24px; padding: 0; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open svg { display: block; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open::after { content: none; }
+/* the media slot: the pictogram square as the sign's symbol, on the chip tint */
+[data-theme='terminal-yellow'] .tile-ph .fav.picto { border-radius: 6px; }
+
+/* Title motion 'type' (slots.titleMotion, src/ui/slots/TitleMotion.tsx; timing tokens in titleMotion.css): the title
+   types on one character a step (--ty-step: at most 90ms, all of it within 360ms) under a block caret that holds one
+   beat (160ms) and goes; the arrow lands as the caret leaves. --tm-stagger later a changed count ticks from the
+   previous group's count in mono over the real number (--tm-count), which shows once it lands; only from 2 to 999
+   at both ends, so the word after it stays 'links' throughout and no grouping separator is needed (a CSS counter has
+   none). A count that doesn't tick rises in. */
+@property --tm-tick { syntax: '<integer>'; inherits: false; initial-value: 0; }
+[data-title-motion='type'] .tm-tick { position: relative; display: inline-block; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-title-motion='type'] .tm-play .gh-h1 { --ty-step: min(90ms, calc(360ms / var(--n, 1))); }
+  [data-title-motion='type'] .tm-play .ty { position: relative; animation: tm-hide calc(var(--i) * var(--ty-step)); }
+  [data-title-motion='type'] .tm-play .gh-arrow { animation: tm-hide calc((var(--n, 1) - 1) * var(--ty-step) + 160ms); }
+  [data-title-motion='type'] .tm-play .ty::after {
+    content: '' / '';
+    position: absolute;
+    left: 100%;
+    top: 0.06em;
+    bottom: 0.02em;
+    width: 0.5em;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    animation: tm-show var(--ty-step) calc(var(--i) * var(--ty-step));
+  }
+  [data-title-motion='type'] .tm-play .ty-end::after { animation-duration: 160ms; }
+  [data-title-motion='type'] .tm-play .tm-tick:not([data-tm]) { animation: tm-up var(--tm-count) var(--tm-ease) var(--tm-stagger) backwards; }
+  [data-title-motion='type'] .tm-play .tm-tick[data-tm] .tm-n { animation: tm-hide calc(var(--tm-stagger) + var(--tm-count)); }
+  [data-title-motion='type'] .tm-play .tm-tick[data-tm]::before {
+    content: counter(tm-n) / '';
+    counter-reset: tm-n var(--tm-tick);
+    position: absolute;
+    inset: 0;
+    text-align: right;
+    opacity: 0;
+    animation: tm-count var(--tm-count) steps(6, jump-none) var(--tm-stagger) backwards;
+  }
+}
+@keyframes tm-hide { from, to { opacity: 0; } }
+@keyframes tm-show { from, to { opacity: 1; } }
+@keyframes tm-count { from { --tm-tick: var(--from); opacity: 1; } to { --tm-tick: var(--to); opacity: 1; } }

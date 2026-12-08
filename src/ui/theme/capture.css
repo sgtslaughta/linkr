@@ -1,0 +1,81 @@
+/* Catalog Number: setup page (bookmarklet), save-from-page notice */
+.setup {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.setup-h { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; }
+.setup-h h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+.setup-s {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line-2);
+}
+.setup-s h2 { margin: 0; font-size: 18px; font-weight: 700; }
+/* the text runs the column's width, as the rules table and the URL field do (P3-070) */
+.setup-s > p { margin: 0; line-height: 1.55; color: var(--fg-2); }
+.setup-bm { text-decoration: none; cursor: grab; }
+.setup-bm:active { cursor: grabbing; }
+.setup-how summary { cursor: pointer; color: var(--fg-2); min-height: 24px; }
+.setup-how summary:hover { color: var(--fg); }
+.setup-how[open] summary { margin-bottom: 8px; }
+.setup-how p, .setup-how li { line-height: 1.55; color: var(--fg-2); }
+
+/* Add page: "Already saved in…" */
+.capture-dup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--warn);
+  background: var(--sel);
+}
+.capture-dup p { margin: 0; flex: 1 1 220px; line-height: 1.5; }
+
+/* Add form: site lookup status and bookmarklet tip */
+.lookup { min-height: 1.4em; color: var(--fg-2); }
+/* nothing to say: out of the flow (no gap under the URL), still a live region */
+.lookup:empty { position: absolute; min-height: 0; }
+/* Bookmarklet onboarding: reminder in the Add dialog, steps in Welcome */
+.bm-tip { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-2); border-left: 2px solid var(--line-3); }
+.bm-tip p { margin: 0; line-height: 1.5; color: var(--fg-2); }
+.bm-tip-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.bm-drag { flex-wrap: wrap; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
+/* the draggable bookmarklet: a chip, never a button beside the form's own Save */
+.bm-chip { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px dashed var(--line-3); border-radius: var(--radius); background: var(--chip); color: var(--fg); font-weight: 600; text-decoration: none; cursor: grab; }
+.bm-chip:hover { border-color: var(--fg); }
+/* "Set up" reads as a link (P2-062) */
+.bm-tip-r a[href^='#'] { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; }
+.bm-tip-r a[href^='#']:hover { color: var(--fg); }
+/* No bookmarks bar on phones or touch: the drag tip would only take room (P2-023). BookmarkletPrompt renders its copy-and-paste steps there instead (no .bm-tip-drag) */
+@media (max-width: 639px), (pointer: coarse) { .bm-tip-drag { display: none; } }
+.bm-note { margin: 0; max-width: 62ch; line-height: 1.55; color: var(--fg-2); }
+.bm-tip-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.bm-x { flex: none; }
+.bm-tip-b { display: flex; flex: none; align-items: center; gap: 8px; }
+.bm-tip-body { display: grid; gap: 8px; }
+.bm-steps { list-style: decimal; margin: 0; padding-left: 20px; line-height: 1.55; color: var(--fg-2); max-width: 46ch; }
+
+/* Setup page: go-links */
+.go-url-r { display: flex; flex-wrap: wrap; gap: 8px; }
+.go-url-r input { flex: 1 1 240px; min-width: 0; }
+.go-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.55; color: var(--fg-2); }
+.go-steps strong { color: var(--fg); font-weight: 600; }
+.setup-s kbd { font: 500 12px var(--mono); padding: 1px 5px; border: 1px solid var(--line-3); border-radius: var(--radius); color: var(--fg); white-space: nowrap; }
+.go-h { margin: 8px 0 0; font-size: 15px; font-weight: 700; }
+.go-t { width: 100%; border-collapse: collapse; }
+.go-t th,
+.go-t td { padding: 8px 16px 8px 0; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.go-t th { font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.go-t tbody tr { border-top: 1px solid var(--line-2); }
+.go-t td.mono { width: 30%; color: var(--fg); }
+
+.welcome-where ~ .bm-tip { margin-top: 12px; }
+.empty-state:has(+ .bm-tip) { padding-bottom: 16px; }
+.empty-state + .bm-tip { max-width: 62ch; margin-bottom: 16px; }

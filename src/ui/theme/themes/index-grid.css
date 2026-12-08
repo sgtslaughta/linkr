@@ -1,0 +1,109 @@
+/* Index Grid: dot grid under veiled rows, monumental count (header.css), orange only on the active path.
+   Scoped so nothing leaks into other themes. Reference: docs/design/themes/index-grid.html */
+
+/* Cards and table rows veil the dots at 86% of the ground: dots read between them, faintly through them.
+   The title banner stays solid --bg (slots.css): no dots behind the path, title, count or actions. */
+[data-theme='index-grid'] { --row-veil: color-mix(in srgb, var(--bg) 86%, transparent); }
+/* disabled ink (forms.css): a step lighter than the others, so Apply (disabled) reads apart from enabled buttons as
+   far as in Catalog Number (P3-005) */
+[data-theme='index-grid'] { --off-ink: 40%; }
+[data-theme='index-grid'] .dt-row { background-color: var(--row-veil); }
+[data-theme='index-grid'] .ft { background-color: var(--row-veil); }
+/* Orange only on the active path (Q10, P2-012): --sel is an orange tint (index-grid.ts) for selected cards, rows,
+   radios and the palette; the active nav item alone is the solid accent block, with --on-accent ink.
+   In the shell the tint mixes the accent there, so a group accent tints selection too (groupVars sets --accent). */
+[data-theme='index-grid'] .shell { --sel: color-mix(in srgb, var(--accent) 20%, transparent); }
+[data-theme='index-grid'][data-mode='light'] .shell { --sel: color-mix(in srgb, var(--accent) 16%, transparent); }
+[data-theme='index-grid'] :is(.nav-item:is([aria-current='true'], [aria-pressed='true']), .nav-row:has(> .nav-item:is([aria-current='true'], [aria-pressed='true']))) {
+  --sel: var(--accent);
+  --on-sel: var(--on-accent);
+}
+/* stats: ink, a faint ink area; no orange (P2-004) */
+[data-theme='index-grid'] .stats { --st-ink: var(--fg); --st-fill: 0.16; }
+/* table: the catalog number leads, large mono, as in the mockup (P2-005) */
+[data-theme='index-grid'] .dt-c-short { width: var(--w, 120px); }
+[data-theme='index-grid'] .dt-short .short { color: var(--fg); font-size: 16px; letter-spacing: 0.04em; }
+
+/* Brand: Archivo Black beside the LogoMark. Below 768px forms.css hides the brand (the menu stands in). */
+@media (min-width: 768px) {
+  [data-theme='index-grid'] .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 20px var(--display);
+    letter-spacing: -0.02em;
+  }
+}
+
+/* Nav: items inset from the rail, the active one a solid accent block (--sel / --on-sel set above) */
+[data-theme='index-grid'] .nav { padding-inline: 12px; --nav-x: 8px; --nav-chev-room: 16px; }
+[data-theme='index-grid'] .nav-item {
+  height: max(24px, calc(32px + var(--row-d)));
+  padding: 0 var(--space) 0 calc(var(--space) + var(--depth, 0) * 23px);
+  color: var(--fg);
+  font-size: 14px;
+}
+[data-theme='index-grid'] .nav .cap { margin-inline: 8px; }
+[data-theme='index-grid'] .nav-move { top: 4px; right: 8px; }
+
+/* Detail: 44px mono catalog number in orange (dark); Archivo Black title; URL in the blue token */
+[data-theme='index-grid'] .short-detail {
+  font: 700 44px/1 var(--mono);
+  letter-spacing: -0.02em;
+  color: var(--accent-text, var(--accent));
+  text-decoration: none;
+}
+/* orange on paper is 2.9:1: light keeps the number in --fg with the accent underline (slots.css) */
+[data-theme='index-grid'][data-mode='light'] .short-detail {
+  color: var(--fg);
+  text-decoration: underline 3px var(--accent);
+  text-underline-offset: 6px;
+}
+[data-theme='index-grid'] .detail h2 { margin-top: 18px; font: 400 24px/1.1 var(--display); letter-spacing: -0.02em; }
+[data-theme='index-grid'] .detail .u { margin-top: 6px; color: var(--focus); font-size: 13px; }
+
+/* Cards: index cells on the dot grid (tiles.css snaps them to whole cells). Veiled like rows so the dots
+   read faintly through; a heavy rule on top like an index tab; the catalog number leads in mono. */
+[data-theme='index-grid'] .tile { border: 0; border-top: 3px solid var(--fg); background-color: var(--row-veil); color: var(--fg); }
+[data-theme='index-grid'] .tile:not([aria-selected='true']) { box-shadow: inset 0 calc(-1 * var(--border-w)) 0 var(--line-2), inset var(--border-w) 0 0 var(--line-2), inset calc(-1 * var(--border-w)) 0 0 var(--line-2); }
+/* selected: the orange tint (tiles.css) inside an ink frame, so it reads without the colour (1.4.11) */
+[data-theme='index-grid'] .tile[aria-selected='true'] { box-shadow: inset 0 0 0 2px var(--fg); }
+/* colour-strip tags are 17px tall: a 24px row gap keeps the hidden second line (tiles.css) fully out of the 24px row */
+[data-theme='index-grid'] .tile .tags { row-gap: 24px; }
+[data-theme='index-grid'] .tile-sh { order: -1; font: 700 18px/1 var(--mono); letter-spacing: -0.01em; }
+[data-theme='index-grid'] .tile-ty { text-transform: uppercase; letter-spacing: 0.04em; }
+[data-theme='index-grid'] .tile-t { font: 400 16px/20px var(--display); letter-spacing: -0.01em; }
+[data-theme='index-grid'] .tiles[data-density='compact'] .tile-t { font-size: 14px; line-height: 18px; }
+/* the media slot carries the dot grid, so an image-less card still reads as an index cell */
+[data-theme='index-grid'] .tile-media {
+  border-bottom: 0;
+  background: radial-gradient(circle, var(--grid-line) 1.2px, transparent 1.4px) 0 0 / var(--grid-cell, 24px) var(--grid-cell, 24px), var(--chip);
+}
+
+/* Title motion 'rise' (slots.titleMotion, src/ui/slots/TitleMotion.tsx; timing tokens in titleMotion.css): set in
+   type. The title leads: it rises a little way into place as it fades in. The count follows --tm-stagger later:
+   each changed digit rolls from the previous group's digit in its place (from blank on first entry; strip drawn from
+   data-p above / data-q below), dimmed while it moves, 30ms apart. Transform and opacity only. Keyed on the slot,
+   not the theme, so a custom theme can opt in. */
+/* overflow-y: clip, not only the clip-path: the digit runs above and below must not make the page scrollable */
+[data-title-motion='rise'] .od { display: inline-block; overflow-y: clip; clip-path: inset(0 -0.1em); }
+[data-title-motion='rise'] .od-s { display: block; position: relative; }
+[data-title-motion='rise'] .od-s::before,
+[data-title-motion='rise'] .od-s::after {
+  content: attr(data-p) / '';
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  white-space: pre;
+  text-align: center;
+}
+[data-title-motion='rise'] .od-s::after { content: attr(data-q) / ''; top: 100%; bottom: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-title-motion='rise'] .tm-play .gh-h1 { animation: tm-rise var(--tm-title) var(--tm-ease); }
+  [data-title-motion='rise'] .tm-play .od-roll {
+    animation: tm-roll var(--tm-count) var(--tm-ease) calc(var(--tm-stagger) + var(--i, 0) * 30ms) backwards;
+  }
+}
+@keyframes tm-rise { from { transform: translateY(0.4em); opacity: 0; } }
+@keyframes tm-roll { from { transform: translateY(calc(var(--n, 1) * 100%)); opacity: 0.35; } }

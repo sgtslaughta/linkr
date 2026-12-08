@@ -1,0 +1,320 @@
+/* Catalog Number: shell layout, nav, detail, breakpoints */
+/* Layout: nav 240 | main | detail 360 */
+.lr-root { display: contents; }
+.shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 360px;
+  grid-template-rows: 56px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: clip; /* the shell is the viewport: nothing in it makes the page scroll past the app (its parts scroll) */
+}
+.top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 192px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.menu { display: none; }
+.search {
+  flex: 0 1 420px; /* shrinks as needed: the tools fold into More first (topFold.ts), so it rarely goes under 280px */
+  min-width: 0; /* never pushes the bar past the window (P1-006: Terminal Yellow at 1440 was 3px over) */
+  height: 34px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+}
+/* One focus signal for the field, in both modes: the ring on the whole box, around the / key (P1-016) */
+.search:focus-within { border-color: var(--fg); outline: 2px solid var(--focus); outline-offset: 2px; }
+.search input {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis; /* a placeholder cut short says so */
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.search input:focus-visible { outline: none; box-shadow: none; }
+.search input::placeholder { color: var(--fg-3); }
+.search kbd {
+  font: 500 11px var(--mono);
+  border: 1px solid var(--line-3);
+  padding: 0 5px;
+}
+.sync {
+  min-width: 0;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sync i { width: 8px; height: 8px; flex: none; background: var(--c); }
+.sync svg { flex: none; }
+.sync i[data-s='unsaved'] { background: none; box-shadow: inset 0 0 0 2px var(--c); } /* hollow: unsaved */
+.sync i[data-s='saving'] { animation: sync-pulse 1.2s ease-out infinite; }
+@keyframes sync-pulse { from { box-shadow: 0 0 0 0 var(--c); } to { box-shadow: 0 0 0 6px transparent; } }
+@media (prefers-reduced-motion: reduce) { .sync i[data-s='saving'] { animation: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--c); } } /* a still ring */
+.sync-short, .sync-act, .sync-mid { display: none; }
+/* Demo chip: a marker dot that rings twice (usePulse), then rests; the action is always findable */
+.sync i[data-s='demo'] { background: var(--marker); position: relative; }
+.sync i.pulse::after { content: ''; position: absolute; inset: 0; background: var(--marker); animation: demo-ring 1.4s cubic-bezier(0.16, 1, 0.3, 1) 2; }
+@keyframes demo-ring { from { transform: scale(1); opacity: 0.7; } to { transform: scale(3.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sync i.pulse::after { animation: none; } }
+.sync span { overflow: hidden; text-overflow: ellipsis; }
+
+/* Nav */
+.nav {
+  border-right: var(--border-w) solid var(--line);
+  padding: 20px 0;
+  overflow-y: auto;
+  background: var(--bg);
+}
+.nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.25);
+  width: 100%;
+  height: max(24px, calc(30px + var(--row-d)));
+  padding: 0 calc(var(--space) * 3) 0 calc(var(--space) * 3 + var(--depth, 0) * 26px);
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-item:hover { background: var(--hover); color: var(--fg); }
+.nav-item[aria-current='true'],
+.nav-item[aria-pressed='true'] {
+  color: var(--fg);
+  font-weight: 700;
+  background: var(--sel);
+}
+.nav-item > svg { flex: none; width: var(--icon-size); height: var(--icon-size); }
+.nav-item .count { margin-left: auto; font: 400 11px var(--mono); }
+.nav-item .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav .cap { display: block; margin: 28px 24px 8px; }
+.scrim { display: none; }
+
+/* Detail */
+.detail {
+  border-left: var(--border-w) solid var(--line);
+  overflow-y: auto;
+  padding: calc(var(--space) * 3);
+}
+.cat { font: 700 34px/1 var(--mono); overflow-wrap: anywhere; }
+.detail h2 {
+  margin: 10px 0 2px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.detail .u {
+  color: var(--fg-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space);
+  margin: 18px 0 6px;
+}
+.detail > dl {
+  margin: 12px 0 0;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  row-gap: calc(var(--space) * 1.5);
+}
+.detail > dl > dt {
+  color: var(--fg-3);
+  font-size: 12px;
+  padding-top: 1px;
+}
+.detail > dl > dd { margin: 0; overflow-wrap: anywhere; }
+/* Rendered notes (Markdown.tsx): compact blocks, links underlined in the text colour (AA by construction). */
+.md { line-height: 1.5; }
+.md > :is(p, ul, ol) { margin: 0 0 8px; }
+.md > :last-child { margin-bottom: 0; }
+.md > ul { list-style: disc; padding-left: 20px; }
+.md > ol { list-style: decimal; padding-left: 24px; }
+.md a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+.detail code,
+.hint kbd {
+  font: 500 12px var(--mono);
+  background: var(--chip);
+  padding: 1px 5px;
+}
+.hint {
+  margin-top: 16px;
+  color: var(--fg-2);
+  line-height: 2;
+}
+/* No link selected: the pane's label, key hint and stats card (no actions). */
+.d-head { display: grid; justify-items: start; gap: 10px; }
+.d-keys { margin: 10px 0 0; color: var(--fg-3); font-size: 11px; }
+.d-keys kbd { font-size: 11px; }
+/* What the Trash action does, under the facts (IG mockup .del). */
+.d-del { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--fg-3); font-size: 12px; }
+.d-del > p { margin: 0; }
+
+/* Detail sheet (DetailSheet.tsx): the pane's content where the pane is hidden; a side sheet, full screen under 768px */
+.modal.detail-sheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(420px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+}
+.modal.detail-sheet .detail { display: block; border: 0; padding: 0; overflow: visible; }
+
+@container app (max-width: 1099px) {
+  .shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .detail {
+    display: none;
+  }
+}
+@container app (max-width: 767px) {
+  .modal.detail-sheet { width: 100vw; max-width: 100vw; border: 0; }
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top {
+    padding: 0 16px;
+    gap: 12px;
+  }
+  .brand {
+    width: auto;
+  }
+  .menu {
+    display: inline-flex;
+  }
+  .search {
+    flex: 1;
+    min-width: 0;
+  }
+  .search kbd {
+    display: none;
+  }
+  .nav {
+    position: fixed;
+    z-index: 20;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    width: 280px;
+    max-width: 85vw;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.2s ease-out, visibility 0.2s;
+  }
+  .nav.open {
+    transform: none;
+    visibility: visible;
+    /* visible at once on open, so focus can land while it slides in (P3-014); hidden only after it slides out */
+    transition: transform 0.2s ease-out, visibility 0s;
+  }
+  .scrim.open {
+    display: block;
+    position: fixed;
+    z-index: 10;
+    inset: 56px 0 0;
+    background: var(--scrim); /* the modal backdrop token (55%, P1-051) */
+  }
+  .main {
+    --main-x: 16px;
+  }
+  .mh {
+    min-height: 64px;
+    padding: 12px 0;
+  }
+  .mh h1 {
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav, .nav.open {
+    transition: none;
+  }
+}
+
+/* Phones: the tools leave no room for a usable field, so search collapses to its icon and,
+   once focused (tap, Tab or /), spreads over the tools. */
+.search svg { flex-shrink: 0; }
+@container app (max-width: 520px) {
+  .shell .top { --top-x: 16px; --top-gap: 8px; --menu-w: 32px; position: relative; padding-inline: var(--top-x); gap: var(--top-gap); }
+  .top .menu { width: var(--menu-w); height: var(--menu-w); }
+  .search { flex: 0 0 32px; width: 32px; height: 32px; padding: 0; justify-content: center; gap: 0; cursor: text; }
+  .search input { flex: 0 0 0; width: 0; }
+  .search:has(input:not(:placeholder-shown)) { border-color: var(--fg); }
+  .search:focus-within {
+    position: absolute;
+    z-index: 5;
+    left: calc(var(--top-x) + var(--menu-w) + var(--top-gap));
+    right: var(--top-x);
+    width: auto;
+    height: 34px;
+    padding: 0 12px;
+    gap: 10px;
+    justify-content: flex-start;
+    background: var(--bg);
+  }
+  .search:focus-within input { flex: 1; width: auto; }
+}
+/* The narrowest phones: the error and conflict chips keep their word (flows.css), so the bar's edges, gaps and
+   hairlines tighten instead (check-topbar sweeps 320px up, with room for one more icon tool) */
+/* up to 399px the demo chip's "Get started" stays (Q2): the edges give 4px each */
+@container app (max-width: 399px) { .shell .top { --top-x: 12px; } }
+@container app (max-width: 359px) {
+  .shell .top { --top-x: 6px; --top-gap: 6px; }
+  .top .tools + .sync { margin-left: 0; }
+  .top .tg + .tg::before { display: none; } /* the groups part by their gap alone */
+  .top button.sync[data-short] { padding: 0 5px; gap: 4px; }
+}
+
+/* Side panels (Appearance, Help) and the link/group sheet overlay the app at every width: the app never shrinks or
+   reflows under them (user ruling over P2-018 / Q3). <body> is the "app" container the top bar's folds key on. */
+body { container: app / inline-size; }
+@container app (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
+@container app (max-width: 1439px) {
+  .tools .lbl { display: none; }
+  .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
+}
+@container app (min-width: 768px) and (max-width: 1099px) {
+  /* Terminal Yellow keeps the magnifier and the "/" hint at these widths, as the other themes do (P3-054) */
+  [data-theme='terminal-yellow'] .top .search { gap: calc(var(--space) * 0.75); }
+  [data-theme='terminal-yellow'] .top .search svg { display: block; }
+  [data-theme='terminal-yellow'] .top .search kbd { display: inline; }
+  .shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr); }
+  /* the themes' three-column grids (catalog-number.css, construction-grid.css) start at a 1100px window */
+  [data-theme] .shell:not(.with-yaml):not(.no-detail) { grid-template-columns: 240px minmax(0, 1fr); }
+}

@@ -1,0 +1,24 @@
+{
+  "title": "Connect a GitHub Gist",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 900 },
+  "mock": "scripts/walkthroughs/fixtures/gist-mock.mjs",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Choose Get started in the top bar, then Remote.", "click": { "role": "button", "name": "Get started" } },
+    { "click": { "role": "button", "name": "Remote", "scope": "dialog" } },
+    { "say": "Choose GitHub Gist, then Continue.", "click": { "role": "radio", "name": "GitHub Gist", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "say": "Keep Create a new secret Gist, and paste your token.", "type": { "label": "Token", "text": "github_pat_EXAMPLE_not_a_real_token", "scope": "dialog" } },
+    { "say": "Choose Continue. Linkr checks the token.", "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "wait": 1200 },
+    { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "wait": 800 },
+    { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "say": "Choose Save library here. The top bar shows Saved.", "click": { "role": "button", "name": "Save library here", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Hide this tip", "exact": true }, "quiet": true },
+    { "hover": { "role": "button", "name": "Sync:" } },
+    { "wait": 1500 }
+  ]
+}

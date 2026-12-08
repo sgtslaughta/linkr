@@ -1,0 +1,19 @@
+{
+  "title": "Make a group and move a link into it",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 900 },
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Choose + Group in the top bar.", "click": { "role": "button", "name": "Add group", "exact": true } },
+    { "say": "Type a name, such as Projects, and choose Save.", "type": { "label": "Name", "text": "Projects", "exact": true } },
+    { "click": { "role": "button", "name": "Save", "exact": true } },
+    { "say": "Open the link's group, such as Daily, and choose its Move to… button.", "click": { "role": "treeitem", "name": "Daily" } },
+    { "hover": { "role": "link", "name": "Linear" } },
+    { "click": { "role": "button", "name": "Move Linear to…" } },
+    { "say": "Pick the new group and choose Move.", "click": { "role": "treeitem", "name": "Projects", "scope": "dialog" } },
+    { "click": { "role": "button", "name": "Move", "scope": "dialog", "exact": true } },
+    { "say": "Open the group: the link is there.", "click": { "role": "treeitem", "name": "Projects" } },
+    { "wait": 600 }
+  ]
+}

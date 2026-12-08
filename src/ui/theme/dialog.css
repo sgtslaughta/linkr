@@ -1,0 +1,6 @@
+/* Dialog content patterns. The dialog frame itself lives in kit.css (.modal). */
+.guide { margin: 0; border-top: 1px solid var(--line-2); }
+.guide > div { padding: 12px 0; border-bottom: 1px solid var(--line-2); }
+/* browser names: label style; steps: body face, balanced wrap within a readable measure */
+.guide dt { color: var(--fg-3); letter-spacing: 0.1em; }
+.guide dd { margin: 4px 0 0; max-width: 60ch; font: inherit; line-height: 1.5; color: var(--fg-2); text-wrap: pretty; }

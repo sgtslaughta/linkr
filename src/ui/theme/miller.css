@@ -1,0 +1,55 @@
+/* Miller columns view: 240px columns that scroll sideways; phones show the last column only. */
+.miller { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-x: auto; margin-inline: calc(-1 * var(--main-x)); }
+.miller-cols { display: flex; flex: 1; min-height: 0; width: max-content; min-width: 100%; }
+.miller-col { flex: 0 0 240px; width: 240px; overflow-y: auto; border-right: var(--border-w) solid var(--line); padding: calc(var(--space) * 0.5); }
+.miller-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+  min-height: max(24px, calc(32px + var(--row-d)));
+  padding: 3px var(--space);
+  border-radius: var(--radius);
+  color: var(--fg);
+  cursor: pointer;
+}
+.miller-item > .row-cell { display: contents; } /* the grid cell holding the item: no box of its own */
+.miller-item:hover { background: var(--hover); }
+.miller-item[aria-selected='true'] { background: var(--sel); font-weight: 600; }
+.miller-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.miller-item svg:last-child:not(.lg) { margin-left: auto; flex: none; color: var(--fg-2); }
+.miller-link { font-size: 13px; }
+.miller-bad { opacity: 0.6; cursor: not-allowed; text-decoration: line-through; }
+.miller-t { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miller-n { flex: none; font: 400 11px var(--mono); color: var(--fg-2); }
+.miller-n[data-zero] { color: var(--fg-3); }
+.miller-empty { margin: 8px; font-size: 13px; color: var(--fg-2); }
+.miller-hint { align-self: center; margin: 0 auto; padding: 24px; font-size: 13px; color: var(--fg-2); }
+.miller-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: var(--border-w) solid var(--line);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+.miller-back:hover { background: var(--hover); }
+/* .miller-narrow is set from the view's own width (MillerView): the one narrow source */
+.miller-narrow .miller-col { flex: 1 1 100%; width: auto; border-right: 0; }
+.miller-narrow .miller-cols { width: 100%; }
+.miller-narrow .miller-item { min-height: max(44px, calc(32px + var(--row-d))); }
+@media (pointer: coarse) { .miller-item { min-height: max(44px, calc(32px + var(--row-d))); } }
+
+/* Multi-select: a tick replaces the icon (never colour alone); the cursor inside a selection: a dashed ring */
+.miller-link[aria-selected='true'] { box-shadow: inset 3px 0 0 var(--on-sel); }
+.miller-item[data-cur]:not([aria-selected='true']) { outline: 2px dashed var(--line-3); outline-offset: -2px; }
+.miller-check { flex: none; }
+/* Drag: the grip shows on hover, on the chosen link and on focus; a lit drop target, a dimmed source */
+.miller-link .grip { flex: none; width: 20px; height: 24px; }
+.miller-link:is(:hover, [aria-selected='true']) .grip, .miller-link .grip:focus-visible { opacity: 1; }
+.miller-item.drop { background: var(--sel); box-shadow: inset 3px 0 0 var(--on-sel); }
+.miller-item.dragging { opacity: 0.4; }

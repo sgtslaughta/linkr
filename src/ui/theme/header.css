@@ -1,0 +1,185 @@
+/* Group headers by slots.header (src/ui/slots/GroupHeader.tsx). References: docs/design/themes/*.html.
+   Text on accent grounds is --on-accent, never --fg (headerContrast.test.ts). */
+
+/* Shared: Open all / Add link / Auto-group, then the view tools (.mh-tools, one unit). The row moves below the
+   title first; when it is still wider than the list column, the view tools wrap to their own line, right-aligned,
+   so nothing runs under the detail pane. */
+.gh-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mh.gh:not(.gh-plain) { display: block; min-height: 0; padding: 0 var(--main-x); }
+.mh.gh:not(.gh-plain) .gh-acts { padding: 12px 0; }
+.gh-h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* plain (Catalog Number): title and count, the actions beside them, or below once they don't fit */
+.gh-plain { column-gap: 16px; row-gap: 12px; padding-block: 16px; }
+.gh-plain .gh-h1 { flex: 0 1 auto; } /* basis = the whole title: too long, and the actions wrap below */
+.gh-plain .gh-acts { flex: 0 1 auto; min-width: 0; margin-left: auto; }
+.gh-plain .n { flex: none; font: 400 13px var(--mono); color: var(--fg-3); }
+
+/* monumental-count (Index Grid): the title and the count share one font token (--gh-big), so they match in size,
+   line-height and, top-aligned, baseline. */
+.gh-mono { --gh-big: 400 clamp(36px, 9cqi, 72px) / 0.95 var(--display); --gh-path-h: 16px; --gh-gap: 10px; }
+.gh-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 40px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.gh-main { flex: 1 1 280px; min-width: 0; }
+.gh-path { margin: 0; font: 500 12px / var(--gh-path-h) var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-3); }
+.gh-mono .gh-h1 { margin: var(--gh-gap) 0 14px; font: var(--gh-big); letter-spacing: -0.04em; }
+.gh-subs { display: flex; flex-wrap: wrap; gap: 6px; }
+.gh-chip {
+  padding: 5px 10px;
+  border: 1px solid;
+  border-color: var(--line-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.gh-chip:hover { border-color: var(--fg); }
+.gh-chip em { font-style: normal; color: var(--fg-3); }
+.gh-mono .gh-tally { display: flex; flex-direction: column; align-items: flex-end; text-align: right; padding-top: var(--gh-gap); }
+.gh-top:has(.gh-path) .gh-tally { padding-top: calc(var(--gh-path-h) + var(--gh-gap)); }
+.gh-count { font: var(--gh-big); letter-spacing: -0.04em; color: var(--fg); }
+/* while links load: a skeleton bar in the count's place, like the list's own (kit.css .skel), never numeral-size ink (S2) */
+.gh-wait { display: block; width: 96px; height: 12px; margin-bottom: 8px; background: var(--line-2); }
+/* the monumental count dominates the header, as in the mockup (216px, about 160px of ink at 1440: P2-006). It shrinks
+   to fit beside the title's 280px with its --gh-chars characters ("10,000" is 6), never below 56px. */
+.gh-mono .gh-count {
+  font-size: clamp(56px, min(22cqi, (100cqi - 304px) / (var(--gh-chars, 2) * 0.75)), 216px);
+  line-height: 0.78;
+  letter-spacing: -0.06em;
+}
+/* search results: the query is the title; it wraps whole at a smaller size, the count steps down with it (P2-069) */
+.gh-mono[data-kind='search'] .gh-h1 { font-size: clamp(28px, 5cqi, 44px); -webkit-line-clamp: 3; line-clamp: 3; }
+.gh-mono[data-kind='search'] .gh-count { font-size: clamp(36px, 9cqi, 72px); line-height: 0.95; }
+.gh-cap { margin-top: 10px; font: 500 12px var(--mono); letter-spacing: 0.06em; color: var(--fg-3); }
+
+/* sign-band (Terminal Yellow) */
+.gh-band {
+  margin-inline: calc(-1 * var(--main-x));
+  padding: 18px var(--main-x) 0;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.gh-sign { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.gh-sq { width: 48px; height: 48px; border-radius: 4px; }
+.gh-last { white-space: nowrap; }
+.gh-arrow { display: inline-block; margin-left: 14px; vertical-align: -0.1em; }
+.gh-band .gh-h1 { margin: 0; font-size: clamp(28px, 8cqi, 40px); font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
+.gh-chs { display: flex; flex-wrap: wrap; align-self: stretch; margin-left: auto; }
+.gh-ch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px 0 20px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 700 16px var(--sans);
+  cursor: pointer;
+}
+.gh-ch:first-child { padding-left: 6px; }
+.gh-ch + .gh-ch { margin-left: 14px; border-left: 1.5px solid; border-left-color: var(--on-accent); }
+.gh-ch span { font-weight: 500; }
+.gh-ch:hover { text-decoration: underline 2px; text-underline-offset: 4px; }
+.gh-meta { margin: 0; padding: 12px 0; font-weight: 600; }
+
+/* header-plane (Construction Grid): 7 grid cells tall, the count drawn in cells */
+.gh-plane {
+  --gn-cell: var(--grid-cell, 24px);
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px 48px;
+  min-height: calc(7 * var(--grid-cell, 24px));
+  margin-inline: calc(-1 * var(--main-x));
+  padding: var(--grid-cell, 24px) var(--main-x);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.gh-plane .gh-h1 { margin: 0; font: 800 clamp(40px, 13cqi, 104px) / 1.15 var(--display); letter-spacing: -0.03em; }
+.gh-plane .gh-tally { display: flex; align-items: flex-end; gap: var(--gn-cell); }
+.gn { display: flex; gap: var(--gn-cell, 24px); }
+.gn-d { display: grid; grid-template: repeat(5, var(--gn-cell, 24px)) / repeat(3, var(--gn-cell, 24px)); }
+.gn [data-on] { background: currentColor; }
+.gn .gn-sep { grid-template: repeat(6, var(--gn-cell, 24px)) / var(--gn-cell, 24px); margin: 0 calc(var(--gn-cell, 24px) * -0.5) calc(-1 * var(--gn-cell, 24px)); }
+/* four digits and up: half-size cells, so "10,000" stays on the title's line and the plane stays 7 cells tall (P2-008) */
+.gh-plane:where(:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7'])) { --gn-cell: calc(var(--grid-cell, 24px) / 2); }
+/* ...and the title steps down beside it. It keeps at least 9ch (a short title like "Everything" is never cut),
+   grows into the room left and ends in "…" past that (its tooltip has it all); with less room it wraps (P2-008) */
+@container (min-width: 481px) {
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) :is(.gh-h1, .tm-hw) { flex: 1 1 9ch; min-width: 0; font-size: clamp(32px, 6cqi, 80px); }
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) .gh-h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) .gh-tally { flex: none; }
+}
+/* a narrow list (1280 beside the detail pane): third-size cells, so the title keeps its row */
+@container (min-width: 481px) and (max-width: 899px) {
+  .gh-plane:has(.gn[data-digits='4'], .gn[data-digits='5'], .gn[data-digits='6'], .gn[data-digits='7']) { --gn-cell: calc(var(--grid-cell, 24px) / 3); }
+}
+.gh-note { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; }
+.gh-note span { display: block; }
+
+/* Focus on accent grounds: inset ring in --on-accent (an outset or --focus ring can vanish on the accent). */
+.gh-band :focus-visible,
+.gh-plane :focus-visible {
+  outline: 2px solid;
+  outline-color: var(--on-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+/* Narrow: numerals and titles step down, nothing scrolls sideways at 390px. */
+/* The action row is ~600px wide with Open all: below that it wraps inside. */
+@container (max-width: 680px) {
+  .gh-plain .gh-acts { flex: 1 1 100%; }
+}
+@container (max-width: 560px) {
+  .gh-plane { --gn-cell: 12px; gap: 16px 24px; }
+  .gh-mono .gh-tally, .gh-top:has(.gh-path) .gh-tally { align-items: flex-start; text-align: left; padding-top: 0; }
+  /* phones: the count and its caption share one line, the band is tighter, so cards start higher (P2-049) */
+  .gh-top { gap: 8px 16px; padding: 20px 0 16px; }
+  .gh-mono .gh-h1 { margin-bottom: 10px; }
+  .gh-mono .gh-tally, .gh-top:has(.gh-path) .gh-tally { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+  .gh-mono .gh-count { font-size: 48px; }
+  .gh-mono .gh-cap { margin-top: 0; }
+  .mh.gh:not(.gh-plain) .gh-acts { padding: 10px 0; }
+  /* channels wrap: a row-start rule would read as a stray bar */
+  .gh-chs { margin-left: 0; flex-basis: 100%; column-gap: 20px; }
+  .gh-ch, .gh-ch:first-child { padding-left: 0; }
+  .gh-ch + .gh-ch { margin-left: 0; border-left: 0; }
+}
+
+/* "Custom look": the group has its own appearance (R14); a quiet chip, never an accent ground. */
+.gh-look {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg-2);
+  font: 500 12px var(--sans);
+  white-space: nowrap;
+}
+button.gh-look { cursor: pointer; }
+button.gh-look:hover { border-color: var(--fg); color: var(--fg); }
+.gh-plain .gh-look { margin: 0; }

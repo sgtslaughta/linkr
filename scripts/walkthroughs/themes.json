@@ -1,0 +1,14 @@
+{
+  "title": "Change the theme and mode",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 900 },
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "say": "Choose Appearance in the top bar.", "click": { "role": "button", "name": "Appearance", "exact": true } },
+    { "say": "Choose a theme, such as Index Grid.", "click": { "role": "radio", "name": "Index Grid", "scope": "dialog" } },
+    { "say": "Choose a mode: Light, Dark or System.", "click": { "role": "radio", "name": "Dark", "scope": "dialog", "exact": true } },
+    { "say": "Close the panel. The theme is saved with your library.", "click": { "role": "button", "name": "Close", "scope": "dialog", "exact": true } },
+    { "wait": 600 }
+  ]
+}

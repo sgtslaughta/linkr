@@ -1,0 +1,96 @@
+/* Catalog Number: search filter chips, smart collections */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.chips .btn { height: 28px; padding: 0 12px; }
+/* header icon buttons are 32×32 (Collection options, P3-015), like the top bar's More */
+.chips .btn.icon { width: 32px; height: 32px; padding: 0; }
+.chips .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 100%;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  background: var(--chip);
+  color: var(--fg);
+  font: 500 12px var(--mono);
+}
+.chips .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips .chip svg { flex: none; color: var(--fg-2); }
+/* only the × removes: its own 24px target, not the whole chip */
+.chips .chip-x { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: -6px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.chips .chip-x:hover svg { color: var(--fg); }
+.chips .chip.bad,
+.chips .chip.bad svg {
+  border-color: var(--bad-fg);
+  color: var(--bad-fg);
+}
+.chips .chip.bad { border-style: dashed; }
+.filters .mb-list { max-height: min(360px, 60vh); overflow-y: auto; }
+.filter-errs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--bad-fg);
+  font: 500 12px/1.5 var(--mono);
+}
+.filter-errs:empty { display: none; }
+
+/* Palette: the typed text bolded in each result (no highlighter ground); command descriptions after the label */
+.pal-o mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.pal-o .pal-d { flex: 0 1 auto; max-width: 55%; }
+
+/* Help index (#/help): sections of topics (R19) */
+.help-sec :is(h2, h4) { margin: 0 0 8px; color: var(--fg-2); font-size: 13px; font-weight: 600; }
+
+/* the user's own text in an (uppercase, tracked) empty-state title keeps its case */
+.empty-state-t .empty-q { text-transform: none; letter-spacing: normal; }
+
+/* the inline "?" sits in the text line without raising it (P1-046) */
+.empty-state p .help-link { margin-block: -8px; vertical-align: middle; }
+
+/* Smart collections in the nav */
+.nav-empty { padding: 0 24px; }
+.nav-empty .empty-state { padding: 0; }
+.nav-empty .empty-state-t { font-size: 10px; margin-bottom: 4px; }
+.nav-empty .empty-state p { font-size: 12px; line-height: 1.5; }
+.nav-row:has(.nav-opts) .nav-item { padding-right: 52px; }
+.nav-opts {
+  position: absolute;
+  right: 16px;
+  top: 3px;
+  opacity: 0;
+}
+.nav-opts .btn.icon {
+  width: 24px;
+  height: 24px;
+  border-color: var(--line-3);
+  background: var(--bg);
+}
+.nav-row:hover .nav-opts,
+.nav-row:focus-within .nav-opts { opacity: 1; }
+@media (max-width: 767px), (pointer: coarse) {
+  .nav-opts { opacity: 1; }
+}
+.chips .btn[aria-disabled='true'] { color: var(--fg-3); border-color: var(--line-3); background: none; cursor: default; }
+.empty-state code {
+  display: inline-block;
+  margin: 2px 0 0;
+  padding: 0 5px;
+  border: 1px solid var(--line-3);
+  background: var(--chip);
+  color: var(--fg-2);
+  font: 500 12px/1.5 var(--mono);
+}

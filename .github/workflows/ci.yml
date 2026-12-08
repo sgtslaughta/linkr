@@ -1,0 +1,67 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+# one run per branch and event (a push never cancels its PR's run); a newer one cancels it, except on main (deploys finish)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+# an explicit `shell: bash` runs steps with `bash --noprofile --norc -eo pipefail {0}`; the implicit default is
+# `bash -e {0}`, without pipefail, which would let `| tee` turn a failing step green
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: mkdir -p logs
+      # pipefail (defaults.run.shell above): a failing command fails the step through tee
+      - name: Check (offline, types, lint, unit tests)
+        run: npm run check 2>&1 | tee logs/check.log
+      - name: End-to-end flows
+        run: npm run e2e 2>&1 | tee logs/e2e.log
+      - name: Build
+        run: npm run build 2>&1 | tee logs/build.log
+        env:
+          LINKR_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+      - name: Offline check of the build
+        run: npm run check:offline:dist 2>&1 | tee logs/offline.log
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: logs/
+          retention-days: 14
+      - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # a Pages deploy is never cancelled midway
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

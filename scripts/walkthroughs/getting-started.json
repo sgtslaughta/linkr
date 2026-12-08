@@ -1,0 +1,18 @@
+{
+  "title": "Start your own library",
+  "viewport": "1440x900",
+  "crop": { "width": 800, "height": 760 },
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 600 },
+    { "say": "Choose Get started in the top bar.", "click": { "role": "button", "name": "Get started" } },
+    { "say": "Choose Local.", "click": { "role": "button", "name": "Local", "scope": "dialog" } },
+    { "say": "Keep Browser storage and choose Continue.", "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "say": "Choose Continue to name the source, then again after the checks.", "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "wait": 500 },
+    { "click": { "role": "button", "name": "Continue", "scope": "dialog", "exact": true } },
+    { "say": "Choose Save library here. Your new, empty library opens.", "click": { "role": "button", "name": "Save library here", "scope": "dialog" } },
+    { "hover": { "role": "button", "name": "Add link", "exact": true, "scope": ".empty-state" } },
+    { "wait": 600 }
+  ]
+}

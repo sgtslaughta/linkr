@@ -1,0 +1,148 @@
+/* Nav sections (NavSection, TagList, GroupList): disclosure headers, the find fields, and the capped lists.
+   --nav-x is the theme's inset for the cap / field / empty text (themes override it). */
+.nav { --nav-x: 24px; }
+
+/* Disclosure header: the theme's .cap face; the button fills it (>= 24px target) */
+.nav .nav-cap { margin-bottom: 4px; }
+.nav-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-toggle:hover { color: var(--fg); }
+.nav-toggle .chev { flex: none; margin-left: -2px; transition: transform 0.15s ease-out; }
+.nav-toggle[aria-expanded='true'] .chev { transform: rotate(90deg); }
+.nav-toggle .count { margin-left: auto; font: 400 11px var(--mono); letter-spacing: 0; text-transform: none; color: var(--fg-3); }
+@media (prefers-reduced-motion: reduce) {
+  .nav-toggle .chev, .nav-chev svg { transition: none; }
+}
+/* Header actions (Groups: expand / collapse all) sit beside the heading, outside it (not part of its name) */
+.nav-head { display: flex; align-items: flex-end; }
+.nav .nav-head .nav-cap { flex: 1; min-width: 0; margin-right: 8px; }
+.nav-acts { display: flex; flex: none; gap: 2px; margin: 0 var(--nav-x) 4px 0; }
+.nav-acts .btn.icon { width: 24px; height: 24px; border-color: transparent; color: var(--fg-3); }
+.nav-acts .btn.icon:hover { border-color: var(--line-3); color: var(--fg); }
+/* the first section opens the rail: no gap above its header */
+.nav > .nav-sec:first-child .nav-cap { margin-top: 0; }
+/* the whole library's row (P3-046), above the groups */
+.nav-root { margin: 0 0 calc(var(--space) * 2); padding: 0; list-style: none; }
+/* Collapsed group holding the shown one: a small accent dot after its name */
+.nav-sel-dot { width: 6px; height: 6px; margin-left: -4px; border-radius: 50%; background: var(--accent-text, var(--accent)); }
+
+/* Group branch chevron: in the indent left of the icon (pointer target; the arrows are the keyboard way).
+   --nav-chev-room: extra list inset for themes whose depth-0 inset is narrower than the chevron. */
+.nav .nav-groups ul { padding-left: var(--nav-chev-room, 0px); }
+.nav-chev {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px; /* WCAG 2.5.8 target; the icon stays 14px */
+  height: 24px;
+  margin: 0 -10px 0 -24px;
+  color: var(--fg-3);
+}
+.nav-chev:hover { color: var(--fg); }
+.nav-chev svg { transition: transform 0.15s ease-out; }
+.nav-item[aria-expanded='true'] .nav-chev svg { transform: rotate(90deg); }
+
+/* Find field (NavFind): tags and groups; our own clear button replaces the browser's */
+.nav-find { position: relative; padding: 4px var(--nav-x) 8px; }
+.nav-find input {
+  display: block;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius, 2px);
+  background: none;
+  color: var(--fg);
+  font: 400 12px var(--sans);
+}
+.nav-find input::placeholder { color: var(--fg-3); }
+.nav-find input:not(:placeholder-shown) { padding-right: 28px; }
+.nav-find input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.nav-find-x {
+  position: absolute;
+  top: 6px;
+  right: calc(var(--nav-x) + 2px);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.nav-find-x:hover { color: var(--fg); }
+.nav-find input:focus { border-color: var(--fg); }
+.nav-none { margin: 4px var(--nav-x) 8px; font-size: 12px; color: var(--fg-3); }
+
+/* Group find: match count / no-match line, with a link-styled action */
+.nav-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 0; }
+.nav-status p { margin: 0; }
+.nav-link {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* Filtered groups: ancestors kept for context read quieter; the matched text is underlined in bold
+   (no fill, so it keeps the row's own contrast on every ground, --sel included) */
+.nav-item.ctx { --fg-2: var(--fg-3); } /* via the var, so --sel grounds still read in --on-sel */
+.nav-item mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px; text-underline-offset: 3px; }
+/* Groups get a taller cap than tags; long lists render windowed (spacers keep the scroll height) */
+.nav .nav-scroll.nav-groups { max-height: min(50vh, 560px); } /* beats the themes' six-row tag cap */
+.nav-gap { pointer-events: none; }
+/* long names truncate; the icon and count never shrink (icons stay in one column) */
+.nav-item > :not(.name) { flex: none; }
+
+/* The active tag, pinned above the list while the filter hides it */
+.nav-pinned { display: flex; align-items: center; gap: 4px; padding-right: var(--nav-x); margin-bottom: 4px; }
+.nav-pinned .nav-item { flex: 1; min-width: 0; }
+.nav-clear.btn.icon { width: 24px; height: 24px; flex: none; border-color: var(--line-3); }
+
+/* Capped list: scrolls on its own, never chains to the page; edges fade while there is more to see */
+@property --nav-fade-t { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --nav-fade-b { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.nav-scroll {
+  position: relative; /* offsetTop of the items (TagList scrolls the active one into view) */
+  max-height: calc(6 * max(24px, calc(30px + var(--row-d)))); /* six rows (.nav-item in layout.css) */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fg-3) transparent; /* --line-3 is ~3.2:1 in Index Grid dark */
+  mask-image: linear-gradient(transparent, var(--fg) var(--nav-fade-t), var(--fg) calc(100% - var(--nav-fade-b)), transparent);
+}
+@media (prefers-contrast: more), (forced-colors: active) { .nav-scroll { mask-image: none; } } /* no faded rows (P3-056) */
+@supports (animation-timeline: scroll()) {
+  .nav-scroll { animation: nav-fade linear both; animation-timeline: scroll(self); }
+}
+@keyframes nav-fade {
+  from { --nav-fade-t: 0px; --nav-fade-b: 24px; }
+  8%, 92% { --nav-fade-t: 24px; --nav-fade-b: 24px; }
+  to { --nav-fade-t: 24px; --nav-fade-b: 0px; }
+}
+/* Chromium paints ::-webkit-scrollbar (tokens.css) over scrollbar-color in older builds */
+.nav-scroll::-webkit-scrollbar-thumb { background: var(--fg-3); }
+/* Inside the clipped list the ring sits inset, so the scroller can't cut it off */
+[data-theme='index-grid'] .nav-scroll { max-height: calc(6 * max(24px, calc(32px + var(--row-d)))); } /* index-grid .nav-item */
+.nav-scroll .nav-item:focus-visible { outline-offset: -2px; }
+[data-mode='light'] .nav-scroll .nav-item:not([aria-pressed='true']):focus-visible { box-shadow: inset 0 0 0 4px var(--fg); }

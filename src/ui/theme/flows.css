@@ -1,0 +1,177 @@
+/* Catalog Number: first run, sources, passphrase, conflicts, sync chip, banners */
+
+/* Shared form bits inside dialogs */
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.stack > p { margin: 0; color: var(--fg-2); }
+.note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--fg-3); }
+.note.warn { color: var(--fg-2); padding-left: 10px; border-left: 2px solid var(--warn); }
+.form-err { margin: 0; color: var(--bad-fg); font-weight: 600; line-height: 1.5; }
+.form-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.field select {
+  height: 32px;
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  padding: 0 8px;
+}
+.field select:focus { border-color: var(--fg); }
+.radios { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; border: 0; }
+.radios input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
+.enc { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.lnk { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+.lnk:hover { color: var(--fg); }
+/* links in hints ("Open the token page"): underlined, and a heavier line under the pointer (P3-006) */
+.note a { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; }
+.note a:hover { color: var(--fg); text-decoration-thickness: 2px; }
+
+/* Welcome */
+.welcome-q { margin: 24px 0 0; font-size: 18px; font-weight: 700; }
+.modal-b > .welcome-where { margin-top: 12px; }
+/* two big choices: side by side from ~560px of dialog, stacked below */
+.welcome-where { display: grid; grid-template-columns: repeat(auto-fit, minmax(272px, 1fr)); gap: 12px; }
+.welcome-o { width: 100%; min-height: 96px; padding: 16px; }
+.welcome-o .ch-t { font-size: 16px; font-weight: 700; }
+.welcome-o .ch-d { color: var(--fg-2); line-height: 1.5; }
+.welcome-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.modal-f .welcome-f { margin-right: auto; align-self: center; color: var(--fg-3); font-size: 12px; }
+
+/* Sources */
+.srcs { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.srcs > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.srcs > li.on { box-shadow: inset 3px 0 0 var(--fg); padding-left: 14px; }
+.src-t { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.src-n { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.src-k { font: 400 12px/1.4 var(--mono); color: var(--fg-3); overflow-wrap: anywhere; }
+.src-k b { color: var(--fg); font-weight: 700; }
+.src-a { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.src-q { color: var(--fg-2); font-size: 12px; }
+.src-enc { flex-basis: 100%; max-width: 440px; padding: 4px 0 4px; }
+.src-add { margin-top: 28px; }
+.aside-copies { margin-top: 28px; }
+.aside-copies > .note { max-width: 640px; margin-top: 4px; }
+.src-add .stack { margin-top: 12px; max-width: 560px; }
+.warn-box { padding: 12px 14px; border: 1px solid var(--warn); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; }
+.warn-box p { margin: 0; font-weight: 600; }
+
+/* Conflicts */
+.conflicts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.conflicts > li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.conflicts fieldset { margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.conflicts legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 10px; padding: 0; }
+.c-item { font-weight: 700; }
+.c-field { font: 500 11px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-3); }
+.c-opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.c-opt:not(.on):hover { border-color: var(--fg-2); background: var(--hover); }
+.c-opt.on { border-color: var(--fg); background: var(--sel); box-shadow: inset 0 0 0 1px var(--fg); } /* a 2px frame: chosen without the tint too */
+.c-opt input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
+.c-side { font-weight: 700; }
+.c-val { grid-column: 2; font: 400 12px/1.4 var(--mono); color: var(--fg-2); overflow-wrap: anywhere; }
+/* the three choices stay in view however long the list (P3-037): a sticky footer over the dialog body's padding, as in the wizard */
+.modal-b .conflicts + .form-acts {
+  --pb: 24px;
+  position: sticky;
+  z-index: 1;
+  bottom: calc(-1 * var(--pb));
+  margin-bottom: calc(-1 * var(--pb));
+  padding: 12px 0 var(--pb);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+@media (max-width: 767px) {
+  .modal-b .conflicts + .form-acts { --pb: 16px; }
+}
+
+/* Sync chip (a button: opens what resolves the state) */
+button.sync {
+  height: var(--btn-h); /* as tall as the other top-bar tools (P3-051) */
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 280px;
+  flex: none; /* the search box gives way first; only a label over 280px ellipsizes */
+}
+button.sync span { overflow: hidden; text-overflow: ellipsis; }
+button.sync:not(:disabled):hover { border-color: var(--line-3); background: var(--hover); }
+button.sync:not(:disabled):active { background: var(--press); }
+/* Demo chip: outlined, with the action in bold beside the label */
+button.sync[data-demo] { flex: none; gap: 8px; max-width: none; border-color: var(--line-3); }
+button.sync[data-demo] .sync-act { display: inline; font-weight: 700; }
+button.sync[data-demo]:not(:disabled):hover { border-color: var(--fg); }
+@container app (min-width: 1020px) and (max-width: 1599px) {
+  /* a source's chip: one status word (never "Sampl…"); the whole label is in its tooltip and aria-label */
+  button.sync:not([data-demo]) .sync-long { display: none; }
+  button.sync:not([data-demo]) .sync-mid { display: inline; }
+}
+/* Last fold (topFold.ts): below 1020px of window width the chip is its dot or glyph plus one short word for states that are not "Saved"; the full text stays in its title and aria-label */
+@container app (max-width: 1019px) {
+  button.sync { flex: none; width: 32px; padding: 0; justify-content: center; }
+  button.sync .sync-long { display: none; }
+  /* not plain "Saved": keep a short visible word beside the glyph (shape alone is not enough) */
+  button.sync[data-short] { width: auto; padding: 0 8px; gap: 6px; }
+  button.sync[data-short] .sync-short { display: inline; }
+}
+
+/* Banner under the top bar */
+.shell:has(> .banner) { grid-template-rows: 56px auto minmax(0, 1fr); }
+.shell:has(> .banner ~ .banner) { grid-template-rows: 56px auto auto minmax(0, 1fr); }
+.banner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-2);
+}
+.banner .btn { height: 28px; margin-left: auto; }
+.banner .btn + .btn { margin-left: 0; }
+/* an action pair (custom CSS consent): one unit at the end of the line, or a line of its own together (P3-011) */
+.banner-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.banner .banner-acts .btn { margin-left: 0; }
+.banner-tag {
+  font: 700 11px/1 var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #111;
+  background: #ffc72c; /* the sign stays yellow in both modes (#111 on it is 12:1); --warn darkens in light for marks */
+  padding: 5px 7px;
+}
+.banner-tag.bad { color: var(--on-bad); background: var(--bad); } /* the chip's error red (P2-079): 4.8:1 */
+
+@media (max-width: 767px) {
+  .field-row,
+  .conflicts fieldset { grid-template-columns: minmax(0, 1fr); }
+  .banner { padding: 8px 16px; }
+}
+@media (max-width: 599px) {
+  /* footer: the note, then Import and the demo full-width, demo last */
+  .welcome-acts { flex-direction: column; width: 100%; }
+  .welcome-acts .btn { width: 100%; justify-content: center; }
+}
+
+.welcome-open { margin-top: 12px; display: flex; justify-content: center; }

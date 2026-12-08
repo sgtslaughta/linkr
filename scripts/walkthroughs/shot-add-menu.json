@@ -1,0 +1,10 @@
+{
+  "title": "The Add menu",
+  "viewport": "1280x720",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 500 },
+    { "click": { "role": "button", "name": "More ways to add", "exact": true } },
+    { "wait": 400 }
+  ]
+}

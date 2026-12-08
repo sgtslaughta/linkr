@@ -1,0 +1,138 @@
+/* Start view: a launchpad of link columns. Stacks under 560px of list width (the .main container). */
+.start {
+  --start-cols: repeat(auto-fill, minmax(220px, 1fr));
+  display: grid;
+  grid-template-columns: var(--start-cols);
+  gap: calc(var(--space) * 3) calc(var(--space) * 3.5);
+  align-content: start;
+  align-items: start;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--main-x));
+  padding: 20px var(--main-x) 8px;
+}
+/* more below (P1-034): the bottom edge fades while there is more to scroll, as the nav lists do (nav.css) */
+@supports (animation-timeline: scroll()) {
+  .start {
+    mask-image: linear-gradient(var(--fg) calc(100% - var(--nav-fade-b)), transparent);
+    animation: nav-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}
+/* more contrast asked: no fade over the last links (P3-056); the scrollbar still says there is more */
+@media (prefers-contrast: more), (forced-colors: active) { .start { mask-image: none; } }
+/* masonry (P3-045, StartView.tsx): small rows, each column spans its height; its gap is a margin */
+.start[data-masonry] { grid-auto-rows: calc(var(--space) * 0.5); row-gap: 0; }
+.start[data-masonry] > .start-col { margin-bottom: calc(var(--space) * 3); }
+.start-col { min-width: 0; border-top: max(0px, calc(2px + var(--border-d) * 2)) solid var(--fg); } /* 2px at every theme's default */
+.start-h { display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(var(--space) * 0.75); min-height: 40px; border-bottom: var(--border-w) solid var(--line); }
+.start-h h2 { margin: 0; font-size: 14px; font-weight: 700; flex: 1; min-width: 0; }
+/* "10 here · 5 in subgroups": its own line under the name, never squeezing it (P3-013) */
+.start-n-split { order: 1; flex-basis: 100%; padding-bottom: calc(var(--space) * 0.75); margin-top: calc(var(--space) * -0.5); }
+.start-pick {
+  max-width: 100%;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.start-pick:hover { text-decoration: underline; }
+.start-n { font: 400 12px var(--mono); color: var(--fg-2); }
+.start-all, .start-fold {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.start-all:hover:not(:disabled):not([aria-disabled='true']), .start-fold:hover { background: var(--hover); color: var(--fg); }
+.start-all:disabled, .start-all[aria-disabled='true'] { opacity: 0.4; cursor: default; }
+.start-fold { display: none; }
+.start-body ul { list-style: none; margin: 0; padding: 4px 0; }
+.start-link {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.25);
+  min-height: max(24px, calc(32px + var(--row-d)));
+  padding: 3px calc(var(--space) * 0.5);
+  color: var(--fg);
+  border-radius: var(--radius);
+  cursor: default;
+}
+.start-link:hover { background: var(--hover); }
+/* the name opens; the rest of the row selects */
+.start-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; cursor: pointer; }
+.start-t:hover { text-decoration: underline; }
+.start-link[data-cur] { background: var(--sel); }
+/* Multi-select: a tick replaces the icon (never colour alone); drag: a dimmed source, a lit column */
+.start-link[data-sel] { background: var(--sel); box-shadow: inset 3px 0 0 var(--on-sel); }
+.start-check { flex: none; }
+.start-link.dragging { opacity: 0.4; }
+.start-col.drop { background: var(--sel); box-shadow: inset 0 0 0 2px var(--on-sel); }
+.start-bad { opacity: 0.6; }
+.start-bad .start-t { cursor: not-allowed; text-decoration: line-through; }
+/* Subgroup sections: a header (toggle, name, count), then their links under a rail in the group's colour (--rail,
+   set only when it reads 3:1 on the ground; StartSection.tsx), nested by depth */
+.start-sec-h {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space) * 0.75);
+  width: 100%;
+  min-height: max(24px, calc(32px + var(--row-d)));
+  padding: 3px calc(var(--space) * 0.5);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.start-sec-h:hover { background: var(--hover); }
+.start-sec-h:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.start-sec-h.drop { background: var(--sel); box-shadow: inset 3px 0 0 var(--on-sel); }
+.start-sec-chev { flex: none; color: var(--fg-2); transition: transform 0.15s; }
+.start-sec-h[aria-expanded='true'] .start-sec-chev { transform: rotate(90deg); }
+.start-sec-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start-sec-b { margin-left: 11px; padding-left: 8px; border-left: 2px solid var(--rail, var(--fg-3)); }
+.start-empty { margin: 8px 4px; font-size: 13px; color: var(--fg-2); }
+.start-more {
+  min-height: max(24px, calc(32px + var(--row-d)));
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.start-more:hover { color: var(--fg); text-decoration: underline; }
+
+@container (max-width: 559px) {
+  .start { grid-template-columns: 1fr; gap: calc(var(--space) * 2); }
+  .start[data-masonry] { row-gap: 0; }
+  .start[data-masonry] > .start-col { margin-bottom: calc(var(--space) * 2); }
+  .start-fold { display: inline-grid; width: 44px; height: 44px; }
+  .start-fold svg { transition: transform 0.15s; }
+  .start-col[data-shut] .start-fold svg { transform: rotate(-90deg); }
+  .start-col[data-shut] .start-body { display: none; }
+  .start-all { width: 44px; height: 44px; }
+  .start-pick { min-height: 44px; }
+  .start-link, .start-sec-h { min-height: max(44px, calc(32px + var(--row-d))); }
+  .start-more { min-height: max(44px, calc(32px + var(--row-d))); padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .start-fold svg, .start-sec-chev { transition: none; } }
+@media (pointer: coarse) { .start-sec-h { min-height: max(44px, calc(32px + var(--row-d))); } }

@@ -1,0 +1,233 @@
+/* Catalog Number: top-bar tools, form sheets, YAML editor */
+:root,
+[data-mode='dark'] {
+  --bad-fg: #ff7385; /* #E4002B is under 4.5:1 on the dark ground */
+  /* YAML syntax: one set per mode, >= 4.5 on every built-in ground (yamlContrast.test) */
+  --code-key: #6cb8ff;
+  --code-str: #7fd88f;
+  --code-num: #ffc72c;
+  --code-bool: #e0a3ff;
+  --code-sel: rgba(0, 163, 224, 0.35);
+}
+[data-mode='light'] {
+  --bad-fg: #c10024;
+  --code-key: #0b5aa8;
+  --code-str: #1d6b2f;
+  --code-num: #7a5600;
+  --code-bool: #8a2bb8;
+  --code-sel: rgba(0, 163, 224, 0.22);
+}
+
+/* Disabled: 45% ink in every theme (P2-072, P3-005: --fg-3 sat too close to enabled --fg), at rest and under the pointer.
+   The danger pair is named too: its own fill and hover (trash.css) would outrank the plain selectors. */
+.btn:disabled,
+.btn[aria-disabled='true'],
+.btn:is(.danger, .danger-o):is(:disabled, [aria-disabled='true']),
+.btn:is(.danger, .danger-o):is(:disabled, [aria-disabled='true']):hover {
+  --off: color-mix(in srgb, var(--fg) var(--off-ink, 45%), var(--bg)); /* Index Grid: 40% (index-grid.css) */
+  color: var(--off);
+  border-color: var(--off);
+  background: none;
+  cursor: default;
+}
+.btn[aria-pressed='true'] { background: var(--fg); color: var(--bg); }
+.btn[aria-pressed='true']:hover { opacity: .9; box-shadow: inset 0 0 0 1px var(--bg); }
+
+/* Top-bar tools: .btn and .density share one height (--btn-h; Terminal Yellow raises it).
+   Quiet ghost controls in four groups (history | create | view | settings), split by short hairlines. */
+.top { --btn-h: 28px; }
+.top :is(.btn, .density) { height: var(--btn-h); }
+.top .btn.icon { width: var(--btn-h); }
+@media (pointer: coarse) { .top { --btn-h: 32px; } }
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.tg { display: flex; align-items: center; gap: 2px; }
+.top :is(.menu, .tools, .tg, .btn, .density, .mb) { flex: none; } /* tools fold into More (topFold.ts), never squash */
+.tg + .tg::before {
+  content: '';
+  width: 1px;
+  height: 16px;
+  margin-right: 4px;
+  background: var(--line-3);
+}
+.tools .btn:where(:not(.icon)) { padding: 0 10px; } /* :where keeps it below the icon-only fold */
+.tools :is(.btn:not(.pri, [aria-pressed='true']), .density) { border-color: transparent; }
+.top .density { padding-left: 8px; }
+.tools + .sync { margin-left: 8px; }
+
+/* Side sheet form. Below 1280px a scrim dims the app (a press on it closes the sheet): the 440px sheet would cover the
+   top bar's end and cut the list mid-card (P3-034); wider, it overlays the app's right edge with a shadow, no scrim. */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--scrim);
+}
+@media (min-width: 1280px) {
+  .sheet-scrim { display: none; }
+}
+.sheet {
+  position: fixed;
+  z-index: 40;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 440px;
+  max-width: 100vw;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border-left: 1px solid var(--line-3);
+  box-shadow: var(--shadow); /* over the app, never beside it */
+  animation: sheet-in 160ms ease-out; /* within the 200ms UI budget, like dialogs (kit-in, 140ms) (P3-033) */
+}
+@keyframes sheet-in { from { opacity: 0; transform: translateX(16px); } }
+.sheet-form { display: contents; }
+.sheet-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-h h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.sheet-help { margin: 16px 24px 0; color: var(--fg-2); }
+.fields {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--fg-2); }
+.field input,
+.field textarea {
+  border: var(--border-w) solid var(--line-3);
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 7px 10px;
+}
+.field input.mono,
+.field textarea.mono { font: 400 12px var(--mono); }
+.field textarea { resize: vertical; min-height: 64px; }
+.field :is(input, textarea, select):not(:disabled, :focus):hover { border-color: var(--fg-2); background-color: var(--hover); } /* P3-031 */
+.field input:focus,
+.field textarea:focus { border-color: var(--fg); }
+.field input::placeholder,
+.field textarea::placeholder { color: var(--fg-3); }
+.field [aria-invalid='true'] { border-color: var(--bad-fg); }
+.field small { font-size: 12px; color: var(--fg-3); }
+.field small.err { color: var(--bad-fg); font-weight: 600; }
+.field small.warn { color: var(--fg-2); display: flex; align-items: center; gap: 6px; }
+.field small.warn svg { flex-shrink: 0; }
+.field .note-fix { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+/* the message wraps beside a whole fix button in every theme; the button never shrinks under its label (P3-035) */
+.field .note-fix > small { flex: 1 1 12em; min-width: 0; }
+.field .note-fix .btn.fix { flex: none; max-width: 100%; }
+.field .btn.fix { align-self: flex-start; min-height: 24px; padding: 2px 8px; font: 400 12px var(--mono); overflow-wrap: anywhere; text-align: left; }
+/* Group label color: the field with a swatch of the value beside its input */
+.gf-color { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.gf-swatch { width: 34px; height: 34px; margin-top: 22px; border: 1px solid var(--line-3); border-radius: var(--radius); }
+.checks { display: flex; gap: 24px; }
+.check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.check input { accent-color: var(--fg); width: 16px; height: 16px; margin: 0; }
+.check + .note { padding-left: 24px; } /* a checkbox hint, under its label text */
+.sheet-f {
+  display: flex;
+  gap: 8px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+}
+
+/* YAML editor, beside the list */
+.shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(420px, 42%); }
+.yaml {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--line);
+}
+.yaml-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+.yaml-cm { flex: 1; min-height: 0; overflow: hidden; }
+.yaml-help,
+.yaml-err {
+  margin: 0;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--line); /* under the header: its line is the header's, this one closes the notice */
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.yaml-help + .yaml-keys { border-top: 0; padding-top: 0; }
+.yaml-h .yaml-fmt { margin-left: auto; margin-right: 4px; }
+.yaml-err { color: var(--fg-2); max-height: 30%; overflow-y: auto; }
+.yaml-err p { margin: 0; }
+.yaml-err-t { color: var(--bad-fg); font-weight: 600; }
+.yaml-err summary { margin-top: 4px; cursor: pointer; color: var(--fg-2); }
+.yaml-err pre { margin: 4px 0 0; color: var(--fg-2); font: 500 12px/1.5 var(--mono); white-space: pre-wrap; }
+.yaml-warn {
+  margin: 0;
+  padding: 10px 24px 10px 40px;
+  border-bottom: 1px solid var(--line);
+  font: 500 12px/1.5 var(--mono);
+  color: var(--fg-2);
+  max-height: 30%;
+  overflow-y: auto;
+}
+
+/* Top-bar folding, step 1 of 3 (the order is documented in topFold.ts): Density label below 1500px, then every tool label (icons only) below 1440px.
+   Steps 2 and 3 are JS-rendered (tools into More) and flows.css (status to a dot). */
+@media (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
+@media (max-width: 1439px) {
+  .tools .lbl { display: none; }
+  .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
+}
+@media (max-width: 1099px) {
+  .shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .tools { gap: 4px; }
+  /* room for search: the menu button stands in for the brand */
+  .top .brand { display: none; }
+  .shell .top { gap: 8px; }
+  .shell.with-yaml { grid-template-columns: minmax(0, 1fr); }
+  .yaml {
+    position: fixed;
+    z-index: 15;
+    inset: 56px 0 0;
+    background: var(--bg);
+    border-left: 0;
+  }
+  .yaml-h { padding: 0 16px; }
+  .sheet { width: 100vw; border-left: 0; }
+  .sheet-h, .sheet-f, .fields { padding-left: 16px; padding-right: 16px; }
+  .sheet-help { margin: 12px 16px 0; }
+}
+
+/* Arrived from the bookmarklet: the form says whose page it is and rings once on open, then rests in an accent outline */
+.arrive-site { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sheet.attn { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* --accent is under 3:1 on these two light grounds: the ring takes the text colour */
+:is([data-theme='index-grid'], [data-theme='terminal-yellow'])[data-mode='light'] .sheet.attn { outline-color: var(--fg); }
+/* grows inward: the sheet is flush with the screen edge, so an outward ring would be off-screen. An attention signal,
+   exempt from the 200ms UI budget (ruling T3a): one 600ms inward pulse; under reduced motion, the still outline. */
+.sheet.attn.pulse { animation: sheet-in 160ms ease-out, attn-ring 600ms ease-out 1; }
+@keyframes attn-ring { from { outline-width: 8px; outline-offset: -8px; } }
+@media (prefers-reduced-motion: reduce) { .sheet, .sheet.attn.pulse { animation: none; } }
+/* The ▾ beside Add link: a split button, the pair read as one control (tooltip + menu name: More ways to add). */
+.tg[data-tour='add'] > .mb > .btn.icon { margin-left: -2px; width: 24px; padding: 0; }
