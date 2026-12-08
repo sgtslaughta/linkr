@@ -74,6 +74,7 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
   }, [topic?.id])
 
   const show = (id: string) => useUi.getState().openHelp(id)
+  const keys = () => (useUi.getState().closeHelp(), useUi.getState().openDialog('keyboard')) // as the footer's Keyboard shortcuts
   // Links between topics stay in the panel; other help pages leave it.
   const onLink = (e: MouseEvent) => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return // a new tab or window: the browser's own
@@ -87,7 +88,7 @@ function Body({ topic }: { topic: ReturnType<typeof byId> }) {
 
   return (
     <div className="help-cols" onClick={onLink}>
-      <HelpNav topics={HELP_TOPICS} sections={HELP_SECTIONS} current={topic?.id ?? null} href={href} open={show} />
+      <HelpNav topics={HELP_TOPICS} sections={HELP_SECTIONS} current={topic?.id ?? null} href={href} open={show} onKeys={keys} />
       <div ref={main} className="help-main">
         {topic ? (
           <article className="help-topic">

@@ -65,27 +65,81 @@ test('the nav stays beside an open topic: query, results and aria-current follow
   const mounted = nav()
   await user.click(within(panel()).getByRole('button', { name: 'Smart collections' })) // a related topic
   expect(within(nav()).getByRole('link', { current: 'page' })).toHaveAccessibleName('Smart collections')
-  // All topics in the nav leaves the results for the sections; the topic stays open
-  await user.click(within(nav()).getByRole('button', { name: 'All topics' }))
+  // Clear search leaves the results for the sections; the topic stays open
+  expect(within(panel()).getAllByRole('button', { name: 'All topics' })).toHaveLength(1) // one All topics control (Q13)
+  await user.click(within(nav()).getByRole('button', { name: 'Clear search' }))
   expect(search()).toHaveValue('')
   expect(within(nav()).getByRole('link', { name: 'Smart collections' })).toHaveAttribute('aria-current', 'page')
   expect(within(panel()).getByRole('heading', { level: 3, name: 'Smart collections' })).toBeInTheDocument()
   expect(nav()).toBe(mounted) // one nav, never remounted by a topic change
 })
 
-test('Esc clears the search first, then closes help; no match offers Keyboard shortcuts and All topics', async () => {
+test('Esc clears the search first, then closes help; no match offers Keyboard shortcuts and Clear search', async () => {
   const user = userEvent.setup()
   render(<HelpPanel />)
   act(() => useUi.getState().openHelp())
   await user.type(search(), 'zzqx')
   expect(within(nav()).getByRole('status')).toHaveTextContent('No help matches “zzqx”')
-  expect(within(nav()).getByRole('link', { name: 'Keyboard shortcuts' })).toHaveAttribute('href', '#/help/keyboard-shortcuts')
-  expect(within(nav()).getByRole('button', { name: 'All topics' })).toBeInTheDocument()
+  expect(within(nav()).getByRole('button', { name: 'Clear search' })).toBeInTheDocument()
   await user.keyboard('{Escape}')
   expect(search()).toHaveValue('')
   expect(panel()).toBeInTheDocument()
   await user.keyboard('{Escape}')
   expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
+})
+
+test('the empty state\'s Keyboard shortcuts opens the shortcuts dialog, as the footer button does', async () => {
+  const user = userEvent.setup()
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp())
+  await user.type(search(), 'zzqx')
+  await user.click(within(nav()).getByRole('button', { name: 'Keyboard shortcuts' }))
+  expect(useUi.getState().help.open).toBe(false)
+  expect(useUi.getState().dialog?.id).toBe('keyboard')
+})
+
+test('phones: Esc on Topics folds the open list before it closes help', async () => {
+  const user = userEvent.setup()
+  const mm = window.matchMedia
+  window.matchMedia = ((q: string) => ({ matches: q.includes('max-width: 599px'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
+  try {
+    render(<HelpPanel />)
+    act(() => useUi.getState().openHelp('views'))
+    const toggle = within(nav()).getByRole('button', { name: 'Topics' })
+    await user.click(toggle)
+    expect(nav()).toHaveAttribute('data-open')
+    await user.keyboard('{Escape}')
+    expect(nav()).not.toHaveAttribute('data-open')
+    expect(toggle).toHaveFocus()
+    expect(panel()).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
+  } finally {
+    window.matchMedia = mm
+  }
+})
+
+test('C1: a scrollIntoView that returns a Promise (Chromium) never becomes an effect cleanup', async () => {
+  const user = userEvent.setup()
+  const orig = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as typeof orig
+  const errors: unknown[] = []
+  const onErr = (e: ErrorEvent) => errors.push(e.error)
+  window.addEventListener('error', onErr)
+  try {
+    render(<Shell />)
+    act(() => useUi.getState().openHelp('views'))
+    await user.click(within(nav()).getByRole('link', { name: 'Themes' }))
+    await user.click(within(nav()).getByRole('link', { name: 'Custom CSS' }))
+    expect(within(panel()).getByRole('heading', { level: 3, name: 'Custom CSS' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeInTheDocument() // the app is still there
+    expect(errors).toEqual([])
+  } finally {
+    Element.prototype.scrollIntoView = orig
+    window.removeEventListener('error', onErr)
+  }
 })
 
 test('arrow keys move from the search field through the topic list; Enter opens', async () => {

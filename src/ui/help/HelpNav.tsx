@@ -19,6 +19,8 @@ interface NavProps {
   href(id: string): string
   /** Enter in the search field: open this topic (the first result). */
   open(id: string): void
+  /** No match: Keyboard shortcuts opens what the panel's footer button opens (the dialog); else the topic. */
+  onKeys?(): void
 }
 
 /** `text` with the search terms marked. */
@@ -26,36 +28,51 @@ function Marked({ text, q }: { text: string; q: string }) {
   return <>{split(text, q).map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</>
 }
 
+/** Summary or snippet text: `code` spans render as code (Q1), the rest with the search terms marked. */
+export function Rich({ text, q = '' }: { text: string; q?: string }) {
+  return <>{text.split('`').map((p, i) => (i % 2 ? <code key={i}>{p}</code> : <Marked key={i} text={p} q={q} />))}</>
+}
+
+const phone = () => !!window.matchMedia?.('(max-width: 599px)').matches
+
 /**
  * The help side nav, beside every topic in the panel and on the full page: search on top, then the sections (or,
  * while typing, the matches). Up/Down move through the field and the list, Enter opens. Below 600px it folds to a
  * sticky bar (search + Topics) whose list opens in place.
  */
-export function HelpNav({ topics, sections, current, href, open }: NavProps) {
+export function HelpNav({ topics, sections, current, href, open, onKeys }: NavProps) {
   const [q, setQ] = useState('')
   const [shown, setShown] = useState(false) // phones: the list is open
   const listId = useId()
   const root = useRef<HTMLElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
   const found = q.trim() ? searchHelp(q, topics) : null
   const titleOf = (id: string) => topics.find((t) => t.id === id)?.title ?? id
   const clear = () => (setQ(''), field.current?.focus())
   // a deep link or a related topic: bring the current entry into the nav's view, never scrolling the page
-  useEffect(() => root.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' }), [current])
+  useEffect(() => {
+    root.current?.querySelector('[aria-current]')?.scrollIntoView?.({ block: 'nearest' })
+  }, [current])
 
   const onField = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && found?.length) {
-      e.preventDefault()
-      setShown(false)
-      open(found[0].id)
-    } else if (e.key === 'Escape' && (q || (shown && window.matchMedia?.('(max-width: 599px)').matches))) {
-      e.preventDefault() // the first Esc clears the search (or folds the phone list); the next one closes help
-      e.stopPropagation()
-      if (q) setQ('')
-      else setShown(false)
-    }
+    if (e.key !== 'Enter' || !found?.length) return
+    e.preventDefault()
+    setShown(false)
+    open(found[0].id)
   }
-  const onArrows = (e: KeyboardEvent) => {
+  // Esc: in the field it clears the search first; anywhere in the nav it then folds the phone list; the next closes help
+  const onEsc = (e: KeyboardEvent) => {
+    if (e.target === field.current && q) setQ('')
+    else if (shown && phone()) {
+      setShown(false)
+      toggle.current?.focus()
+    } else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  const onNavKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') return onEsc(e)
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     if (e.key === 'ArrowDown' && !shown) flushSync(() => setShown(true))
     const items = [field.current!, ...root.current!.querySelectorAll<HTMLElement>('.help-nav-list a')]
@@ -90,7 +107,7 @@ export function HelpNav({ topics, sections, current, href, open }: NavProps) {
   )
 
   return (
-    <nav ref={root} className="help-nav" aria-label="Help topics" data-open={shown || undefined} onKeyDown={onArrows}>
+    <nav ref={root} className="help-nav" aria-label="Help topics" data-open={shown || undefined} onKeyDown={onNavKey}>
       <div className="help-nav-bar">
         <label className="help-search">
           <Search {...I} />
@@ -107,7 +124,7 @@ export function HelpNav({ topics, sections, current, href, open }: NavProps) {
           />
         </label>
         <Tooltip label={shown ? 'Hide the list of help topics' : 'Show the list of help topics'}>
-          <button type="button" className="btn help-nav-toggle" aria-expanded={shown} aria-controls={listId} onClick={() => setShown(!shown)}>
+          <button ref={toggle} type="button" className="btn help-nav-toggle" aria-expanded={shown} aria-controls={listId} onClick={() => setShown(!shown)}>
             <List {...I} />
             Topics
           </button>
@@ -119,12 +136,21 @@ export function HelpNav({ topics, sections, current, href, open }: NavProps) {
         </p>
         {found ? (
           <>
-            {!!found.length && <ul className="help-nav-items help-nav-found">{found.map((t) => item(t.id, <Marked text={snippet(t, q)} q={q} />))}</ul>}
+            {!!found.length && <ul className="help-nav-items help-nav-found">{found.map((t) => item(t.id, <Rich text={snippet(t, q)} q={q} />))}</ul>}
             <p className="help-nav-acts">
-              {!found.length && <a href={href('keyboard-shortcuts')}>Keyboard shortcuts</a>}
+              {!found.length &&
+                (onKeys ? (
+                  <Tooltip label="See and change every shortcut">
+                    <button type="button" className="btn" onClick={onKeys}>
+                      Keyboard shortcuts
+                    </button>
+                  </Tooltip>
+                ) : (
+                  <a href={href('keyboard-shortcuts')}>Keyboard shortcuts</a>
+                ))}
               <Tooltip label="Clear the search and list every topic">
                 <button type="button" className="btn" onClick={clear}>
-                  All topics
+                  Clear search
                 </button>
               </Tooltip>
             </p>
@@ -158,7 +184,9 @@ export function HelpOverview({ topics, sections, href, level }: Omit<NavProps, '
           .map((t) => (
             <li key={t.id}>
               <a href={href(t.id)}>{t.title}</a>
-              <span>{summary(t)}</span>
+              <span>
+                <Rich text={summary(t)} />
+              </span>
             </li>
           ))}
       </ul>

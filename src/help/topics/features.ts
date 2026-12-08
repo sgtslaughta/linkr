@@ -6,7 +6,7 @@ export const FEATURES: HelpTopic[] = [
     title: 'Search operators',
     keywords: ['search', 'filter', 'find', 'query', 'operators', 'date', 'chips'],
     related: ['smart-collections', 'trash-and-archive', 'keyboard-shortcuts'],
-    summary: 'Press / to search; narrow the results with operators such as tag:, in:, is: and added:.',
+    summary: 'Press `/` to search; narrow the results with operators such as `tag:`, `in:`, `is:` and `added:`.',
     body: `Press \`/\` to search. Plain words match titles, descriptions, notes, shortnames, tags and URLs, and small typos are forgiven. Add operators to narrow the results. Every operator becomes a chip you can remove.
 
 ## Search, then jump

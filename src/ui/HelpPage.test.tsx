@@ -50,6 +50,20 @@ test('a deep-linked topic is marked in the nav, which stays beside it', () => {
   expect(within(nav()).getByRole('link', { current: 'page' })).toHaveAttribute('href', '#/help/yaml-schema?page')
 })
 
+test('C1: switching topics twice on the page survives a Promise-returning scrollIntoView (Chromium)', () => {
+  const orig = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = (() => Promise.resolve()) as unknown as typeof orig
+  try {
+    const r = render(<HelpPage topic="views" />)
+    r.rerender(<HelpPage topic="themes" />)
+    r.rerender(<HelpPage topic="custom-css" />)
+    expect(within(nav()).getByRole('link', { current: 'page' })).toHaveAttribute('href', '#/help/custom-css?page')
+    r.unmount()
+  } finally {
+    Element.prototype.scrollIntoView = orig
+  }
+})
+
 test('Enter in the page search opens the first result as a page', async () => {
   const user = userEvent.setup()
   location.hash = '#/help'

@@ -105,6 +105,30 @@ describe('searchHelp', () => {
   it('no match returns empty', () => {
     expect(searchHelp('zzqxv')).toEqual([])
   })
+  it('I1: question words drop out and every term must match; a title hit outranks body text', () => {
+    expect(searchHelp('how do i sync')[0].id).toBe('sync-and-conflicts')
+    for (const q of ['go link', 'go-link']) {
+      expect(searchHelp(q)[0].id).toBe('go-links')
+      expect(searchHelp(q).length).toBeLessThan(HELP_TOPICS.length)
+    }
+    expect(searchHelp('i')).toEqual([]) // one letter matches nothing, not every "Import…"
+  })
+  it('I1: when no topic holds every term, topics holding the most terms show', () => {
+    const r = searchHelp('encryption zzqxv')
+    expect(r[0].id).toBe('encryption')
+  })
+  it('forgives a typo: one edit from 4 letters, two from 7', () => {
+    expect(searchHelp('bookmarklt')[0].id).toBe('bookmarklet')
+    expect(searchHelp('shorcut')[0].id).toBe('keyboard-shortcuts')
+    expect(searchHelp('encript')[0].id).toBe('encryption')
+    expect(searchHelp('gitub')[0].id).toBe('storage-github')
+    expect(searchHelp('gti')).toEqual([]) // 3 letters: exact only
+  })
+  it('body text matches at word starts only ("lr" is not in "already")', () => {
+    const hits = searchHelp('lr').map((t) => t.id)
+    expect(hits).toContain('go-links')
+    expect(hits).not.toContain('import-export')
+  })
 })
 
 it('typed commands in help steps and walkthrough captions are code (Q1: lr never reads Ir)', () => {
