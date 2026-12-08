@@ -52,8 +52,6 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
   const id = useId()
   // Taken at render: an autoFocus child (Confirm's Cancel) has already moved focus by the time effects run
   const openerAtRender = useRef(document.activeElement as HTMLElement | null)
-  // Opened from inside Settings (which this dialog replaced): its controls are gone on close, so go where Settings began
-  const fromSettings = useRef(!!openerAtRender.current?.closest('.settings-modal'))
   // Latest props without re-running the mount effect.
   const latest = useRef({ onClose, fallbackFocus, lightDismiss, initialFocus })
   useEffect(() => {
@@ -65,6 +63,8 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
     if (!dlg) return
     unmounting.current = false
     const opener = openerAtRender.current
+    // Opened from inside Settings (which this dialog replaced): its controls are gone on close, so go where Settings began
+    const fromSettings = !!opener?.closest('.settings-modal')
     const modal = !latest.current.lightDismiss
     if (!dlg.open) {
       if (modal) dlg.showModal()
@@ -86,7 +86,7 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
       // A side panel left for a kept control (the view switcher): focus stays where the user put it (P2-019).
       const a = document.activeElement
       if (!modal && a && a !== document.body && a.isConnected && !dlg.contains(a)) return
-      const back = opener && opener !== document.body && opener.isConnected ? opener : ((fromSettings.current && settingsOpener()) || latest.current.fallbackFocus())
+      const back = opener && opener !== document.body && opener.isConnected ? opener : ((fromSettings && settingsOpener()) || latest.current.fallbackFocus())
       back?.focus()
     }
   }, [])
