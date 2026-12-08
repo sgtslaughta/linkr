@@ -54,6 +54,27 @@ test('search matches body text and marks it in the line it was found in', async 
   act(() => useUi.getState().closeHelp())
 })
 
+test('a query under 2 letters keeps the topic list, not "No help matches"', async () => {
+  const user = userEvent.setup()
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp())
+  await user.type(search(), 'i')
+  expect(within(nav()).getByRole('status')).toBeEmptyDOMElement()
+  expect(within(nav()).getByRole('link', { name: 'Getting started' })).toBeInTheDocument()
+  expect(within(nav()).queryByRole('button', { name: 'Clear search' })).toBeNull()
+  act(() => useUi.getState().closeHelp())
+})
+
+test('matches inside code spans are marked too, and the code stays code (Q1)', async () => {
+  const user = userEvent.setup()
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp())
+  await user.type(search(), 'lr')
+  const hit = within(nav()).getByRole('link', { name: 'Go-links' })
+  expect(hit.querySelector('code mark')).toHaveTextContent(/^lr$/i)
+  act(() => useUi.getState().closeHelp())
+})
+
 test('the nav stays beside an open topic: query, results and aria-current follow the topic', async () => {
   const user = userEvent.setup()
   render(<Shell />)

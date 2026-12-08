@@ -52,7 +52,9 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
   const openerAtRender = useRef(document.activeElement as HTMLElement | null)
   // Latest props without re-running the mount effect.
   const latest = useRef({ onClose, fallbackFocus, lightDismiss, initialFocus })
-  useEffect(() => void (latest.current = { onClose, fallbackFocus, lightDismiss, initialFocus }))
+  useEffect(() => {
+    latest.current = { onClose, fallbackFocus, lightDismiss, initialFocus }
+  })
 
   useEffect(() => {
     const dlg = ref.current

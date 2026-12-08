@@ -34,7 +34,9 @@ export function ContextMenu({ label, items, x, y, onClose }: Props) {
 
   // the list may scroll its newly selected row into view as the menu opens: only later scrolls close it
   const opened = useRef(0)
-  useEffect(() => void (opened.current = performance.now()), [x, y])
+  useEffect(() => {
+    opened.current = performance.now()
+  }, [x, y])
 
   // A press anywhere else, a scroll, or the window losing focus or size closes it without moving focus.
   useEffect(() => {

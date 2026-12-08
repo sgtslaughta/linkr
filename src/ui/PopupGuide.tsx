@@ -63,7 +63,9 @@ function ConfirmOpen({ n, onOpen, onClose }: { n: number; onOpen(dontAsk: boolea
   const always = n > ALWAYS_ASK_ABOVE
   const go = useRef<HTMLButtonElement>(null)
   // Runs after the Dialog's own first-focus (child effects run first): Enter opens.
-  useEffect(() => void go.current?.focus(), [])
+  useEffect(() => {
+    go.current?.focus()
+  }, [])
   return (
     <Dialog
       open

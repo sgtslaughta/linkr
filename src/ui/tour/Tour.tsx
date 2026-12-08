@@ -41,7 +41,9 @@ function Card({ step }: { step: number }) {
   // Each step: announce by focusing the heading; mark and scroll to the target; park the card beside it
   // (centered when there is no target or no room) and keep it there while the page scrolls, resizes or settles.
   // Written to the DOM: no state to re-render.
-  useEffect(() => void heading.current?.focus(), [step])
+  useEffect(() => {
+    heading.current?.focus()
+  }, [step])
   useLayoutEffect(() => {
     const c = card.current!
     let el = at.el

@@ -166,7 +166,9 @@ export function CommitText(p: { id?: string; value: string; label: string; title
 function useNativeChange<T extends HTMLInputElement>(onChange: (v: string) => void, sync?: string) {
   const ref = useRef<T>(null)
   const latest = useRef(onChange)
-  useEffect(() => void (latest.current = onChange))
+  useEffect(() => {
+    latest.current = onChange
+  })
   useEffect(() => {
     const el = ref.current
     const on = () => el && latest.current(el.value)
@@ -174,7 +176,9 @@ function useNativeChange<T extends HTMLInputElement>(onChange: (v: string) => vo
     return () => el?.removeEventListener('change', on)
   }, [])
   // Uncontrolled (so a picker isn't reset mid-pick): follow outside changes.
-  useEffect(() => void (sync !== undefined && ref.current && (ref.current.value = sync)), [sync])
+  useEffect(() => {
+    if (sync !== undefined && ref.current) ref.current.value = sync
+  }, [sync])
   return ref
 }
 

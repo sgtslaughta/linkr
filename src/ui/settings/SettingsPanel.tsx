@@ -34,7 +34,9 @@ function dropHash(pushed: boolean) {
  */
 function useSettingsRoute(open: boolean, requestClose: () => void, onClosed: () => void) {
   const latest = useRef({ requestClose, onClosed })
-  useEffect(() => void (latest.current = { requestClose, onClosed }))
+  useEffect(() => {
+    latest.current = { requestClose, onClosed }
+  })
   const route = useRoute()
   const linked = route.kind === 'settings' ? route.section : null
   const was = useRef<string | null | undefined>(undefined) // undefined: the first route, the page's own address

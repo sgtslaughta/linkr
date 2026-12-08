@@ -69,7 +69,9 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
   }
   // Listen on window, capture phase: Safari and Firefox on Mac do not focus a clicked button.
   const latest = useRef(capture)
-  useEffect(() => void (latest.current = capture))
+  useEffect(() => {
+    latest.current = capture
+  })
   useEffect(() => {
     if (!recording) return
     const on = (e: KeyboardEvent) => latest.current(recording, e)

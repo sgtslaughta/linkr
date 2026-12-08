@@ -59,7 +59,9 @@ export function YamlEditor({ onClose }: { onClose(): void }) {
   }, [])
   const why = live?.error ? explainYaml(live.error) : null
   // tint the failing line (and mark its gutter); cleared once the text reads again
-  useEffect(() => void view.current?.dispatch({ effects: setErrorLine.of(why?.line ?? null) }), [why?.line])
+  useEffect(() => {
+    view.current?.dispatch({ effects: setErrorLine.of(why?.line ?? null) })
+  }, [why?.line])
 
   const onChange = (text: string) => {
     const base = useLibrary.getState().collection

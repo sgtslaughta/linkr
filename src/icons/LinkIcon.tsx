@@ -91,7 +91,9 @@ export function LinkIcon({ link, size = 20, iconService = 'direct', ground }: Pr
   const bg = useResolvedTheme().tokens.bg
   const auto = !link.icon?.trim()
   // after first paint: the small host -> logo index; the logos themselves load only when one is drawn
-  useEffect(() => void (auto && whenIdle(() => void loadLogoIndex())), [auto])
+  useEffect(() => {
+    if (auto) whenIdle(() => void loadLogoIndex())
+  }, [auto])
   const spec = peel(resolveIcon(link, iconService, navigator.onLine), dead)
   return <Spec spec={spec} size={size} ground={ground ?? bg} onImgError={(s, ok) => {
     noteImg(s, ok)

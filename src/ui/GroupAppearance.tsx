@@ -26,7 +26,9 @@ const CARD_STYLES = [
 export function GroupAppearance({ groupId, theme: raw, onTheme }: { groupId: Id; theme: unknown; onTheme: Dispatch<SetStateAction<unknown>> }) {
   const global = useResolvedTheme()
   const collection = useLibrary((s) => s.collection)
-  useEffect(() => void useGroupPreview.setState({ groupId, theme: raw }), [groupId, raw])
+  useEffect(() => {
+    useGroupPreview.setState({ groupId, theme: raw })
+  }, [groupId, raw])
   useEffect(() => clearGroupPreview, [])
   const state = useMemo((): PanelState => {
     const own = normalizeGroupTheme(raw).theme

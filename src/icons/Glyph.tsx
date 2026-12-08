@@ -39,7 +39,9 @@ export function Glyph({ value, size = 20, strokeWidth = 1.5, fallback = null, gr
   const color = useGround(ref, ground, `${value}:${ver}`)
   const v = normGlyphId(value.trim())
   const set = /^(logos|fun):/.exec(v)?.[1] as SetId | undefined
-  useEffect(() => void (set && wantSet(set)), [set])
+  useEffect(() => {
+    if (set) wantSet(set)
+  }, [set])
   if (set) {
     const svg = isGlyphId(v) ? setIcon(set, v.slice(set.length + 1), color) : undefined
     return svg ? <SetGlyph ref={ref} svg={svg} set={set} size={size} /> : fallback

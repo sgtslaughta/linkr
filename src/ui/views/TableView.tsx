@@ -204,7 +204,9 @@ export function TableView({ links, settings, selectedId, onSelect, onMenu, label
       ? 'Drag onto a group to move it there. Clear sort to reorder.'
       : 'Drag onto a group to move it there'
   const options = useMemo(() => ({ type: typeOptions(links, settings), tags: tagOptions(links) }), [links, settings])
-  useEffect(() => void onOrder?.(rows), [rows, onOrder])
+  useEffect(() => {
+    onOrder?.(rows)
+  }, [rows, onOrder])
   useEffect(() => () => onOrder?.(null), [onOrder]) // unmounted (e.g. an empty list): no stale rows for j/k
   // a Shortname column with no shortname in it is dropped: it only pushed the titles right (P2-050)
   const anyShort = useMemo(() => links.some((l) => l.short), [links])

@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { List, Search } from 'lucide-react'
-import { searchHelp } from '../../help/search'
+import { searchHelp, terms } from '../../help/search'
 import { snippet, split, summary } from '../../help/snippet'
 import { plural } from '../../text/plural'
 import type { HelpTopic } from '../../help/types'
 import { Tooltip } from '../tooltip/Tooltip'
+import { codeText } from '../kit/codeText'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 export type HelpSection = { title: string; ids: string[] }
@@ -28,10 +29,6 @@ function Marked({ text, q }: { text: string; q: string }) {
   return <>{split(text, q).map((p, i) => (i % 2 ? <mark key={i}>{p}</mark> : p))}</>
 }
 
-/** Summary or snippet text: `code` spans render as code (Q1), the rest with the search terms marked. */
-export function Rich({ text, q = '' }: { text: string; q?: string }) {
-  return <>{text.split('`').map((p, i) => (i % 2 ? <code key={i}>{p}</code> : <Marked key={i} text={p} q={q} />))}</>
-}
 
 const phone = () => !!window.matchMedia?.('(max-width: 599px)').matches
 
@@ -47,7 +44,7 @@ export function HelpNav({ topics, sections, current, href, open, onKeys }: NavPr
   const root = useRef<HTMLElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
-  const found = q.trim() ? searchHelp(q, topics) : null
+  const found = terms(q).length ? searchHelp(q, topics) : null // under 2 letters: still the topic list
   const titleOf = (id: string) => topics.find((t) => t.id === id)?.title ?? id
   const clear = () => (setQ(''), field.current?.focus())
   // a deep link or a related topic: bring the current entry into the nav's view, never scrolling the page
@@ -136,7 +133,7 @@ export function HelpNav({ topics, sections, current, href, open, onKeys }: NavPr
         </p>
         {found ? (
           <>
-            {!!found.length && <ul className="help-nav-items help-nav-found">{found.map((t) => item(t.id, <Rich text={snippet(t, q)} q={q} />))}</ul>}
+            {!!found.length && <ul className="help-nav-items help-nav-found">{found.map((t) => item(t.id, codeText(snippet(t, q), (p) => <Marked text={p} q={q} />)))}</ul>}
             <p className="help-nav-acts">
               {!found.length &&
                 (onKeys ? (
@@ -185,7 +182,7 @@ export function HelpOverview({ topics, sections, href, level }: Omit<NavProps, '
             <li key={t.id}>
               <a href={href(t.id)}>{t.title}</a>
               <span>
-                <Rich text={summary(t)} />
+                {codeText(summary(t))}
               </span>
             </li>
           ))}

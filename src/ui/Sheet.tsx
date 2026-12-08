@@ -44,7 +44,9 @@ export function Sheet({ title, helper, onClose, onDismiss, onSubmit, children, f
   }, [back])
   useLightDismiss(ref, () => (onDismiss ?? onClose)(), onDismiss !== null)
   const close = useRef(onClose)
-  useEffect(() => void (close.current = onClose))
+  useEffect(() => {
+    close.current = onClose
+  })
   useEffect(() => {
     // A control that disables itself (a field's Reset) drops focus to <body>: Esc still closes the sheet.
     const lost = () => {

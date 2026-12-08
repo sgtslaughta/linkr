@@ -58,7 +58,9 @@ export function UnsavedToast({ onStatus }: { onStatus(s: SaveStatus): void }) {
   const id = useRef<number | null>(null)
   const acted = useRef(false)
   const go = useRef(onStatus)
-  useEffect(() => void (go.current = onStatus))
+  useEffect(() => {
+    go.current = onStatus
+  })
 
   useEffect(() => {
     if (!unsaved) return

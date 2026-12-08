@@ -20,7 +20,9 @@ export function useSiteLookup<T extends Fields>(url: string, enabled: boolean, v
   const auto = useRef<Partial<Fields>>({}) // what we filled in: still replaceable until the user edits it
   const [busy, setBusy] = useState('')
   const [none, setNone] = useState('') // the url the page could not be read for
-  useEffect(() => void (now.current = value))
+  useEffect(() => {
+    now.current = value
+  })
 
   const free = (k: Key) => !touched.current[k] && (!now.current[k] || now.current[k] === auto.current[k])
   const put = (k: Key, v: string | undefined) => {

@@ -168,7 +168,9 @@ export function useTileWindow(links: Link[], selectedId: Id | null, lockKey: str
   const key = `${lockKey}|${geo?.cols}|${geo?.gap}|${fixed}`
   const sizes = cache.key === key ? cache.map : NONE
   const latest = useRef({ links, cols: 1, fixed: 0, key, kept: [selectedId, focusId] })
-  useLayoutEffect(() => void (latest.current = { links, cols: geo?.cols ?? 1, fixed, key, kept: [selectedId, focusId] }))
+  useLayoutEffect(() => {
+    latest.current = { links, cols: geo?.cols ?? 1, fixed, key, kept: [selectedId, focusId] }
+  })
   const anchor = useRef<Anchor | null>(null)
   // Scrolled to the bottom (End): stays pinned there through every layout change (a resize, a density or column
   // change, rows measured) until the user scrolls away (P3-092). `lastSet`: our own last scrollTop, not a user scroll.

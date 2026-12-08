@@ -178,7 +178,9 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   const startRows = useMemo(() => startCols && visibleStartLinks(startCols, fold, linkId, sections), [startCols, fold, linkId, sections])
   const keyList = startRows ?? keyRows
   const order = useMemo(() => (keyList ?? links).map((l) => l.id), [keyList, links])
-  useEffect(() => void (shownOrder.order = order), [order])
+  useEffect(() => {
+    shownOrder.order = order
+  }, [order])
   useSelectionKeys(lc.onSelect)
 
   // A plain group view opens the group and its subgroups; a search opens what it lists.

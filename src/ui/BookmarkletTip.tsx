@@ -13,7 +13,9 @@ import { Tooltip } from './tooltip/Tooltip'
  */
 export function BookmarkletLink({ className = 'btn pri setup-bm', hint = 'Drag this to your bookmarks bar' }: { className?: string; hint?: string }) {
   const ref = useRef<HTMLAnchorElement>(null)
-  useEffect(() => void ref.current?.setAttribute('href', bookmarkletSource(appUrl())), [])
+  useEffect(() => {
+    ref.current?.setAttribute('href', bookmarkletSource(appUrl()))
+  }, [])
   return (
     <Tooltip label="Drag to your bookmarks bar">
       <a

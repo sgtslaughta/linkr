@@ -39,7 +39,9 @@ export function Toaster() {
   // One host for the Toaster's life, moved between hosts: a new portal target would remount
   // every toast (timers restart, hover/focus lost).
   const [box] = useState(() => Object.assign(document.createElement('div'), { className: 'toast-host' }))
-  useLayoutEffect(() => void host.appendChild(box), [host, box])
+  useLayoutEffect(() => {
+    host.appendChild(box)
+  }, [host, box])
   useLayoutEffect(() => () => box.remove(), [box])
 
   const stack = useRef<HTMLDivElement>(null)

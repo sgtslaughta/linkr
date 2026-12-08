@@ -25,7 +25,9 @@ export function wrapTab(e: KeyboardEvent, root: HTMLElement | null) {
  */
 export function useLightDismiss(ref: RefObject<HTMLElement | null>, onOutside: () => void, enabled = true, keep?: string, through?: string) {
   const latest = useRef(onOutside)
-  useEffect(() => void (latest.current = onOutside))
+  useEffect(() => {
+    latest.current = onOutside
+  })
   useEffect(() => {
     if (!enabled) return
     const down = (e: PointerEvent) => {
