@@ -52,7 +52,7 @@ Choose the gear in the top bar, or press \`Ctrl+,\` (Mac: \`⌘,\`), to open Set
 ## Next steps
 
 - Create groups and add links. See [Groups and links](#/help/groups-and-links).
-- Import your browser bookmarks from the menu beside Add (▾, or ⋯ on phones). See [Import and export](#/help/import-export). The Save to Linkr bookmarklet is there too.
+- Import your browser bookmarks from the ▾ beside the + button (or ⋯ on phones). See [Import and export](#/help/import-export). The Save to Linkr bookmarklet is there too.
 - Press \`?\` at any time to open help.
 - Find any link from the keyboard. See [Search operators](#/help/search-operators).`,
   },
@@ -197,7 +197,7 @@ Open all (or \`o\`) opens every link in the group and its subgroups, in display 
 - Columns: every group as a column of links, a launchpad. Click a name to open it, the row to select it. Subgroups fold inside their column: click a subgroup (or press ← / →) to show or hide its links. Big and deeply nested subgroups start folded, and this device remembers what you fold.
 - Start: walk the group tree column by column, from the library down to a group's links.
 
-![The Table view: links as rows with shortname, title and tags](help/views-table.png "The Table view")
+![The Table view: links as rows with just shortname and title columns](help/views-table.png "The Table view")
 
 When the window is narrow or the side panel is open, the Table view hides some columns (dates, type, domain, then tags) so the title stays readable.
 

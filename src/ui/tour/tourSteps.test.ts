@@ -77,7 +77,7 @@ test('review: on a touch screen the search step says tap Search, not a key to pr
 
 test('add step: the ▾ beside Add where it is laid out, the ⋯ menu where it is folded (phone)', () => {
   layout(DESKTOP)
-  expect(resolveStep(step('add')).body).toMatch(/bookmarklet, from the ▾ beside Add/)
+  expect(resolveStep(step('add')).body).toMatch(/bookmarklet, from the ▾ beside the \+ button/)
   layout(PHONE)
   const r = resolveStep(step('add'))
   expect(r.el).toHaveAttribute('data-tour', 'add')
