@@ -38,7 +38,7 @@ test('the last link selected, a new query scrolls the results to the top and not
   vi.mocked(Element.prototype.scrollIntoView).mockClear()
   await user.type(screen.getByRole('searchbox', { name: 'Search' }), ' ')
   await user.type(screen.getByRole('searchbox', { name: 'Search' }), '2')
-  expect(useLibrary.getState().selection.linkId === last || !useLibrary.getState().selection.linkId).toBe(true)
+  expect(useLibrary.getState().selection.linkId).toBe(last) // still selected, yet the list goes to the top, not to it
   expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled()
   expect(document.querySelector<HTMLElement>('.cards')!.scrollTop).toBe(0)
 })
