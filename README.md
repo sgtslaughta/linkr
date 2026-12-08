@@ -46,7 +46,7 @@ Requires Node 22.
 - `npm run check:offline` airgap guard: no CDN or external host names in the runtime source
 - `npm run check:offline:dist` the same guard on the built `dist/`: nothing loads a resource from another origin (run after `npm run build`)
 - `npm run check:focus-motion`, `npm run check:control-states`, `npm run check:overscroll` UI checks, run with a built app
-- `npm run check:tile-footer -- <url>` every card's footer and actions sit whole inside the card (all themes, light and dark, every density, 1440 and 390, grid off and on, grid rows on the grid at default tokens; Shape extremes (dark), windowed (1440)), run with a built app
+- `npm run check:tile-footer -- <url>` every card's footer and actions sit whole inside the card and its visible parts never overlap (all themes, light and dark, every density, 1440 and 390, grid off and on, grid rows on the grid at default tokens; Shape extremes (dark), Preview card style, touch, windowed (1440)), run with a built app
 - `npm run help:media` regenerate the help images and animations
 
 ## Self-hosting
