@@ -1,0 +1,12 @@
+{
+  "title": "Help",
+  "viewport": "1280x720",
+  "steps": [
+    { "url": "/?demo=1" },
+    { "wait": 400 },
+    { "key": "?" },
+    { "wait": 600 },
+    { "type": { "label": "Search help", "text": "import", "burst": true } },
+    { "wait": 500 }
+  ]
+}

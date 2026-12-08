@@ -127,12 +127,16 @@ You choose the group to import into. Before anything changes, Linkr looks for du
 
 ### Import bookmarks
 
-1. Open the menu beside Add (▾, or ⋯ on phones) or the Library menu and choose Import bookmarks…
+The Add ▾ menu beside Add lists Add link…, Add group…, Import bookmarks… and Save to Linkr bookmarklet….
+
+![The Add menu open in the top bar: Add link…, Add group…, Import bookmarks… and Save to Linkr bookmarklet…](help/add-menu.png "The Add ▾ menu")
+
+1. Open the menu beside Add (▾, or ⋯ on phones) and choose Import bookmarks…
 2. Choose file… and pick the bookmarks HTML file your browser exported.
 3. Check where the links go and what happens to links you already have.
 4. Choose Import. One undo removes the whole import.
 
-![The Library menu's Import bookmarks…; after choosing a bookmarks file the dialog previews 4 links in 2 folders going into a new group, and Import adds them](help/import-bookmarks.gif "Import bookmarks")
+![The Add ▾ menu's Import bookmarks…; after choosing a bookmarks file the dialog previews 4 links in 2 folders going into a new group, and Import adds them](help/import-bookmarks.gif "Import bookmarks")
 
 ![The import dialog after choosing a file: Put into a new group, Skip, Merge or Keep both for links you already have, and a preview with the duplicates skipped](help/import-dedup.png "Duplicates found during an import")
 

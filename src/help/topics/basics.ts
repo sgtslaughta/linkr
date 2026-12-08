@@ -43,6 +43,12 @@ Until you choose, a demo library shows what Linkr looks like. It is demo data, n
 
 On smaller screens the button reads Start.
 
+## Settings
+
+Choose the gear in the top bar, or press \`Ctrl+,\` (Mac: \`⌘,\`), to open Settings. A side nav lists its sections: General, Appearance, Storage, Shortcuts, Tags, Types, This device and Import & export. To open one directly, use \`#/settings/<section>\` in the address, for example \`#/settings/storage\`.
+
+![The Settings dialog open on Storage: a side nav with General, Appearance, Storage, Shortcuts, Tags, Types, This device and Import & export, and, beside it, the Storage section: where the library is saved, with Add a source](help/settings.png "Settings, Storage section")
+
 ## Next steps
 
 - Create groups and add links. See [Groups and links](#/help/groups-and-links).
@@ -63,7 +69,13 @@ On smaller screens the button reads Start.
 
 ![The first tour card, Welcome to Linkr, step 1 of 10, with Skip tour and Next](help/tour.png "The tour's first step")
 
-The tour runs once on first visit. Use Take the tour in the help panel to see it again.`,
+The tour runs once on first visit. Use Take the tour in the help panel to see it again.
+
+## Find a help topic
+
+The help panel has a side nav of topics. Type in Search help to narrow the list, then pick a topic.
+
+![The help panel with the topics side nav on the left and Search help holding the word import, narrowing the list to matching topics](help/help-nav.png "Help, topics and search")`,
   },
   {
     id: 'keyboard-shortcuts',

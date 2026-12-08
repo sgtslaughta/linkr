@@ -1,8 +1,11 @@
 {
-  "defaults": { "theme": "catalog-number", "mode": "light", "viewport": "1280x720", "width": 1024 },
+  "defaults": { "theme": "construction-grid", "mode": "light", "viewport": "1280x720", "width": 1024 },
   "media": [
     { "id": "getting-started", "kind": "gif", "walkthrough": "getting-started" },
     { "id": "tour", "kind": "png", "walkthrough": "shot-tour", "crop": "div[role=\"dialog\"]" },
+    { "id": "settings", "kind": "png", "walkthrough": "shot-settings", "crop": "dialog[open]" },
+    { "id": "add-menu", "kind": "png", "walkthrough": "shot-add-menu", "crop": { "x": 560, "y": 0, "width": 720, "height": 300 } },
+    { "id": "help-nav", "kind": "png", "walkthrough": "shot-help-nav", "crop": "dialog[open]" },
     { "id": "keyboard", "kind": "gif", "walkthrough": "keyboard" },
     { "id": "keyboard-map", "kind": "png", "surface": "keyboard-map", "crop": "dialog[open]" },
     { "id": "add-link", "kind": "gif", "walkthrough": "add-link" },

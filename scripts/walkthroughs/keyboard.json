@@ -1,7 +1,8 @@
 {
   "title": "Get around with the keyboard",
   "viewport": "1440x900",
-  "crop": { "width": 800, "height": 560 },
+  "crop": { "width": 850, "height": 900 },
+  "init": "scripts/walkthroughs/fixtures/narrow-help.js",
   "pointer": false,
   "steps": [
     { "url": "/?demo=1" },
