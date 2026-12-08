@@ -16,19 +16,22 @@ export interface TourStep {
   alts?: TourAlt[]
   /** The body on a touch screen, where there is no keyboard shortcut to press. */
   touch?: string
+  /** The body when `sel` is not laid out although the target is (a tool folded into ⋯ on a phone). */
+  folded?: { sel: string; body: string }
   /** Shows the animated "How Linkr works" figure above the body and widens the card. */
   intro?: boolean
 }
 
 /** The phone top bar's overflow (⋯) and the Library menu: where folded tools live. */
 const MORE = '.top button[aria-label="More"]'
+const ADD_MORE = '.top button[aria-label="More ways to add"]'
 const LIBRARY = '.top button[aria-label="Library"]'
 
 export const TOUR_STEPS: TourStep[] = [
   { id: 'welcome', intro: true, target: null, title: 'Welcome to Linkr', body: 'Your links live in one YAML file that you own. These {count} quick steps show the essentials.' },
   { id: 'nav', target: 'nav', title: 'Groups', body: 'Nest groups as deep as you like. Drag links onto a group, or use Move to… from the keyboard.' },
   { id: 'search', target: 'search', title: 'Find anything', body: 'Press {search} to search links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.', touch: 'Tap Search to find links, groups and commands. Operators like `tag:`, `type:` and `domain:` narrow results.' },
-  { id: 'add', target: 'add', title: 'Add links', body: 'Add a link here, or save any page faster: drag ▣ Save to Linkr to your bookmarks bar from Library ▸ Capture and go-links. It fills in the title and description. Bring in your browser’s bookmarks from the ▾ beside Add, which also has the bookmarklet.', touch: 'Add a link here, or save any page faster: copy the Save to Linkr code from Library ▸ Capture and go-links and paste it as a bookmark’s address. Bring in your browser’s bookmarks from the ▾ beside Add, which also has the bookmarklet.' },
+  { id: 'add', target: 'add', title: 'Add links', body: 'Add a link here, or save any page faster: drag ▣ Save to Linkr to your bookmarks bar from Library ▸ Capture and go-links. It fills in the title and description. Bring in your browser’s bookmarks, or get the Save to Linkr bookmarklet, from the ▾ beside Add.', touch: 'Add a link here, or save any page faster: copy the Save to Linkr code from Library ▸ Capture and go-links and paste it as a bookmark’s address. Bring in your browser’s bookmarks, or get the Save to Linkr bookmarklet, from the ▾ beside Add.', folded: { sel: ADD_MORE, body: 'Add a link here. Import bookmarks and the Save to Linkr bookmarklet are in the ⋯ menu.' } },
   {
     id: 'detail',
     target: null,
@@ -85,7 +88,7 @@ const laid = (el: Element | null): el is HTMLElement => !!el && el.getClientRect
 export function resolveStep(s: TourStep, root: ParentNode = document, touch = !!window.matchMedia?.('(pointer: coarse)').matches): { el: HTMLElement | null; title: string; body: string } {
   const main = s.target ? root.querySelector<HTMLElement>(`[data-tour="${s.target}"]`) : null
   const body = (touch && s.touch) || s.body
-  if (laid(main)) return { el: main, title: s.title, body }
+  if (laid(main)) return { el: main, title: s.title, body: s.folded && !laid(root.querySelector(s.folded.sel)) ? s.folded.body : body }
   for (const a of s.alts ?? []) {
     const el = root.querySelector(a.sel)
     if (laid(el)) return { el, title: a.title ?? s.title, body: a.body }

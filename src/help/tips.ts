@@ -18,7 +18,7 @@ export const TIPS: Record<string, Tip> = {
   search: { label: 'Search links, groups and commands', action: 'palette', help: 'search-operators' },
   openAll: { label: 'Open every link in this group in tabs', action: 'openGroup' },
   addLink: { label: 'Add a link to this group' },
-  addMore: { label: 'More ways to add: group, import bookmarks' },
+  addMore: { label: 'More ways to add: group, import, bookmarklet' },
   addGroup: { label: 'Add a top-level group' },
   autoGroup: { label: 'Sort links into subgroups by domain or type' },
   'view.cards': { label: viewTip('cards') },

@@ -127,7 +127,7 @@ You choose the group to import into. Before anything changes, Linkr looks for du
 
 ### Import bookmarks
 
-1. Open the menu beside Add (▾) or the Library menu and choose Import bookmarks…
+1. Open the menu beside Add (▾, or ⋯ on phones) or the Library menu and choose Import bookmarks…
 2. Choose file… and pick the bookmarks HTML file your browser exported.
 3. Check where the links go and what happens to links you already have.
 4. Choose Import. One undo removes the whole import.

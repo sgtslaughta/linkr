@@ -30,8 +30,8 @@ export const FOLD_ORDER: { id: FoldId; at: number }[] = [
 ]
 
 /** Earlier folds for a theme whose bar has less room: Terminal Yellow's nav runs full height, so from 768 to 899px
- *  Undo / Redo fold too and the search keeps about 160px (it fell to 89px). */
-export const THEME_AT: Partial<Record<ThemeId, Partial<Record<FoldId, number>>>> = { 'terminal-yellow': { history: 899 } }
+ *  Undo / Redo and the ▾ beside Add fold too and the search keeps about 160px (it fell to 89px). From 900px the ▾ stays: the search is then about 135px. */
+export const THEME_AT: Partial<Record<ThemeId, Partial<Record<FoldId, number>>>> = { 'terminal-yellow': { history: 899, add: 899 } }
 const atOf = (t: { id: FoldId; at: number }, theme?: ThemeId) => (theme && THEME_AT[theme]?.[t.id]) || t.at
 
 /** The tools folded into More at this window width (in this theme). */

@@ -15,7 +15,7 @@ afterEach(() => {
 })
 
 // the top bar as a 1440 desktop and a 390 phone render it (the phone folds YAML, Appearance and Sources into ⋯)
-const DESKTOP = `<header class="top"><label data-tour="search"></label><div data-tour="add"></div><button data-tour="yaml"></button>
+const DESKTOP = `<header class="top"><label data-tour="search"></label><div data-tour="add"><button aria-label="More ways to add"></button></div><button data-tour="yaml"></button>
   <button data-tour="appearance"></button><button aria-label="Library"></button><button aria-label="Sources"></button>
   <button class="sync" data-demo></button><button data-tour="help"></button></header><nav data-tour="nav"></nav>
   <main><div data-tour="views"></div><span class="short">gh</span></main>`
@@ -73,4 +73,14 @@ test('review: on a touch screen the search step says tap Search, not a key to pr
   layout(PHONE)
   expect(resolveStep(step('search'), document, true).body).toMatch(/^Tap Search/)
   expect(resolveStep(step('search'), document, false).body).toContain('{search}')
+})
+
+test('add step: the ▾ beside Add where it is laid out, the ⋯ menu where it is folded (phone)', () => {
+  layout(DESKTOP)
+  expect(resolveStep(step('add')).body).toMatch(/bookmarklet, from the ▾ beside Add/)
+  layout(PHONE)
+  const r = resolveStep(step('add'))
+  expect(r.el).toHaveAttribute('data-tour', 'add')
+  expect(r.body).toMatch(/Import bookmarks and the Save to Linkr bookmarklet are in the ⋯ menu/)
+  expect(r.body).not.toMatch(/▾/)
 })

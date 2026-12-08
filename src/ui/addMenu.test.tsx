@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { TopBar } from './TopBar'
 import { SAMPLE } from '../sample'
-import { useLibrary } from '../store/library'
-import { READ_ONLY } from './readOnly'
+import { BLOCKED, useLibrary } from '../store/library'
+import { LOCKED, READ_ONLY } from './readOnly'
 
 beforeEach(() => act(() => useLibrary.getState().load(structuredClone(SAMPLE))))
 
@@ -41,4 +41,25 @@ test('a read-only library disables Import with the shared reason', async () => {
   expect(imp).toHaveAccessibleDescription(READ_ONLY)
   await userEvent.click(imp)
   expect(f.onImport).not.toHaveBeenCalled()
+})
+
+test('a locked library shows the locked wording on Import', async () => {
+  act(() => {
+    useLibrary.getState().setStatus('locked')
+    useLibrary.setState({ readOnly: true })
+  })
+  render(bar(mk()))
+  await userEvent.click(screen.getByRole('button', { name: 'More ways to add' }))
+  expect(screen.getByRole('menuitem', { name: /Import bookmarks/ })).toHaveAccessibleDescription(LOCKED)
+})
+
+test('while the library is still opening, Add link and Add group say so', async () => {
+  act(() => useLibrary.setState({ loading: true }))
+  render(bar(mk()))
+  await userEvent.click(screen.getByRole('button', { name: 'More ways to add' }))
+  for (const n of [/^Add link/, /^Add group/]) {
+    const i = screen.getByRole('menuitem', { name: n })
+    expect(i).toHaveAttribute('aria-disabled', 'true')
+    expect(i).toHaveAccessibleDescription(BLOCKED)
+  }
 })
