@@ -227,14 +227,14 @@
 @media (hover: hover) {
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-f { position: relative; }
   :is([data-grid='faint'], [data-grid='visible']) .tiles:not(.tiles-icon, [data-density='compact']) .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { position: absolute; inset-block: 0; right: 0; pointer-events: none; }
-  /* compact: hidden, they leave line 2 to the domain */
-  .tiles[data-density='compact'] .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { position: absolute; pointer-events: none; }
+  /* compact: hidden, the overlay goes too (its ground included) */
+  .tiles[data-density='compact'] .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { visibility: hidden; pointer-events: none; }
 }
 
 /* Compact: a 2-line row. The icon (the selection checkbox in its place) spans both lines at the left; line 1 the
-   title, line 2 the domain, then the tag dots and the actions at the right. Each part's place outranks the shared
-   column rule (no part falls back into another's line); themes restyle the parts below. */
-.tiles[data-density='compact'] .tile { display: grid; grid-template-columns: calc(var(--icon-size) * 1.25) minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: start; align-items: center; gap: 2px calc(var(--space) * 1.25); }
+   title, line 2 the domain, then the tag dots. Each part's place outranks the shared column rule (no part falls back
+   into another's line); themes restyle the parts below. No media box here (Card.tsx). */
+.tiles[data-density='compact'] .tile { display: grid; grid-template-columns: calc(var(--icon-size) * 1.25) minmax(4ch, 1fr) minmax(0, auto); grid-template-rows: auto auto; align-content: start; align-items: center; gap: 2px calc(var(--space) * 1.25); }
 .tiles[data-density='compact'] .tile > .row-cell > * { grid-column: 2 / -1; grid-row: 1; }
 .tiles[data-density='compact'] .tile > .row-cell > .tile-h { grid-column: 1; grid-row: 1 / 3; }
 .tiles[data-density='compact'] .tile > .row-cell > .tile-dom { grid-column: 2; grid-row: 2; }
@@ -242,8 +242,24 @@
 .tiles[data-density='compact'] .tile-h { align-self: start; min-height: 20px; padding-top: 0; }
 .tiles[data-density='compact'] .tile-h .fav { width: calc(var(--icon-size) * 1.25); height: calc(var(--icon-size) * 1.25); }
 .tiles[data-density='compact'] .tile-t { -webkit-line-clamp: 1; }
-.tiles[data-density='compact'] .tile-f { gap: calc(var(--space) * 0.75); min-height: 24px; margin: 0; }
-.tiles[data-density='compact'] .tile-dots { flex: none; }
+.tiles[data-density='compact'] .tile-dom { min-width: 4ch; }
+.tiles[data-density='compact'] .tile-f { position: relative; gap: calc(var(--space) * 0.75); min-width: 0; min-height: 24px; margin: 0; }
+.tiles[data-density='compact'] .tile-dots { flex: 0 1 auto; min-width: 0; overflow: hidden; } /* a narrow card: the dots give way, the domain keeps 4ch */
+/* The actions overlay the end of line 2 (grip, Move, Open from the right edge), on the card's own ground, so the
+   domain keeps its width under them; shown on hover, selection or focus within (always on touch, below). The card is
+   an inline-size container so the overlay never reaches past line 2 into the icon column, however narrow the card. */
+.tiles[data-density='compact'] .tile { container-type: inline-size; }
+/* opaque grounds: card grounds can be see-through (veils, the grid) */
+.tiles[data-density='compact'] .tile-acts { background: var(--surface); }
+.tiles[data-density='compact'] .tile:hover .tile-acts { background: linear-gradient(var(--hover), var(--hover)) var(--surface); }
+.tiles[data-density='compact'] .tile[aria-selected='true'] .tile-acts { background: linear-gradient(var(--sel), var(--sel)) var(--surface); }
+.tiles[data-density='compact'] .tile-acts { position: absolute; top: 0; bottom: 0; right: 0; align-items: center; max-width: calc(100cqi - var(--icon-size) * 1.25 - var(--space) * 1.25); padding-left: 4px; }
+.tiles[data-density='compact'] .tile-acts > * { min-width: 0; }
+/* touch: always shown, so line 2 ends before them (Open, and Move when editable; no grip on touch) */
+@media (pointer: coarse) {
+  .tiles[data-density='compact'] .tile-f { padding-right: 28px; }
+  .tiles[data-density='compact'] .tile:has(.row-move) .tile-f { padding-right: 56px; }
+}
 .tiles[data-density='compact'] .tile-acts .btn { width: 24px; height: 24px; }
 
 /* Icon style: glyph and title only. Small square tiles at every density (P1-029): .tiles.tiles-icon comes after

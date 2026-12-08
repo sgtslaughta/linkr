@@ -22,6 +22,7 @@ test('compact: icon left over both lines; title on line 1; domain, then dots and
   const cell = tile.appendChild(document.createElement('div'))
   cell.className = 'row-cell'
   for (const [tag, cls] of [['div', 'tile-h'], ['a', 'tile-t'], ['small', 'tile-dom'], ['div', 'tile-f']]) cell.appendChild(document.createElement(tag)).className = cls
+  cell.querySelector('.tile-f')!.appendChild(document.createElement('span')).className = 'tile-acts'
   document.body.append(tiles)
   const at = (sel: string) => {
     const cs = getComputedStyle(document.querySelector(sel)!)
@@ -31,6 +32,13 @@ test('compact: icon left over both lines; title on line 1; domain, then dots and
   expect(at('.tile-t')).toBe('2 / -1 @ 1')
   expect(at('.tile-dom')).toBe('2 @ 2')
   expect(at('.tile-f')).toBe('3 @ 2')
+  // the actions overlay the end of line 2 (on the card's own ground), so the domain keeps its width under them
+  const acts = getComputedStyle(document.querySelector('.tile-acts')!)
+  expect([getComputedStyle(document.querySelector('.tile-f')!).position, acts.position, acts.right, acts.top, acts.bottom]).toEqual(['relative', 'absolute', '0px', '0px', '0px'])
+  // an opaque ground (card grounds can be see-through): --surface, with the hover or selection tint over it
+  expect(rules).toMatch(/\.tile-acts \{ background: var\(--surface\); \}/)
+  expect(rules).toMatch(/\.tile\[aria-selected='true'\] \.tile-acts \{ background: linear-gradient\(var\(--sel\), var\(--sel\)\) var\(--surface\); \}/)
+  expect(getComputedStyle(document.querySelector('.tile-dom')!).minWidth).toBe('4ch')
   style.remove()
   tiles.remove()
 })

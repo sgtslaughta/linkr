@@ -184,8 +184,13 @@
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-acts .btn.row-open { width: 24px; padding: 0; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open svg { display: block; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open::after { content: none; }
-/* Open always shows here: the actions stay in line 2's flow at rest too (tiles.css takes hidden ones out) */
-[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile > .row-cell .tile-acts { position: static; pointer-events: auto; }
+/* Open always shows here: at rest the overlay (tiles.css) holds Open alone, and line 2 ends before it; the hidden grip
+   and Move take no room until the card is hovered, selected or focused */
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-f { padding-right: 28px; }
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts { visibility: visible; pointer-events: auto; }
+@media (hover: hover) {
+  [data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile:not(:hover, [aria-selected='true'], :focus-within) .tile-acts > :not(.row-open) { display: none; }
+}
 /* the media slot: the pictogram square as the sign's symbol, on the chip tint */
 [data-theme='terminal-yellow'] .tile-ph .fav.picto { border-radius: 6px; }
 
