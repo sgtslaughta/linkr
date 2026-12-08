@@ -21,20 +21,27 @@ const EXTREMES = [
   ['all max, cell 12', { '--space': '16px', '--icon-size': '32px', '--border-w': '3px', '--grid-cell': '12px' }],
 ]
 
-/** Every card shown selected (actions visible); the cards whose footer or an action button pokes out of the card. */
-const probe = () => {
+/** Every card shown selected (actions visible); the cards whose footer or an action button pokes out of the card.
+ *  `snap`: at default tokens on grid rows, every link card is also exactly --rows cells tall (on the grid). */
+const probe = (snap = false) => {
   const tiles = [...document.querySelectorAll('.tiles:not(.tiles-icon) > .tile')]
   const out = { n: tiles.length, tagged: 0, clipped: [] }
   for (const t of tiles) t.setAttribute('aria-selected', 'true')
   for (const t of tiles) {
     const box = t.getBoundingClientRect()
     const bottom = box.bottom - (Number.parseFloat(getComputedStyle(t).borderBottomWidth) || 0) + 0.5
-    if (t.querySelector('.tile-f .tags > *')) out.tagged++
+    if (t.querySelector('.tile-f :is(.tags > *, .tile-dots)')) out.tagged++
     const parts = [t.querySelector('.tile-f'), ...t.querySelectorAll('.tile-acts .btn')].filter((e) => e && e.getClientRects().length)
     const over = Math.max(0, ...parts.map((e) => e.getBoundingClientRect().bottom - bottom))
     // a button shorter than it is drawn (squeezed by the card) counts too
     const short = [...t.querySelectorAll('.tile-acts .btn')].some((b) => b.getClientRects().length && b.getBoundingClientRect().height < Number.parseFloat(getComputedStyle(b).height) - 0.5)
     if (over > 0 || short) out.clipped.push(`${t.id} ${box.height.toFixed(0)}px tall, ${over.toFixed(1)}px cut${short ? ', button squeezed' : ''}`)
+    const ul = t.parentElement
+    if (snap && !ul.classList.contains('tiles-subs')) {
+      const cs = getComputedStyle(ul)
+      const want = Number(cs.getPropertyValue('--rows')) * Number.parseFloat(cs.getPropertyValue('--cell'))
+      if (Math.abs(box.height - want) > 0.5) out.clipped.push(`${t.id} ${box.height.toFixed(1)}px tall, off the grid (${want}px)`)
+    }
   }
   return out
 }
@@ -54,6 +61,7 @@ for (const [theme, own] of Object.entries(THEMES)) {
       const page = await ctx.newPage()
       await page.goto(`${base}/?demo=1&theme=${theme}&mode=${mode}&surface=cards-long`)
       const failed = await surfaceState(page)
+      await page.evaluate(() => document.fonts.ready)
       if (failed) {
         console.log(`FAIL ${theme} ${mode} ${density}: surface did not load (${failed})`)
         bad++
@@ -68,7 +76,9 @@ for (const [theme, own] of Object.entries(THEMES)) {
         for (const w of WIDTHS) {
           await page.setViewportSize({ width: w, height: w > 400 ? 900 : 844 })
           await page.waitForTimeout(100)
-          report(`${theme} ${mode} ${density} grid ${grid} ${w}`, await page.evaluate(probe))
+          // grid rows (not spacious; fluid below 400px) sit on the grid at default tokens
+          const snap = grid !== 'none' && density !== 'Spacious' && w > 400
+          report(`${theme} ${mode} ${density} grid ${grid} ${w}${snap ? ' on-grid' : ''}`, await page.evaluate(probe, snap))
         }
       }
       if (mode === 'dark') {
@@ -84,7 +94,7 @@ for (const [theme, own] of Object.entries(THEMES)) {
           for (const w of WIDTHS) {
             await page.setViewportSize({ width: w, height: 900 })
             await page.waitForTimeout(100)
-            report(`${theme} ${mode} ${density} grid visible ${w} ${name}`, await page.evaluate(probe))
+            report(`${theme} ${mode} ${density} grid visible ${w} ${name}`, await page.evaluate(probe, false))
           }
           await page.evaluate((css) => [document.documentElement, ...document.querySelectorAll('[style*="--grid-cell"]')].forEach((e, i) => (e.style.cssText = css[i])), was)
         }
@@ -100,7 +110,9 @@ for (const theme of Object.keys(THEMES)) {
   for (const density of ['Compact', 'Comfortable']) {
     const page = await ctx.newPage()
     await page.goto(`${base}/?demo=1&theme=${theme}&mode=dark&surface=cards-10k`)
-    if (await surfaceState(page)) {
+    const failed = await surfaceState(page)
+    await page.evaluate(() => document.fonts.ready)
+    if (failed) {
       console.log(`FAIL ${theme} windowed ${density}: surface did not load`)
       bad++
       await page.close()
@@ -111,7 +123,7 @@ for (const theme of Object.keys(THEMES)) {
     await page.locator('.tiles > .tile').first().click({ position: { x: 4, y: 4 } })
     await page.keyboard.press('End')
     await page.waitForTimeout(500)
-    const res = await page.evaluate(probe)
+    const res = await page.evaluate(probe, false)
     const end = await page.evaluate(() => {
       const sc = document.querySelector('.cards').getBoundingClientRect()
       const last = document.querySelector('.tiles > .tile[aria-rowindex="10000"]')

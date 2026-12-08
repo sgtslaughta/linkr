@@ -190,7 +190,9 @@
     var(--surface);
 }
 /* compact: no header strip; the title block still runs along the foot */
-[data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-top: 8px; }
+/* 5px on top: the compact card (header, title, domain, footer: 96px) fits 4 grid cells, the footer on the foot */
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-top: 5px; }
+[data-theme='construction-grid']:is([data-grid='faint'], [data-grid='visible']) .tiles[data-density='compact'] { --rows: 4; }
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile-h { margin: 0; padding: 0; border: 0; min-height: 16px; }
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile-f { grid-column: 1 / -1; margin: auto -10px 0; }
 [data-theme='construction-grid'] .tiles .sub {
