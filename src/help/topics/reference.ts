@@ -85,6 +85,7 @@ ${schemaMarkdown()}`,
     title: 'Troubleshooting',
     keywords: ['problem', 'error', 'help', 'fix', 'not working', 'blocked', 'failed', '401', '403', '404'],
     related: ['storage-github', 'storage-gitlab', 'sync-and-conflicts', 'encryption'],
+    summary: 'What to do when tabs are blocked, a token or passphrase is rejected, a file is not found or opens read-only.',
     body: `## Only one tab opened
 
 Your browser blocked pop-ups. Allow pop-ups for this site in the address bar (Chrome, Edge, Firefox) or in Settings, Websites, Pop-up Windows (Safari), then try again.

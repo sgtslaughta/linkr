@@ -1,24 +1,26 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { ArrowLeft, Search } from 'lucide-react'
+import { useEffect, useRef, type MouseEvent } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { navigate } from '../../app/route'
 import { HelpBody } from '../../help/HelpBody'
-import { searchHelp } from '../../help/search'
-import { HELP_TOPICS } from '../../help/topics'
+import { HELP_SECTIONS, HELP_TOPICS } from '../../help/topics'
 import { useUi } from '../../store/ui'
 import { Dialog } from '../kit/Dialog'
+import { HelpNav, HelpOverview } from './HelpNav'
 import { HelpShortcuts } from './HelpShortcuts'
 import { Tooltip } from '../tooltip/Tooltip'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
 const byId = (id: string | null) => HELP_TOPICS.find((t) => t.id === id)
+const href = (id: string) => `#/help/${id}`
 
 /** A phone: focusing search would pop the keyboard, so Close takes focus; the scrim stays (P3-077). */
 const coarseFocus = (dlg: HTMLDialogElement) =>
   window.matchMedia?.('(pointer: coarse)').matches ? dlg.querySelector<HTMLElement>('.modal-h .btn') : null
 
 /**
- * The docked help panel: search, results, one topic at a time. State lives in useUi.help so any
- * control can open it. `onTour` adds a "Take the tour" footer button (the tour is wired in by the Shell).
+ * The help panel, over the app: the side nav (search, topics) beside one topic, or beside the overview of every
+ * topic. State lives in useUi.help so any control can open it. `onTour` adds a "Take the tour" footer button
+ * (the tour is wired in by the Shell).
  */
 export function HelpPanel({ onTour }: { onTour?(): void }) {
   const { open, topicId } = useUi((s) => s.help)
@@ -60,111 +62,70 @@ function Footer({ onTour, topicId }: { onTour?(): void; topicId: string | null }
 }
 
 function Body({ topic }: { topic: ReturnType<typeof byId> }) {
-  const [query, setQuery] = useState('')
-  const [active, setActive] = useState(0)
-  const listId = useId()
-  const top = useRef<HTMLDivElement>(null)
+  const main = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const field = useRef<HTMLInputElement>(null)
   const seen = useRef(topic?.id) // what the last effect saw; the topic open on mount keeps the search focus
-  const results = searchHelp(query)
-  const shown = Math.min(active, results.length - 1)
 
   useEffect(() => {
-    top.current?.closest('.modal-b')?.scrollTo?.(0, 0)
-    // a topic opens: move to its title so it is announced; Back: return to the search field
-    if (topic?.id !== seen.current) (topic ? heading : field).current?.focus()
+    main.current?.scrollTo?.(0, 0)
+    // a topic (or All topics) opens: move to its title so it is announced; the nav keeps its search and scroll
+    if (topic?.id !== seen.current) heading.current?.focus()
     seen.current = topic?.id
-  }, [topic?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [topic?.id])
 
   const show = (id: string) => useUi.getState().openHelp(id)
-  const type = (v: string) => (setQuery(v), setActive(0), topic && useUi.getState().openHelp())
-  const onKey = (e: KeyboardEvent) => {
-    if (topic || !results.length) return
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault()
-      setActive((shown + (e.key === 'ArrowDown' ? 1 : results.length - 1)) % results.length)
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      show(results[shown].id)
-    }
-  }
   // Links between topics stay in the panel; other help pages leave it.
   const onLink = (e: MouseEvent) => {
-    const href = (e.target as Element).closest?.('a')?.getAttribute('href') ?? ''
-    if (!href.startsWith('#/help')) return
-    const id = href.slice('#/help/'.length)
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return // a new tab or window: the browser's own
+    const to = (e.target as Element).closest?.('a')?.getAttribute('href') ?? ''
+    if (!to.startsWith('#/help')) return
+    const id = to.slice('#/help/'.length)
     if (!byId(id)) return useUi.getState().closeHelp()
     e.preventDefault()
     show(id)
   }
 
   return (
-    <div ref={top} onClick={onLink}>
-      <label className="help-search">
-        <Search {...I} />
-        <input
-          type="search"
-          role="combobox"
-          aria-label="Search help"
-          aria-expanded={!topic}
-          ref={field}
-          aria-controls={topic ? undefined : listId}
-          aria-activedescendant={!topic && results.length ? `${listId}-${shown}` : undefined}
-          value={query}
-          onChange={(e) => type(e.target.value)}
-          onKeyDown={onKey}
-          placeholder="Search help…"
-          autoComplete="off"
-        />
-      </label>
-      {topic ? (
-        <article className="help-topic">
-          <Tooltip label={query.trim() ? 'Back to the topics that match your search' : 'Back to the list of help topics'}>
-            <button type="button" className="btn" onClick={() => useUi.getState().openHelp()}>
-              <ArrowLeft {...I} />
-              {query.trim() ? 'Back to results' : 'All topics'}
-            </button>
-          </Tooltip>
-          <h3 ref={heading} tabIndex={-1}>{topic.title}</h3>
-          <HelpBody source={topic.body} offset={2} />
-          {topic.id === 'keyboard-shortcuts' && <HelpShortcuts />}
-          {!!topic.related?.length && (
-            <>
-              <h4>Related topics</h4>
-              <ul className="help-related">
-                {topic.related.flatMap((id) => byId(id) ?? []).map((r) => (
-                  <li key={r.id}>
-                    <button type="button" data-tip="none" className="help-result" onClick={() => show(r.id)}>
-                      {r.title}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </article>
-      ) : (
-        <>
-          <p role="status" className="help-count">
-            {results.length ? `${results.length} ${results.length === 1 ? 'topic' : 'topics'}` : `No topic matches “${query.trim()}”. Try fewer or different words.`}
-          </p>
-          <ul id={listId} role="listbox" aria-label="Help topics" className="help-results">
-            {results.map((t, i) => (
-              <li
-                key={t.id}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === shown}
-                className={i === shown ? 'on' : undefined}
-                onClick={() => show(t.id)}
-              >
-                {t.title}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+    <div className="help-cols" onClick={onLink}>
+      <HelpNav topics={HELP_TOPICS} sections={HELP_SECTIONS} current={topic?.id ?? null} href={href} open={show} />
+      <div ref={main} className="help-main">
+        {topic ? (
+          <article className="help-topic">
+            <Tooltip label="Back to the list of help topics">
+              <button type="button" className="btn" onClick={() => useUi.getState().openHelp()}>
+                <ArrowLeft {...I} />
+                All topics
+              </button>
+            </Tooltip>
+            <h3 ref={heading} tabIndex={-1}>
+              {topic.title}
+            </h3>
+            <HelpBody source={topic.body} offset={2} />
+            {topic.id === 'keyboard-shortcuts' && <HelpShortcuts />}
+            {!!topic.related?.length && (
+              <>
+                <h4>Related topics</h4>
+                <ul className="help-related">
+                  {topic.related.flatMap((id) => byId(id) ?? []).map((r) => (
+                    <li key={r.id}>
+                      <button type="button" data-tip="none" className="help-result" onClick={() => show(r.id)}>
+                        {r.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </article>
+        ) : (
+          <div className="help-topic">
+            <h3 ref={heading} tabIndex={-1}>
+              All topics
+            </h3>
+            <HelpOverview topics={HELP_TOPICS} sections={HELP_SECTIONS} href={href} level={4} />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

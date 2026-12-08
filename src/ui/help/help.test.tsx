@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Shell } from '../Shell'
@@ -17,7 +18,8 @@ beforeEach(() => {
 })
 
 const panel = () => screen.getByRole('dialog', { name: 'Help' })
-const search = () => screen.getByRole('combobox', { name: 'Search help' })
+const nav = () => within(panel()).getByRole('navigation', { name: 'Help topics' })
+const search = () => within(panel()).getByRole('searchbox', { name: 'Search help' })
 const blurred = () => (document.activeElement as HTMLElement | null)?.blur()
 
 test('? opens the panel with the search field focused', async () => {
@@ -34,29 +36,102 @@ test('typing narrows the results; Enter opens the first and shows #/help/<id>', 
   render(<Shell />)
   blurred()
   await user.keyboard('?token')
-  const first = within(screen.getByRole('listbox', { name: 'Help topics' })).getAllByRole('option')[0]
-  expect(first).toHaveTextContent(/Git(Hub|Lab)/)
+  expect(within(nav()).getAllByRole('link')[0]).toHaveAccessibleName(/Git(Hub|Lab)/)
   await user.keyboard('{Enter}')
   expect(within(panel()).getByRole('heading', { level: 3, name: /Git(Hub|Lab)/ })).toBeInTheDocument()
   expect(location.hash).toMatch(/^#\/help\/storage-git(hub|lab)$/)
 })
 
-test('Back returns to the results and keeps the query; related topics end the article', async () => {
+test('search matches body text and marks it in the line it was found in', async () => {
+  const user = userEvent.setup()
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp())
+  await user.type(search(), 'forgiven')
+  const hit = within(nav()).getByRole('link', { name: 'Search operators' })
+  expect(hit).toHaveAccessibleDescription(/small typos are forgiven/)
+  expect(hit.querySelector('mark')).toHaveTextContent('forgiven')
+  expect(within(nav()).getByRole('status')).toHaveTextContent('1 topic')
+  act(() => useUi.getState().closeHelp())
+})
+
+test('the nav stays beside an open topic: query, results and aria-current follow the topic', async () => {
   const user = userEvent.setup()
   render(<Shell />)
   blurred()
   await user.keyboard('?operators{Enter}')
   expect(within(panel()).getByRole('heading', { name: 'Related topics' })).toBeInTheDocument()
-  await user.click(within(panel()).getByRole('button', { name: 'Back to results' }))
   expect(search()).toHaveValue('operators')
-  expect(location.hash).toBe('')
+  expect(within(nav()).getByRole('link', { name: 'Search operators' })).toHaveAttribute('aria-current', 'page')
+  const mounted = nav()
+  await user.click(within(panel()).getByRole('button', { name: 'Smart collections' })) // a related topic
+  expect(within(nav()).getByRole('link', { current: 'page' })).toHaveAccessibleName('Smart collections')
+  // All topics in the nav leaves the results for the sections; the topic stays open
+  await user.click(within(nav()).getByRole('button', { name: 'All topics' }))
+  expect(search()).toHaveValue('')
+  expect(within(nav()).getByRole('link', { name: 'Smart collections' })).toHaveAttribute('aria-current', 'page')
+  expect(within(panel()).getByRole('heading', { level: 3, name: 'Smart collections' })).toBeInTheDocument()
+  expect(nav()).toBe(mounted) // one nav, never remounted by a topic change
 })
 
-test('116: a topic opened without a search goes back to "All topics"', () => {
+test('Esc clears the search first, then closes help; no match offers Keyboard shortcuts and All topics', async () => {
+  const user = userEvent.setup()
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp())
+  await user.type(search(), 'zzqx')
+  expect(within(nav()).getByRole('status')).toHaveTextContent('No help matches “zzqx”')
+  expect(within(nav()).getByRole('link', { name: 'Keyboard shortcuts' })).toHaveAttribute('href', '#/help/keyboard-shortcuts')
+  expect(within(nav()).getByRole('button', { name: 'All topics' })).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  expect(search()).toHaveValue('')
+  expect(panel()).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog', { name: 'Help' })).toBeNull()
+})
+
+test('arrow keys move from the search field through the topic list; Enter opens', async () => {
+  const user = userEvent.setup()
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp())
+  await user.click(search())
+  await user.keyboard('{ArrowDown}{ArrowDown}')
+  const links = within(nav()).getAllByRole('link')
+  expect(links[1]).toHaveFocus()
+  await user.keyboard('{ArrowUp}{ArrowUp}')
+  expect(search()).toHaveFocus()
+  await user.keyboard('{ArrowDown}{Enter}')
+  expect(useUi.getState().help.topicId).toBe('getting-started')
+  expect(within(panel()).getByRole('heading', { level: 3, name: 'Getting started' })).toHaveFocus()
+  act(() => useUi.getState().closeHelp())
+})
+
+test('phones: Topics opens the folded list in place and choosing a topic folds it again', async () => {
+  const user = userEvent.setup()
   render(<HelpPanel />)
   act(() => useUi.getState().openHelp('views'))
-  expect(within(panel()).getByRole('button', { name: 'All topics' })).toBeInTheDocument()
-  expect(within(panel()).queryByRole('button', { name: 'Back to results' })).toBeNull()
+  const toggle = within(nav()).getByRole('button', { name: 'Topics' })
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  expect(nav()).not.toHaveAttribute('data-open')
+  await user.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  expect(nav()).toHaveAttribute('data-open')
+  await user.click(within(nav()).getByRole('link', { name: 'Themes' }))
+  expect(nav()).not.toHaveAttribute('data-open')
+  expect(within(panel()).getByRole('heading', { level: 3, name: 'Themes' })).toBeInTheDocument()
+  // the fold is CSS only: below 600px the closed list is hidden, the bar sticks (helpnav.css)
+  const css = readFileSync('src/ui/theme/helpnav.css', 'utf8')
+  expect(css).toMatch(/@media \(max-width: 599px\)[\s\S]*\.help-nav:not\(\[data-open\]\) \.help-nav-list \{ display: none; \}/)
+  expect(css).toMatch(/@media \(max-width: 599px\)[\s\S]*position: sticky/)
+  act(() => useUi.getState().closeHelp())
+})
+
+test('116: a topic goes back to "All topics": the overview of every topic with its summary', async () => {
+  const user = userEvent.setup()
+  render(<HelpPanel />)
+  act(() => useUi.getState().openHelp('views'))
+  await user.click(within(panel()).getByRole('button', { name: 'All topics' }))
+  expect(within(panel()).getByRole('heading', { level: 3, name: 'All topics' })).toHaveFocus()
+  expect(within(panel()).getByRole('region', { name: 'Storage & sync' })).toBeInTheDocument()
+  expect(within(nav()).queryByRole('link', { current: 'page' })).toBeNull()
   act(() => useUi.getState().closeHelp())
 })
 
@@ -90,10 +165,11 @@ test('Esc closes, returns focus and restores the hash', async () => {
   expect(location.hash).toBe('#/x')
 })
 
-test('loading #/help/<id> opens that topic over the library', () => {
+test('loading #/help/<id> opens that topic over the library, marked in the nav', () => {
   location.hash = '#/help/yaml-schema'
   render(<Shell />)
   expect(within(panel()).getByRole('heading', { level: 3, name: /YAML/ })).toBeInTheDocument()
+  expect(within(nav()).getByRole('link', { current: 'page' })).toHaveAttribute('href', '#/help/yaml-schema')
 })
 
 test('a HelpLink opens its topic', async () => {

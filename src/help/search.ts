@@ -6,7 +6,7 @@ const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boo
 function score(t: HelpTopic, terms: string[]): number {
   const title = words(t.title)
   const keys = t.keywords.flatMap(words)
-  const body = t.body.toLowerCase()
+  const body = `${t.summary ?? ''} ${t.body}`.toLowerCase()
   let s = 0
   for (const q of terms) {
     if (title.some((w) => w.startsWith(q))) s += 3

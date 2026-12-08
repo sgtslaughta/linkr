@@ -6,6 +6,7 @@ export const FEATURES: HelpTopic[] = [
     title: 'Search operators',
     keywords: ['search', 'filter', 'find', 'query', 'operators', 'date', 'chips'],
     related: ['smart-collections', 'trash-and-archive', 'keyboard-shortcuts'],
+    summary: 'Press / to search; narrow the results with operators such as tag:, in:, is: and added:.',
     body: `Press \`/\` to search. Plain words match titles, descriptions, notes, shortnames, tags and URLs, and small typos are forgiven. Add operators to narrow the results. Every operator becomes a chip you can remove.
 
 ## Search, then jump
@@ -114,6 +115,7 @@ Linkr only receives what the bookmarklet reads from the page you chose. Unsafe U
     title: 'Import and export',
     keywords: ['import', 'export', 'backup', 'browser', 'netscape', 'html', 'json', 'chrome', 'firefox', 'duplicates'],
     related: ['getting-started', 'yaml-schema', 'storage-device'],
+    summary: 'Bring in browser bookmarks or a Linkr file, and export your library as YAML, JSON or bookmarks HTML.',
     body: `## Import
 
 Linkr imports:

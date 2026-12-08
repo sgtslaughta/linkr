@@ -1,5 +1,4 @@
 # <id> <desktop,mobile|mobile>  one surface per line; src/dev/surfaces.test.tsx keeps this equal to SURFACES.
-# Not here yet: help-search (help panel).
 welcome desktop,mobile
 welcome-gist desktop,mobile  # Welcome > Remote > GitHub Gist: Connect step
 welcome-url desktop,mobile  # Welcome > Remote > URL: Connect step
@@ -69,6 +68,9 @@ help-index desktop,mobile
 help-yaml-schema desktop,mobile
 help-github desktop,mobile
 help-gitlab desktop,mobile
+help-panel desktop,mobile  # help panel: side nav beside a topic
+help-page desktop,mobile  # full help page: side nav beside a topic
+help-search desktop,mobile  # help panel: results with the found line marked
 appearance-theme desktop,mobile
 appearance-colors desktop,mobile
 appearance-colors-default desktop,mobile

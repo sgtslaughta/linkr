@@ -59,14 +59,10 @@
 }
 
 /* Help page */
-.help-page { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 24px; }
+.help-page { min-width: 0; padding: 32px 0 64px; display: flex; flex-direction: column; gap: 24px; } /* beside the side nav (helpnav.css) */
 .help-page > .btn { align-self: flex-start; }
 .help-page h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
 .help-page .lede { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.55; color: var(--fg-2); }
-.help-page .help-topics { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.help-page .help-topics li { border-bottom: 1px solid var(--line); }
-.help-page .help-topics a { display: block; padding: 12px; color: var(--fg); text-decoration: none; font-weight: 700; }
-.help-page .help-topics a:hover { background: var(--hover); }
 .hiw-next { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px 0 0; padding: 0; list-style: none; border-top: 3px double var(--line); }
 .hiw-next li { padding: 16px 20px 0 0; }
 .hiw-next li + li { padding-left: 20px; border-left: 1px solid var(--line-2); }

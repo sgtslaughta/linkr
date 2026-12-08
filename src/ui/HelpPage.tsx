@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { ArrowLeft, Search } from 'lucide-react'
-import { searchHelp } from '../help/search'
+import { useEffect, useRef, type MouseEvent } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { navigate } from '../app/route'
 import { HelpBody } from '../help/HelpBody'
 import { HELP_SECTIONS, HELP_TOPICS } from '../help/topics'
+import { HelpNav, HelpOverview } from './help/HelpNav'
 import { HelpShortcuts } from './help/HelpShortcuts'
 import { HowItWorks } from './welcome/HowItWorks'
 import { Tooltip } from './tooltip/Tooltip'
-import { plural } from '../text/plural'
 import type { HelpTopic } from '../help/types'
 
 const I = { size: 16, strokeWidth: 1.5, 'aria-hidden': true } as const
@@ -44,56 +43,12 @@ const LEDE = 'Linkr is a page that runs in your browser. Your links are one YAML
 /** How Linkr works as a searchable entry (its page is HowPage, not a markdown topic). */
 const HOW: HelpTopic = { id: HOW_ID, title: 'How Linkr works', keywords: ['overview', 'file', 'device', 'offline'], body: [LEDE, ...NEXT.flat()].join(' ') }
 
-const title = (id: string) => HELP_TOPICS.find((t) => t.id === id)?.title ?? id
-/** A topic on this page (not the Help panel over the library). */
+/** Every topic the page can show, How Linkr works first; the sections with it leading Start here (R19). */
+const TOPICS = [HOW, ...HELP_TOPICS]
+const SECTIONS = HELP_SECTIONS.map((s, i) => (i ? s : { ...s, ids: [HOW_ID, ...s.ids] }))
+const title = (id: string) => TOPICS.find((t) => t.id === id)?.title ?? id
+/** A topic on this page (not the panel over the library). */
 const page = (id: string) => `#/help/${id}?page`
-
-/** The index: a search over every topic, else four sections (R19), How Linkr works first. */
-function HelpIndex() {
-  const [q, setQ] = useState('')
-  const found = q.trim() ? searchHelp(q, [HOW, ...HELP_TOPICS]) : null
-  return (
-    <>
-      <h1>Help</h1>
-      <label className="help-search">
-        <Search {...I} />
-        <input type="search" aria-label="Search help" placeholder="Search help…" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
-      </label>
-      {found ? (
-        <>
-          <p role="status" className="help-count">
-            {found.length ? plural(found.length, 'topic') : `No topic matches “${q.trim()}”. Try fewer or different words.`}
-          </p>
-          <ul className="help-topics">
-            {found.map((x) => (
-              <li key={x.id}>
-                <a href={page(x.id)}>{x.title}</a>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        HELP_SECTIONS.map((s, i) => (
-          <section key={s.title} className="help-sec" aria-labelledby={`help-sec-${i}`}>
-            <h2 id={`help-sec-${i}`}>{s.title}</h2>
-            <ul className="help-topics">
-              {i === 0 && (
-                <li>
-                  <a href={page(HOW_ID)}>How Linkr works</a>
-                </li>
-              )}
-              {s.ids.map((id) => (
-                <li key={id}>
-                  <a href={page(id)}>{title(id)}</a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      )}
-    </>
-  )
-}
 
 /** One topic, full width: its body, the shortcut table for Keyboard shortcuts, then related topics. */
 function TopicPage({ t }: { t: HelpTopic }) {
@@ -137,14 +92,26 @@ export function HelpPage({ topic }: { topic: string }) {
     navigate(page(href.slice('#/help/'.length)))
   }
   return (
-    <main className="help-page" ref={root} onClick={onLink}>
-      <Tooltip label={inTopic ? 'Back to the help index' : 'Return to your links'}>
-        <button type="button" className="btn" onClick={() => navigate(inTopic ? '#/help' : '#/')}>
-          <ArrowLeft {...I} />
-          {inTopic ? 'All topics' : 'Back to library'}
-        </button>
-      </Tooltip>
-      {topic === HOW_ID ? <HowPage /> : t ? <TopicPage t={t} /> : <HelpIndex />}
-    </main>
+    <div className="help-layout">
+      <HelpNav topics={TOPICS} sections={SECTIONS} current={inTopic ? topic : null} href={page} open={(id) => navigate(page(id))} />
+      <main className="help-page" ref={root} onClick={onLink}>
+        <Tooltip label={inTopic ? 'Back to the help index' : 'Return to your links'}>
+          <button type="button" className="btn" onClick={() => navigate(inTopic ? '#/help' : '#/')}>
+            <ArrowLeft {...I} />
+            {inTopic ? 'All topics' : 'Back to library'}
+          </button>
+        </Tooltip>
+        {topic === HOW_ID ? (
+          <HowPage />
+        ) : t ? (
+          <TopicPage t={t} />
+        ) : (
+          <>
+            <h1>Help</h1>
+            <HelpOverview topics={TOPICS} sections={SECTIONS} href={page} level={2} />
+          </>
+        )}
+      </main>
+    </div>
   )
 }

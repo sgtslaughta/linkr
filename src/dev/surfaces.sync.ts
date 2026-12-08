@@ -7,7 +7,7 @@ import { goTo, startTour } from '../ui/tour/tourStore'
 import { openPalette } from '../ui/usePalette'
 import { showUpdate } from '../ui/updateNotice'
 import { BOTH, G, L, def, edit, fakeSource, fresh, lib, show } from './state'
-import { dialog, press, until } from './dom'
+import { dialog, press, type as typeInto, until } from './dom'
 
 const sources = async (kind?: RegExp) => {
   await press('Sources')
@@ -80,4 +80,8 @@ export const sync = [
   def('help-yaml-schema', BOTH, help('yaml-schema')),
   def('help-github', BOTH, help('storage-github')),
   def('help-gitlab', BOTH, help('storage-gitlab')),
+  // the side nav beside a topic: in the panel over the library, and on the full page
+  def('help-panel', BOTH, help('views')),
+  def('help-page', BOTH, page('#/help/storage-github?page', '.help-layout .help-nav')),
+  def('help-search', BOTH, async () => (await help('views')(), await typeInto('Search help', 'token'))),
 ]

@@ -53,7 +53,7 @@
 .pal-o .pal-d { flex: 0 1 auto; max-width: 55%; }
 
 /* Help index (#/help): sections of topics (R19) */
-.help-sec h2 { margin: 0 0 8px; color: var(--fg-2); font-size: 13px; font-weight: 600; }
+.help-sec :is(h2, h4) { margin: 0 0 8px; color: var(--fg-2); font-size: 13px; font-weight: 600; }
 
 /* the user's own text in an (uppercase, tracked) empty-state title keeps its case */
 .empty-state-t .empty-q { text-transform: none; letter-spacing: normal; }
