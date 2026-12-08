@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 're
 import { X } from 'lucide-react'
 import { pushModal } from './modalStack'
 import { FOCUSABLE, useLightDismiss, wrapTab } from './lightDismiss'
+import { takeReturnFocus } from './returnFocus'
 import { Tooltip } from '../tooltip/Tooltip'
 
 interface DialogProps {
@@ -34,8 +35,6 @@ export const KEEP_OPEN = '.top .search, .top .density, .top [aria-haspopup="menu
  *  so the new surface opens in front, never under the panel. Esc and Close still close it. */
 const CLOSE_THROUGH = '.top'
 const typing = (a: Element) => a.matches('input:not([type=radio], [type=checkbox], [type=range]), textarea, select, [contenteditable=true]')
-/** Settings' own opener: its gear, or the More button when the bar folds it away. */
-const settingsOpener = () => document.querySelector<HTMLElement>('.top button[aria-label="Settings"], .top button[aria-label="More"]')
 const defaultFallback = () => document.querySelector<HTMLElement>('.tiles[role=grid], .tiles-lens, .miller-col') ?? document.querySelector<HTMLElement>('main')
 
 /**
@@ -50,6 +49,7 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
   const ref = useRef<HTMLDialogElement>(null)
   const unmounting = useRef(false)
   const id = useId()
+  const offeredBack = useRef<(() => HTMLElement | null) | null>(null)
   // Taken at render: an autoFocus child (Confirm's Cancel) has already moved focus by the time effects run
   const openerAtRender = useRef(document.activeElement as HTMLElement | null)
   // Latest props without re-running the mount effect.
@@ -63,8 +63,7 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
     if (!dlg) return
     unmounting.current = false
     const opener = openerAtRender.current
-    // Opened from inside Settings (which this dialog replaced): its controls are gone on close, so go where Settings began
-    const fromSettings = !!opener?.closest('.settings-modal')
+    offeredBack.current ??= takeReturnFocus() // StrictMode runs this twice: the first run keeps the offer
     const modal = !latest.current.lightDismiss
     if (!dlg.open) {
       if (modal) dlg.showModal()
@@ -86,7 +85,7 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
       // A side panel left for a kept control (the view switcher): focus stays where the user put it (P2-019).
       const a = document.activeElement
       if (!modal && a && a !== document.body && a.isConnected && !dlg.contains(a)) return
-      const back = opener && opener !== document.body && opener.isConnected ? opener : ((fromSettings && settingsOpener()) || latest.current.fallbackFocus())
+      const back = opener && opener !== document.body && opener.isConnected ? opener : (offeredBack.current?.() ?? latest.current.fallbackFocus())
       back?.focus()
     }
   }, [])

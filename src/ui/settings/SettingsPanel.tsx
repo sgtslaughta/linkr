@@ -4,6 +4,7 @@ import { useUi } from '../../store/ui'
 import { useRoute } from '../../app/route'
 import { useShortcuts } from '../../keys/useShortcuts'
 import { Dialog } from '../kit/Dialog'
+import { clearReturnFocus, offerReturnFocus } from '../kit/returnFocus'
 import { askBeforeOpen, setAskBeforeOpen } from '../openTabs'
 import { Tooltip } from '../tooltip/Tooltip'
 import { useSourcesView } from '../sources/useSourcesView'
@@ -11,6 +12,7 @@ import { TypesEditor } from './TypesEditor'
 import { TagsEditor } from './TagsEditor'
 import { Device, General, ImportExport, Shortcuts } from './sections-basic'
 import { AppearanceSection, StorageSection } from './sections-shared'
+import { dropSettingsHash, markEntry, markOf } from './settingsHistory'
 import { SECTIONS, isSectionId, type SectionId } from './sections'
 
 export { TABS_ERROR } from './sections-basic'
@@ -18,15 +20,6 @@ export { TABS_ERROR } from './sections-basic'
 /** Keep in step with the phone breakpoint in settings.css: the nav is a list, a chosen section replaces it. */
 const PHONE = '(max-width: 767px)'
 const phone = () => !!window.matchMedia?.(PHONE).matches
-
-/** Close after `#/settings/<section>`: in-app links pushed `pushed` entries, so step back over all of them (no dead
- *  entry for Back); a page opened on it has nothing to go back to, so the hash is replaced. */
-function dropHash(pushed: number) {
-  if (!location.hash.startsWith('#/settings')) return
-  if (pushed > 0) return history.go(-pushed)
-  history.replaceState(null, '', location.pathname + location.search)
-  window.dispatchEvent(new HashChangeEvent('hashchange'))
-}
 
 /**
  * `#/settings/<section>` opens Settings there; leaving that hash (browser Back) asks Settings to close (`requestClose`:
@@ -40,16 +33,13 @@ function useSettingsRoute(open: boolean, requestClose: () => void, onClosed: () 
   const route = useRoute()
   const linked = route.kind === 'settings' ? route.section : null
   const was = useRef<string | null | undefined>(undefined) // undefined: the first route, the page's own address
-  const pushed = useRef(0)
-  const landed = useRef(false)
+  const mark = useRef<ReturnType<typeof markOf>>(null) // the current settings entry's depth record
   useEffect(() => {
     const ui = useUi.getState()
     if (linked !== null) {
-      if (was.current === undefined) landed.current = true // the page's own address: nothing to step back to
-      else if (!landed.current && was.current !== linked) pushed.current++ // reached in the app: an entry of its own
+      mark.current = markEntry(was.current === null ? null : was.current === undefined ? undefined : mark.current)
       ui.openDialog('settings', isSectionId(linked) ? linked : undefined)
     } else if (was.current && ui.dialog?.id === 'settings') {
-      pushed.current = 0 // Back already left the entry
       latest.current.requestClose()
     }
     was.current = linked
@@ -58,9 +48,7 @@ function useSettingsRoute(open: boolean, requestClose: () => void, onClosed: () 
   useEffect(() => {
     if (shown.current && !open) {
       latest.current.onClosed()
-      dropHash(pushed.current) // however it closed: Close, Esc, a dialog it opened, the tour
-      pushed.current = 0
-      landed.current = false
+      dropSettingsHash() // however it closed: Close, Esc, a dialog it opened, the tour
     }
     shown.current = open
   }, [open])
@@ -89,6 +77,18 @@ export function SettingsPanel() {
   const close = () => useUi.getState().closeDialog()
   const src = useSourcesView('list', close)
   useSettingsRoute(open, src.requestClose, src.reset) // closed some other way: no wizard state outlives Settings
+  // Another dialog replacing Settings (Export…): when it closes, focus goes to the Settings button, not <main>
+  useEffect(() => {
+    const off = useUi.subscribe((s, prev) => {
+      if (prev.dialog?.id === 'settings' && s.dialog && s.dialog.id !== 'settings')
+        offerReturnFocus(() => document.querySelector<HTMLElement>('.top button[aria-label="Settings"]'))
+      else if (!s.dialog) clearReturnFocus() // the replacing dialog is gone (or never took the offer)
+    })
+    return () => {
+      off()
+      clearReturnFocus()
+    }
+  }, [])
   useShortcuts({ settings: () => useUi.getState().openDialog('settings') })
 
   const uid = useId()

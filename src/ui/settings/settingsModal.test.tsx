@@ -97,17 +97,38 @@ test('#/settings/<section> opens there; Back (leaving the hash) closes it; Close
   back.mockRestore()
 })
 
-test('two in-app hash pushes while open: one Close steps back over both entries', async () => {
+const settled = () => new Promise((r) => setTimeout(r, 30)) // jsdom delivers popstate on a later task
+
+test('pushes inside Settings and browser Back: one Close lands back in the app (real history)', async () => {
   setup()
-  const go = vi.spyOn(history, 'go').mockImplementation(() => goHash(''))
+  act(() => history.pushState(null, '', '/#earlier'))
+  act(() => history.pushState(null, '', '/#app'))
+  window.dispatchEvent(new HashChangeEvent('hashchange'))
   act(() => void (location.hash = '#/settings/storage'))
   await waitFor(() => expect(selected()).toHaveTextContent('Storage'))
   act(() => void (location.hash = '#/settings/tags'))
   await waitFor(() => expect(selected()).toHaveTextContent('Tags'))
+  act(() => history.back())
+  await waitFor(() => expect(selected()).toHaveTextContent('Storage'))
   await userEvent.click(within(settingsDlg()).getByRole('button', { name: 'Close' }))
-  expect(go).toHaveBeenCalledWith(-2)
+  await waitFor(() => expect(location.hash).toBe('#app'))
+  await settled()
   expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
-  go.mockRestore()
+})
+
+test('a page landed on #/settings: Close after an in-app push leaves no settings entry for Back', async () => {
+  setup({ hash: '#/settings/storage' })
+  await waitFor(() => expect(selected()).toHaveTextContent('Storage'))
+  act(() => void (location.hash = '#/settings/tags'))
+  await waitFor(() => expect(selected()).toHaveTextContent('Tags'))
+  await userEvent.click(within(settingsDlg()).getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(location.hash).toBe(''))
+  await settled()
+  expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
+  act(() => history.back())
+  await settled()
+  expect(location.hash.startsWith('#/settings')).toBe(false)
+  expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
 })
 
 test('a page opened on #/settings replaces the hash on Close (nothing to go back to)', async () => {
