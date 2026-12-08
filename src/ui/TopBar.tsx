@@ -9,7 +9,7 @@ import { TopMore } from './TopMore'
 import { useFolded } from './topFold'
 import { HelpLink } from './help/HelpLink'
 import { NEED_GROUP, READ_ONLY, useImportBlocked, useReadOnlyWhy } from './readOnly'
-import { navigate } from '../app/route'
+import { addExtras } from './addExtras'
 import { MenuButton } from './kit/Menu'
 import { TIPS } from '../help/tips'
 import { useSources } from '../storage/connect'
@@ -106,22 +106,18 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
               <span className="lbl">Link</span>
             </button>
           </Tip>
-          <MenuButton
-            label="More ways to add"
-            title={TIPS.addMore.label}
-            icon={<ChevronDown size={14} strokeWidth={1.5} aria-hidden />}
-            items={[
-              { label: 'Add link…', title: linkWhy ?? TIPS.addLink.label, onSelect: () => onAddLink?.(), disabled: !!linkWhy },
-              { label: 'Add group…', title: readOnly ? why : TIPS.addGroup.label, onSelect: onAddGroup, disabled: readOnly },
-              {
-                label: 'Import bookmarks…',
-                title: importWhy ?? 'Bring in a browser bookmarks HTML file, or a Linkr YAML or JSON file',
-                onSelect: menu.onImport,
-                disabled: !!importWhy,
-              },
-              { label: 'Save to Linkr bookmarklet…', title: 'Install the Save to Linkr button in your bookmarks bar to save any page in one click', onSelect: () => navigate('#/setup') },
-            ]}
-          />
+          {!folded.has('add') && (
+            <MenuButton
+              label="More ways to add"
+              title={TIPS.addMore.label}
+              icon={<ChevronDown size={14} strokeWidth={1.5} aria-hidden />}
+              items={[
+                { label: 'Add link…', title: linkWhy ?? TIPS.addLink.label, onSelect: () => onAddLink?.(), disabled: !!linkWhy },
+                { label: 'Add group…', title: readOnly ? why : TIPS.addGroup.label, onSelect: onAddGroup, disabled: readOnly },
+                ...addExtras(menu.onImport, importWhy),
+              ]}
+            />
+          )}
           <Tip id="addGroup" label={readOnly ? why : undefined}>
             <button className="btn" onClick={readOnly ? undefined : onAddGroup} aria-disabled={readOnly || undefined} aria-label="Add group">
               <FolderPlus {...I} />
@@ -176,6 +172,8 @@ export function TopBar({ query, onQuery, navOpen, onToggleNav, onAddLink, onAddG
               onAppearance={onAppearance}
               onSources={onSources}
               demo={demo}
+              onImport={menu.onImport}
+              importWhy={importWhy}
             />
           )}
         </div>

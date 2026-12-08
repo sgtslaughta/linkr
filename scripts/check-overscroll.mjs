@@ -17,7 +17,7 @@ const THEMES = ['catalog-number', 'index-grid', 'construction-grid', 'terminal-y
 async function tool(p, name) {
   const b = p.locator('header.top').getByRole('button', { name, exact: true })
   if (await b.isVisible()) return b.click()
-  await p.locator('header.top').getByRole('button', { name: 'More' }).click()
+  await p.locator('header.top').getByRole('button', { name: 'More', exact: true }).click()
   await p.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click()
 }
 const STEPS = [

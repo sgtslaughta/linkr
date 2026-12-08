@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 import type { ThemeId } from '../theme/types'
 import { useResolvedTheme } from '../theme/useTheme'
 
-export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history' | 'demo'
+export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'add' | 'history' | 'demo'
 
 /**
  * How the top bar gives way as the window narrows, one calm step at a time (search and + Link / + Group
@@ -10,7 +10,7 @@ export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'history' |
  *  1. Labels collapse to icons (tooltip + aria-label already): below 1500px / 1440px, forms.css.
  *  2. Lower-priority tools move into More, widest and least used first. Each folds when the window is
  *     `at` px or narrower (sized for Terminal Yellow, whose bar loses 240px to the nav): density, then
- *     Appearance, YAML, Sources, and on phones Undo / Redo. Library stays: it is a menu already. Last, on the
+ *     Appearance, YAML, Sources, then the ▾ beside Add, and on phones Undo / Redo. Library stays: it is a menu already. Last, on the
  *     narrowest phones, the demo's "Get started" chip (never a shorter label: Q2, P2-017).
  *  3. The save status shortens to one word below 1600px, then to its dot (tooltip + aria-label) below 1020px: flows.css.
  * Side panels overlay the app (layout.css), so every step keys on the window width; the CSS steps are container
@@ -22,6 +22,8 @@ export const FOLD_ORDER: { id: FoldId; at: number }[] = [
   { id: 'appearance', at: 1139 },
   { id: 'yaml', at: 1019 },
   { id: 'sources', at: 899 },
+  // the ▾ beside Add (its Import and bookmarklet items move into More) goes before the labels run out of room
+  { id: 'add', at: 479 },
   // phones: sized with room for one more 32px icon tool (a settings gear) beside Library and More (S21)
   { id: 'history', at: 459 },
   { id: 'demo', at: 379 },

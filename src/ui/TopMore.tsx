@@ -6,6 +6,7 @@ import { DENSITIES } from './views/density'
 import { useResolvedTheme } from '../theme/useTheme'
 import type { FoldId } from './topFold'
 import { requestWelcome } from './welcomeRequest'
+import { addExtras } from './addExtras'
 import { DEMO_TIP } from './DemoChip'
 
 interface Act {
@@ -23,10 +24,13 @@ interface Props {
   onSources(): void
   /** No source yet: the demo chip is shown (or folded here). */
   demo: boolean
+  onImport(): void
+  /** Why importing is off, or null. */
+  importWhy: string | null
 }
 
 /** The top bar's overflow: whichever tools topFold.ts has folded, always in the bar's own order. */
-export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, onAppearance, onSources, demo }: Props) {
+export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, onAppearance, onSources, demo, onImport, importWhy }: Props) {
   const density = useResolvedTheme().layout.density
   const items: MenuItem[] = [
     ...(folded.has('history')
@@ -35,6 +39,7 @@ export function TopMore({ folded, readOnly, undo, redo, yamlOpen, onToggleYaml, 
           { label: 'Redo', title: redo.off ? 'Nothing to redo' : 'Redo the undone change', onSelect: redo.run, disabled: redo.off },
         ]
       : []),
+    ...(folded.has('add') ? addExtras(onImport, importWhy) : []),
     ...(folded.has('density')
       ? DENSITIES.map(([d, name]) => ({
           label: `${name} density`,

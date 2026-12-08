@@ -70,7 +70,7 @@ test('narrow: folded tools leave the bar and stay reachable in More', async () =
   expect(tipText(more)).toBeTruthy()
   await userEvent.click(more)
   const names = items().map((i) => i.querySelector('.mb-t > span')?.textContent)
-  expect(names).toEqual(['Undo', 'Redo', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…', 'Get started'])
+  expect(names).toEqual(['Undo', 'Redo', 'Import bookmarks…', 'Save to Linkr bookmarklet…', 'Compact density', 'Comfortable density', 'Spacious density', 'YAML editor', 'Appearance…', 'Sources…', 'Get started'])
 })
 
 test('the demo chip says "Get started" on a 390px phone, and folds whole into More only below that (P2-017)', async () => {
@@ -119,4 +119,12 @@ test('More runs the tool it holds', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'More' }))
   await act(async () => void (await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'YAML editor' }))))
   expect(onToggleYaml).toHaveBeenCalled()
+})
+
+test('narrow: the ▾ beside Add folds away and its import and bookmarklet items sit in More after Undo / Redo', async () => {
+  narrow(470)
+  render(<TopBar {...props} />)
+  expect(screen.queryByRole('button', { name: 'More ways to add' })).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'More' }))
+  expect(items().slice(0, 2).map((i) => i.textContent)).toEqual(['Import bookmarks…', 'Save to Linkr bookmarklet…'])
 })

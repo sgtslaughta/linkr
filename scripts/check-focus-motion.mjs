@@ -28,7 +28,7 @@ const CASES = [
   ['appearance', ['390x844', '1280x800', '1440x900'], async (p) => {
     const b = p.getByRole('button', { name: 'Appearance' })
     if (await b.isVisible()) return b.click()
-    await p.getByRole('button', { name: 'More' }).click()
+    await p.getByRole('button', { name: 'More', exact: true }).click()
     await p.getByRole('menuitem', { name: /^Appearance/ }).click()
   }, 'dialog.theme-panel[open]', true],
   ['help (topic twice, close)', ['390x844', '1440x900'], async (p) => {
