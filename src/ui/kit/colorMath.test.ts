@@ -1,4 +1,13 @@
-import { hexToHsv, hsvToHex, parseHex, toHex } from './colorMath'
+import { alphaOf, hexToHsv, hsvToHex, parseHex, toHex, toRgba } from './colorMath'
+
+test('alphaOf: rgba() and hex8 alpha, else 1; toRgba writes rgba()', () => {
+  expect(alphaOf('rgba(0,0,0,0.2)')).toBe(0.2)
+  expect(alphaOf('rgb(0 0 0 / 40%)')).toBe(0.4)
+  expect(alphaOf('#FF000080')).toBe(0.5)
+  expect(alphaOf('#FF0000')).toBe(1)
+  expect(alphaOf('rgb(1, 2, 3)')).toBe(1)
+  expect(toRgba('#FF8000', 0.25)).toBe('rgba(255, 128, 0, 0.25)')
+})
 
 test('parseHex: #RGB, #RRGGBB and #RRGGBBAA (alpha dropped), else null', () => {
   expect(parseHex('#fff')).toEqual({ r: 255, g: 255, b: 255 })

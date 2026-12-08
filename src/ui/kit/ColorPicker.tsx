@@ -1,16 +1,18 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { useLibrary } from '../../store/library'
-import type { Group } from '../../model/types'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { Tooltip } from '../tooltip/Tooltip'
 import { place } from '../tooltip/place'
 import { gate } from './gate'
-import { hexToHsv, hsvToHex, toHex, type Hsv } from './colorMath'
+import { alphaOf, hexToHsv, hsvToHex, toHex, toRgba, type Hsv } from './colorMath'
 
 export const HEX_ERROR = 'Use a hex color like #E4002B'
-const MAX_SWATCHES = 12
 const pct = (x: number) => Math.round(x * 100)
 const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1)
 const hasPopover = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype
+/** A see-through color's backdrop: a light checkerboard, drawn with CSS only. */
+const CHECKER = 'repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 8px 8px'
+const NAMED = /\bcolou?r$/i
+/** An alpha picker with nothing chosen yet starts here: black at 20% (the old Tint placeholder). */
+const ALPHA_START = 0.2
 
 /** A CSS color as #RRGGBB: hex/rgb() directly, anything else via the browser's computed color; null if neither works. */
 function resolveHex(v: string): string | null {
@@ -25,47 +27,52 @@ function resolveHex(v: string): string | null {
   return out
 }
 
-const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || document.documentElement.style.getPropertyValue(name).trim()
-
-/** The theme's tag colors and accent, then colors already used for tags, types and groups: deduped, at most 12. */
-function swatches(): string[] {
-  const { settings, groups } = useLibrary.getState().collection
-  const walk = (gs: Group[]): string[] => gs.flatMap((g) => [g.color ?? '', ...walk(g.groups)])
-  const all = [
-    ...['--tag1', '--tag2', '--tag3', '--tag4', '--accent'].map(cssVar),
-    ...Object.values(settings.tags).map((t) => t?.color ?? ''),
-    ...settings.types.map((t) => t.color ?? ''),
-    ...walk(groups),
-  ]
-  return [...new Set(all.map((c) => toHex(c)).filter((c): c is string => !!c))].slice(0, MAX_SWATCHES)
+const accentHex = () => resolveHex(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || document.documentElement.style.getPropertyValue('--accent'))
+/** Typed hex text as #RRGGBB (the # is optional), else null. */
+const parseDraft = (d: string) => {
+  const t = d.trim().replace(/^#?/, '#')
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(t) ? toHex(t) : null
 }
 
 interface Props {
   /** Any CSS color the field accepts; '' = none. */
   value: string
-  /** Live, while dragging or typing: `#RRGGBB`, or '' for No color. */
-  onChange?(hex: string): void
+  /** Live, while dragging or typing: `#RRGGBB` (`rgba()` with `alpha`), or '' for No color. */
+  onChange?(color: string): void
   /** Once per pick: pointer up, Enter, a swatch, No color, or closing with a changed color. */
-  onCommit?(hex: string): void
+  onCommit?(color: string): void
   /** The field's name: the trigger reads "<label> color picker". */
   label: string
   /** Offer "No color" (the field is optional). */
   allowNone?: boolean
   /** Off, with this reason in the tooltip. */
   disabled?: string | boolean
+  /** A see-through color: adds an Opacity slider and always emits `rgba()`. */
+  alpha?: boolean
+  /** Suggested colors (#RRGGBB), read when the picker opens. */
+  suggestions?: () => string[]
 }
 
-/** In-app color picker: a swatch button opening a saturation/brightness plane, hue slider, hex field and swatches. */
-export function ColorPicker({ value, onChange, onCommit, label, allowNone, disabled }: Props) {
+/** In-app color picker: a swatch button opening a saturation/brightness plane, hue (and opacity) sliders, a hex field and swatches. */
+export function ColorPicker({ value, onChange, onCommit, label, allowNone, disabled, alpha, suggestions }: Props) {
   const [open, setOpen] = useState(false)
   const id = useId()
   const wrap = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const name = /colou?r$/i.test(label) ? `${label} picker` : `${label} color picker`
-  const shown = resolveHex(value)
-  const off = !!disabled
+  const name = NAMED.test(label) ? `${label} picker` : `${label} color picker`
+  const shown = useMemo(() => resolveHex(value), [value])
+  const shownA = alpha && shown ? alphaOf(value) : 1
+  const fill = shown && (alpha ? `linear-gradient(${toRgba(shown, shownA)}, ${toRgba(shown, shownA)}), ${CHECKER}` : shown)
+  const startA = alpha ? (shown ? shownA : ALPHA_START) : 1
   return (
-    <div className="cp" ref={wrap}>
+    <div
+      className="cp"
+      ref={wrap}
+      onBlur={(e) => {
+        const to = e.relatedTarget as Node | null
+        if (open && to && !wrap.current?.contains(to)) setOpen(false) // focus left the trigger and the picker
+      }}
+    >
       <Tooltip label={typeof disabled === 'string' && disabled ? disabled : 'Pick a color'}>
         <button
           ref={button}
@@ -75,21 +82,24 @@ export function ColorPicker({ value, onChange, onCommit, label, allowNone, disab
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={open ? id : undefined}
-          {...gate(off, () => setOpen((o) => !o))}
+          {...gate(!!disabled, () => setOpen((o) => !o))}
         >
-          <span className={shown ? 'cp-chip' : 'cp-chip cp-none'} style={shown ? { background: shown } : undefined} aria-hidden />
+          <span className={fill ? 'cp-chip' : 'cp-chip cp-none'} style={fill ? { background: fill } : undefined} aria-hidden />
         </button>
       </Tooltip>
       {open && (
         <Popover
           id={id}
-          title={/colou?r$/i.test(label) ? label : `${label} color`}
-          start={shown ?? resolveHex(cssVar('--accent')) ?? '#000000'}
+          title={NAMED.test(label) ? label : `${label} color`}
+          start={shown ?? (alpha ? '#000000' : (accentHex() ?? '#000000'))}
+          startA={startA}
+          alpha={alpha}
           allowNone={allowNone}
+          suggestions={suggestions}
           wrap={wrap}
           anchor={button}
-          onChange={(hex) => onChange?.(hex)}
-          onCommit={(hex) => onCommit?.(hex)}
+          onChange={(c) => onChange?.(c)}
+          onCommit={(c) => onCommit?.(c)}
           onClose={(refocus) => {
             setOpen(false)
             if (refocus) button.current?.focus()
@@ -104,44 +114,55 @@ interface PopoverProps {
   id: string
   title: string
   start: string
+  startA: number
+  alpha?: boolean
   allowNone?: boolean
-  wrap: React.RefObject<HTMLDivElement | null>
-  anchor: React.RefObject<HTMLButtonElement | null>
-  onChange(hex: string): void
-  onCommit(hex: string): void
+  suggestions?: () => string[]
+  wrap: RefObject<HTMLDivElement | null>
+  anchor: RefObject<HTMLButtonElement | null>
+  onChange(color: string): void
+  onCommit(color: string): void
   onClose(refocus: boolean): void
 }
 
-function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit, onClose }: PopoverProps) {
+function Popover({ id, title, start, startA, alpha, allowNone, suggestions, wrap, anchor, onChange, onCommit, onClose }: PopoverProps) {
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(start) ?? { h: 0, s: 0, v: 0 })
+  const [a, setA] = useState(startA)
+  const [list] = useState(() => suggestions?.() ?? [])
   const hex = hsvToHex(hsv)
+  const fmt = (h: string, al: number) => (alpha ? toRgba(h, al) : h)
+  const out = fmt(hex, a)
   const [draft, setDraft] = useState<string | null>(null)
   const [bad, setBad] = useState(false)
-  const [list] = useState(swatches)
   const pop = useRef<HTMLDivElement>(null)
   const plane = useRef<HTMLDivElement>(null)
-  const committed = useRef(start)
-  const latest = useRef({ hex, onCommit, onClose })
+  const committed = useRef(fmt(start, startA))
+  const latest = useRef({ out, a, draft, fmt, onCommit, onClose })
   useEffect(() => {
-    latest.current = { hex, onCommit, onClose }
+    latest.current = { out, a, draft, fmt, onCommit, onClose }
   })
 
-  const set = (next: Hsv) => {
+  const set = (next: Hsv, na = a) => {
     setHsv(next)
+    setA(na)
     setDraft(null)
     setBad(false)
-    onChange(hsvToHex(next))
+    onChange(fmt(hsvToHex(next), na))
   }
-  const commit = (h = latest.current.hex) => {
-    if (h === committed.current) return
-    committed.current = h
-    latest.current.onCommit(h)
+  const commit = (c = latest.current.out) => {
+    if (c === committed.current) return
+    committed.current = c
+    latest.current.onCommit(c)
   }
-  // Every way out (Esc, a press outside, Tab away, the trigger, the surface closing) keeps a changed color.
+  // Every way out (Esc, a press outside, focus leaving, the trigger, the surface closing) keeps a changed color,
+  // including a valid hex typed but not yet applied.
   const skip = useRef(false)
   useEffect(() => {
     return () => {
-      if (!skip.current) commit()
+      if (skip.current) return
+      const { draft: d, a: al, fmt: f } = latest.current
+      const typed = d === null ? null : parseDraft(d)
+      commit(typed ? f(typed, al) : undefined)
     }
   }, []) // unmount only; commit reads refs
   const close = (refocus: boolean) => latest.current.onClose(refocus)
@@ -152,10 +173,10 @@ function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit
     if (!el) return
     if (hasPopover && !el.matches(':popover-open')) el.showPopover()
     const put = () => {
-      const a = anchor.current?.getBoundingClientRect()
-      if (!a) return
+      const r = anchor.current?.getBoundingClientRect()
+      if (!r) return
       const { width, height } = el.getBoundingClientRect()
-      const p = place({ x: a.left, y: a.top, w: a.width, h: a.height }, { w: width, h: height }, 'bottom', { w: innerWidth, h: innerHeight }, 4, 8)
+      const p = place({ x: r.left, y: r.top, w: r.width, h: r.height }, { w: width, h: height }, 'bottom', { w: innerWidth, h: innerHeight }, 4, 8)
       el.style.left = `${Math.round(p.x)}px`
       el.style.top = `${Math.round(p.y)}px`
     }
@@ -169,7 +190,8 @@ function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit
     }
   }, [anchor])
 
-  // Light dismiss: a press outside the trigger and the picker closes it (and keeps a changed color).
+  // Light dismiss: a press outside the trigger and the picker closes it, keeping a changed color. The press is not
+  // swallowed: it also does what was pressed.
   useEffect(() => {
     const down = (e: globalThis.PointerEvent) => {
       if (!wrap.current?.contains(e.target as Node)) latest.current.onClose(false)
@@ -178,6 +200,11 @@ function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit
     return () => document.removeEventListener('pointerdown', down, true)
   }, [wrap])
 
+  /** A picked hex as hsv; a grey or black has no hue of its own, so it keeps the current one. */
+  const toHsv = (h: string): Hsv => {
+    const n = hexToHsv(h)!
+    return n.s === 0 || n.v === 0 ? { ...n, h: hsv.h } : n
+  }
   const fromPointer = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     if (!r.width || !r.height) return
@@ -194,17 +221,15 @@ function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit
     e.preventDefault()
     e.stopPropagation()
   }
+  const pick = (h: string) => {
+    set(toHsv(h))
+    commit(fmt(h, a))
+  }
   const applyHex = () => {
     if (draft === null) return
-    const t = draft.trim().replace(/^#?/, '#')
-    const h = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(t) ? toHex(t) : null
-    if (!h) return setBad(true)
-    set(hexToHsv(h)!)
-    commit(h)
-  }
-  const pick = (h: string) => {
-    set(hexToHsv(h)!)
-    commit(h)
+    const h = parseDraft(draft)
+    if (h) pick(h)
+    else setBad(true)
   }
 
   return (
@@ -221,10 +246,6 @@ function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit
           e.stopPropagation()
           close(true)
         } else if (e.key !== 'Tab') e.stopPropagation() // keep list and panel shortcuts out of the picker
-      }}
-      onBlur={(e) => {
-        const to = e.relatedTarget as Node | null
-        if (to && !wrap.current?.contains(to)) close(false) // Tab left the picker
       }}
     >
       <div
@@ -261,8 +282,23 @@ function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit
         onChange={(e) => set({ ...hsv, h: Number(e.target.value) })}
         onPointerUp={() => commit()}
       />
+      {alpha && (
+        <input
+          className="cp-alpha"
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          aria-label="Opacity"
+          aria-valuetext={`${pct(a)}%`}
+          value={pct(a)}
+          style={{ background: `linear-gradient(to right, transparent, ${hex}), ${CHECKER}` }}
+          onChange={(e) => set(hsv, Number(e.target.value) / 100)}
+          onPointerUp={() => commit()}
+        />
+      )}
       <div className="cp-row">
-        <span className="cp-chip cp-now" style={{ background: hex }} aria-hidden />
+        <span className="cp-chip cp-now" style={{ background: alpha ? `linear-gradient(${out}, ${out}), ${CHECKER}` : hex }} aria-hidden />
         <label htmlFor={`${id}-hex`}>Hex</label>
         <input
           id={`${id}-hex`}

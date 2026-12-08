@@ -5,12 +5,14 @@ import { SAMPLE } from '../../sample'
 import { useLibrary } from '../../store/library'
 import { ColorPicker } from './ColorPicker'
 import { hsvToHex } from './colorMath'
+import { useColorSuggestions } from '../useColorSuggestions'
 
-function Harness({ initial = '#FF0000', allowNone = false, label = 'Accent', onCommit = (() => {}) as (hex: string) => void }) {
+function Harness({ initial = '#FF0000', allowNone = false, alpha = false, label = 'Accent', onCommit = (() => {}) as (hex: string) => void }) {
   const [v, setV] = useState(initial)
+  const suggestions = useColorSuggestions()
   return (
     <>
-      <ColorPicker label={label} value={v} onChange={setV} onCommit={onCommit} allowNone={allowNone} />
+      <ColorPicker label={label} value={v} onChange={setV} onCommit={onCommit} allowNone={allowNone} alpha={alpha} suggestions={suggestions} />
       <output data-testid="v">{v}</output>
     </>
   )
@@ -19,7 +21,7 @@ const value = () => screen.getByTestId('v').textContent
 const trigger = (name = 'Accent color picker') => screen.getByRole('button', { name })
 
 beforeEach(() => {
-  document.documentElement.style.removeProperty('--tag1')
+  document.documentElement.style.removeProperty('--tag-1')
   act(() => {
     const c = structuredClone(SAMPLE)
     c.settings.tags = {}
@@ -42,9 +44,11 @@ test('the trigger names its field, says it opens a dialog, and opens the picker 
   expect(document.querySelector('input[type=color]')).toBeNull()
 })
 
-test('a label that already says color is not doubled', () => {
+test('a label that already says color is not doubled; one that merely ends in it is', () => {
   render(<Harness label="Label color" />)
   expect(trigger('Label color picker')).toBeInTheDocument()
+  render(<Harness label="Watercolor" />)
+  expect(trigger('Watercolor color picker')).toBeInTheDocument()
 })
 
 test('arrows move saturation and brightness by 1%, Shift by 10%', async () => {
@@ -88,7 +92,7 @@ test('hex entry applies on Enter; invalid text is flagged and not applied', asyn
 })
 
 test('swatches: theme tag colors and colors used in the library, deduped; a click applies one', async () => {
-  document.documentElement.style.setProperty('--tag1', '#112233')
+  document.documentElement.style.setProperty('--tag-1', '#112233')
   act(() => useLibrary.getState().edit((d) => void (d.settings.tags = { a: { color: '#abcdef' }, b: { color: '#ABCDEF' } })))
   const onCommit = vi.fn()
   const user = userEvent.setup()
@@ -160,4 +164,73 @@ test('a press outside closes the picker', async () => {
   await user.click(trigger())
   await user.click(screen.getByRole('button', { name: 'Elsewhere' }))
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('alpha: an Opacity slider seeded from rgba(); output is always rgba()', async () => {
+  const user = userEvent.setup()
+  render(<Harness initial="rgba(0, 0, 0, 0.2)" alpha />)
+  await user.click(trigger())
+  const op = screen.getByRole('slider', { name: 'Opacity' })
+  expect(op).toHaveValue('20')
+  expect(op).toHaveAttribute('aria-valuetext', '20%')
+  fireEvent.change(op, { target: { value: '50' } })
+  expect(value()).toBe('rgba(0, 0, 0, 0.5)')
+  const hex = screen.getByRole('textbox', { name: 'Hex' })
+  await user.clear(hex)
+  await user.type(hex, '#FF0000{Enter}')
+  expect(value()).toBe('rgba(255, 0, 0, 0.5)')
+})
+
+test('alpha: hex8 seeds the opacity; an empty value starts at black, 20%', async () => {
+  const user = userEvent.setup()
+  const { unmount } = render(<Harness initial="#FF000080" alpha />)
+  await user.click(trigger())
+  expect(screen.getByRole('slider', { name: 'Opacity' })).toHaveValue('50')
+  unmount()
+  render(<Harness initial="" alpha allowNone />)
+  await user.click(trigger())
+  expect(screen.getByRole('slider', { name: 'Opacity' })).toHaveValue('20')
+  expect(screen.getByRole('textbox', { name: 'Hex' })).toHaveValue('#000000')
+})
+
+test('opaque pickers have no Opacity slider', async () => {
+  const user = userEvent.setup()
+  render(<Harness />)
+  await user.click(trigger())
+  expect(screen.queryByRole('slider', { name: 'Opacity' })).toBeNull()
+})
+
+test('a grey keeps the current hue', async () => {
+  const user = userEvent.setup()
+  render(<Harness initial="#00FF00" />)
+  await user.click(trigger())
+  const hex = screen.getByRole('textbox', { name: 'Hex' })
+  await user.clear(hex)
+  await user.type(hex, '#808080{Enter}')
+  expect(screen.getByRole('slider', { name: 'Hue' })).toHaveValue('120')
+})
+
+test('focus leaving the trigger or the picker closes it', async () => {
+  const user = userEvent.setup()
+  render(
+    <>
+      <Harness />
+      <button type="button">Elsewhere</button>
+    </>,
+  )
+  await user.click(trigger())
+  act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus())
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('closing keeps a valid hex typed but not yet applied', async () => {
+  const onCommit = vi.fn()
+  const user = userEvent.setup()
+  render(<Harness onCommit={onCommit} />)
+  await user.click(trigger())
+  const hex = screen.getByRole('textbox', { name: 'Hex' })
+  await user.clear(hex)
+  await user.type(hex, '#123456')
+  await user.keyboard('{Escape}')
+  expect(onCommit).toHaveBeenLastCalledWith('#123456')
 })

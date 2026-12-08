@@ -7,14 +7,16 @@ import { IconField } from './GlyphPicker'
 import { GroupAppearance } from './GroupAppearance'
 import { validateColor } from '../model/validate'
 import { ColorPicker } from './kit/ColorPicker'
+import { useColorSuggestions } from './useColorSuggestions'
 
 /** The label color field with the color picker beside it (its swatch reads as none while the field is empty or invalid). */
 function ColorDot({ color, onPick, children }: { color: string; onPick(v: string): void; children: ReactNode }) {
+  const suggestions = useColorSuggestions()
   return (
     <div className="gf-color">
       {children}
       <div className="gf-swatch">
-        <ColorPicker label="Label color" value={color} onChange={onPick} allowNone />
+        <ColorPicker label="Label color" value={color} onChange={onPick} allowNone suggestions={suggestions} />
       </div>
     </div>
   )

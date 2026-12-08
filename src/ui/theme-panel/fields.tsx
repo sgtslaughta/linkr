@@ -10,6 +10,7 @@ import { Tip } from '../tooltip/Tip'
 import { Tooltip } from '../tooltip/Tooltip'
 import { gate } from '../kit/gate'
 import { ColorPicker } from '../kit/ColorPicker'
+import { useColorSuggestions } from '../useColorSuggestions'
 
 export type Scope = 'synced' | 'device'
 
@@ -187,6 +188,7 @@ const AGAINST: Record<string, string> = { bg: 'Background', accent: 'Accent', su
 export function ColorField({ label, path, against, min = 4.5, desc }: { label: string; path: string; against?: string; min?: 4.5 | 3; desc?: string }) {
   const panel = usePanel()
   const { resolved, both } = panel
+  const suggestions = useColorSuggestions()
   const id = useId()
   const key = path as TokenKey
   const target = `${both ? 'tokens' : resolved.mode}.${key}`
@@ -210,7 +212,7 @@ export function ColorField({ label, path, against, min = 4.5, desc }: { label: s
   return (
     <Row label={label} path={target} id={id} hint={hint} desc={desc}>
       {/* one commit per pick (one undo step); the picker only emits opaque #RRGGBB */}
-      <ColorPicker label={label} value={value} onCommit={(v) => v.toLowerCase() !== value.toLowerCase() && set(target, v)} />
+      <ColorPicker label={label} value={value} onCommit={(v) => v.toLowerCase() !== value.toLowerCase() && set(target, v)} suggestions={suggestions} />
       <CommitText id={id} className="mono" value={shownColor(value)} label={label} title={`${label}: a hex or rgb() color · Enter or leave the field to apply`} valid={ok} explain={explain} describedBy={ids(desc && `${id}-d`, `${id}-n`)} onError={(msg) => setBadAt({ at: value, msg })} onCommit={(v) => set(target, v)} />
     </Row>
   )

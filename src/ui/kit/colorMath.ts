@@ -41,3 +41,20 @@ export function hsvToHex({ h, s, v }: Hsv): string {
   }
   return rgbToHex({ r: f(5) * 255, g: f(3) * 255, b: f(1) * 255 })
 }
+
+const round2 = (x: number) => Math.round(clamp(x, 0, 1) * 100) / 100
+
+/** The alpha of `rgba()`/`rgb(… / a)` (number or %) or `#RRGGBBAA`, to 2 places; 1 for anything else. */
+export function alphaOf(v: string): number {
+  const t = v.trim()
+  const hex8 = /^#[0-9a-f]{6}([0-9a-f]{2})$/i.exec(t)
+  if (hex8) return round2(parseInt(hex8[1], 16) / 255)
+  const fn = /^rgba?\(\s*[\d.]+[\s,]+[\d.]+[\s,]+[\d.]+\s*[,/]\s*([\d.]+)(%?)\s*\)$/i.exec(t)
+  return fn ? round2(+fn[1] / (fn[2] ? 100 : 1)) : 1
+}
+
+/** `#RRGGBB` and an alpha as `rgba(r, g, b, a)`. */
+export function toRgba(hex: string, a: number): string {
+  const c = parseHex(hex) ?? { r: 0, g: 0, b: 0 }
+  return `rgba(${c.r}, ${c.g}, ${c.b}, ${round2(a)})`
+}
