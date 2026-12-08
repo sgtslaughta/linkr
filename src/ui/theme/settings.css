@@ -27,7 +27,7 @@
 .st-num { width: 8ch; }
 .st-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.st-row > :first-child:not(.btn):not(.swatch) { flex: 1; min-width: 0; }
+.st-row > :first-child:not(.btn, .swatch, .cp) { flex: 1; min-width: 0; }
 .st-dim { color: var(--fg-2); font-size: 12px; }
 .st-tag { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .st-hex { width: 11ch; }
