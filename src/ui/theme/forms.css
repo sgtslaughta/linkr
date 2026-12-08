@@ -190,13 +190,11 @@
   overflow-y: auto;
 }
 
-/* Top-bar folding, step 1 of 3 (the order is documented in topFold.ts): Density label below 1500px, then every tool label (icons only) below 1440px.
-   Steps 2 and 3 are JS-rendered (tools into More) and flows.css (status to a dot). */
-@media (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
-@media (max-width: 1439px) {
-  .tools .lbl { display: none; }
-  .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
-}
+/* Top-bar tools are icons only in every theme, at every width (user ruling): each keeps its aria-label and tooltip.
+   Folding (topFold.ts) then moves tools into More (JS) and the status to a dot (flows.css). */
+.density .lbl, .tools .lbl { display: none; }
+.top .density { padding-left: 1px; }
+.tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
 @media (max-width: 1099px) {
   .shell.with-yaml { grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr); }
 }

@@ -52,9 +52,6 @@ test('P2-036 (Q5): a grid-theme card spans --card-span card columns, clamped to 
   expect(tiles).toMatch(/--span-fit: max\(1, round\(down, \(100cqi \+ var\(--cell\)\) \/ \(\(var\(--cols\) \+ 1\) \* var\(--cell\)\), 1\)\)/)
 })
 
-test('P2-010: Terminal Yellow folds its tool labels sooner, so the search keeps its width at 1440', () => {
-  expect(css('themes/terminal-yellow.css')).toMatch(/@media \(max-width: 1799px\)\s*\{\s*\[data-theme='terminal-yellow'\] \.tools \.lbl \{ display: none; \}/)
-})
 
 test('P2-014: Construction Grid welcome steps differ by weight: 1px others, a 5px framed current step', () => {
   const cg = css('themes/construction-grid.css')

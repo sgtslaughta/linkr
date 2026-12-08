@@ -7,7 +7,7 @@ export type FoldId = 'density' | 'appearance' | 'yaml' | 'sources' | 'add' | 'hi
 /**
  * How the top bar gives way as the window narrows, one calm step at a time (search and + Link / + Group
  * never move). Nothing is ever lost: every folded tool lives on in the More menu, in a fixed order.
- *  1. Labels collapse to icons (tooltip + aria-label already): below 1500px / 1440px, forms.css.
+ *  1. Labels never show: tools are icons only (tooltip + aria-label), forms.css.
  *  2. Lower-priority tools move into More, widest and least used first. Each folds when the window is
  *     `at` px or narrower (sized for Terminal Yellow, whose bar loses 240px to the nav): density, then
  *     Appearance, YAML, Sources, then the ▾ beside Add, and on phones Undo / Redo. Library stays: it is a menu already. Last, on the
