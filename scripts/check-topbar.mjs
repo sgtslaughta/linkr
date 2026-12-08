@@ -106,8 +106,12 @@ for (const theme of themes) for (const w of [1280, 1440, 1559]) for (const targe
   const covered = await p.evaluate((target) => {
     const btn = document.querySelector(`header.top button[aria-label="${target}"]`)
     const edge = document.querySelector('.modal.theme-panel[open]').getBoundingClientRect().left
-    return !btn || btn.getBoundingClientRect().right > edge
+    return !btn ? null : btn.getBoundingClientRect().right > edge
   }, target)
+  if (covered === null) { // not in the bar at this width (More only exists once tools fold)
+    await p.close()
+    continue
+  }
   if (covered) {
     await p.keyboard.press('Escape')
     await p.waitForSelector('.modal.theme-panel[open]', { state: 'detached' }).catch(() => {})
