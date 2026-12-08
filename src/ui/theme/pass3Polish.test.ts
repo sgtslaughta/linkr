@@ -50,7 +50,7 @@ test('P3-029 / P3-030: letter tiles fill the icon box; fluid cards size to their
   const t = css('tiles.css')
   expect(t).toMatch(/\.tiles-icon \.tile \.fav > \.ico-letter \{ width: 100% !important; height: 100% !important;/)
   expect(t).toMatch(/\.tiles \{[^}]*align-items: start;/)
-  expect(t).toMatch(/grid-auto-rows: calc\(var\(--rows\) \* var\(--cell\)\);[^}]*align-items: stretch;/)
+  expect(t).toMatch(/grid-auto-rows: minmax\(calc\(var\(--rows\) \* var\(--cell\)\), auto\);[^}]*align-items: stretch;/)
 })
 
 test('P3-009 / P3-028 (T5a): CG card actions overlay the foot as 28px cells; the tags never collapse', () => {

@@ -8,18 +8,13 @@ import { DndShell, isDragging, onDragEnd } from '../Dnd'
 import { Shell } from '../Shell'
 import { useSelection } from '../selection/store'
 import { LinkTiles } from './LinkTiles'
-import { EST_FREEZE, estimate, frozenEst, heightOf, pxRange, rowRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
+import { EST_FREEZE, estimate, frozenEst, heightOf, pxRange, rowTops, segments, slotsOf, WINDOW_ABOVE } from './tileWindow'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = (n: number): Link[] => Array.from({ length: n }, (_, i) => ({ id: `l_${i}`, url: `https://s${i % 9}.example/${i}`, title: `Link ${i}`, added: T, updated: T }))
 const options = () => document.querySelectorAll('.tiles:not(.tiles-probe) > .tile')
 
 describe('window math', () => {
-  test('rowRange: viewport rows plus overscan, clamped', () => {
-    expect(rowRange(1000, { stride: 100, off: 16 }, 0, 500)).toEqual([0, 7])
-    expect(rowRange(1000, { stride: 100, off: 16 }, 5016, 500)).toEqual([48, 57])
-    expect(rowRange(10, { stride: 100, off: 16 }, 5000, 500)).toEqual([10, 10])
-  })
   test('segments merge the window with the kept rows', () => {
     expect(segments([10, 14], [3, 12, 13, 40], 100)).toEqual([[3, 4], [10, 14], [40, 41]])
     expect(segments([0, 0], [-1, 200], 100)).toEqual([])
@@ -43,9 +38,6 @@ describe('window math', () => {
   })
   test('slotsOf with heights: a px spacer for each run left out', () => {
     expect(slotsOf([[1, 2]], 1, 5, 5, (a, b) => (b - a) * 90)).toEqual([{ px: 90 }, { i: 1 }, { px: 270 }])
-  })
-  test('slotsOf: links by index, spacers span the rows left out', () => {
-    expect(slotsOf([[1, 2], [4, 5]], 2, 9, 5)).toEqual([{ spacer: 1 }, { i: 2 }, { i: 3 }, { spacer: 2 }, { i: 8 }])
   })
 })
 
@@ -104,7 +96,7 @@ describe('LinkTiles windowing', () => {
     fireEvent.scroll(sc)
   }
   /** rows a spacer stands for: measured rows are 120 (the guess) in jsdom */
-  const rowsOf = (g: HTMLElement) => (g.style.height ? Number.parseFloat(g.style.height) / 120 : Number(g.style.gridRow.replace('span ', '')))
+  const rowsOf = (g: HTMLElement) => Number.parseFloat(g.style.height) / 120
   const spans = () => [...document.querySelectorAll<HTMLElement>('.tiles-gap')].map(rowsOf)
 
   test('spacers plus mounted rows always add up to every row, and the last spacer is exact', () => {

@@ -4,6 +4,7 @@ welcome-gist desktop,mobile  # Welcome > Remote > GitHub Gist: Connect step
 welcome-url desktop,mobile  # Welcome > Remote > URL: Connect step
 welcome-open-existing desktop,mobile
 cards-list desktop,mobile  # default Cards view
+cards-long desktop,mobile  # Cards, long titles and descriptions (check-tile-footer)
 cards-tiles desktop,mobile  # Cards, icon style, spacious
 view-table desktop,mobile
 view-start desktop,mobile  # view id `start`, labelled "Columns" in the UI

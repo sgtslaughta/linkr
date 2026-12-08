@@ -8,5 +8,5 @@
     "checkJs": true
   },
   "include": ["vite.config.ts", "scripts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts", "src/test-matchers.d.ts", "src/**/testkit.ts", "src/**/testkit.tsx", "src/**/fixtures.ts"],
-  "exclude": ["scripts/shots.mjs", "scripts/check-reflow.mjs", "scripts/check-tokens.mjs", "scripts/check-table-rows.mjs", "scripts/lib", "scripts/contact-sheet.mjs", "scripts/walkthrough.mjs", "scripts/help-media.mjs", "scripts/walkthroughs/fixtures"]
+  "exclude": ["scripts/shots.mjs", "scripts/check-reflow.mjs", "scripts/check-tokens.mjs", "scripts/check-table-rows.mjs", "scripts/check-tile-footer.mjs", "scripts/lib", "scripts/contact-sheet.mjs", "scripts/walkthrough.mjs", "scripts/help-media.mjs", "scripts/walkthroughs/fixtures"]
 }

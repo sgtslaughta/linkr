@@ -189,10 +189,10 @@
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / var(--grid-cell, 24px) var(--grid-cell, 24px),
     var(--surface);
 }
-/* compact: no header strip; the title block still runs along the foot */
-[data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-top: 8px; }
+/* compact: a 2-line row (tiles.css), no header strip and no footer rule: the dots and actions end line 2 */
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile { padding-block: 8px; }
 [data-theme='construction-grid'] .tiles[data-density='compact'] .tile-h { margin: 0; padding: 0; border: 0; min-height: 16px; }
-[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-f { grid-column: 1 / -1; margin: auto -10px 0; }
+[data-theme='construction-grid'] .tiles[data-density='compact'] .tile-f { margin: 0; padding: 0; border: 0; }
 [data-theme='construction-grid'] .tiles .sub {
   align-self: center;
   justify-self: start;

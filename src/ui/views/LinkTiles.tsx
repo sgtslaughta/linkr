@@ -101,7 +101,7 @@ export function LinkTiles({ links, settings, selectedId, onSelect, style, fields
     <div ref={ref} className={cls} data-density={density} role="grid" aria-multiselectable="true" aria-label={label} aria-rowcount={tileSlots ? links.length : undefined} tabIndex={0} aria-activedescendant={active} {...ulProps} style={cols}>
       <SortableContext items={links.map((l) => l.id)} strategy={rectSortingStrategy}>
         {tileSlots
-          ? tileSlots.map((s, k) => ('spacer' in s || 'px' in s ? <div key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={'px' in s ? { height: s.px } : { gridRow: `span ${s.spacer}` }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))
+          ? tileSlots.map((s, k) => ('px' in s ? <div key={`sp${k}`} role="none" aria-hidden className="tiles-gap" style={{ height: s.px }} /> : card(links[s.i], undefined, { i: s.i, n: links.length })))
           : links.map((l) => card(l))}
       </SortableContext>
     </div>

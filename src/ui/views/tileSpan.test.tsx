@@ -20,18 +20,17 @@ test('cards per row: tracks over the card span', () => {
   expect(perRow('none', 'auto')).toBe(1)
 })
 
-/** jsdom lays nothing out: the grid has 6 tracks and every card the span in `grid`; rows are fixed (Comfortable,
- * Compact: grid-auto-rows in px) or the 120px guess (Spacious). Change `grid.span` and `resize()` to change it live. */
-const grid = { span: 1, rows: '' }
-function spanGrid(span: number, rows: string) {
-  Object.assign(grid, { span, rows })
+/** jsdom lays nothing out: the grid has 6 tracks and every card the span in `grid`; rows are measured (120px, the
+ * ResizeObserver stand-in). Change `grid.span` and `resize()` to change it live. */
+const grid = { span: 1 }
+function spanGrid(span: number) {
+  grid.span = span
   const orig = window.getComputedStyle
   vi.spyOn(window, 'getComputedStyle').mockImplementation((el, p) => {
     const cs = orig(el, p)
     return new Proxy(cs, {
       get(t, k) {
         if (k === 'gridTemplateColumns' && el.classList.contains('tiles')) return '1fr 1fr 1fr 1fr 1fr 1fr'
-        if (k === 'gridAutoRows' && el.classList.contains('tiles')) return grid.rows
         if (k === 'gridColumnStart' && el.classList.contains('tile')) return `span ${grid.span}`
         if (k === 'getPropertyValue' && el.classList.contains('tiles')) return (n: string) => (n === '--card-span' ? String(grid.span) : t.getPropertyValue(n))
         const v = Reflect.get(t, k)
@@ -92,19 +91,16 @@ function expectRows(cols: number, stride: number) {
   expect(document.getElementById('row-l_999')).toBeInTheDocument() // End lands
 }
 
-describe.each([
-  ['Comfortable', '168px', 168],
-  ['Compact', '96px', 96],
-  ['Spacious', 'auto', 120],
-])('windowed cards at %s density', (_d, rows, stride) => {
+describe('windowed cards (rows measured at every density)', () => {
+  const stride = 120
   test.each([2, 3])('--card-span %i set before load: rows of 6 / span cards', (span) => {
-    spanGrid(span, rows)
+    spanGrid(span)
     view()
     expectRows(6 / span, stride)
   })
 
   test.each([2, 3])('--card-span changed to %i at runtime: the window re-counts its rows', (span) => {
-    spanGrid(1, rows)
+    spanGrid(1)
     view()
     expectRows(6, stride)
     act(() => scrollTo(0)) // jsdom rects ignore scrolling: measure at the top, as the grid's offset is read there

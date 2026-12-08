@@ -28,6 +28,9 @@ function shell(edit: (c: Collection) => void = () => {}) {
 }
 const withLayout = (l: Partial<Layout>, base?: ThemeId) => (c: Collection) => void (c.settings.theme = base ? { base, layout: l } : { layout: l })
 const card = (id = RS) => document.getElementById(`row-${id}`)!
+const fsMod = 'node:fs'
+const fs = (await import(/* @vite-ignore */ fsMod)) as { readFileSync(p: string, e: 'utf8'): string }
+const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd()
 
 beforeEach(() => (localStorage.clear(), reloadTips()))
 afterEach(() => window.history.replaceState(null, '', '/'))
@@ -57,6 +60,24 @@ describe('density drives what a card shows', () => {
     expect(c).toHaveTextContent('doc.rust-lang.org')
     expect(c.querySelector('.tile-desc, .tile-sh, .tile-ty, .chip, .tag')).toBeNull()
     expect(within(c).getByRole('img', { name: 'Tags: dev/rust, reference' })).toHaveClass('tile-dots')
+  })
+
+  test.each(['compact', 'comfortable'] as const)('%s: one icon slot holds the favicon and the selection checkbox (it shows one at a time)', (density) => {
+    shell(withLayout({ density }))
+    for (const c of document.querySelectorAll<HTMLElement>('.tiles > .tile[role="row"]')) {
+      const slot = c.querySelector('.tile-h > .tile-ic')!
+      expect(slot.querySelector(':scope > .fav')).not.toBeNull()
+      expect(c.querySelectorAll('.tile-sel')).toHaveLength(1)
+      expect(within(slot as HTMLElement).getByRole('checkbox')).toHaveAccessibleName(/^Select /)
+    }
+    // the swap: the checkbox shows on hover, focus within or once any card is ticked, and hides the favicon then
+    const sel = fs.readFileSync(`${cwd}/src/ui/theme/selection.css`, 'utf8')
+    expect(sel).toMatch(/\.tile:is\(:hover, :focus-within\) \.tile-ic > :not\(\.tile-sel\),\s*:is\(\.tiles, \.tiles-lens\):has\(\.tile-sel input:checked\) \.tile-ic > :not\(\.tile-sel\) \{ visibility: hidden; \}/)
+  })
+
+  test.each([['compact', 0], ['comfortable', 1]] as const)('Preview card style at %s: the media box shows only above compact', (density, n) => {
+    shell(withLayout({ density, cardStyle: 'preview' }))
+    expect(card().querySelectorAll('.tile-media')).toHaveLength(n)
   })
 
   test('comfortable (default): + description, type, tag chips or strips, short name', () => {
