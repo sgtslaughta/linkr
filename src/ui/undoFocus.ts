@@ -3,25 +3,29 @@ import { useLibrary } from '../store/library'
 
 const LIST = '.tiles[role=grid], .tiles-lens, .miller-col, [role=grid]'
 
-/** After frame, if focus fell to <body> (the clicked control went away): make `id` current when it exists, then focus the list. */
-export function refocusList(id?: string): void {
+/**
+ * After a frame: make `id` current when it exists (`always`: even where focus is fine, as after Undo), and if focus fell
+ * to <body> (the clicked control went away) focus the list.
+ */
+export function refocusList(id?: string, always = false): void {
   requestAnimationFrame(() => {
     const a = document.activeElement
-    if (a && a !== document.body && a.isConnected) return
+    const lost = !a || a === document.body || !a.isConnected
+    if (!lost && !always) return
     const { collection, select } = useLibrary.getState()
     if (id && findLink(collection, id)) select({ linkId: id })
-    document.querySelector<HTMLElement>(LIST)?.focus()
+    if (lost) document.querySelector<HTMLElement>(LIST)?.focus()
   })
 }
 
 /**
  * Undo, and when it leaves focus nowhere (the focused card or the Undo toast went away, so it sits on <body>):
- * make the first restored link current and focus the list, which shows it. Nothing visible: the list alone.
+ * make the first restored link current (always) and focus the list, which shows it.
  */
 export function undoKeepingFocus(): void {
   const lib = useLibrary.getState()
   const before = new Set(lib.collection.trash.map((e) => e.item.id))
   lib.undo()
   const { collection } = useLibrary.getState()
-  refocusList([...before].findLast((id) => !collection.trash.some((e) => e.item.id === id) && findLink(collection, id)))
+  refocusList([...before].findLast((id) => !collection.trash.some((e) => e.item.id === id) && findLink(collection, id)), true)
 }

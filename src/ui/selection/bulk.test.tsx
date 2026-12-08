@@ -76,11 +76,11 @@ test('bulk Trash leaves focus on the list with the next remaining link current, 
 test('Ctrl+Z after a bulk Trash puts focus on the list, with the first restored card current', async () => {
   const user = shell([GH, RS])
   await user.click(within(bar()).getByRole('button', { name: 'Move to Trash' }))
-  ;(document.activeElement as HTMLElement | null)?.blur()
+  await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'grid')) // focus is on the list already
   await user.keyboard('{Control>}z{/Control}')
   expect(link(GH)).toBeDefined()
   await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'grid'))
-  expect(document.activeElement).toHaveAttribute('aria-activedescendant', expect.stringContaining(GH))
+  await waitFor(() => expect(document.activeElement).toHaveAttribute('aria-activedescendant', expect.stringContaining(GH)))
 })
 
 test('Pin follows the majority; Copy URLs and Open N work', async () => {
