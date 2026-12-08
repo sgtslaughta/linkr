@@ -10,7 +10,7 @@
 // a non-literal import: tsc (tsconfig.node.json checks scripts/) doesn't follow it into the untyped scripts/lib
 const { launch, stableContext, surfaceState } = await import(new URL('./lib/pw.mjs', import.meta.url).href)
 
-const base = process.argv[2]
+const base = process.argv[2]?.replace(/\/+$/, '') // a trailing slash would make the page path //
 if (!base || base.startsWith('--')) {
   console.error('usage: check-focus-motion.mjs <base url>')
   process.exit(2)
@@ -89,7 +89,8 @@ for (const [name, sizes, open, sel, trap, after] of CASES) {
         if (errors.length) throw new Error(`page error: ${errors[0]}`)
       } catch (e) {
         const at = await page.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName.toLowerCase()}${a.id ? '#' + a.id : ''}.${a.className}` : 'none' })
-        msg = /Timeout/.test(String(e)) && !msg ? `FAIL focus on ${at} after 400ms` : `FAIL ${String(e).split('\n')[0]}`
+        const first = String(e).split('\n')[0]
+        msg = /Timeout/.test(first) && !msg ? `FAIL focus on ${at} after 400ms` : `FAIL ${errors.length ? `page error: ${errors[0]} (then ${first})` : first}`
       }
     }
     if (msg.startsWith('FAIL') || fail) bad++

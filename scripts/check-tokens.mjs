@@ -7,7 +7,7 @@ import { mkdirSync } from 'node:fs'
 import { launch, stableContext, surfaceState } from './lib/pw.mjs'
 
 const args = process.argv.slice(2)
-const base = args[0]
+const base = args[0]?.replace(/\/+$/, '') // a trailing slash would make the page path //
 if (!base || base.startsWith('--')) {
   console.error('usage: check-tokens.mjs <base url> [--shots dir]')
   process.exit(2)

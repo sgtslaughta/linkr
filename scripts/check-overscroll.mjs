@@ -6,7 +6,7 @@
 // Usage: node scripts/check-overscroll.mjs <base url>. Needs a running build. Exit 1 on any miss.
 const { launch, stableContext } = await import(new URL('./lib/pw.mjs', import.meta.url).href)
 
-const base = process.argv[2]
+const base = process.argv[2]?.replace(/\/+$/, '') // a trailing slash would make the page path //
 if (!base || base.startsWith('--')) {
   console.error('usage: check-overscroll.mjs <base url>')
   process.exit(2)

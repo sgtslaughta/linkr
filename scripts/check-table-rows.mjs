@@ -4,7 +4,7 @@
 // Needs a running build. Drives the real Appearance sliders (the JS path), on the windowed table-10k surface.
 import { launch, stableContext, surfaceState } from './lib/pw.mjs'
 
-const base = process.argv[2]
+const base = process.argv[2]?.replace(/\/+$/, '') // a trailing slash would make the page path //
 if (!base || base.startsWith('--')) {
   console.error('usage: check-table-rows.mjs <base url>')
   process.exit(2)

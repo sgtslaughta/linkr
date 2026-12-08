@@ -6,7 +6,7 @@ import { launch, stableContext, surfaceState } from './lib/pw.mjs'
 
 const args = process.argv.slice(2)
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
-const base = args[0]
+const base = args[0]?.replace(/\/+$/, '') // a trailing slash would make the page path //
 if (!base || base.startsWith('--')) {
   console.error('usage: check-reflow.mjs <base url> [--only id,id] [--width 390] [--height 844]')
   process.exit(2)

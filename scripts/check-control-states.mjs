@@ -6,7 +6,7 @@
 // a computed specifier: tsc leaves lib/pw.mjs alone (tsconfig.node.json excludes it)
 const { launch, stableContext, surfaceState } = await import(new URL('./lib/pw.mjs', import.meta.url).href)
 
-const base = process.argv[2]
+const base = process.argv[2]?.replace(/\/+$/, '') // a trailing slash would make the page path //
 if (!base) {
   console.error('usage: check-control-states.mjs <base url>')
   process.exit(2)
