@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { findLink } from '../../model/tree'
@@ -64,6 +64,16 @@ test('Move to Trash is one step with Undo; the selection drops the trashed ids',
   await user.click(undoToast())
   expect(link(GH)).toBeDefined()
   expect(link(RS)).toBeDefined()
+})
+
+test('Ctrl+Z after a bulk Trash puts focus on the list, with the first restored card current', async () => {
+  const user = shell([GH, RS])
+  await user.click(within(bar()).getByRole('button', { name: 'Move to Trash' }))
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  await user.keyboard('{Control>}z{/Control}')
+  expect(link(GH)).toBeDefined()
+  await waitFor(() => expect(document.activeElement).toHaveAttribute('role', 'grid'))
+  expect(document.activeElement).toHaveAttribute('aria-activedescendant', expect.stringContaining(GH))
 })
 
 test('Pin follows the majority; Copy URLs and Open N work', async () => {

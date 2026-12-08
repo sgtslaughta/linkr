@@ -12,6 +12,7 @@ import { gridStep, gridsOf } from './views/gridStep'
 import { bulk } from './selection/bulk'
 import { useSelection } from './selection/store'
 import { showDetails } from './sheetState'
+import { undoKeepingFocus } from './undoFocus'
 
 interface ShellKeys {
   /** The links the list shows, in order (in a lens: every copy, bucket by bucket). */
@@ -80,7 +81,7 @@ export function useShellKeys(a: ShellKeys): void {
     edit: (e) => !a.readOnly && list && a.editSelected(navGroup(e.target)),
     trash,
     help: a.openHelp,
-    undo: () => useLibrary.getState().undo(),
+    undo: undoKeepingFocus,
     redo: () => useLibrary.getState().redo(),
     save: saveFromGesture,
   })

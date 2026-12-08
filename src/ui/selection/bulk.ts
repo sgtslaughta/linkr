@@ -7,9 +7,10 @@ import { toast } from '../kit/toast'
 import { plural } from '../../text/plural'
 import { readOnlyWhy } from '../useExternalDrop'
 import { shown } from './store'
+import { undoKeepingFocus } from '../undoFocus'
 
 const lib = () => useLibrary.getState()
-const undo = { label: 'Undo', run: () => lib().undo() }
+const undo = { label: 'Undo', run: undoKeepingFocus }
 const now = () => new Date().toISOString()
 
 /** Tags typed as a comma list (the link form's rule): trimmed, no empties, each once. */
