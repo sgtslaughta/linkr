@@ -135,7 +135,8 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const remote = useTips((s) => s.remotePreviews)
   const icon = style === 'icon'
   const ty = !icon && has('type') ? typeLabel(l, settings) : ''
-  const media = !icon && (style === 'preview' || (has('preview') && !!usablePreview(l, remote)))
+  // no media in a compact card: a 2:1 box over a 2-line row would triple it (and its grid rows)
+  const media = !icon && density !== 'compact' && (style === 'preview' || (has('preview') && !!usablePreview(l, remote)))
   const notes = !icon && has('notes') ? notesSnippet(l.notes) : ''
   const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
   const dates = !icon && (has('added') || has('updated'))

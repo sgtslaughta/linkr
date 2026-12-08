@@ -75,6 +75,11 @@ describe('density drives what a card shows', () => {
     expect(sel).toMatch(/\.tile:is\(:hover, :focus-within\) \.tile-ic > :not\(\.tile-sel\),\s*:is\(\.tiles, \.tiles-lens\):has\(\.tile-sel input:checked\) \.tile-ic > :not\(\.tile-sel\) \{ visibility: hidden; \}/)
   })
 
+  test.each([['compact', 0], ['comfortable', 1]] as const)('Preview card style at %s: the media box shows only above compact', (density, n) => {
+    shell(withLayout({ density, cardStyle: 'preview' }))
+    expect(card().querySelectorAll('.tile-media')).toHaveLength(n)
+  })
+
   test('comfortable (default): + description, type, tag chips or strips, short name', () => {
     shell()
     const c = card()
