@@ -1,6 +1,8 @@
 // @ts-nocheck (a dev script: page.evaluate bodies run in the browser)
 // Browser check (T7, P3-014): with motion ON, focus lands inside each surface within 400ms of opening it:
-// the drawer (390), the link sheet, a modal dialog (Export) and the docked Appearance panel (390 and 1440).
+// the drawer (390), the link sheet, a modal dialog (Export) and the overlaid Appearance panel (390, 1280, 1440).
+// Appearance (I2): Tab and Shift+Tab never leave the panel (it covers app controls), and Esc closes it with focus
+// back on its opener (the Appearance button where the bar shows it).
 // The shots and the other checks run with reduced motion, which hides focus lost to a running transition.
 // Usage: node scripts/check-focus-motion.mjs <base url>. Needs a running build. Exit 1 on any miss.
 // a non-literal import: tsc (tsconfig.node.json checks scripts/) doesn't follow it into the untyped scripts/lib
@@ -21,17 +23,32 @@ const CASES = [
     await p.getByRole('button', { name: /^Library/ }).first().click()
     await p.getByRole('menuitem', { name: /^Export/ }).click()
   }, 'dialog.modal[open]'],
-  ['appearance (docked)', ['390x844', '1440x900'], async (p) => {
+  ['appearance', ['390x844', '1280x800', '1440x900'], async (p) => {
     const b = p.getByRole('button', { name: 'Appearance' })
     if (await b.isVisible()) return b.click()
     await p.getByRole('button', { name: 'More' }).click()
     await p.getByRole('menuitem', { name: /^Appearance/ }).click()
-  }, 'dialog.theme-panel[open]'],
+  }, 'dialog.theme-panel[open]', true],
 ]
+
+/** Tab 60 times each way inside `sel`, then Esc: a message on the first miss, '' when it held. */
+async function trapped(p, sel) {
+  for (const key of ['Tab', 'Shift+Tab']) for (let i = 0; i < 60; i++) {
+    await p.keyboard.press(key)
+    if (!(await p.evaluate((s) => !!document.activeElement?.closest(s), sel))) return `${key} #${i + 1} left the panel`
+  }
+  const shown = await p.getByRole('button', { name: 'Appearance' }).isVisible()
+  await p.keyboard.press('Escape')
+  await p.waitForTimeout(100)
+  const back = await p.evaluate((s) => ({ open: !!document.querySelector(s), label: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName }), sel)
+  if (back.open) return 'Esc left it open'
+  if (shown ? back.label !== 'Appearance' : back.label === 'BODY') return `Esc returned focus to ${back.label}`
+  return ''
+}
 
 const browser = await launch()
 let bad = 0
-for (const [name, sizes, open, sel] of CASES) {
+for (const [name, sizes, open, sel, trap] of CASES) {
   for (const size of sizes) {
     const ctx = await stableContext(browser, size, { motion: true })
     const page = await ctx.newPage()
@@ -47,6 +64,8 @@ for (const [name, sizes, open, sel] of CASES) {
           return !!el && el.contains(document.activeElement) && document.activeElement !== el
         }, sel, { timeout: 400 })
         msg = `ok in ${Date.now() - t0}ms`
+        const miss = trap && (await trapped(page, sel))
+        if (miss) msg = `FAIL ${miss}`
       } catch (e) {
         const at = await page.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName.toLowerCase()}${a.id ? '#' + a.id : ''}.${a.className}` : 'none' })
         msg = /Timeout/.test(String(e)) ? `FAIL focus on ${at} after 400ms` : `FAIL ${String(e).split('\n')[0]}`

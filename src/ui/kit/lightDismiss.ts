@@ -2,12 +2,15 @@ import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import { useModalStack } from './modalStack'
 import { swallowNextClick } from './swallowNextClick'
 
-export const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])'
+export const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select, textarea, summary, [tabindex]:not([tabindex="-1"])'
 
 /** Keep Tab inside `root`: from the last focusable wrap to the first, and back. */
 export function wrapTab(e: KeyboardEvent, root: HTMLElement | null) {
   if (e.key !== 'Tab' || !root) return
-  const els = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  // only what Tab can reach: a closed <details>' controls are in the DOM but never the edge
+  const all = [...root.querySelectorAll<HTMLElement>(FOCUSABLE)]
+  const shown = all.filter((el) => (el.checkVisibility ? el.checkVisibility() : el.getClientRects().length > 0))
+  const els = shown.length ? shown : all // jsdom has no layout
   const edge = e.shiftKey ? els[0] : els[els.length - 1]
   if (document.activeElement === edge || !root.contains(document.activeElement)) {
     e.preventDefault()
