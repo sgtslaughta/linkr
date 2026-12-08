@@ -1,6 +1,8 @@
 // Browser check (card footer clip): every card's footer and its action buttons sit whole inside the card, in all 4
 // themes, light and dark, every density, at 1440 and 390, with and without tags, with the background grid off and on
-// (grid rows are a fixed height: the text clamps, the footer never goes), and at the Shape sliders' extremes.
+// (grid rows are a fixed height: the text clamps, the footer never goes), and at the Shape sliders' extremes. Also: the
+// title and domain lines never overlap, and the icon slot shows the favicon or the selection checkbox, never both
+// (at rest, hovered, and with a card ticked).
 // Usage: node scripts/check-tile-footer.mjs <base url>   (needs a running build; the cards-long surface)
 import { launch, stableContext, surfaceState } from './lib/pw.mjs'
 
@@ -36,6 +38,8 @@ const probe = (snap = false) => {
     // a button shorter than it is drawn (squeezed by the card) counts too
     const short = [...t.querySelectorAll('.tile-acts .btn')].some((b) => b.getClientRects().length && b.getBoundingClientRect().height < Number.parseFloat(getComputedStyle(b).height) - 0.5)
     if (over > 0 || short) out.clipped.push(`${t.id} ${box.height.toFixed(0)}px tall, ${over.toFixed(1)}px cut${short ? ', button squeezed' : ''}`)
+    const [ti, dom] = ['.tile-t', '.tile-dom'].map((q) => t.querySelector(q)?.getBoundingClientRect())
+    if (ti && dom && ti.bottom > dom.top + 0.5 && dom.bottom > ti.top + 0.5 && ti.right > dom.left + 0.5 && dom.right > ti.left + 0.5) out.clipped.push(`${t.id} title and domain overlap`)
     const ul = t.parentElement
     if (snap && !ul.classList.contains('tiles-subs')) {
       const cs = getComputedStyle(ul)
@@ -44,6 +48,17 @@ const probe = (snap = false) => {
     }
   }
   return out
+}
+
+/** Cards whose icon slot shows the favicon and the selection checkbox at once. */
+const slots = () => {
+  const shown = (e) => {
+    if (!e?.getClientRects().length || getComputedStyle(e).visibility !== 'visible') return false
+    for (let a = e; a && !a.classList.contains('tiles'); a = a.parentElement) if (getComputedStyle(a).opacity === '0') return false
+    return true
+  }
+  const tiles = [...document.querySelectorAll('.tiles:not(.tiles-icon) > .tile')]
+  return { n: tiles.length, tagged: 0, clipped: tiles.filter((t) => shown(t.querySelector('.tile-ic > .fav')) && shown(t.querySelector('.tile-sel'))).map((t) => `${t.id} favicon and checkbox both show`) }
 }
 
 const browser = await launch()
@@ -81,6 +96,16 @@ for (const [theme, own] of Object.entries(THEMES)) {
           report(`${theme} ${mode} ${density} grid ${grid} ${w}${snap ? ' on-grid' : ''}`, await page.evaluate(probe, snap))
         }
       }
+      // the icon slot: at rest, hovered, a card ticked (selection mode)
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.mouse.move(0, 0)
+      report(`${theme} ${mode} ${density} icon slot at rest`, await page.evaluate(slots))
+      await page.locator('.tiles > .tile[id]').nth(2).hover()
+      report(`${theme} ${mode} ${density} icon slot hovered`, await page.evaluate(slots))
+      await page.locator('.tiles > .tile[id] .tile-sel input').nth(3).check({ force: true })
+      await page.mouse.move(0, 0)
+      report(`${theme} ${mode} ${density} icon slot, a card ticked`, await page.evaluate(slots))
+      await page.locator('.tiles > .tile[id] .tile-sel input').nth(3).uncheck({ force: true })
       if (mode === 'dark') {
         await page.evaluate(() => (document.documentElement.dataset.grid = 'visible'))
         for (const [name, vars] of EXTREMES) {

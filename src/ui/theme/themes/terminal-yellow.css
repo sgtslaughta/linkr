@@ -184,6 +184,8 @@
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile-acts .btn.row-open { width: 24px; padding: 0; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open svg { display: block; }
 [data-theme='terminal-yellow'] .tiles[data-density='compact'] .row-open::after { content: none; }
+/* Open always shows here: the actions stay in line 2's flow at rest too (tiles.css takes hidden ones out) */
+[data-theme='terminal-yellow'] .tiles[data-density='compact'] .tile > .row-cell .tile-acts { position: static; pointer-events: auto; }
 /* the media slot: the pictogram square as the sign's symbol, on the chip tint */
 [data-theme='terminal-yellow'] .tile-ph .fav.picto { border-radius: 6px; }
 
