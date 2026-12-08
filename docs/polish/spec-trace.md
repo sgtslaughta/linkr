@@ -75,8 +75,8 @@ recorded ruling; the code follows the ruling), **gap** (see Open gaps).
 | 10.1 | New Gist/snippet is secret by default | ui/flows.test.tsx :: Connect GitHub Gist creates a secret Gist… | done |
 | 10.2 | Unencrypted save to a public repo warns first | ui/flows.test.tsx :: adding an unencrypted repo file in a public repo warns first, the public-repo check fails closed | done |
 | 10.3 | PBKDF2-SHA256 ≥600k → AES-GCM-256 envelope | crypto/crypto.test.ts :: uses 600000 iterations, round trips; derived key cached per source for the session (non-extractable, fresh IV per save, cleared on close/removal/re-encrypt): crypto/keyCache.test.ts; storage/sync.test.ts :: saves of an opened encrypted source reuse its derived key…; storage/switch.test.ts :: removing a source forgets its cached key | done |
-| 10.4 | Passphrase per session; optional remember on device | ui/openFile.test.tsx :: …passphrase not stored; PassphraseDialog.tsx "Remember" | partial (remember path untested) |
-| 10.5 | Lost passphrase = unrecoverable, stated in UI | manual: src/ui/PassphraseDialog.tsx:57, src/ui/sources/PassForm.tsx:29 | partial (no test) |
+| 10.4 | Passphrase per session; optional remember on device | ui/openFile.test.tsx :: …passphrase not stored; ui/passphraseRemember.test.tsx :: 10.4 (Remember ticked → unlock(pass, true) plus stored-unencrypted warning; unticked → false) | done |
+| 10.5 | Lost passphrase = unrecoverable, stated in UI | ui/passphraseRemember.test.tsx :: 10.5 (warning renders in PassphraseDialog and sources/PassForm); ui/passphrase.test.tsx | done |
 
 ## §11 Icons
 
@@ -191,6 +191,8 @@ None. G1–G4 are closed; see rows 8.11, 10.3, 12.14, 13.2, 14.5, 17.3 and 9.19 
 jsdom and axe can't hear a screen reader, so the link grids need one manual pass before each release. Cards and Table
 rows are grid rows: the grid keeps focus and points at the selected row with aria-activedescendant. Columns (id
 `start`) focuses the list itself. Start (id `miller`) columns are grids with roving focus on their rows. Check each pair, and note any miss here.
+
+How to run it: `npm run build && npx vite preview` (the production build, so the service worker and CSP are in play), then open `?demo=1` with NVDA + Chrome (Windows) and VoiceOver + Safari (macOS). Work down the table; in each cell replace ☐ with ✓ when the screen reader says what the row asks for, or with ✗ plus a one-line note of what it said instead.
 
 | Check | NVDA + Chrome | VoiceOver + Safari |
 | --- | --- | --- |
