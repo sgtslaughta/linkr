@@ -48,6 +48,8 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
   const ref = useRef<HTMLDialogElement>(null)
   const unmounting = useRef(false)
   const id = useId()
+  // Taken at render: an autoFocus child (Confirm's Cancel) has already moved focus by the time effects run
+  const openerAtRender = useRef(document.activeElement as HTMLElement | null)
   // Latest props without re-running the mount effect.
   const latest = useRef({ onClose, fallbackFocus, lightDismiss, initialFocus })
   useEffect(() => void (latest.current = { onClose, fallbackFocus, lightDismiss, initialFocus }))
@@ -56,7 +58,7 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
     const dlg = ref.current
     if (!dlg) return
     unmounting.current = false
-    const opener = document.activeElement as HTMLElement | null
+    const opener = openerAtRender.current
     const modal = !latest.current.lightDismiss
     if (!dlg.open) {
       if (modal) dlg.showModal()

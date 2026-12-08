@@ -60,7 +60,7 @@
   text-align: start;
   cursor: pointer;
 }
-.st-tab:hover { background: var(--hover); color: var(--fg); }
+.st-tab:hover:not([aria-selected='true']) { color: var(--fg); box-shadow: inset 2px 0 0 var(--line-3); } /* hover: a faint bar, never the selected tab's ground */
 .st-tab:active { background: var(--chip); color: var(--fg); }
 .st-tab[aria-selected='true'] { background: var(--sel); color: var(--on-sel); box-shadow: inset 2px 0 0 var(--on-sel); font-weight: 600; }
 .st-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

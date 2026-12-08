@@ -67,5 +67,7 @@ export function useSourcesView(start: 'list' | 'add', onClose: () => void) {
     requestClose: () => (view.mode === 'add' ? guard(close) : close()),
     /** Leave for elsewhere in the same surface (another Settings section): a touched wizard asks first. */
     leave: (go: () => void) => guard(() => (reset(), setView({ mode: 'list' }), go())),
+    /** Back to the list, dropping any input: only once the surface is already gone (it closed some other way). */
+    reset: () => (reset(), setView({ mode: 'list' })),
   }
 }

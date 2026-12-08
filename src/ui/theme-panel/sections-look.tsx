@@ -7,6 +7,7 @@ import { parseUrlParams } from '../../urlParams'
 import { dropUrlTheme, useUrlTheme } from '../../theme/useTheme'
 import { ColorField, CommitText, RangeField, Row, Section, builtinOf, effective, usePanel, useSet, type Scope } from './fields'
 import { Tooltip } from '../tooltip/Tooltip'
+import { useReadOnlyWhy } from '../readOnly'
 
 const MODES: { value: Mode; label: string; title: string }[] = [
   { value: 'light', label: 'Light', title: 'Always light' },
@@ -18,6 +19,7 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
   const { scope, layer, resolved } = usePanel()
   const synced = useLibrary((s) => s.collection.settings.theme)
   const readOnly = useLibrary((s) => s.readOnly)
+  const roWhy = useReadOnlyWhy() // locked: the T4 wording, else the read-only reason
   const set = useSet()
   // The value this scope's layer gives (device falls back to the library), not what a higher layer forces.
   const below = scope === 'device' ? synced : {}
@@ -38,7 +40,7 @@ export function ThemeSection({ device, onScope }: { device: ThemeSettings | null
     <Section title="Theme & mode" open>
       <fieldset className="tp-seg">
         <legend>Apply changes to</legend>
-        <Tooltip label={readOnly ? 'Read-only library: Save a copy… to edit' : 'Saved in your library, on every device'}>
+        <Tooltip label={readOnly ? (roWhy ?? '') : 'Saved in your library, on every device'}>
           <label>
             <input type="radio" name="tp-scope" checked={scope === 'synced'} disabled={readOnly} onChange={() => onScope('synced')} />
             All devices

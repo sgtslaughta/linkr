@@ -9,6 +9,7 @@ import { allowCollectionCss, allowOwnCss, useCssGate, useCustomCssProblems } fro
 import { toast } from '../kit/toast'
 import { ChoiceField, RangeField, Section, TextField, builtinOf, usePanel } from './fields'
 import { Tooltip } from '../tooltip/Tooltip'
+import { useReadOnlyWhy } from '../readOnly'
 import { HelpLink } from '../help/HelpLink'
 import { gate as gated } from '../kit/gate'
 
@@ -163,6 +164,7 @@ const RUNTIME = /could not be contained|needs a newer browser/
 export function CustomCssSection() {
   const applied = useLibrary((s) => s.collection.settings.theme.customCss ?? '')
   const readOnly = useLibrary((s) => s.readOnly)
+  const roWhy = useReadOnlyWhy() // locked: the T4 wording, else the read-only reason
   const collection = useCustomCssProblems()
   const runtime = collection.filter((p) => RUNTIME.test(p))
   const gate = useCssGate()
@@ -247,7 +249,7 @@ export function CustomCssSection() {
         Style Linkr with your own CSS. Stable classes: <code>.shell</code> (the app), <code>.nav</code> (sidebar), <code>.mh</code> (group header), <code>.tile</code> (card). CSS can cover the screen or send what you type to another site. Only use CSS you trust.
       </p>
       <HelpLink topic="custom-css">About custom CSS</HelpLink>
-      <Tooltip label={readOnly ? 'Read-only library: Save a copy… to edit' : broken ? 'Fix the problems listed above first' : draft === from ? 'No changes to apply yet' : 'Save this CSS to your library and apply it'}>
+      <Tooltip label={readOnly ? (roWhy ?? '') : broken ? 'Fix the problems listed above first' : draft === from ? 'No changes to apply yet' : 'Save this CSS to your library and apply it'}>
         <button
           type="button"
           className="btn pri"

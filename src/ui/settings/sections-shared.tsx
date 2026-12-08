@@ -4,17 +4,18 @@ import { useUi } from '../../store/ui'
 import { PanelBody } from '../theme-panel/ThemePanel'
 import { requestAppearance } from '../welcomeRequest'
 import { Tooltip } from '../tooltip/Tooltip'
-import { Section } from './Section'
+import { Section, useLockedWhy } from './Section'
 
 /** Settings → Appearance: the Appearance panel's own controls (same code, same state), without the library showing beside it. */
 export function AppearanceSection() {
   const id = useId()
+  const why = useLockedWhy() // the panel still changes this device's look; say why the library's is off
   const openPanel = () => {
     useUi.getState().closeDialog()
     requestAppearance()
   }
   return (
-    <Section title="Appearance" id={id} help="themes">
+    <Section title="Appearance" id={id} why={why} help="themes">
       <div className="st-lead">
         <p className="st-note">Changes apply live. To watch them on your library, open the Appearance panel instead.</p>
         <Tooltip label="Close Settings and open the Appearance panel">
