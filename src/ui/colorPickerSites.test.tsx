@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { del } from 'idb-keyval'
 import { SAMPLE } from '../sample'
@@ -88,6 +88,18 @@ test('Appearance ▸ Background: a solid color has a picker', async () => {
   const sec = await section(user, panel, 'Background')
   await pick(user, sec, 'Background color picker', '#102030')
   expect(settings().theme.background).toMatchObject({ kind: 'solid', value: '#102030' })
+})
+
+test('Appearance ▸ Background: Tint has a picker with opacity that writes rgba()', async () => {
+  act(() => useLibrary.getState().edit((d) => void (d.settings.theme.background = { kind: 'gradient', value: 'linear-gradient(#000, #fff)' })))
+  const { user, panel } = await openPanel()
+  const sec = await section(user, panel, 'Background')
+  await user.click(within(sec).getByRole('button', { name: 'Tint color picker' }))
+  const op = screen.getByRole('slider', { name: 'Opacity' })
+  expect(op).toHaveValue('20')
+  fireEvent.change(op, { target: { value: '40' } })
+  await user.keyboard('{Escape}')
+  expect(settings().theme.background).toMatchObject({ kind: 'gradient', tint: 'rgba(0, 0, 0, 0.4)' })
 })
 
 test('Group appearance: the accent picker stages the color until Save', async () => {
