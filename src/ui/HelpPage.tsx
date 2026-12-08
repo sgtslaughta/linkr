@@ -45,7 +45,7 @@ const LEDE = 'Linkr is a page that runs in your browser. Your links are one YAML
 const HOW: HelpTopic = { id: HOW_ID, title: 'How Linkr works', keywords: ['overview', 'file', 'device', 'offline'], body: [LEDE, ...NEXT.flat()].join(' ') }
 
 const title = (id: string) => HELP_TOPICS.find((t) => t.id === id)?.title ?? id
-/** A topic on this page (not the docked panel over the library). */
+/** A topic on this page (not the Help panel over the library). */
 const page = (id: string) => `#/help/${id}?page`
 
 /** The index: a search over every topic, else four sections (R19), How Linkr works first. */

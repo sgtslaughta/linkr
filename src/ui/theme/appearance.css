@@ -1,4 +1,5 @@
-/* Appearance panel: a non-modal Dialog (show()) docked right, so the app beside it is the live preview. */
+/* Appearance panel: a non-modal Dialog (show()) over the app's right edge; the app it leaves uncovered is the live
+   preview. */
 .modal.theme-panel {
   position: fixed;
   inset: 0 0 0 auto;
@@ -8,7 +9,7 @@
   max-height: 100dvh;
   margin: 0 0 0 auto;
   border-width: 0 0 0 1px;
-  box-shadow: var(--shadow); /* over the app (no scrim: the live preview stays visible beside it) */
+  box-shadow: var(--shadow); /* over the app (no scrim: the uncovered app is the live preview) */
 }
 /* the panel's first focus target never sits flush under the header (P1-117, P1-119) */
 .modal.theme-panel .modal-b { scroll-padding-top: 16px; }

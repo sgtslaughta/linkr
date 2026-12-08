@@ -24,7 +24,7 @@
   [data-theme='terminal-yellow'] .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
 }
 
-/* A docked panel (or a window) leaving the app under 1100px: the "/" hint and the magnifier go (the framed field and
+/* A window under 1100px: the "/" hint and the magnifier go (the framed field and
    its placeholder say what it is; the tooltip keeps the key) and the bar tightens, so the whole placeholder still
    shows (P2-010; at 1280 with Appearance the search had 100px of the 184px it needs) */
 @container app (min-width: 768px) and (max-width: 1099px) {

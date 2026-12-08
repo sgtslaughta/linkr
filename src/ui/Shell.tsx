@@ -112,7 +112,7 @@ export function Shell({ onSources = noop, onStatus = noop, banner }: ShellProps 
   // Unlock buttons in the sidebar, stats and header of a locked library ask for the passphrase dialog (T4)
   useEffect(() => onUnlockRequest(() => onStatus('locked')), [onStatus])
   const [themeOpen, setThemeOpen] = useState(false)
-  // Every form opens in front: a docked Appearance panel closes first, however the form was opened (click, keys,
+  // Every form opens in front: an open Appearance panel closes first, however the form was opened (click, keys,
   // palette), so it never lands under the panel.
   const setForm = (f: Form) => {
     if (f) setThemeOpen(false)

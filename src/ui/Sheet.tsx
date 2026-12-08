@@ -23,7 +23,7 @@ interface SheetProps {
 }
 
 /**
- * Side sheet form, non-blocking: the app stays usable beside it and a press outside closes it (that click is
+ * Side sheet form, non-blocking: the app it leaves uncovered stays usable and a press outside closes it (that click is
  * swallowed). Esc closes; Tab stays inside; focus returns to the invoker unless the press put it somewhere.
  */
 // Deliberately not kit/Dialog: a full-height side panel form, not a centred modal.

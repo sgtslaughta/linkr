@@ -126,7 +126,7 @@ button.sync[data-demo]:not(:disabled):hover { border-color: var(--fg); }
   button.sync:not([data-demo]) .sync-long { display: none; }
   button.sync:not([data-demo]) .sync-mid { display: inline; }
 }
-/* Last fold (topFold.ts): below 1020px of app width (a docked panel takes its share, layout.css) the chip is its dot or glyph plus one short word for states that are not "Saved"; the full text stays in its title and aria-label */
+/* Last fold (topFold.ts): below 1020px of window width the chip is its dot or glyph plus one short word for states that are not "Saved"; the full text stays in its title and aria-label */
 @container app (max-width: 1019px) {
   button.sync { flex: none; width: 32px; padding: 0; justify-content: center; }
   button.sync .sync-long { display: none; }

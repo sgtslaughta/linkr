@@ -60,7 +60,7 @@
 .tools + .sync { margin-left: 8px; }
 
 /* Side sheet form. Below 1280px a scrim dims the app (a press on it closes the sheet): the 440px sheet would cover the
-   top bar's end and cut the list mid-card (P3-034); wider, the app stays visible beside it. */
+   top bar's end and cut the list mid-card (P3-034); wider, it overlays the app's right edge with a shadow, no scrim. */
 .sheet-scrim {
   position: fixed;
   inset: 0;

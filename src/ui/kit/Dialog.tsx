@@ -26,10 +26,9 @@ interface DialogProps {
 }
 /** Not a first stop: help links and ⋯ menus would pop their tooltip or menu before the user has done anything. */
 const SIDE = '.help-link, [aria-haspopup="menu"]'
-/** A docked panel stays open while these are used (P2-019, Q4): navigation only (search, density, the view
- *  switcher, lens, sort, filters) changes what the app shows beside it, the point of a live preview. The top
- *  bar's menus (More, Library) too: More exists only because the panel narrows the bar, and the dialogs their
- *  items open are modal, in front of the panel. */
+/** A side panel stays open while these are used (P2-019, Q4): navigation only (search, density, the view
+ *  switcher, lens, sort, filters) changes what the app shows around it, the point of a live preview. The top
+ *  bar's menus (More, Library) too: the dialogs their items open are modal, in front of the panel. */
 export const KEEP_OPEN = '.top .search, .top .density, .top [aria-haspopup="menu"], .top [role=menu], .mh-tools'
 /** Other top-bar controls open a form, menu or dialog of their own: the panel closes and the press goes through,
  *  so the new surface opens in front, never under the panel. Esc and Close still close it. */

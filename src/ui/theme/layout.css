@@ -310,7 +310,7 @@ body { container: app / inline-size; }
   .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
 }
 @container app (min-width: 768px) and (max-width: 1099px) {
-  /* Terminal Yellow keeps the magnifier and the "/" hint beside a docked panel, as the other themes do (P3-054) */
+  /* Terminal Yellow keeps the magnifier and the "/" hint at these widths, as the other themes do (P3-054) */
   [data-theme='terminal-yellow'] .top .search { gap: calc(var(--space) * 0.75); }
   [data-theme='terminal-yellow'] .top .search svg { display: block; }
   [data-theme='terminal-yellow'] .top .search kbd { display: inline; }

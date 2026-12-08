@@ -18,7 +18,8 @@ const typing = (t: EventTarget) =>
 const back = () =>
   document.querySelector<HTMLElement>('.top button[aria-label=Appearance]') ?? document.querySelector<HTMLElement>('.top button[aria-label=More]')
 
-/** The Appearance panel: a non-blocking Dialog docked right; the app beside it is the live preview, a press there closes it. */
+/** The Appearance panel: a non-blocking Dialog over the app's right edge; the app it leaves uncovered is the live
+ *  preview, a press there closes it, and Tab stays inside it (it covers app controls). */
 export function ThemePanel({ open, onClose }: { open: boolean; onClose(): void }) {
   return (
     <Dialog open={open} title="Appearance" onClose={onClose} wide lightDismiss className="theme-panel" fallbackFocus={back}>
