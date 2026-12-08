@@ -79,6 +79,6 @@ test('P2-001 (review I2, M1): card actions leave the flow only hidden and with a
   expect(block).toMatch(/\.tile:not\(:hover, \[aria-selected='true'\], :focus-within\) \.tile-acts \{ position: absolute;[^}]*pointer-events: none;/)
   // outside that block nothing takes the actions out of flow or off the pointer, but compact cards: there they overlay
   // the end of line 2 by design (on the card's ground; touch pads line 2 clear of them), compactLayout.test.ts
-  const rest = tiles.replace(block, '').split('\n').filter((l) => !l.includes("[data-density='compact']")).join('\n')
+  const rest = tiles.replace(block, '').split('\n').filter((l) => !/(^|[\s,])\.tiles\[data-density='compact'\]/.test(l)).join('\n')
   expect(rest).not.toMatch(/\.tile-acts[^{]*\{[^}]*(position: absolute|pointer-events: none)/)
 })
