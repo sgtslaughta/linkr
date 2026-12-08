@@ -25,4 +25,7 @@ describe('review B minors', () => {
   test('the dark-mode favicon plate is only for a raster icon that shows (img:not([hidden]))', () => {
     expect(css('list.css')).toMatch(/\[data-mode='dark'\] :is\(\.fav, \.pal-fav\):has\(> img:not\(\[hidden\]\)\)\s*\{/)
   })
+  test('the "?" help button is a bordered .btn.icon like the other help/info buttons, not a borderless 24px target', () => {
+    expect(css('help.css')).not.toMatch(/\.help-link \{[^}]*(min-width|min-height|border-color: transparent)/)
+  })
 })

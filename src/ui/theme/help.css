@@ -127,8 +127,8 @@
 .modal-f a:not(.btn),
 .note a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
 
-/* Inline "?" buttons: quiet, 24px minimum target */
-.help-link { min-width: 24px; min-height: 24px; color: var(--fg-2); border-color: transparent; }
+/* Inline "?" buttons: a bordered .btn.icon (32×32), like the other help/info buttons */
+.help-link { color: var(--fg-2); }
 .help-link:hover { color: var(--fg); }
 .modal-f > .help-link:first-child,
 .exp-f > .help-link:first-child { margin-inline-end: auto; }
