@@ -34,6 +34,8 @@ export const KEEP_OPEN = '.top .search, .top .density, .top [aria-haspopup="menu
  *  so the new surface opens in front, never under the panel. Esc and Close still close it. */
 const CLOSE_THROUGH = '.top'
 const typing = (a: Element) => a.matches('input:not([type=radio], [type=checkbox], [type=range]), textarea, select, [contenteditable=true]')
+/** Settings' own opener: its gear, or the More button when the bar folds it away. */
+const settingsOpener = () => document.querySelector<HTMLElement>('.top button[aria-label="Settings"], .top button[aria-label="More"]')
 const defaultFallback = () => document.querySelector<HTMLElement>('.tiles[role=grid], .tiles-lens, .miller-col') ?? document.querySelector<HTMLElement>('main')
 
 /**
@@ -50,6 +52,8 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
   const id = useId()
   // Taken at render: an autoFocus child (Confirm's Cancel) has already moved focus by the time effects run
   const openerAtRender = useRef(document.activeElement as HTMLElement | null)
+  // Opened from inside Settings (which this dialog replaced): its controls are gone on close, so go where Settings began
+  const fromSettings = useRef(!!openerAtRender.current?.closest('.settings-modal'))
   // Latest props without re-running the mount effect.
   const latest = useRef({ onClose, fallbackFocus, lightDismiss, initialFocus })
   useEffect(() => {
@@ -82,7 +86,7 @@ function ModalDialog({ title, icon, onClose, children, footer, wide, className, 
       // A side panel left for a kept control (the view switcher): focus stays where the user put it (P2-019).
       const a = document.activeElement
       if (!modal && a && a !== document.body && a.isConnected && !dlg.contains(a)) return
-      const back = opener && opener !== document.body && opener.isConnected ? opener : latest.current.fallbackFocus()
+      const back = opener && opener !== document.body && opener.isConnected ? opener : ((fromSettings.current && settingsOpener()) || latest.current.fallbackFocus())
       back?.focus()
     }
   }, [])

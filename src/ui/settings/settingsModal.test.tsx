@@ -120,6 +120,16 @@ test('a page opened on #/settings replaces the hash on Close (nothing to go back
   back.mockRestore()
 })
 
+test('a dialog opened from Settings returns focus to the Settings gear when closed', async () => {
+  const user = setup()
+  await user.click(screen.getByRole('button', { name: 'Settings' }))
+  await user.click(screen.getByRole('tab', { name: 'Import & export' }))
+  await user.click(screen.getByRole('button', { name: 'Export…' }))
+  expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
+  await user.keyboard('{Escape}')
+  expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus()
+})
+
 test('Storage: leaving mid-setup by tab asks first; Cancel keeps the input and focus on the selected tab', async () => {
   const user = setup()
   act(() => useUi.getState().openDialog('settings', 'storage'))
