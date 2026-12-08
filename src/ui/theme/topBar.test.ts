@@ -20,10 +20,11 @@ describe('top bar controls', () => {
     // no theme puts the box back around top-bar tools
     expect(css('themes/terminal-yellow.css')).not.toMatch(/\.top \.density|:is\(\.top, \.gh-acts/)
   })
-  test('folding is staged: density label below 1500px, tool labels below 1440px', () => {
+  test('tools are icons only at every width, in every theme', () => {
     const f = css('forms.css')
-    expect(f).toMatch(/@media \(max-width: 1499px\)\s*\{\s*\.density \.lbl\s*\{\s*display:\s*none/)
-    expect(f).toMatch(/@media \(max-width: 1439px\)\s*\{\s*\.tools \.lbl\s*\{\s*display:\s*none/)
+    expect(f).toMatch(/^\.density \.lbl, \.tools \.lbl \{ display: none; \}/m)
+    expect(f).not.toMatch(/@media[^{]*\{\s*\.(density|tools) \.lbl/)
+    expect(css('themes/terminal-yellow.css')).not.toMatch(/\.lbl/)
   })
   test('search shrinks as needed, never forcing the bar past the window (P1-006); status truncates', () => {
     expect(css('layout.css')).toMatch(/\.search\s*\{\s*flex:\s*0 1 420px;\s*min-width:\s*0;/)

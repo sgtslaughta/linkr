@@ -17,12 +17,6 @@
   [data-theme='terminal-yellow'] .search { flex-basis: 520px; height: 38px; }
   [data-theme='terminal-yellow'] .top { --btn-h: 32px; }
 }
-/* The bar starts after the 240px nav, so the tool labels fold sooner than elsewhere (forms.css: 1439px), at 1800:
-   the search keeps 300px and more from 1100 to 1920, with the save-error chip too (P2-010) */
-@media (max-width: 1799px) {
-  [data-theme='terminal-yellow'] .tools .lbl { display: none; }
-  [data-theme='terminal-yellow'] .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
-}
 
 /* A window under 1100px: the "/" hint and the magnifier go (the framed field and
    its placeholder say what it is; the tooltip keeps the key) and the bar tightens, so the whole placeholder still

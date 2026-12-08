@@ -304,11 +304,6 @@
 /* Side panels (Appearance, Help) and the link/group sheet overlay the app at every width: the app never shrinks or
    reflows under them (user ruling over P2-018 / Q3). <body> is the "app" container the top bar's folds key on. */
 body { container: app / inline-size; }
-@container app (max-width: 1499px) { .density .lbl { display: none; } .top .density { padding-left: 1px; } }
-@container app (max-width: 1439px) {
-  .tools .lbl { display: none; }
-  .tools .btn { width: var(--btn-h); padding: 0; justify-content: center; }
-}
 @container app (min-width: 768px) and (max-width: 1099px) {
   /* Terminal Yellow keeps the magnifier and the "/" hint at these widths, as the other themes do (P3-054) */
   [data-theme='terminal-yellow'] .top .search { gap: calc(var(--space) * 0.75); }
