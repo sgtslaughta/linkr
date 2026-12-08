@@ -19,11 +19,11 @@ export { TABS_ERROR } from './sections-basic'
 const PHONE = '(max-width: 767px)'
 const phone = () => !!window.matchMedia?.(PHONE).matches
 
-/** Close after `#/settings/<section>`: an in-app link pushed that entry, so step back over it (no dead entry for
- *  Back); a page opened on it has nothing to go back to, so the hash is replaced. */
-function dropHash(pushed: boolean) {
+/** Close after `#/settings/<section>`: in-app links pushed `pushed` entries, so step back over all of them (no dead
+ *  entry for Back); a page opened on it has nothing to go back to, so the hash is replaced. */
+function dropHash(pushed: number) {
   if (!location.hash.startsWith('#/settings')) return
-  if (pushed) return history.back()
+  if (pushed > 0) return history.go(-pushed)
   history.replaceState(null, '', location.pathname + location.search)
   window.dispatchEvent(new HashChangeEvent('hashchange'))
 }
@@ -40,14 +40,16 @@ function useSettingsRoute(open: boolean, requestClose: () => void, onClosed: () 
   const route = useRoute()
   const linked = route.kind === 'settings' ? route.section : null
   const was = useRef<string | null | undefined>(undefined) // undefined: the first route, the page's own address
-  const pushed = useRef(false)
+  const pushed = useRef(0)
+  const landed = useRef(false)
   useEffect(() => {
     const ui = useUi.getState()
     if (linked !== null) {
-      if (was.current === null) pushed.current = true // reached in the app: an entry of its own
+      if (was.current === undefined) landed.current = true // the page's own address: nothing to step back to
+      else if (!landed.current && was.current !== linked) pushed.current++ // reached in the app: an entry of its own
       ui.openDialog('settings', isSectionId(linked) ? linked : undefined)
     } else if (was.current && ui.dialog?.id === 'settings') {
-      pushed.current = false // Back already left the entry
+      pushed.current = 0 // Back already left the entry
       latest.current.requestClose()
     }
     was.current = linked
@@ -57,7 +59,8 @@ function useSettingsRoute(open: boolean, requestClose: () => void, onClosed: () 
     if (shown.current && !open) {
       latest.current.onClosed()
       dropHash(pushed.current) // however it closed: Close, Esc, a dialog it opened, the tour
-      pushed.current = false
+      pushed.current = 0
+      landed.current = false
     }
     shown.current = open
   }, [open])

@@ -90,17 +90,30 @@ test('#/settings/<section> opens there; Back (leaving the hash) closes it; Close
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   })
   await waitFor(() => expect(selected()).toHaveTextContent('Storage'))
-  const back = vi.spyOn(history, 'back').mockImplementation(() => goHash(''))
+  const back = vi.spyOn(history, 'go').mockImplementation(() => goHash(''))
   await userEvent.click(within(settingsDlg()).getByRole('button', { name: 'Close' }))
-  expect(back).toHaveBeenCalled() // reached in the app: step back over its entry, no dead entry left for Back
+  expect(back).toHaveBeenCalledWith(-1) // reached in the app: step back over its entry, no dead entry left for Back
   expect(location.hash).toBe('')
   back.mockRestore()
+})
+
+test('two in-app hash pushes while open: one Close steps back over both entries', async () => {
+  setup()
+  const go = vi.spyOn(history, 'go').mockImplementation(() => goHash(''))
+  act(() => void (location.hash = '#/settings/storage'))
+  await waitFor(() => expect(selected()).toHaveTextContent('Storage'))
+  act(() => void (location.hash = '#/settings/tags'))
+  await waitFor(() => expect(selected()).toHaveTextContent('Tags'))
+  await userEvent.click(within(settingsDlg()).getByRole('button', { name: 'Close' }))
+  expect(go).toHaveBeenCalledWith(-2)
+  expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
+  go.mockRestore()
 })
 
 test('a page opened on #/settings replaces the hash on Close (nothing to go back to)', async () => {
   const user = setup({ hash: '#/settings/general' })
   await waitFor(() => expect(selected()).toHaveTextContent('General'))
-  const back = vi.spyOn(history, 'back')
+  const back = vi.spyOn(history, 'go')
   await user.keyboard('{Escape}')
   expect(back).not.toHaveBeenCalled()
   expect(location.hash).toBe('')
