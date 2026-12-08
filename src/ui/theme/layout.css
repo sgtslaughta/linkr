@@ -290,6 +290,16 @@
   }
   .search:focus-within input { flex: 1; width: auto; }
 }
+/* The narrowest phones: the error and conflict chips keep their word (flows.css), so the bar's edges, gaps and
+   hairlines tighten instead (check-topbar sweeps 320px up, with room for one more icon tool) */
+/* up to 399px the demo chip's "Get started" stays (Q2): the edges give 4px each */
+@container app (max-width: 399px) { .shell .top { --top-x: 12px; } }
+@container app (max-width: 359px) {
+  .shell .top { --top-x: 6px; --top-gap: 6px; }
+  .top .tools + .sync { margin-left: 0; }
+  .top .tg + .tg::before { display: none; } /* the groups part by their gap alone */
+  .top button.sync[data-short] { padding: 0 5px; gap: 4px; }
+}
 
 /* Side panels (Appearance, Help) and the link/group sheet overlay the app at every width: the app never shrinks or
    reflows under them (user ruling over P2-018 / Q3). <body> is the "app" container the top bar's folds key on. */

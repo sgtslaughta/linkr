@@ -22,7 +22,8 @@ export const FOLD_ORDER: { id: FoldId; at: number }[] = [
   { id: 'appearance', at: 1139 },
   { id: 'yaml', at: 1019 },
   { id: 'sources', at: 899 },
-  { id: 'history', at: 439 },
+  // phones: sized with room for one more 32px icon tool (a settings gear) beside Library and More (S21)
+  { id: 'history', at: 459 },
   { id: 'demo', at: 379 },
 ]
 
