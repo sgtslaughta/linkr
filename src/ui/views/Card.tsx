@@ -4,7 +4,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Id, Link, Settings } from '../../model/types'
 import { hostOf } from '../../model/url'
-import { DATA_IMAGE_MAX, isSafeIcon } from '../../model/iconUrl'
+import { DATA_IMAGE_MAX, isSafePreview } from '../../model/iconUrl'
 import type { CardField, Layout } from '../../theme/types'
 import { LinkGlyph } from '../slots/LinkGlyph'
 import { ShortName } from '../slots/ShortName'
@@ -20,6 +20,7 @@ import { readOnlyWhy } from '../useExternalDrop'
 import { readOnlyGrip } from './grip'
 import { Tooltip } from '../tooltip/Tooltip'
 import { useSlots } from '../../theme/useTheme'
+import { useTips } from '../bookmarkletTips'
 import { plural } from '../../text/plural'
 
 export type CardStyle = Layout['cardStyle']
@@ -34,15 +35,15 @@ export const typeLabel = (l: Link, s: Settings) => {
 }
 
 /**
- * The 2:1 media slot (spacious, and the preview style): the preview when it passes the icon rule (a data:
- * raster within the cap, or the link's own origin, so nothing is fetched off the airgap), lazy, no
+ * The 2:1 media slot (spacious, and the preview style): the preview when it is a data: raster within the cap,
+ * on the link's own origin, or (the device setting, on by default) any http(s) URL; lazy, no
  * referrer. Spacious cards show it only when there is one (P1-030: no letter-tile hero); the preview style
  * keeps the slot on every card. With none, or when it fails, a placeholder: the link's icon on a tinted ground, drawn 100px and scaled by CSS to overfill the box.
  */
-const usablePreview = (l: Link) => (l.preview && isSafeIcon(l.preview, l.url, DATA_IMAGE_MAX) ? l.preview : null)
+const usablePreview = (l: Link, remote: boolean) => (l.preview && isSafePreview(l.preview, l.url, remote, DATA_IMAGE_MAX) ? l.preview : null)
 
 function Media({ l, iconSize }: { l: Link; iconSize: number }) {
-  const src = usablePreview(l)
+  const src = usablePreview(l, useTips((s) => s.remotePreviews))
   const [failed, setFailed] = useState<string | null>(null)
   return (
     <div className="tile-media">
@@ -131,9 +132,10 @@ export function Card({ l, settings, selected, style, density, has, canDrag, buck
   const select = () => onSelect(l.id, bucket)
   const rp = useRowPointer(l, select, onMenu)
   const sel = useSelected(l.id)
+  const remote = useTips((s) => s.remotePreviews)
   const icon = style === 'icon'
   const ty = !icon && has('type') ? typeLabel(l, settings) : ''
-  const media = !icon && (style === 'preview' || (has('preview') && !!usablePreview(l)))
+  const media = !icon && (style === 'preview' || (has('preview') && !!usablePreview(l, remote)))
   const notes = !icon && has('notes') ? notesSnippet(l.notes) : ''
   const tags = !icon && has('tags') && l.tags?.length ? l.tags : null
   const dates = !icon && (has('added') || has('updated'))

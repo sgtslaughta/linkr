@@ -8,6 +8,7 @@ import type { Layout, ThemeId } from '../../theme/types'
 import { Shell } from '../Shell'
 import { columnsOf, forgetColumns, gridStep } from './gridStep'
 import { notesSnippet } from './cardText'
+import { reloadTips, setRemotePreviews } from '../bookmarkletTips'
 
 const DEV = 'g_00000002'
 const RS = 'l_00000002' // desc, notes, two tags, dates
@@ -28,7 +29,7 @@ function shell(edit: (c: Collection) => void = () => {}) {
 const withLayout = (l: Partial<Layout>, base?: ThemeId) => (c: Collection) => void (c.settings.theme = base ? { base, layout: l } : { layout: l })
 const card = (id = RS) => document.getElementById(`row-${id}`)!
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => (localStorage.clear(), reloadTips()))
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 describe('the Cards view always renders cards', () => {
@@ -78,7 +79,23 @@ describe('density drives what a card shows', () => {
     expect(within(card()).queryByRole('img', { name: 'Pinned' })).toBeNull()
   })
 
-  test('spacious: previews follow the icon rule (data: or the link\'s own origin); others are absent', () => {
+  test('spacious: a cross-origin preview shows by default; javascript: and svg never', () => {
+    shell((c) => {
+      withLayout({ density: 'spacious' })(c)
+      const ls = c.groups[1].links
+      ls[2].preview = 'https://cdn.example.com/shot.png'
+      ls[3].preview = 'javascript:alert(1)'
+      ls[4].preview = 'data:image/svg+xml;base64,PHN2Zz4='
+    })
+    const img = (id: string) => card(id).querySelector('img.tile-preview')
+    expect(img('l_00000003')).toHaveAttribute('src', 'https://cdn.example.com/shot.png')
+    expect(img('l_00000003')).toHaveAttribute('referrerpolicy', 'no-referrer')
+    expect(img('l_00000004')).toBeNull()
+    expect(img('l_00000005')).toBeNull()
+  })
+
+  test('spacious: with remote previews off, only data: or the link\'s own origin show', () => {
+    act(() => setRemotePreviews(false))
     shell((c) => {
       withLayout({ density: 'spacious' })(c)
       const ls = c.groups[1].links
@@ -98,6 +115,7 @@ describe('density drives what a card shows', () => {
   })
 
   test('spacious: a card with no usable preview has no hero (P1-030); the icon stays in the header', () => {
+    act(() => setRemotePreviews(false))
     shell((c) => {
       withLayout({ density: 'spacious' })(c)
       c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png' // off-origin: not usable
@@ -108,6 +126,7 @@ describe('density drives what a card shows', () => {
   })
 
   test('preview style: every card reserves the media slot; with no usable preview it shows the icon placeholder', () => {
+    act(() => setRemotePreviews(false))
     shell((c) => {
       withLayout({ cardStyle: 'preview' })(c)
       c.groups[1].links[0].preview = 'https://cdn.example.com/shot.png'

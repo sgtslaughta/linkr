@@ -1,3 +1,4 @@
+import { reloadTips } from '../bookmarkletTips'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SAMPLE } from '../../sample'
@@ -28,7 +29,7 @@ function open(readOnly = false, demo = false, section?: SectionId) {
 }
 const tab = (name: string) => user().click(screen.getByRole('tab', { name }))
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => (localStorage.clear(), reloadTips()))
 
 test('Autosave switch writes settings.autosave in one undoable edit', async () => {
   open()
@@ -43,7 +44,7 @@ test('P2-101: in the demo Autosave is off and says nothing is saved', () => {
   open(false, true)
   const sw = screen.getByRole('switch', { name: 'Autosave' })
   expect(sw).toHaveAttribute('aria-checked', 'false')
-  expect(sw).toBeOff()
+  expect(sw).not.toBeChecked()
   expect(screen.getByText('Demo library: nothing is saved. Choose Get started to keep your links')).toBeInTheDocument()
 })
 
@@ -212,4 +213,17 @@ test('Library menu Settings… opens the dialog', async () => {
   await u.click(screen.getByRole('button', { name: 'Library' }))
   await u.click(screen.getByRole('menuitem', { name: 'Settings…' }))
   expect(useUi.getState().dialog?.id).toBe('settings')
+})
+
+test('Show preview images from other sites toggles and persists', async () => {
+  open()
+  await tab('This device')
+  const sw = screen.getByRole('switch', { name: 'Show preview images from other sites' })
+  expect(sw).toBeChecked()
+  await user().click(sw)
+  expect(localStorage.getItem('linkr:no-remote-previews')).toBe('1')
+  expect(sw).not.toBeChecked()
+  await user().click(sw)
+  expect(localStorage.getItem('linkr:no-remote-previews')).toBeNull()
+  expect(sw).toBeChecked()
 })

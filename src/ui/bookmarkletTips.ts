@@ -7,6 +7,8 @@ export const OFF_KEY = 'linkr:bookmarklet-tips-off'
 export const SEEN_KEY = 'linkr:bookmarklet-tip-seen'
 /** Device pref: don't look up a typed or pasted URL's page for its title (default: do). */
 export const NO_LOOKUP_KEY = 'linkr:no-auto-lookup'
+/** Device pref: don't load preview images from other sites (default: do). */
+export const NO_REMOTE_PREVIEW_KEY = 'linkr:no-remote-previews'
 
 const read = (k: string) => {
   try {
@@ -24,14 +26,16 @@ const write = (k: string, on: boolean) => {
   }
 }
 
-export const useTips = create<{ done: boolean; off: boolean; noLookup: boolean }>(() => ({ done: read(DONE_KEY), off: read(OFF_KEY), noLookup: read(NO_LOOKUP_KEY) }))
+const state = () => ({ done: read(DONE_KEY), off: read(OFF_KEY), noLookup: read(NO_LOOKUP_KEY), remotePreviews: !read(NO_REMOTE_PREVIEW_KEY) })
+
+export const useTips = create<{ done: boolean; off: boolean; noLookup: boolean; remotePreviews: boolean }>(() => state())
 
 /** Whether the full prompt was shown before this one (read once per mount), and mark it shown. */
 export const tipSeen = () => read(SEEN_KEY)
 export const markTipSeen = () => write(SEEN_KEY, true)
 
 /** Re-read both flags from storage (tests, another tab). */
-export const reloadTips = () => useTips.setState({ done: read(DONE_KEY), off: read(OFF_KEY), noLookup: read(NO_LOOKUP_KEY) })
+export const reloadTips = () => useTips.setState(state())
 
 /** The first bookmarklet save arrived: the how-to has done its job. */
 export function markBookmarkletDone() {
@@ -53,3 +57,9 @@ export function setAutoLookup(on: boolean) {
 
 /** The "next time" hint after a manual add that could not look the page up. */
 export const useShowNudge = () => useTips((s) => !s.off)
+
+/** Settings ▸ This device: show preview images hosted on other sites. */
+export function setRemotePreviews(on: boolean) {
+  write(NO_REMOTE_PREVIEW_KEY, !on)
+  useTips.setState({ remotePreviews: on })
+}

@@ -6,7 +6,7 @@ import { rememberView, VIEWS, isViewId } from '../../views/registry'
 import type { Settings } from '../../model/types'
 import { Switch } from '../kit/Switch'
 import { gate } from '../kit/gate'
-import { setAutoLookup, setTipsOff, useTips } from '../bookmarkletTips'
+import { setAutoLookup, setRemotePreviews, setTipsOff, useTips } from '../bookmarkletTips'
 import { Section, useLockedWhy } from './Section'
 import { useDraft } from './useDraft'
 import { Tooltip } from '../tooltip/Tooltip'
@@ -92,6 +92,7 @@ export function General({ ask, onAsk }: { ask: boolean; onAsk(on: boolean): void
 export function Device() {
   const off = useTips((s) => s.off)
   const noLookup = useTips((s) => s.noLookup)
+  const remote = useTips((s) => s.remotePreviews)
   const id = useId()
   const tour = () => {
     useUi.getState().closeDialog()
@@ -102,6 +103,7 @@ export function Device() {
       <p className="st-note">These stay on this device and are never saved to your library.</p>
       <Switch label="Bookmarklet tips" desc="Reminders about the Save to Linkr bookmarklet" checked={!off} onChange={(on) => setTipsOff(!on)} />
       <Switch label="Look up page titles automatically" desc="When you add a link, Linkr asks its site for the page's title and description" checked={!noLookup} onChange={setAutoLookup} />
+      <Switch label="Show preview images from other sites" desc="Preview images often live on another server (a CDN). Turn off to load only images from the link's own site, for privacy or on a closed network." checked={remote} onChange={setRemotePreviews} />
       <Tooltip label="Close Settings and walk through the main controls">
         <button type="button" className="btn" onClick={tour}>
           Take the tour
