@@ -6,7 +6,7 @@ import { useLibrary } from '../../store/library'
 import { ColorPicker } from './ColorPicker'
 import { hsvToHex } from './colorMath'
 
-function Harness({ initial = '#FF0000', allowNone = false, label = 'Accent', onCommit = (_: string) => {} }) {
+function Harness({ initial = '#FF0000', allowNone = false, label = 'Accent', onCommit = (() => {}) as (hex: string) => void }) {
   const [v, setV] = useState(initial)
   return (
     <>

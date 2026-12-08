@@ -143,7 +143,7 @@ function Popover({ id, title, start, allowNone, wrap, anchor, onChange, onCommit
     return () => {
       if (!skip.current) commit()
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps -- unmount only; commit reads refs
+  }, []) // unmount only; commit reads refs
   const close = (refocus: boolean) => latest.current.onClose(refocus)
 
   // Top layer where supported (above modal dialogs), placed under the trigger and kept 8px inside the viewport.
