@@ -131,7 +131,7 @@ export function BookmarkletPrompt() {
                 // focus moves first: the tip unmounts, and a removed focused control would drop it to <body>
                 focusAfterHide(e.currentTarget.closest<HTMLElement>('.bm-tip')!)
                 setTipsOff(true)
-                toast('Turn tips back on in Setup', { label: 'Open Setup', run: () => navigate('#/setup') })
+                toast('Turn tips back on in Capture and go-links', { label: 'Open Capture and go-links', run: () => navigate('#/setup') })
               }}
             >
               <X size={16} strokeWidth={1.5} aria-hidden />

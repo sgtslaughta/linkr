@@ -146,7 +146,7 @@ test('P3-019: hiding the tip by keyboard keeps focus in the dialog and says how 
   expect(screen.queryByRole('note')).toBeNull()
   expect(document.activeElement).not.toBe(document.body)
   expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
-  expect(useToasts.getState().items.map((t) => t.message)).toContain('Turn tips back on in Setup')
+  expect(useToasts.getState().items.map((t) => t.message)).toContain('Turn tips back on in Capture and go-links')
 })
 
 test('P3-062: after its first view the tip is one line with a Show steps toggle', async () => {
