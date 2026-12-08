@@ -24,6 +24,11 @@ test('theme cards and mode switch apply live', async () => {
   await waitFor(() => expect(html().dataset.mode).toBe('dark'))
 })
 
+test('opens with focus on the All devices radio, not a section summary', async () => {
+  await openPanel()
+  expect(screen.getByRole('radio', { name: 'All devices' })).toHaveFocus()
+})
+
 test('only Theme & mode is open by default', async () => {
   const { panel } = await openPanel()
   const open = [...panel.querySelectorAll('details')].filter((d) => d.open).map((d) => d.querySelector('summary')?.textContent)
