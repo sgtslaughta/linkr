@@ -161,3 +161,13 @@ Reduced motion stops all of these, the YAML caret blink included.
 | **total rows** | **91** |
 
 Raw input was P0 0 · P1 31 · P2 ~73 across 4 slices (slice 0: 7/17, slice 1: 5/24, slice 2: 12/18, slice 3: 7/19 incl. the split `:active` row). Duplicates merged (the primary-hover root cause alone was reported by all 4 slices), keeping the highest severity; P2 parts of a P1 root cause folded into it.
+
+## Pass 3 close (2026-12-08)
+
+- Batches A–E, the sweep, the tail batch and the user requests merged (3287a50 → 2e776c6, 109 commits): one state system (hover, pressed, disabled) and `--radius` on every control in all 4 themes; Settings modal (General, Appearance, Storage, Shortcuts, Tags, Types, This device, Import & export); Appearance and Help open over the app at every width; help side nav always visible, with ranked search; Add ▾ split menu ("More ways to add": Add link, Add group, Import bookmarks, Save to Linkr bookmarklet), covered by the tour and Getting started; over-scroll fixed; Settings history (Close/Esc closes in one press from any entry).
+- Help media regenerated on the final UI (Construction Grid light): 56 files, 7,000,687 B (17 GIFs, 22 PNGs, 17 posters), every dialog, sheet, menu and toast whole in every frame; independent review, then a scoped re-review, approved.
+- Gate on 2e776c6: `npm run check` 2672 passed · `npm run e2e` 107 · build ok · `check:offline:dist` no external hosts · check-reflow 752/752 at 390×844 · check-table-rows ok · check-tokens ok · check-topbar ok · check:focus-motion, check:control-states, check:overscroll ok.
+- Left open (P2, by ruling in `pass3-batches.md`): P3-043 (search first keystroke inside INP "good"), P3-074 (load CLS 0.02, inside "good"), P3-036 card match highlight (a feature, not a fix).
+- Dropped by ruling: scrolling the edited card beside the sheet (the user chose sheets that open over the app; reflow would push it).
+- Known P2 refinements after 1.0: Help Back goes to the previous topic (today it leaves Help); single-link Trash focus; PageDown selection in cards; legacy row height.
+- Status column: rows stay `open` as written by the critics; the close above replaces per-row marking (same as passes 1 and 2).
