@@ -7,6 +7,7 @@
     { "wait": 500 },
     { "say": "Right-click a link and choose Delete. It moves to Trash.", "click": { "role": "link", "name": "Rust Playground", "button": "right" } },
     { "click": { "role": "menuitem", "name": "Delete", "exact": true } },
+    { "show": { "css": ".toast" } },
     { "say": "To take it back right away, choose Undo or press Ctrl+Z.", "click": { "role": "button", "name": "Undo", "scope": ".toast", "exact": true } },
     { "say": "Later: delete a link, such as Linear, then choose Trash.", "click": { "role": "link", "name": "Linear", "button": "right" } },
     { "click": { "role": "menuitem", "name": "Delete", "exact": true } },

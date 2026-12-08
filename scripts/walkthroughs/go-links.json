@@ -1,13 +1,15 @@
 {
   "title": "Set up go-links and a shortname",
   "viewport": "1440x900",
-  "crop": { "width": 800, "height": 560 },
+  "crop": { "width": 800, "height": 900 },
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
     { "say": "Open the Library menu and choose Capture and go-links…", "click": { "role": "button", "name": "Library", "exact": true } },
     { "click": { "role": "menuitem", "name": "Capture and go-links…" } },
-    { "say": "Under Go-links, choose Copy URL.", "click": { "role": "button", "name": "Copy URL" } },
+    { "say": "Under Go-links, choose Copy URL.", "hover": { "role": "button", "name": "Copy URL" } },
+    { "click": { "role": "button", "name": "Copy URL" }, "quiet": true },
+    { "show": { "css": ".toast" } },
     { "say": "In browser settings, add a site search: this URL, keyword `lr`.", "hover": { "label": "Search URL" } },
     { "wait": 1500 },
     { "say": "Choose Back to library, then right-click a link and choose Edit.", "click": { "role": "button", "name": "Back to library" } },

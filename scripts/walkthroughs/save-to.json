@@ -1,12 +1,14 @@
 {
   "title": "Keep the demo, then move it to synced storage",
   "viewport": "1440x900",
-  "crop": { "width": 800, "height": 560 },
+  "crop": { "width": 800, "height": 900 },
   "mock": "scripts/walkthroughs/fixtures/s3-mock.mjs",
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 400 },
-    { "say": "Choose Keep in this browser. The demo becomes your library.", "click": { "role": "button", "name": "Keep in this browser" } },
+    { "say": "Choose Keep in this browser. The demo becomes your library.", "hover": { "role": "button", "name": "Keep in this browser" } },
+    { "click": { "role": "button", "name": "Keep in this browser" }, "quiet": true },
+    { "wait": 1500, "quiet": true },
     { "say": "To move it, choose Sources, then Add a source.", "click": { "role": "button", "name": "Sources", "exact": true } },
     { "click": { "role": "button", "name": "Add a source", "scope": "dialog" } },
     { "say": "Pick the storage, such as S3, and fill in its details.", "click": { "role": "radio", "name": "S3", "scope": "dialog" } },

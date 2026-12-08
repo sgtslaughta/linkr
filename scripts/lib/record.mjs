@@ -39,7 +39,7 @@ const BAND_H = 44 // caption band height at the GIF's width (image.mjs MAX_W)
 const OUT_W = 720
 const MARGIN = 24 // px kept around what the crop window pans to
 /** The open dialog or menu the crop window keeps in view (the last one opened is on top). */
-const LAYER = 'dialog[open], [role="menu"]'
+const LAYER = 'dialog[open], [role="menu"], [role="dialog"]'
 /** Requests that would reach a real storage API: a walkthrough must stop before any of them. */
 const STORAGE_API = /api\.github\.com|\/api\/v4\/|amazonaws\.com/
 
@@ -117,19 +117,39 @@ export async function record(page, spec, { base, dir, theme, mode }) {
       const a = keys ? document.activeElement : null
       const el = [...document.querySelectorAll(sel)].filter((e) => e.id !== 'wt-overlay' && e.getClientRects().length).at(-1) ?? (a && a !== document.body ? a : null)
       const r = el?.getBoundingClientRect()
-      return r && { x: r.x, y: r.y, width: r.width, height: r.height }
+      return r && { x: r.x, y: r.y, width: r.width, height: r.height, layer: el.matches(sel) }
     }, [LAYER, spec.pointer === false])
+    // a closed dialog snaps the window back to where it started (no half-way pan over the page behind it)
+    if (!b?.layer && hadLayer) cam = { ...home }
+    hadLayer = !!b?.layer
+    seenRect = b?.layer ? [b.x, b.y, b.width, b.height].map(Math.round).join() : ''
+    if (b?.layer) layerMax = { width: Math.max(layerMax.width, b.width), height: Math.max(layerMax.height, b.height) }
     if (b) show(b)
   }
+  let hadLayer = false
+  let seenRect = ''
+  let layerMax = { width: 0, height: 0 } // the biggest dialog or menu seen: the crop must be at least this + 2 * MARGIN
   let pin = false // a `show` step: the window stays where it put it until the next step that does something
   let skipped = 0 // ms spent in quiet steps: left out of the timeline
   const t0 = Date.now()
   const now = () => Date.now() - t0 - skipped
+  /** The top dialog or menu's box as text ('' with none): a shot is redone when it changed while the shot was taken. */
+  const layerRect = () =>
+    page.evaluate((sel) => {
+      const r = [...document.querySelectorAll(sel)].filter((e) => e.id !== 'wt-overlay' && e.getClientRects().length).at(-1)?.getBoundingClientRect()
+      return r ? [r.x, r.y, r.width, r.height].map(Math.round).join() : ''
+    }, LAYER)
   const frame = async () => {
     if (quiet) return
     // the first frame is the title card (the GIF's poster): the window at its start, before any pan (P3-023)
     if (cam) frames.length ? await follow() : (cam = { ...home })
-    const buf = await page.screenshot({ clip: cam ?? spec.clip })
+    let buf = await page.screenshot({ clip: cam ?? spec.clip })
+    // a dialog that opened or closed while the shot was taken: the window was placed for the other state, so shoot again
+    for (let k = 0; cam && frames.length && k < 6 && (await layerRect()) !== seenRect; k++) {
+      await page.waitForTimeout(50) // let an opening dialog settle
+      await follow()
+      buf = await page.screenshot({ clip: cam })
+    }
     if (last && buf.equals(last) && frames.at(-1).say === said) return
     last = buf
     const file = join(dir, `f${String(frames.length).padStart(4, '0')}.png`)
@@ -281,6 +301,7 @@ export async function record(page, spec, { base, dir, theme, mode }) {
   const hit = external.find((u) => STORAGE_API.test(u))
   if (hit) throw new Error(`the walkthrough reached a storage API (${hit}): stop before the request`)
   const w = cam?.width ?? spec.clip?.width ?? vp.width
+  if (process.env.WT_MEASURE) console.log(`layer max ${layerMax.width}x${layerMax.height}`)
   return { frames, bands: await bands(page, [spec.title ?? '', ...spec.steps.flatMap((s) => s.say ?? [])], dir, w) }
 }
 

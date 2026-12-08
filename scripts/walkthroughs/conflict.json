@@ -1,7 +1,7 @@
 {
   "title": "Resolve a sync conflict",
   "viewport": "1440x900",
-  "crop": { "width": 800, "height": 560 },
+  "crop": { "width": 800, "height": 900 },
   "mock": "scripts/walkthroughs/fixtures/s3-mock.mjs",
   "steps": [
     { "url": "/?demo=1", "quiet": true },

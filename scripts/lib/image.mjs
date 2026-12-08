@@ -46,8 +46,8 @@ export function encodeGif(frames, out) {
   try {
     for (const [width, colors] of [[MAX_W, 128], [MAX_W, 96], [MAX_W, 64], [640, 64], [560, 48]]) {
       // One palette for every frame: unchanged pixels stay identical, so OptimizeTransparency can drop them.
-      // columns of 40 frames: one long strip would pass ImageMagick's 32k px limit
-      const cols = Array.from({ length: Math.ceil(frames.length / 40) }, (_, c) => ['(', ...frames.slice(c * 40, c * 40 + 40).map((f) => f.file), '-resize', `${width}x>`, '-append', ')'])
+      // columns of 16 frames: one long strip would pass ImageMagick's 32k px limit
+      const cols = Array.from({ length: Math.ceil(frames.length / 16) }, (_, c) => ['(', ...frames.slice(c * 16, c * 16 + 16).map((f) => f.file), '-resize', `${width}x>`, '-append', ')'])
       im([...cols.flat(), '+append', '-dither', 'None', '-colors', String(colors), '-unique-colors', palette])
       im([...seq, '-resize', `${width}x>`, '-dither', 'None', '-remap', palette, '-layers', 'OptimizePlus', '-layers', 'OptimizeTransparency', '-loop', '0', out])
       if (kb(out) <= MAX_KB) return { width, colors, kb: kb(out) }

@@ -1,7 +1,7 @@
 {
   "title": "Change the theme and mode",
   "viewport": "1440x900",
-  "crop": { "width": 800, "height": 560 },
+  "crop": { "width": 800, "height": 900 },
   "steps": [
     { "url": "/?demo=1" },
     { "wait": 500 },
