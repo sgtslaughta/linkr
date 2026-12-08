@@ -8,7 +8,7 @@ import { Dialog } from './kit/Dialog'
 import { Confirm } from './kit/Confirm'
 import { Tooltip } from './tooltip/Tooltip'
 import { gate } from './kit/gate'
-import { READ_ONLY } from './readOnly'
+import { READ_ONLY, useReadOnlyWhy } from './readOnly'
 
 const GROUPS: [string, Action[]][] = [
   ['Move around', ['next', 'prev', 'open', 'openGroup', 'search']],
@@ -37,6 +37,7 @@ export const comboLabels = (combo: string, mac: boolean) => combo.trim().split(/
 export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void }) {
   const overrides = useLibrary((s) => s.collection.settings.shortcuts)
   const readOnly = useLibrary((s) => s.readOnly)
+  const why = useReadOnlyWhy()
   const [recording, setRecording] = useState<Action | null>(null)
   const [note, setNote] = useState<Note | null>(null)
   const [askReset, setAskReset] = useState(false)
@@ -139,7 +140,7 @@ export function KeyboardHelp({ open, onClose }: { open: boolean; onClose(): void
                     )}
                   </td>
                   <td className="kh-act">
-                    <Tooltip label={readOnly ? READ_ONLY : `Record a new shortcut for ${label}`}>
+                    <Tooltip label={readOnly ? (why ?? READ_ONLY) : `Record a new shortcut for ${label}`}>
                       <button
                         type="button"
                         className={`btn${rec ? ' pri' : ''}`}

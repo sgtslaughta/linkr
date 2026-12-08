@@ -5,6 +5,7 @@ import { Dialog } from './kit/Dialog'
 import { HelpLink } from './help/HelpLink'
 import { SAMPLE } from '../sample'
 import { useLibrary } from '../store/library'
+import { LOCKED } from './readOnly'
 
 beforeEach(() => act(() => useLibrary.getState().load(structuredClone(SAMPLE))))
 
@@ -39,4 +40,14 @@ test('Dialog focuses the first task control, not a help link or a ⋯ menu', () 
     </Dialog>,
   )
   expect(document.activeElement).toHaveAccessibleName('Name')
+})
+
+test('a locked library says why in the Change tooltip (the one wording, T4/T10)', async () => {
+  act(() => {
+    useLibrary.getState().load(structuredClone(SAMPLE), true)
+    useLibrary.getState().setStatus('locked')
+  })
+  render(<KeyboardHelp open onClose={() => {}} />)
+  await userEvent.hover(screen.getAllByRole('button', { name: /^Change / })[0])
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(LOCKED)
 })
