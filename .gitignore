@@ -9,3 +9,4 @@ dist/
 .env
 *.tsbuildinfo
 .claude/worktrees/
+.impeccable/pass1-head.txt
