@@ -3,6 +3,7 @@ import type { Collection, Group, Link } from '../model/types'
 import { emptyCollection } from '../model/types'
 import { downloadText, exportFileName } from './download'
 import { toJson, toNetscape } from './netscape'
+import { parseNetscape } from '../import/netscape'
 
 const T = '2026-01-01T00:00:00.000Z'
 const link = (o: Partial<Link>): Link => ({ id: 'l', url: 'https://a.test', title: 'A', added: T, updated: T, ...o })
@@ -42,7 +43,14 @@ describe('toNetscape', () => {
   it('omits invalid dates', () => {
     expect(toNetscape([group({ added: 'nope' })])).toContain('<H3 LAST_MODIFIED=')
   })
-  it.todo('round-trips through parseNetscape (enable after Task 3 merge)')
+  it('round-trips through parseNetscape', () => {
+    const { root, skipped } = parseNetscape(toNetscape(fixture()))
+    expect(skipped).toEqual([])
+    const [dev] = root.groups
+    expect(dev).toMatchObject({ name: 'Dev', added: T })
+    expect(dev.links).toEqual([expect.objectContaining({ url: 'https://rust-lang.org', title: 'rust', short: 'rs', tags: ['dev', 'rust'], desc: 'Std', added: T })])
+    expect(dev.groups[0]).toMatchObject({ name: 'Sub', links: [expect.objectContaining({ url: 'https://a.test', title: 'a' })] })
+  })
 })
 
 describe('toJson', () => {
